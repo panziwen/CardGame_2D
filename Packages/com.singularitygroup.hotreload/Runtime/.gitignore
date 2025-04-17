@@ -1,0 +1,10 @@
+﻿/Library/
+/.idea/
+/Temp/
+/Logs/
+/UserSettings/
+/*.csproj
+/*.csproj*
+/obj/
+/*.sln
+/*.user
