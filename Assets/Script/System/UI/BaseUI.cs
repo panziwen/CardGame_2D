@@ -1,0 +1,38 @@
+public class BaseUI : Mono, IMainHandler
+{
+    public GameManager _gm;
+    public SceneInterface _sceneInterface;
+    public bool IsOpen;
+
+    public GameManager GM
+    {
+        get
+        {
+            if (_gm == null)
+            {
+                _gm = GameManager.I;
+            }
+
+            return _gm;
+        }
+        set => _gm = value;
+    }
+
+    public SceneInterface SceneInterface
+    {
+        get { return _sceneInterface ??= GM.sceneInterface; }
+        set => _sceneInterface = value;
+    }
+
+    public void Show()
+    {
+        IsOpen = true;
+        gameObject.SetActive(true);
+    }
+
+    public void Hide()
+    {
+        IsOpen = false;
+        gameObject.SetActive(false);
+    }
+}
