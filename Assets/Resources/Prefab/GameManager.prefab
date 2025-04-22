@@ -203,6 +203,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1198430491843068554, guid: 332329cce66eb744086a332be2d81b4f, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3858704528016229827, guid: 332329cce66eb744086a332be2d81b4f, type: 3}
       propertyPath: m_AdditionalShaderChannelsFlag
       value: 25

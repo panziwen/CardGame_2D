@@ -7,15 +7,15 @@ using UnityEngine.UI;
 
 public class Face : Mono
 {
-    public  SpriteRenderer spriteRenderer;
-    public  CardCell       parent;
-    public  TMP_Text       number;
-    public  Image          suits;
-    public  Image          cardIcon;
-    public  Image          infoBG;
-    public  TMP_Text       info;
-    private bool           _isFaceUp = true;
-    public  GameObject     cardInformation;
+    public SpriteRenderer spriteRenderer;
+    public CardCell parent;
+    public TMP_Text number;
+    public Image suits;
+    public Image cardIcon;
+    public Image infoBG;
+    public TMP_Text info;
+    private bool _isFaceUp = true;
+    public GameObject cardInformation;
 
     [Button]
     protected override void FirstInit()
@@ -35,7 +35,7 @@ public class Face : Mono
     {
         FlipCard();
         number.text = $"{parent.Package.Number}";
-        suits.sprite = parent.Package.Suits switch
+        suits.sprite = parent.Package.Suit switch
         {
             // Suits.Spade   => expr,
             // Suits.Heart   => expr,
@@ -44,18 +44,18 @@ public class Face : Mono
             _ => null,
         };
         cardIcon.sprite = null;
-        info.text       = $"测试{TempTest()}{parent.Package.Number}";
+        info.text = $"测试{TempTest()}{parent.Package.Number}";
         return;
 
         string TempTest()
         {
-            return parent.Package.Suits switch
+            return parent.Package.Suit switch
             {
-                Suits.Spade   => "♠",
-                Suits.Heart   => "♥",
+                Suits.Spade => "♠",
+                Suits.Heart => "♥",
                 Suits.Diamond => "♦",
-                Suits.Club    => "♣",
-                _             => ""
+                Suits.Club => "♣",
+                _ => ""
             };
         }
     }

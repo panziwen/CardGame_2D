@@ -6,6 +6,7 @@ public class GameManager : Mono, ISOBJHandler
 {
     public static GameManager I;
 
+    public GameRule Rule = new();
     public DiceSystem DiceSystem = new();
     public CardSystem CardSystem = new();
 
@@ -22,6 +23,7 @@ public class GameManager : Mono, ISOBJHandler
         SingletonInit();
         AssetInit();
         ExcelDataInit();
+        SystemInit();
     }
 
     private void SingletonInit()
@@ -41,7 +43,7 @@ public class GameManager : Mono, ISOBJHandler
     private void AssetInit()
     {
         _allGameUseDataSet = AllGameUseDataSet.I;
-        _gameOperation     = GameOperation.I;
+        _gameOperation = GameOperation.I;
     }
 
     private void ExcelDataInit()
@@ -49,10 +51,15 @@ public class GameManager : Mono, ISOBJHandler
         ExcleCenter.常规加载();
     }
 
+    private void SystemInit()
+    {
+        Rule.Init();
+    }
+
     #region Asset
 
     private AllGameUseDataSet _allGameUseDataSet;
-    private GameOperation     _gameOperation;
+    private GameOperation _gameOperation;
 
     public AllGameUseDataSet AllGameUseDataSet
     {
