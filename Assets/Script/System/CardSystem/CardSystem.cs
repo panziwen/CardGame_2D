@@ -7,9 +7,10 @@ public class CardSystem : BaseSystem
 
     public List<CardCell> GetCard()
     {
-        var card = GameObject.Instantiate(GM.AllGameUseDataSet.Card, Vector3.zero, Quaternion.identity);
+        var card = Object.Instantiate(GM.AllGameUseDataSet.Card);
         card.CardInit();
         AllCardCells.Add(card);
+        GM.Table.SetCard(card);
         return new List<CardCell>() { card };
     }
 }

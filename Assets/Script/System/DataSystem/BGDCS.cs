@@ -123,6 +123,7 @@ namespace ExcleTool
         public static List<PokerData> _Hearts = new List<PokerData>();
         public static List<PokerData> _Diamonds = new List<PokerData>();
         public static List<PokerData> _Clubs = new List<PokerData>();
+        public static List<PokerData> _Joker = new List<PokerData>();
 
         public static void 附表生成()
         {
@@ -144,7 +145,8 @@ namespace ExcleTool
                         _Clubs.Add(o);
                         break;
                     default:
-                        throw new ArgumentOutOfRangeException();
+                        _Joker.Add(o);
+                        break;
                 }
             }
         }
@@ -162,7 +164,7 @@ namespace ExcleTool
                 Suits.Heart => _Hearts.Find(o => o.f_Number == __number),
                 Suits.Diamond => _Diamonds.Find(o => o.f_Number == __number),
                 Suits.Club => _Clubs.Find(o => o.f_Number == __number),
-                _ => throw new ArgumentOutOfRangeException(nameof(__suit), __suit, null)
+                _ => _Joker.RandomList().First(),
             };
         }
 

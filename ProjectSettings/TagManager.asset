@@ -38,12 +38,15 @@ TagManager:
   - 
   - 
   m_SortingLayers:
-  - name: Default
-    uniqueID: 0
+  - name: Table
+    uniqueID: 2565191277
+    locked: 0
+  - name: Card
+    uniqueID: 2418132549
     locked: 0
   - name: Dice
     uniqueID: 3227657981
     locked: 0
-  - name: Card
-    uniqueID: 2418132549
+  - name: Default
+    uniqueID: 0
     locked: 0

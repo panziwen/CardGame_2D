@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Card: {fileID: 3180493186004686784, guid: 15b54297a65553f49bd7e4df4224dc6b, type: 3}
   Dice: {fileID: 6867838012581758064, guid: d5fd7c226f320914497925767cc7bada, type: 3}
+  Table: {fileID: 1468781176104028041, guid: 1bf84276161b64e47a69137cdb45341f, type: 3}

@@ -10,6 +10,8 @@ public class GameManager : Mono, ISOBJHandler
     public DiceSystem DiceSystem = new();
     public CardSystem CardSystem = new();
 
+    public Table Table;
+
     public SceneInterface sceneInterface;
 
     private void Awake()
@@ -23,6 +25,7 @@ public class GameManager : Mono, ISOBJHandler
         SingletonInit();
         AssetInit();
         ExcelDataInit();
+        TableInit();
         SystemInit();
     }
 
@@ -54,6 +57,14 @@ public class GameManager : Mono, ISOBJHandler
     private void SystemInit()
     {
         Rule.Init();
+    }
+
+    private void TableInit()
+    {
+        if (Table == null)
+        {
+            Table = Instantiate(AllGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
+        }
     }
 
     #region Asset

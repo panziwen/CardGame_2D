@@ -23,7 +23,12 @@ public class CardCell : OBJ
     private void RandomCard()
     {
         var randomSuit = CSharpExpand.EnumToList<Suits>().RandomList().First();
-        var randomValue = UnityEngine.Random.Range(1, 14);
+        var randomValue = Random.Range(1, 14);
+        if (randomSuit == Suits.None)
+        {
+            randomValue = 14;
+        }
+
         Package.SetData(PokerData.GetData(randomSuit, randomValue));
     }
 

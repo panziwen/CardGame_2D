@@ -3,7 +3,7 @@
     using System;
     using NPOI.XSSF.UserModel; // For .xlsx files
     using NPOI.HSSF.UserModel; // For .xls files
-    using UnityEngine;         // Common interface for both formats
+    using UnityEngine; // Common interface for both formats
     using System;
     using System.Collections;
     using System.Collections.Concurrent;
@@ -192,8 +192,8 @@
         /// <returns>对象列表 List<T></returns>
         public static Task<List<T>> ReadExcelSheet_TASK<T>(string fileNameAndExtension) where T : new()
         {
-            var    filePath      = fileNameAndExtension;
-            string sheetName     = typeof(T).Name; // 获取类名作为 sheet 名
+            var filePath = fileNameAndExtension;
+            string sheetName = typeof(T).Name; // 获取类名作为 sheet 名
             string fileExtension = Path.GetExtension(filePath).ToLower();
 
             if (fileExtension == ".xlsx")
@@ -215,8 +215,8 @@
         /// <returns>对象列表 List<T></returns>
         public static List<T> ReadExcelSheet<T>(string fileNameAndExtension) where T : new()
         {
-            var    filePath      = fileNameAndExtension;
-            string sheetName     = typeof(T).Name; // 获取类名作为 sheet 名
+            var filePath = fileNameAndExtension;
+            string sheetName = typeof(T).Name; // 获取类名作为 sheet 名
             string fileExtension = Path.GetExtension(filePath).ToLower();
 
             if (fileExtension == ".xlsx")
@@ -240,7 +240,7 @@
         /// </summary>
         private static List<T> ReadCsvFile<T>(string filePath) where T : new()
         {
-            var results    = new List<T>();
+            var results = new List<T>();
             var properties = typeof(T).GetFields(); // 利用反射获取 T 的所有字段
 
             var lines = File.ReadAllLines(filePath); // 读取文件的所有行
@@ -265,7 +265,7 @@
                 if (string.IsNullOrWhiteSpace(lines[row]))
                     continue;
 
-                var values   = ParseCsvLine(lines[row]);
+                var values = ParseCsvLine(lines[row]);
                 var instance = new T();
 
                 for (int col = 0; col < values.Count; col++)
@@ -274,10 +274,10 @@
                     {
                         // 属性名处理：如果是 "f_" 前缀，则匹配后续的字段名
                         var property = properties.FirstOrDefault(p =>
-                                                                     p.Name.Equals(columnName,
-                                                                              StringComparison.OrdinalIgnoreCase)
-                                                                     || p.Name.Equals("f_" + columnName,
-                                                                              StringComparison.OrdinalIgnoreCase));
+                            p.Name.Equals(columnName,
+                                StringComparison.OrdinalIgnoreCase)
+                            || p.Name.Equals("f_" + columnName,
+                                StringComparison.OrdinalIgnoreCase));
 
                         if (property != null)
                         {
@@ -300,9 +300,9 @@
         private static List<string> ParseCsvLine(string line)
         {
             //todo 单元格的分行文本可能会引起读取问题，需修改
-            var  result       = new List<string>();
-            var  currentValue = string.Empty;
-            bool inQuotes     = false; // 是否在双引号内
+            var result = new List<string>();
+            var currentValue = string.Empty;
+            bool inQuotes = false; // 是否在双引号内
             for (int i = 0; i < line.Length; i++)
             {
                 char c = line[i];
@@ -315,7 +315,7 @@
                         if (i + 1 < line.Length && line[i + 1] == '"')
                         {
                             currentValue += '"'; // 添加实际双引号
-                            i++;                 // 跳过下一个引号
+                            i++; // 跳过下一个引号
                         }
                         else
                         {
@@ -357,7 +357,7 @@
             using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
             using (var reader = new BinaryReader(stream))
             {
-                var headerBytes   = reader.ReadBytes(4);
+                var headerBytes = reader.ReadBytes(4);
                 var fileSignature = BitConverter.ToString(headerBytes).Replace("-", "");
                 return allowedSignatures.Contains(fileSignature);
             }
@@ -445,6 +445,11 @@
             if (targetType == typeof(Suits))
             {
                 var d = CSharpExpand.EnumToList<Suits>();
+                if (value == "-" || string.IsNullOrEmpty(value))
+                {
+                    return Suits.None;
+                }
+
                 return d.FirstOrDefault(o => o.ToString() == value);
             }
 
@@ -490,7 +495,7 @@
 
             return await Task.Run(() =>
             {
-                var results    = new List<T>();
+                var results = new List<T>();
                 var properties = typeof(T).GetFields(); // 利用反射获取 T 的所有字段
 
                 using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -520,7 +525,7 @@
                     }
 
                     // 获取列头行
-                    var headers   = new Dictionary<int, string>();
+                    var headers = new Dictionary<int, string>();
                     var headerRow = sheet.GetRow(0); // 第一行为列头
                     if (headerRow == null)
                     {
@@ -529,7 +534,7 @@
 
                     for (int col = 0; col < headerRow.LastCellNum; col++)
                     {
-                        var cell        = headerRow.GetCell(col);
+                        var cell = headerRow.GetCell(col);
                         var headerValue = cell?.ToString().Trim();
                         if (!string.IsNullOrEmpty(headerValue))
                         {
@@ -543,7 +548,7 @@
                         var row = sheet.GetRow(rowIndex);
                         if (row == null) continue; // 跳过空行
 
-                        var  instance   = new T();
+                        var instance = new T();
                         bool isEmptyRow = true;
 
                         for (int col = 0; col < row.LastCellNum; col++)
@@ -551,16 +556,16 @@
                             if (headers.TryGetValue(col, out string columnName))
                             {
                                 var property = properties.FirstOrDefault(p =>
-                                                                             p.Name.Equals(columnName,
-                                                                                      StringComparison
-                                                                                          .OrdinalIgnoreCase) ||
-                                                                             p.Name.Equals("f_" + columnName,
-                                                                                      StringComparison
-                                                                                          .OrdinalIgnoreCase));
+                                    p.Name.Equals(columnName,
+                                        StringComparison
+                                            .OrdinalIgnoreCase) ||
+                                    p.Name.Equals("f_" + columnName,
+                                        StringComparison
+                                            .OrdinalIgnoreCase));
 
                                 if (property != null)
                                 {
-                                    var    cell      = row.GetCell(col);
+                                    var cell = row.GetCell(col);
                                     string cellValue = string.Empty;
                                     switch (cell?.CellType)
                                     {
@@ -621,7 +626,7 @@
                 throw new Exception($"目标文件不是合法的 Excel 文件: {filePath}");
             }
 
-            var results    = new List<T>();
+            var results = new List<T>();
             var properties = typeof(T).GetFields(); // 利用反射获取 T 的所有字段
 
             using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -651,7 +656,7 @@
                 }
 
                 // 获取列头行
-                var headers   = new Dictionary<int, string>();
+                var headers = new Dictionary<int, string>();
                 var headerRow = sheet.GetRow(0); // 第一行为列头
                 if (headerRow == null)
                 {
@@ -660,7 +665,7 @@
 
                 for (int col = 0; col < headerRow.LastCellNum; col++)
                 {
-                    var cell        = headerRow.GetCell(col);
+                    var cell = headerRow.GetCell(col);
                     var headerValue = cell?.ToString().Trim();
                     if (!string.IsNullOrEmpty(headerValue))
                     {
@@ -674,7 +679,7 @@
                     var row = sheet.GetRow(rowIndex);
                     if (row == null) continue; // 跳过空行
 
-                    var  instance   = new T();
+                    var instance = new T();
                     bool isEmptyRow = true;
 
                     for (int col = 0; col < row.LastCellNum; col++)
@@ -682,14 +687,14 @@
                         if (headers.TryGetValue(col, out string columnName))
                         {
                             var property = properties.FirstOrDefault(p =>
-                                                                         p.Name.Equals(columnName,
-                                                                                  StringComparison.OrdinalIgnoreCase) ||
-                                                                         p.Name.Equals("f_" + columnName,
-                                                                                  StringComparison.OrdinalIgnoreCase));
+                                p.Name.Equals(columnName,
+                                    StringComparison.OrdinalIgnoreCase) ||
+                                p.Name.Equals("f_" + columnName,
+                                    StringComparison.OrdinalIgnoreCase));
 
                             if (property != null)
                             {
-                                var    cell      = row.GetCell(col);
+                                var cell = row.GetCell(col);
                                 string cellValue = string.Empty;
                                 switch (cell?.CellType)
                                 {
@@ -796,14 +801,14 @@
                 return null;
             }
 
-            string sheetName  = typeof(T).Name; // 获取类名作为 sheet 名
-            var    results    = new List<T>();
-            var    properties = GetCachedFields(typeof(T));
+            string sheetName = typeof(T).Name; // 获取类名作为 sheet 名
+            var results = new List<T>();
+            var properties = GetCachedFields(typeof(T));
 
             using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 IWorkbook workbook = new XSSFWorkbook(fileStream); // 仅支持 .xlsx
-                var       sheet    = workbook.GetSheet(sheetName);
+                var sheet = workbook.GetSheet(sheetName);
                 if (sheet == null)
                 {
                     Console.WriteLine($"未在文件中找到名为 \"{sheetName}\" 的 sheet");
@@ -819,7 +824,7 @@
                     var row = sheet.GetRow(rowIndex);
                     if (row == null) continue;
 
-                    var  instance   = new T();
+                    var instance = new T();
                     bool isEmptyRow = true;
 
                     for (int col = 0; col < row.LastCellNum; col++)
@@ -827,14 +832,14 @@
                         if (headers.TryGetValue(col, out string columnName))
                         {
                             var property = properties.FirstOrDefault(p =>
-                                                                         p.Name.Equals(columnName,
-                                                                                  StringComparison.OrdinalIgnoreCase) ||
-                                                                         p.Name.Equals("f_" + columnName,
-                                                                                  StringComparison.OrdinalIgnoreCase));
+                                p.Name.Equals(columnName,
+                                    StringComparison.OrdinalIgnoreCase) ||
+                                p.Name.Equals("f_" + columnName,
+                                    StringComparison.OrdinalIgnoreCase));
 
                             if (property != null)
                             {
-                                var cell      = row.GetCell(col);
+                                var cell = row.GetCell(col);
                                 var cellValue = GetCellValue(cell);
 
                                 if (!string.IsNullOrWhiteSpace(cellValue))
@@ -863,13 +868,13 @@
         /// </summary>
         private static Dictionary<int, string> GetHeaders(ISheet sheet)
         {
-            var headers   = new Dictionary<int, string>();
+            var headers = new Dictionary<int, string>();
             var headerRow = sheet.GetRow(0); // 第一行为表头
             if (headerRow != null)
             {
                 for (int col = 0; col < headerRow.LastCellNum; col++)
                 {
-                    var cell        = headerRow.GetCell(col);
+                    var cell = headerRow.GetCell(col);
                     var headerValue = cell?.ToString().Trim();
                     if (!string.IsNullOrEmpty(headerValue))
                     {
@@ -898,12 +903,12 @@
 
             return cell.CellType switch
             {
-                CellType.String  => cell.StringCellValue?.Trim(),
+                CellType.String => cell.StringCellValue?.Trim(),
                 CellType.Numeric => cell.NumericCellValue.ToString(),
                 CellType.Boolean => cell.BooleanCellValue.ToString(),
                 CellType.Formula => cell.CachedFormulaResultType == CellType.String
-                                        ? cell.StringCellValue?.Trim()
-                                        : cell.ToString()?.Trim(),
+                    ? cell.StringCellValue?.Trim()
+                    : cell.ToString()?.Trim(),
                 _ => cell.ToString()?.Trim(),
             };
         }
