@@ -32,13 +32,9 @@ public class CardPackage : BaseSystem
 
     public Suits Suit => _pokerData.f_Suits;
 
-    public void SetData(PokerData __data)
+    public void SetData(PokerData __data, CardCell __card)
     {
         _pokerData = __data;
-    }
-
-    public void Init(CardCell __card)
-    {
         parent = __card;
     }
 }

@@ -56,6 +56,8 @@ public class GameManager : Mono, ISOBJHandler
 
     private void SystemInit()
     {
+        CardSystem.Init();
+        DiceSystem.Init();
         Rule.Init();
     }
 

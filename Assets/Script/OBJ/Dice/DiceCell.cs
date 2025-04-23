@@ -9,6 +9,7 @@ public class DiceCell : OBJ
     public Image valueBG;
     public TMP_Text value;
 
+
     protected override void FirstInit()
     {
         if (SpriteRenderer == null)

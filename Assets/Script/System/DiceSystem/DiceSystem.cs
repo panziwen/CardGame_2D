@@ -7,6 +7,10 @@ public class DiceSystem : BaseSystem
 {
     public List<DiceCell> AllDiceCells = new List<DiceCell>();
 
+    public void Init()
+    {
+    }
+
     public List<DiceCell> GetDice(bool __d100 = false)
     {
         var d = new List<DiceCell>();

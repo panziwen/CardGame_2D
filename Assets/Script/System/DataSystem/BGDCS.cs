@@ -119,6 +119,7 @@ namespace ExcleTool
         public Suits f_Suits;
 
         public static List<PokerData> _AllCard = new List<PokerData>();
+        public static List<PokerData> _AllCardNoJoker = new List<PokerData>();
         public static List<PokerData> _SpadesCard = new List<PokerData>();
         public static List<PokerData> _Hearts = new List<PokerData>();
         public static List<PokerData> _Diamonds = new List<PokerData>();
@@ -130,6 +131,11 @@ namespace ExcleTool
             foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_ID)))
             {
                 _AllCard.Add(o);
+                if (o.f_Suits != Suits.None)
+                {
+                    _AllCardNoJoker.Add(o);
+                }
+
                 switch (o.f_Suits)
                 {
                     case Suits.Spade:
@@ -165,6 +171,17 @@ namespace ExcleTool
                 Suits.Diamond => _Diamonds.Find(o => o.f_Number == __number),
                 Suits.Club => _Clubs.Find(o => o.f_Number == __number),
                 _ => _Joker.RandomList().First(),
+            };
+        }
+
+        public static PokerData GetDataNoJoker(Suits __suit, int __number)
+        {
+            return __suit switch
+            {
+                Suits.Spade => _SpadesCard.Find(o => o.f_Number == __number),
+                Suits.Heart => _Hearts.Find(o => o.f_Number == __number),
+                Suits.Diamond => _Diamonds.Find(o => o.f_Number == __number),
+                Suits.Club => _Clubs.Find(o => o.f_Number == __number),
             };
         }
 
