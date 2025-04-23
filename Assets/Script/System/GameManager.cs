@@ -1,5 +1,6 @@
 ﻿using System;
 using ExcleTool;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 public class GameManager : Mono, ISOBJHandler
@@ -18,7 +19,6 @@ public class GameManager : Mono, ISOBJHandler
     {
         GameInit();
     }
-
 
     public void GameInit()
     {
@@ -56,8 +56,6 @@ public class GameManager : Mono, ISOBJHandler
 
     private void SystemInit()
     {
-        CardSystem.Init();
-        DiceSystem.Init();
         Rule.Init();
     }
 
@@ -68,6 +66,25 @@ public class GameManager : Mono, ISOBJHandler
             Table = Instantiate(AllGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         }
     }
+
+    [Button]
+    public void StartGame(int __deck)
+    {
+        CardSystemInit(__deck);
+        DiceSystemInit();
+    }
+
+    private void CardSystemInit(int __deck)
+    {
+        CardSystem.SetDeck(__deck);
+        CardSystem.Init();
+    }
+
+    private void DiceSystemInit()
+    {
+        DiceSystem.Init();
+    }
+
 
     #region Asset
 
