@@ -14,9 +14,9 @@ public class CardCell : OBJ
 
     public void CardInit(PokerData __pokerData)
     {
+        Package.SetData(__pokerData, this);
         CardFont.SetFace(true);
         CardFont.CardInit();
-        Package.SetData(__pokerData, this);
     }
 
 
