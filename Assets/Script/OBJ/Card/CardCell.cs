@@ -1,9 +1,6 @@
-using System.Linq;
-using DG.Tweening;
 using ExcleTool;
 using Sirenix.OdinInspector;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 public class CardCell : OBJ
 {
@@ -12,10 +9,10 @@ public class CardCell : OBJ
     public Sprite frontSprite;
     public Sprite backSprite;
 
-    public void CardInit(PokerData __pokerData)
+    public void CardInit(PokerData __pokerData, bool __flip)
     {
         Package.SetData(__pokerData, this);
-        CardFont.SetFace(true);
+        CardFont.SetFace(__flip);
         CardFont.CardInit();
     }
 

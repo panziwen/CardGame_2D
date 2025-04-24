@@ -7,6 +7,7 @@ public class GameManager : Mono, ISOBJHandler
 {
     public static GameManager I;
 
+    public AISystem AI = new();
     public GameRule Rule = new();
     public DiceSystem DiceSystem = new();
     public CardSystem CardSystem = new();

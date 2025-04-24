@@ -7,6 +7,7 @@ using UnityEngine.UI;
 
 public class Face : Mono
 {
+    public GameManager GM => GameManager.I;
     public SpriteRenderer spriteRenderer;
     public CardCell parent;
     public TMP_Text number;
@@ -33,14 +34,13 @@ public class Face : Mono
 
     public void CardInit()
     {
-        FlipCard();
         number.text = $"{parent.Package.Number}";
         suits.sprite = parent.Package.Suit switch
         {
-            // Suits.Spade   => expr,
-            // Suits.Heart   => expr,
-            // Suits.Diamond => expr,
-            // Suits.Club    => expr,
+            Suits.Spade => GM.AllGameUseDataSet.Spade,
+            Suits.Heart => GM.AllGameUseDataSet.Heart,
+            Suits.Diamond => GM.AllGameUseDataSet.Diamond,
+            Suits.Club => GM.AllGameUseDataSet.Club,
             _ => null,
         };
         cardIcon.sprite = null;

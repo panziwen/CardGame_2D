@@ -42,7 +42,7 @@ public class CardSystem : BaseSystem
         _deckIndex = 0;
     }
 
-    public List<CardCell> GetCard(int __count = 1)
+    public List<CardCell> GetCard(BelongTo __belongTo, bool __flip, int __count = 1)
     {
         // 如果还没初始化或已经发完，再重新洗一次（可根据需求决定何时重新洗卡）
         if (_deck.Count == 0 || _deckIndex >= _deck.Count)
@@ -62,15 +62,12 @@ public class CardSystem : BaseSystem
             // 取出一张 PokerData
             var cardData = _deck[_deckIndex];
             _deckIndex++;
-
             // 实例化对应的 CardCell
             var card = Object.Instantiate(GM.AllGameUseDataSet.Card);
-            card.CardInit(cardData);
-
+            card.CardInit(cardData, __flip);
             // 保存到管理列表并放在桌面
             AllCardCells.Add(card);
-            GM.Table.SetCard(card);
-
+            GM.Table.SetCard(__belongTo, card);
             drawnCards.Add(card);
         }
 

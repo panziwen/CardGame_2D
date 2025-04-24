@@ -1,8 +1,8 @@
 public class GamePanel : BaseUI
 {
-    public  BaseBtn DrawCard;
-    public  BaseBtn RollDice;
-    private int     _totalOperation;
+    public BaseBtn DrawCard;
+    public BaseBtn RollDice;
+    private int _totalOperation;
 
     protected override void FirstInit()
     {
@@ -20,7 +20,7 @@ public class GamePanel : BaseUI
             return;
         }
 
-        GM.CardSystem.GetCard();
+        GM.CardSystem.GetCard(BelongTo.Player, false);
         _totalOperation += 1;
     }
 

@@ -24,3 +24,10 @@ public enum DiceValueType
     Event,
     Mix,
 }
+
+public enum BelongTo
+{
+    Player,
+    Enemy,
+    Public,
+}

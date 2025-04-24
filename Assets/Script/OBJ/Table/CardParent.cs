@@ -6,6 +6,9 @@ using UnityEngine;
 public class CardParent : OBJ
 {
     public RectTransform CardParenTransform;
+    public CharacterData Self = new CharacterData();
+    public CharacterData Enemy = new CharacterData();
+
 
     public CardBox Cell1;
     public CardBox Cell2;

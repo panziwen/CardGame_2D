@@ -163,10 +163,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 301050179654227693}
     m_Modifications:
-    - target: {fileID: 670927388570927575, guid: 0beabfd8faecffe419b668fcc2e205f1, type: 3}
-      propertyPath: m_Enabled
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 2835234114708593512, guid: 0beabfd8faecffe419b668fcc2e205f1, type: 3}
       propertyPath: m_Name
       value: GamePanel
@@ -250,26 +246,6 @@ PrefabInstance:
     - target: {fileID: 6485100057621367653, guid: 0beabfd8faecffe419b668fcc2e205f1, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7511799548319413308, guid: 0beabfd8faecffe419b668fcc2e205f1, type: 3}
-      propertyPath: m_fontAsset
-      value: 
-      objectReference: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-    - target: {fileID: 7511799548319413308, guid: 0beabfd8faecffe419b668fcc2e205f1, type: 3}
-      propertyPath: m_isOrthographic
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7511799548319413308, guid: 0beabfd8faecffe419b668fcc2e205f1, type: 3}
-      propertyPath: m_sharedMaterial
-      value: 
-      objectReference: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-    - target: {fileID: 7511799548319413308, guid: 0beabfd8faecffe419b668fcc2e205f1, type: 3}
-      propertyPath: m_fontColor32.rgba
-      value: 4281479730
-      objectReference: {fileID: 0}
-    - target: {fileID: 7511799548319413308, guid: 0beabfd8faecffe419b668fcc2e205f1, type: 3}
-      propertyPath: m_TextStyleHashCode
-      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
