@@ -15,10 +15,10 @@ public class CardParent : OBJ
     public CardBox Cell3;
     public CardBox Cell4;
     public CardBox Cell5;
-
     public int CurIndex => allBoxes.FindAll(d => d.isShow).Count;
 
     private List<CardBox> allBoxes = new List<CardBox>();
+    public List<(Suits suit, int number)> allCards = new List<(Suits, int)>();
 
     protected override void FirstInit()
     {
@@ -27,6 +27,20 @@ public class CardParent : OBJ
         allBoxes.Add(Cell3);
         allBoxes.Add(Cell4);
         allBoxes.Add(Cell5);
+    }
+
+    public void DestroyAllCard()
+    {
+        foreach (var o in allBoxes)
+        {
+            if (o.cell != null)
+            {
+                DestroyImmediate(o.cell.gameObject);
+                if (o != null) o.cell = null;
+            }
+        }
+
+        CloseAll();
     }
 
     public void CloseAll()
@@ -51,6 +65,7 @@ public class CardParent : OBJ
     {
         var curBox = Show(CurIndex);
         curBox.SetCell(__cell);
+        allCards.Add((__cell.Package.Suit, __cell.Package.NumberInt));
     }
 
     public CardBox Show(int i)

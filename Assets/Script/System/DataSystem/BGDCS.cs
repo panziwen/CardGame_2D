@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices.WindowsRuntime;
 using NPOI.SS.Formula.Atp;
 using NPOI.SS.Formula.Functions;
+using TMPro;
 
 namespace ExcleTool
 {
@@ -188,6 +189,32 @@ namespace ExcleTool
         public static PokerData GetData(string __id)
         {
             return _AllCard.Find(o => o.f_ID == __id);
+        }
+    }
+
+
+    public class CardPointData : BaseEntity<CardPointData>
+    {
+        public CardPoints f_CardType;
+        public int f_Point;
+        public static List<CardPointData> _AllPoints = new List<CardPointData>();
+
+        public static void 附表生成()
+        {
+            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_CardType.ToString()) && o.f_Point >= 0))
+            {
+                _AllPoints.Add(o);
+            }
+        }
+
+        static CardPointData()
+        {
+            附表生成Action = 附表生成;
+        }
+
+        public static CardPointData GetData(CardPoints __cardType)
+        {
+            return _AllPoints.Find(o => o.f_CardType == __cardType);
         }
     }
 

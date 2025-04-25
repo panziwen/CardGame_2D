@@ -40,23 +40,39 @@ public class Table : OBJ
     {
         playerCardBoxParent.CloseAll();
         enemyCardBoxParent.CloseAll();
+        publicCardBoxParent.CloseAll();
+    }
+
+    public void DestroyAllCard()
+    {
+        playerCardBoxParent.DestroyAllCard();
+        enemyCardBoxParent.DestroyAllCard();
+        publicCardBoxParent.DestroyAllCard();
     }
 
     public void ShowAll()
     {
         playerCardBoxParent.ShowAll();
         enemyCardBoxParent.ShowAll();
+        publicCardBoxParent.ShowAll();
     }
 
-    public void Show(bool self, int i)
+    public void Show(BelongTo __belongTo, int i)
     {
-        if (self)
+        switch (__belongTo)
         {
-            playerCardBoxParent.Show(i);
-        }
-        else
-        {
-            enemyCardBoxParent.Show(i);
+            case BelongTo.Player:
+                playerCardBoxParent.Show(i);
+                break;
+            case BelongTo.Enemy:
+                enemyCardBoxParent.Show(i);
+                break;
+            case BelongTo.Public:
+                publicCardBoxParent.Show(i);
+                break;
+            default:
+                $"{nameof(BelongTo)}:{__belongTo}超限".Exception();
+                break;
         }
     }
 
@@ -72,5 +88,14 @@ public class Table : OBJ
         {
             GM.CardSystem.GetCard(BelongTo.Public, true);
         }
+
+        GM.Rule.EndRound();
+    }
+
+    [Button]
+    public void NewTurn()
+    {
+        DestroyAllCard();
+        HideAll();
     }
 }

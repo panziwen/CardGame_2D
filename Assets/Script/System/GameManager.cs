@@ -68,25 +68,6 @@ public class GameManager : Mono, ISOBJHandler
         }
     }
 
-    [Button]
-    public void StartGame(int __deck)
-    {
-        CardSystemInit(__deck);
-        DiceSystemInit();
-    }
-
-    private void CardSystemInit(int __deck)
-    {
-        CardSystem.SetDeck(__deck);
-        CardSystem.Init();
-    }
-
-    private void DiceSystemInit()
-    {
-        DiceSystem.Init();
-    }
-
-
     #region Asset
 
     private AllGameUseDataSet _allGameUseDataSet;
