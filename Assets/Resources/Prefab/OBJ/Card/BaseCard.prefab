@@ -506,7 +506,7 @@ SpriteRenderer:
   m_Size: {x: 2, y: 2.8}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
 --- !u!95 &7363501232897464380
@@ -543,8 +543,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   CardFont: {fileID: 8039088788963692055}
-  frontSprite: {fileID: 21300000, guid: a003c7626ebb8c646b7a36eb6e16e88b, type: 3}
-  backSprite: {fileID: 21300000, guid: f598b7e69424611468530c8279ee6b29, type: 3}
+  frontSprite: {fileID: 21300000, guid: ebc97f5c34dcd9a4abb02b56ec7da0c9, type: 3}
+  backSprite: {fileID: 21300000, guid: ddd05c714af66e04799dee439f27c7f2, type: 3}
 --- !u!114 &8039088788963692055
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -617,7 +617,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5525304165013839917}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -796,7 +796,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7247206234218563215}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
