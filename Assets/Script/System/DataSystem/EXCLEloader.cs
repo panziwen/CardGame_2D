@@ -93,6 +93,7 @@
             Debug.Log($"所有任务开始时间: {任务开始时间:HH:mm:ss.fff}");
 
             PokerData.Initialize__();
+            CardPointData.Initialize__();
         }
 
         private static Task 异步加载全EXCLE()
@@ -105,6 +106,7 @@
             var initializationTasks = new List<Task>
             {
                 PokerData.Initialize__TASK(),
+                CardPointData.Initialize__TASK(),
             };
             Task result = null;
             try
@@ -468,6 +470,13 @@
             if (targetType == typeof(TriggerTiming))
             {
                 var d = CSharpExpand.EnumToList<TriggerTiming>();
+                return d.FirstOrDefault(o => o.ToString() == value);
+            }
+
+
+            if (targetType == typeof(CardPoints))
+            {
+                var d = CSharpExpand.EnumToList<CardPoints>();
                 return d.FirstOrDefault(o => o.ToString() == value);
             }
 

@@ -40,6 +40,7 @@ public class CardParent : OBJ
             }
         }
 
+        allCards.Clear();
         CloseAll();
     }
 
