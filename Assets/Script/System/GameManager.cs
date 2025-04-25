@@ -6,7 +6,7 @@ using UnityEngine;
 public class GameManager : Mono, ISOBJHandler
 {
     public static GameManager I;
-
+    public GameFlowController GameController;
     public AISystem AI = new();
     public GameRule Rule = new();
     public DiceSystem DiceSystem = new();

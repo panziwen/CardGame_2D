@@ -2,15 +2,13 @@
 
 public class GameFlowController : BaseSystem
 {
-    [SerializeField] private GameState currentState = GameState.NotStarted;
+    public GameState currentState = GameState.NotStarted;
 
-    // 你可以在 Inspector 里将GameManager拖入此脚本，也可以通过单例等方式获取
-    [SerializeField] private GameManager gameManager;
 
-    private void Start()
+    private void SelectContent()
     {
-        // 如果需要，游戏加载启动后可自动开始
-        StartGame();
+        CardSystemInit(1);
+        DiceSystemInit();
     }
 
     public void StartGame()
@@ -26,13 +24,7 @@ public class GameFlowController : BaseSystem
         // 在此阶段，玩家或NPC可以做下注、跟注、弃牌等操作
     }
 
-    private void sssss()
-    {
-        CardSystemInit(1);
-        DiceSystemInit();
-    }
-
-    private void Update()
+    private void ChangeNextSteep()
     {
         // 这里仅演示思路，每次在 Update 中根据当前状态判断是否进行下一步
         // 实际项目中可使用更优雅的方式（协程、事件驱动等）切换状态
@@ -99,10 +91,10 @@ public class GameFlowController : BaseSystem
     private void DealHoleCards()
     {
         // 示例：从 CardSystem 发两张给玩家，两张给NPC
-        gameManager.CardSystem.GetCard(BelongTo.Player, true);
-        gameManager.CardSystem.GetCard(BelongTo.Enemy, true);
-        gameManager.CardSystem.GetCard(BelongTo.Player, true);
-        gameManager.CardSystem.GetCard(BelongTo.Enemy, true);
+        GM.CardSystem.GetCard(BelongTo.Player, true);
+        GM.CardSystem.GetCard(BelongTo.Enemy, true);
+        GM.CardSystem.GetCard(BelongTo.Player, true);
+        GM.CardSystem.GetCard(BelongTo.Enemy, true);
     }
 
     // 翻若干张公共牌（Flop翻3, Turn翻1, River翻1）
@@ -110,11 +102,11 @@ public class GameFlowController : BaseSystem
     {
         for (int i = 0; i < count; i++)
         {
-            gameManager.CardSystem.GetCard(BelongTo.Public, true);
+            GM.CardSystem.GetCard(BelongTo.Public, true);
         }
 
         // 如果需要，翻完后让 Table 显示新发的牌
-        gameManager.Table.ShowAll();
+        GM.Table.ShowAll();
     }
 
     // 检测玩家和 AI 是否都已完成了当前回合需要的行动，返回 true 表示可进入下一阶段
@@ -132,7 +124,7 @@ public class GameFlowController : BaseSystem
     private void Showdown()
     {
         // 调用 GameRule 进行牌型计算与比较
-        gameManager.Rule.EndRound();
+        GM.Rule.EndRound();
 
         // 结束后在下一个状态阶段可以做回收或等待下一局
     }
