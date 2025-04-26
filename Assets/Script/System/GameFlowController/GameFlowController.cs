@@ -5,14 +5,8 @@ public class GameFlowController : BaseSystem
     public GameState currentState = GameState.NotStarted;
 
     private bool playerActed = false;
+    public AISystem aiSystem => GM.AI;
 
-    public AISystem aiSystem = new AISystem();
-
-    private void SelectContent()
-    {
-        CardSystemInit(1);
-        DiceSystemInit();
-    }
 
     public void StartGame()
     {
@@ -22,6 +16,12 @@ public class GameFlowController : BaseSystem
         currentState = GameState.PreFlop;
         OnPhaseStart(currentState);
         Debug.Log("游戏开始，已发玩家与NPC手牌，进入 PreFlop 阶段");
+    }
+
+    private void SelectContent()
+    {
+        CardSystemInit(1);
+        DiceSystemInit();
     }
 
     private void ChangeNextSteep()

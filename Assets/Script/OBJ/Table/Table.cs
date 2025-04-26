@@ -37,7 +37,7 @@ public class Table : OBJ
         }
     }
 
-    private void HideAll()
+    public void HideAll()
     {
         playerCardBoxParent.CloseAll();
         npcCardBoxParent.CloseAll();
@@ -75,28 +75,5 @@ public class Table : OBJ
                 $"{nameof(BelongTo)}:{__belongTo}超限".Exception();
                 break;
         }
-    }
-
-    [Button]
-    public void TestPlayCard()
-    {
-        GM.CardSystem.GetCard(BelongTo.Player, true);
-        GM.CardSystem.GetCard(BelongTo.Npc, true);
-        GM.CardSystem.GetCard(BelongTo.Public, true);
-        GM.CardSystem.GetCard(BelongTo.Player, true);
-        GM.CardSystem.GetCard(BelongTo.Npc, true);
-        for (int i = 0; i < 4; i++)
-        {
-            GM.CardSystem.GetCard(BelongTo.Public, true);
-        }
-
-        GM.Rule.EndRound();
-    }
-
-    [Button]
-    public void NewTurn()
-    {
-        DestroyAllCard();
-        HideAll();
     }
 }

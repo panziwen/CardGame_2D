@@ -1,6 +1,4 @@
-﻿using System;
-using ExcleTool;
-using Sirenix.OdinInspector;
+﻿using ExcleTool;
 using UnityEngine;
 
 public class GameManager : Mono, ISOBJHandler
@@ -11,9 +9,7 @@ public class GameManager : Mono, ISOBJHandler
     public GameRule Rule = new();
     public DiceSystem DiceSystem = new();
     public CardSystem CardSystem = new();
-
     public Table Table;
-
     public SceneInterface sceneInterface;
 
     private void Awake()
