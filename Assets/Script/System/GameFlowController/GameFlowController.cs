@@ -11,7 +11,6 @@ public class GameFlowController : BaseSystem
     public void StartGame()
     {
         SelectContent();
-
         DealHoleCards();
         currentState = GameState.PreFlop;
         OnPhaseStart(currentState);
@@ -87,6 +86,9 @@ public class GameFlowController : BaseSystem
 
     private void DealHoleCards()
     {
+        //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
+        //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
+        //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
         GM.CardSystem.GetCard(BelongTo.Player, true);
         GM.CardSystem.GetCard(BelongTo.Npc, true);
         GM.CardSystem.GetCard(BelongTo.Player, true);

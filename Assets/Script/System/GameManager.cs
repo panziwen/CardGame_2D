@@ -4,7 +4,7 @@ using UnityEngine;
 public class GameManager : Mono, ISOBJHandler
 {
     public static GameManager I;
-    public GameFlowController GameController;
+    public GameFlowController GameController = new();
     public AISystem AI = new();
     public GameRule Rule = new();
     public DiceSystem DiceSystem = new();
@@ -22,8 +22,8 @@ public class GameManager : Mono, ISOBJHandler
         SingletonInit();
         AssetInit();
         ExcelDataInit();
-        TableInit();
         SystemInit();
+        TableInit();
     }
 
     private void SingletonInit()
@@ -54,6 +54,7 @@ public class GameManager : Mono, ISOBJHandler
     private void SystemInit()
     {
         Rule.Init();
+        // GameController.
     }
 
     private void TableInit()
