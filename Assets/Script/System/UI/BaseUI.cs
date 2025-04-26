@@ -1,7 +1,7 @@
 public class BaseUI : Mono, IMainHandler
 {
-    public GameManager _gm;
-    public SceneInterface _sceneInterface;
+    private GameManager _gm;
+    protected SceneInterface _sceneInterface;
     public bool IsOpen;
 
     public GameManager GM

@@ -1045,7 +1045,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerCardBoxParent: {fileID: 2250701000365167110}
   publicCardBoxParent: {fileID: 1858929190875246667}
-  enemyCardBoxParent: {fileID: 2457206800808916474}
+  npcCardBoxParent: {fileID: 2457206800808916474}
 --- !u!1 &5511118546045363673
 GameObject:
   m_ObjectHideFlags: 0
@@ -1242,7 +1242,7 @@ GameObject:
   - component: {fileID: 2999444263834574674}
   - component: {fileID: 2457206800808916474}
   m_Layer: 5
-  m_Name: Enemy
+  m_Name: Npc
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

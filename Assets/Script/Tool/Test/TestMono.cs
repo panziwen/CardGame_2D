@@ -1,7 +1,19 @@
-﻿using Sirenix.OdinInspector;
+﻿using System;
+using Sirenix.OdinInspector;
 
 public class TestMono : BaseUI
 {
+    private void Awake()
+    {
+        DontDestroyOnLoad(gameObject);
+    }
+
+    [Button]
+    public void StartGame()
+    {
+        GM.GameController.StartGame();
+    }
+
     [Button]
     public void TestPlayCard()
     {
