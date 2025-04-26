@@ -473,7 +473,6 @@
                 return d.FirstOrDefault(o => o.ToString() == value);
             }
 
-
             if (targetType == typeof(CardPoints))
             {
                 var d = CSharpExpand.EnumToList<CardPoints>();

@@ -1,3 +1,5 @@
+using NPOI.Util;
+
 public enum Suits
 {
     Spade, // 黑桃
@@ -63,4 +65,11 @@ public enum AIActionType
     Call,
     Raise,
     Fold
+}
+
+public enum CharacterType
+{
+    Player,
+    Npc,
+    Boss,
 }
