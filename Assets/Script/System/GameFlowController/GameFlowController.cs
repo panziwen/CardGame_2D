@@ -7,20 +7,18 @@ public class GameFlowController : BaseSystem
     private bool playerActed = false;
     public AISystem aiSystem => GM.AI;
 
+    public void Init(int __deck = 1)
+    {
+        CardSystemInit(__deck);
+        DiceSystemInit();
+    }
 
     public void StartGame()
     {
-        SelectContent();
         DealHoleCards();
         currentState = GameState.PreFlop;
         OnPhaseStart(currentState);
         Debug.Log("游戏开始，已发玩家与NPC手牌，进入 PreFlop 阶段");
-    }
-
-    private void SelectContent()
-    {
-        CardSystemInit(1);
-        DiceSystemInit();
     }
 
     private void ChangeNextSteep()
@@ -95,14 +93,12 @@ public class GameFlowController : BaseSystem
         GM.CardSystem.GetCard(BelongTo.Npc, true);
     }
 
-    private void DealCommunityCards(int count)
+    public void DealCommunityCards(int count)
     {
         for (int i = 0; i < count; i++)
         {
             GM.CardSystem.GetCard(BelongTo.Public, true);
         }
-
-        GM.Table.ShowAll();
     }
 
     private bool HaveAllActorsActed()

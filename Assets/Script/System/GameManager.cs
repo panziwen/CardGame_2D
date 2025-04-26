@@ -54,7 +54,6 @@ public class GameManager : Mono, ISOBJHandler
     private void SystemInit()
     {
         Rule.Init();
-        // GameController.
     }
 
     private void TableInit()

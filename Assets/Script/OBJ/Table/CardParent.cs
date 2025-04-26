@@ -18,6 +18,7 @@ public class CardParent : OBJ
     public CardBox Cell4;
     public CardBox Cell5;
     public int CurIndex => allBoxes.FindAll(d => d.isShow).Count;
+    public bool CanSetCard => CurIndex < allBoxes.Count;
 
     private List<CardBox> allBoxes = new List<CardBox>();
     public List<(Suits suit, int number)> allCards = new List<(Suits, int)>();

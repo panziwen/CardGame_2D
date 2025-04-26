@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using ExcleTool;
-using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
@@ -44,6 +46,21 @@ public class CardSystem : BaseSystem
 
     public List<CardCell> GetCard(BelongTo __belongTo, bool __flip, int __count = 1)
     {
+        switch (__belongTo)
+        {
+            case BelongTo.Player:
+                if (!GM.Table.playerCardBoxParent.CanSetCard) return null;
+                break;
+            case BelongTo.Npc:
+                if (!GM.Table.npcCardBoxParent.CanSetCard) return null;
+                break;
+            case BelongTo.Public:
+                if (!GM.Table.publicCardBoxParent.CanSetCard) return null;
+                break;
+            default:
+                return null;
+        }
+
         // 如果还没初始化或已经发完，再重新洗一次（可根据需求决定何时重新洗卡）
         if (_deck.Count == 0 || _deckIndex >= _deck.Count)
         {

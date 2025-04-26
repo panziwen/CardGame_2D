@@ -3,15 +3,41 @@ using Sirenix.OdinInspector;
 
 public class TestMono : BaseUI
 {
+    private bool inited = false;
+
     private void Awake()
     {
+        inited = false;
         DontDestroyOnLoad(gameObject);
+    }
+
+    [Button]
+    public void InitGame()
+    {
+        GM.GameController.Init();
     }
 
     [Button]
     public void StartGame()
     {
+        if (!inited)
+        {
+            InitGame();
+        }
+
         GM.GameController.StartGame();
+    }
+
+    [Button]
+    public void PublicCard()
+    {
+        GM.GameController.DealCommunityCards(1);
+    }
+
+    [Button]
+    public void EndRound()
+    {
+        GM.Rule.EndRound();
     }
 
     [Button]
@@ -26,8 +52,6 @@ public class TestMono : BaseUI
         {
             GM.CardSystem.GetCard(BelongTo.Public, true);
         }
-
-        GM.Rule.EndRound();
     }
 
     [Button]
