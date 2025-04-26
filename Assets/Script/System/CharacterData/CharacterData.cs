@@ -6,6 +6,8 @@ using UnityEngine;
 /// </summary>
 public class CharacterData : BaseSystem
 {
+    public bool HasActed;
+
     /// <summary>
     /// 角色名称（如 “Player1” 、“AI1”）
     /// </summary>

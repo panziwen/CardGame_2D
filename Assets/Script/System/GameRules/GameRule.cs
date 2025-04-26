@@ -31,7 +31,7 @@ public class GameRule : BaseSystem
     {
         if (GM.Table == null) return;
         var playerCard = GM.Table.playerCardBoxParent.allCards;
-        var enemyCard = GM.Table.enemyCardBoxParent.allCards;
+        var npcCard = GM.Table.npcCardBoxParent.allCards;
         var publicCard = GM.Table.publicCardBoxParent.allCards;
 
         // 将玩家手牌和公共牌合并
@@ -40,23 +40,23 @@ public class GameRule : BaseSystem
         playerCombination.AddRange(publicCard);
 
         // 将对家手牌和公共牌合并
-        var enemyCombination = new List<(Suits suit, int number)>();
-        enemyCombination.AddRange(enemyCard);
-        enemyCombination.AddRange(publicCard);
+        var npcCombination = new List<(Suits suit, int number)>();
+        npcCombination.AddRange(npcCard);
+        npcCombination.AddRange(publicCard);
 
         // 计算各自得分
         int playerScore = EvaluateHand(playerCombination);
-        int enemyScore = EvaluateHand(enemyCombination);
+        int npcScore = EvaluateHand(npcCombination);
 
         // 输出调试信息或后续游戏逻辑
-        Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {enemyScore}");
+        Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
 
         // 如果需要在此判断胜负
-        if (playerScore > enemyScore)
+        if (playerScore > npcScore)
         {
             Debug.Log("玩家胜利！");
         }
-        else if (playerScore < enemyScore)
+        else if (playerScore < npcScore)
         {
             Debug.Log("对家胜利！");
         }

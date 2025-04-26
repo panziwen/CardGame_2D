@@ -8,9 +8,10 @@ public class Table : OBJ
 {
     public CardParent playerCardBoxParent;
     public CardParent publicCardBoxParent;
-    public CardParent enemyCardBoxParent;
+    public CardParent npcCardBoxParent;
+
     public CharacterData Player => playerCardBoxParent.Self;
-    public CharacterData Enemy => enemyCardBoxParent.Self;
+    public CharacterData Npc => npcCardBoxParent.Self;
 
     protected override void FirstInit()
     {
@@ -24,8 +25,8 @@ public class Table : OBJ
             case BelongTo.Player:
                 playerCardBoxParent.SetCell(__cell);
                 break;
-            case BelongTo.Enemy:
-                enemyCardBoxParent.SetCell(__cell);
+            case BelongTo.Npc:
+                npcCardBoxParent.SetCell(__cell);
                 break;
             case BelongTo.Public:
                 publicCardBoxParent.SetCell(__cell);
@@ -39,21 +40,21 @@ public class Table : OBJ
     private void HideAll()
     {
         playerCardBoxParent.CloseAll();
-        enemyCardBoxParent.CloseAll();
+        npcCardBoxParent.CloseAll();
         publicCardBoxParent.CloseAll();
     }
 
     public void DestroyAllCard()
     {
         playerCardBoxParent.DestroyAllCard();
-        enemyCardBoxParent.DestroyAllCard();
+        npcCardBoxParent.DestroyAllCard();
         publicCardBoxParent.DestroyAllCard();
     }
 
     public void ShowAll()
     {
         playerCardBoxParent.ShowAll();
-        enemyCardBoxParent.ShowAll();
+        npcCardBoxParent.ShowAll();
         publicCardBoxParent.ShowAll();
     }
 
@@ -64,8 +65,8 @@ public class Table : OBJ
             case BelongTo.Player:
                 playerCardBoxParent.Show(i);
                 break;
-            case BelongTo.Enemy:
-                enemyCardBoxParent.Show(i);
+            case BelongTo.Npc:
+                npcCardBoxParent.Show(i);
                 break;
             case BelongTo.Public:
                 publicCardBoxParent.Show(i);
@@ -80,10 +81,10 @@ public class Table : OBJ
     public void TestPlayCard()
     {
         GM.CardSystem.GetCard(BelongTo.Player, true);
-        GM.CardSystem.GetCard(BelongTo.Enemy, true);
+        GM.CardSystem.GetCard(BelongTo.Npc, true);
         GM.CardSystem.GetCard(BelongTo.Public, true);
         GM.CardSystem.GetCard(BelongTo.Player, true);
-        GM.CardSystem.GetCard(BelongTo.Enemy, true);
+        GM.CardSystem.GetCard(BelongTo.Npc, true);
         for (int i = 0; i < 4; i++)
         {
             GM.CardSystem.GetCard(BelongTo.Public, true);

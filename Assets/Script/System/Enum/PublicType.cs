@@ -28,7 +28,7 @@ public enum DiceValueType
 public enum BelongTo
 {
     Player,
-    Enemy,
+    Npc,
     Public,
 }
 
@@ -55,4 +55,12 @@ public enum GameState
     River, // 翻第五张公共牌后，等待操作阶段
     Showdown, // 摊牌结算
     GameEnd // 本局游戏结束/等待开始下一局
+}
+
+public enum AIActionType
+{
+    Check,
+    Call,
+    Raise,
+    Fold
 }

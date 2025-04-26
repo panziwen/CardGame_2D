@@ -1,114 +1,89 @@
 ﻿using UnityEngine;
-using System.Collections.Generic;
 
+/// <summary>
+/// NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
+/// </summary>
 public class AISystem : BaseSystem
 {
-    // 可以存储一些AI需要的状态信息，如牌、当前筹码、AI风格等
-    // private List<CardCell> aiHandCards = new List<CardCell>();
-    // private int aiChips; // AI 当前可用筹码
-    // private string aiName = "AI_Player";
-    // public CharacterData CurrentCharacterData => GM.Table.Enemy;
+    // // 当前是否已经完成操作（用于流程判断）
+    // public bool HasActed { get; private set; } = false;
     //
     // /// <summary>
-    // /// AI 初始化，例如设置对应难度、初始筹码等
+    // /// AI 决策类型枚举
     // /// </summary>
-    // public void Init(int initialChips, string name = "AI_Player")
+    // public enum AIDecision
     // {
-    //     aiChips = initialChips;
-    //     aiName = name;
-    //
-    //     // 其他AI行为或数值初始化
-    //     Debug.Log($"{aiName} 已初始化，起始筹码：{aiChips}");
+    //     Fold, // 弃牌
+    //     Call, // 跟注
+    //     Raise, // 加注
+    //     Check // 过牌
     // }
     //
     // /// <summary>
-    // /// AI 获得牌。这里演示从 GameManager 的 CardSystem 抓2张牌到手牌中
+    // /// 根据当前游戏阶段决定 NPC 的行为
     // /// </summary>
-    // public void GetInitialCards()
+    // public AIDecision DecideAction(GameState state)
     // {
-    //     // 假设一次发两张
-    //     var cards = GM.CardSystem.GetCard(BelongTo.Enemy, 2);
-    //     aiHandCards.AddRange(cards);
+    //     int roll = Random.Range(0, 100);
     //
-    //     // 输出调试信息，实际可根据需求隐藏
-    //     Debug.Log($"{aiName} 抓到了 {cards.Count} 张手牌。");
-    // }
-    //
-    // /// <summary>
-    // /// 演示AI根据简单逻辑做决策：根据手牌评分进行下注、跟注或弃牌
-    // /// </summary>
-    // /// <param name="currentBet">当前桌上最高下注额</param>
-    // /// <param name="communityCards">公共牌</param>
-    // /// <returns>AI 决定下注的筹码量，返回0表示弃牌</returns>
-    // public int MakeDecision(int currentBet, List<CardCell> communityCards)
-    // {
-    //     // 1. 简单获取AI自身牌力
-    //     //    你可以调用之前实现的 EvaluateHand(hand, communityCards) 来评估牌分
-    //     int aiScore = GM.Rule.EvaluateHand(aiHandCards, communityCards);
-    //
-    //     // 2. 定义一个非常基础的“牌分→动作”逻辑：
-    //     //    - 分数特别低 → 可能直接弃牌
-    //     //    - 分数中等且能跟注 → 就跟注
-    //     //    - 分数高 → 考虑跟注或加注
-    //     // 这一部分可根据需要写得更复杂，如结合AI风格、筹码量、已下注金额等
-    //     if (aiScore < 5000)
+    //     switch (state)
     //     {
-    //         // 牌力普遍较弱，AI 可能选择弃牌
-    //         // 返回0表示弃牌
-    //         Debug.Log($"{aiName} 牌力较差，选择弃牌");
-    //         return 0;
-    //     }
-    //     else if (aiScore < 20000)
-    //     {
-    //         // N 倍分数策略加成
-    //         int callAmount = currentBet;
-    //         if (callAmount > aiChips)
-    //         {
-    //             // 无法匹配当前注，AI 若超出范围可全下或弃牌
-    //             Debug.Log($"{aiName} 筹码不足，选择弃牌");
-    //             return 0;
-    //         }
+    //         case GameState.PreFlop:
+    //             if (roll < 20) return AIDecision.Fold;
+    //             if (roll < 60) return AIDecision.Call;
+    //             if (roll < 90) return AIDecision.Check;
+    //             return AIDecision.Raise;
     //
-    //         Debug.Log($"{aiName} 牌力一般，选择跟注 {callAmount}");
-    //         aiChips -= callAmount;
-    //         return callAmount;
-    //     }
-    //     else
-    //     {
-    //         // 牌力较好，考虑加注
-    //         // 简单示例：加注在当前注基础上 + 随机范围
-    //         int raiseAmount = currentBet + Random.Range(10, 50);
-    //         if (raiseAmount > aiChips)
-    //         {
-    //             // 若筹码不足就全下
-    //             raiseAmount = aiChips;
-    //             Debug.Log($"{aiName} 选择全下 {raiseAmount}");
-    //         }
-    //         else
-    //         {
-    //             Debug.Log($"{aiName} 牌力不错，选择加注至 {raiseAmount}");
-    //         }
+    //         case GameState.Flop:
+    //         case GameState.Turn:
+    //         case GameState.River:
+    //             if (roll < 10) return AIDecision.Fold;
+    //             if (roll < 70) return AIDecision.Call;
+    //             return AIDecision.Check;
     //
-    //         aiChips -= raiseAmount;
-    //         return raiseAmount;
+    //         default:
+    //             return AIDecision.Check;
     //     }
     // }
     //
     // /// <summary>
-    // /// AI清空上一局或退出游戏后的牌
-    // /// 也可在这里恢复某些初始状态
+    // /// 执行 NPC 行动
     // /// </summary>
-    // public void ResetAI()
+    // public void DoAction(GameState currentState)
     // {
-    //     aiHandCards.Clear();
-    //     Debug.Log($"{aiName} 重置完成。");
+    //     AIDecision decision = DecideAction(currentState);
+    //
+    //     switch (decision)
+    //     {
+    //         case AIDecision.Fold:
+    //             Debug.Log("[AI] 决定弃牌");
+    //             GM.Actor.Enemy.Fold(); // 示例方法：你需要在 Enemy 类中实现
+    //             break;
+    //
+    //         case AIDecision.Call:
+    //             Debug.Log("[AI] 决定跟注");
+    //             GM.Actor.Enemy.Call(); // 示例方法：你需要在 Enemy 类中实现
+    //             break;
+    //
+    //         case AIDecision.Raise:
+    //             Debug.Log("[AI] 决定加注");
+    //             GM.Actor.Enemy.Raise(10); // 示例方法，加注金额可调
+    //             break;
+    //
+    //         case AIDecision.Check:
+    //             Debug.Log("[AI] 决定检查");
+    //             GM.Actor.Enemy.Check(); // 示例方法
+    //             break;
+    //     }
+    //
+    //     HasActed = true;
     // }
     //
     // /// <summary>
-    // /// 获取AI剩余筹码
+    // /// 每回合开始前重置 AI 的行为状态
     // /// </summary>
-    // public int GetChips()
+    // public void ResetAction()
     // {
-    //     return aiChips;
+    //     HasActed = false;
     // }
 }
