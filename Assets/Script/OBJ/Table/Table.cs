@@ -4,8 +4,8 @@
     public CardParent publicCardBoxParent;
     public CardParent npcCardBoxParent;
 
-    public CharacterData Player => playerCardBoxParent.Self;
-    public CharacterData Npc => npcCardBoxParent.Self;
+    public CharacterPackage Player => playerCardBoxParent.Self;
+    public CharacterPackage Npc => npcCardBoxParent.Self;
 
     protected override void FirstInit()
     {

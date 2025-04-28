@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// 用于绑定玩家或AI角色的基础数据，如名称、当前手牌、筹码、积分等。
 /// </summary>
-public class CharacterData : BaseSystem
+public class CharacterPackage : BaseSystem
 {
     public bool HasActed;
 

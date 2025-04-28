@@ -6,10 +6,10 @@ using UnityEngine;
 public class CardParent : OBJ
 {
     public RectTransform CardParenTransform;
-    public CharacterData Self = new CharacterData();
+    public CharacterPackage Self = new CharacterPackage();
 
-    public CharacterData Npc
-        = new CharacterData();
+    public CharacterPackage Npc
+        = new CharacterPackage();
 
 
     public CardBox Cell1;
