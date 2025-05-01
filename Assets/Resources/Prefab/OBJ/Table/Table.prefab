@@ -955,7 +955,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8470461230862479140}
   - component: {fileID: 6840041719527370538}
-  - component: {fileID: 1468781176104028041}
+  - component: {fileID: 8561669182001648713}
   m_Layer: 0
   m_Name: Table
   m_TagString: Untagged
@@ -1031,7 +1031,7 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1468781176104028041
+--- !u!114 &8561669182001648713
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1040,12 +1040,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 5357172812186174223}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 818221a246754b28988b1c516063d84a, type: 3}
+  m_Script: {fileID: 11500000, guid: 8bed02c42ecc41db8d20582de8630a01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   playerCardBoxParent: {fileID: 2250701000365167110}
   publicCardBoxParent: {fileID: 1858929190875246667}
   npcCardBoxParent: {fileID: 2457206800808916474}
+  isShow: 0
 --- !u!1 &5511118546045363673
 GameObject:
   m_ObjectHideFlags: 0

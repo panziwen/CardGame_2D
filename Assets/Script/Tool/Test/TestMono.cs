@@ -11,13 +11,13 @@ public class TestMono : BaseUI
         DontDestroyOnLoad(gameObject);
     }
 
-    [Button]
+    [Button, BoxGroup("GameFlow")]
     public void InitGame()
     {
         GM.GameController.Init();
     }
 
-    [Button]
+    [Button, BoxGroup("GameFlow")]
     public void StartGame()
     {
         if (!inited)
@@ -28,19 +28,24 @@ public class TestMono : BaseUI
         GM.GameController.StartGame();
     }
 
-    [Button]
+    [Button, BoxGroup("GameFlow")]
+    public void NextTurn()
+    {
+    }
+
+    [Button, FoldoutGroup("Other")]
     public void PublicCard()
     {
         GM.GameController.DealCommunityCards(1);
     }
 
-    [Button]
+    [Button, FoldoutGroup("Other")]
     public void EndRound()
     {
         GM.Rule.EndRound();
     }
 
-    [Button]
+    [Button, FoldoutGroup("Other")]
     public void TestPlayCard()
     {
         GM.CardSystem.GetCard(BelongTo.Player, true);
@@ -54,10 +59,10 @@ public class TestMono : BaseUI
         }
     }
 
-    [Button]
+    [Button, FoldoutGroup("Other")]
     public void NewTurn()
     {
-        GM.Table.DestroyAllCard();
-        GM.Table.HideAll();
+        // GM.tableSystem.DestroyAllCard();
+        // GM.tableSystem.HideAll();
     }
 }

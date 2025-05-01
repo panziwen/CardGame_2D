@@ -6,12 +6,23 @@ using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
+    private readonly TableSystem _tableSystem;
+    private readonly AllGameUseDataSet _allGameUseDataSet;
+    private readonly GameOperation _gameOperation;
     public List<CardCell> AllCardCells = new List<CardCell>();
     private List<PokerData> _deck = new List<PokerData>();
     public int _decksOfCards = 1;
 
     // 标记当前已经发出的牌索引
     private int _deckIndex = 1;
+
+    public CardSystem(TableSystem tableSystem, AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
+    {
+        _tableSystem = tableSystem;
+        _allGameUseDataSet = allGameUseDataSet;
+        _gameOperation = gameOperation;
+    }
+
 
     public void Init()
     {
@@ -49,13 +60,13 @@ public class CardSystem : BaseSystem
         switch (__belongTo)
         {
             case BelongTo.Player:
-                if (!GM.Table.playerCardBoxParent.CanSetCard) return null;
+                if (!_tableSystem.playerCardBoxParent.CanSetCard) return null;
                 break;
             case BelongTo.Npc:
-                if (!GM.Table.npcCardBoxParent.CanSetCard) return null;
+                if (!_tableSystem.npcCardBoxParent.CanSetCard) return null;
                 break;
             case BelongTo.Public:
-                if (!GM.Table.publicCardBoxParent.CanSetCard) return null;
+                if (!_tableSystem.publicCardBoxParent.CanSetCard) return null;
                 break;
             default:
                 return null;
@@ -80,11 +91,12 @@ public class CardSystem : BaseSystem
             var cardData = _deck[_deckIndex];
             _deckIndex++;
             // 实例化对应的 CardCell
-            var card = Object.Instantiate(GM.AllGameUseDataSet.Card);
+            //NODE 需要修改
+            var card = Object.Instantiate(_allGameUseDataSet.Card);
             card.CardInit(cardData, __flip);
             // 保存到管理列表并放在桌面
             AllCardCells.Add(card);
-            GM.Table.SetCard(__belongTo, card);
+            _tableSystem.SetCard(__belongTo, card);
             drawnCards.Add(card);
         }
 

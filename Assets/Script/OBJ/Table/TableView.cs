@@ -1,4 +1,4 @@
-﻿public class Table : OBJ
+﻿public class TableView : OBJ
 {
     public CardParent playerCardBoxParent;
     public CardParent publicCardBoxParent;
@@ -6,10 +6,12 @@
 
     public CharacterPackage Player => playerCardBoxParent.Self;
     public CharacterPackage Npc => npcCardBoxParent.Self;
+    public bool isShow = false;
 
     protected override void FirstInit()
     {
         HideAll();
+        Hide();
     }
 
     public void SetCard(BelongTo __belongTo, CardCell __cell)
@@ -52,22 +54,31 @@
         publicCardBoxParent.ShowAll();
     }
 
-    public void Show(BelongTo __belongTo, int i)
+    public void Hide()
     {
-        switch (__belongTo)
-        {
-            case BelongTo.Player:
-                playerCardBoxParent.Show(i);
-                break;
-            case BelongTo.Npc:
-                npcCardBoxParent.Show(i);
-                break;
-            case BelongTo.Public:
-                publicCardBoxParent.Show(i);
-                break;
-            default:
-                $"{nameof(BelongTo)}:{__belongTo}超限".Exception();
-                break;
-        }
+        isShow = false;
+        gameObject.SetActive(false);
+    }
+
+    public void Show()
+    {
+        isShow = true;
+        gameObject.SetActive(true);
+
+        // switch (__belongTo)
+        // {
+        //     case BelongTo.Player:
+        //         playerCardBoxParent.Show(i);
+        //         break;
+        //     case BelongTo.Npc:
+        //         npcCardBoxParent.Show(i);
+        //         break;
+        //     case BelongTo.Public:
+        //         publicCardBoxParent.Show(i);
+        //         break;
+        //     default:
+        //         $"{nameof(BelongTo)}:{__belongTo}超限".Exception();
+        //         break;
+        // }
     }
 }

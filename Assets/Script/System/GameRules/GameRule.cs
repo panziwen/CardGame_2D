@@ -5,6 +5,7 @@ using UnityEngine;
 
 public class GameRule : BaseSystem
 {
+    private readonly TableSystem _tableSystem;
     private List<List<CardCell>> playerHands = new List<List<CardCell>>();
     private List<CardCell> communityCards = new List<CardCell>();
     private int currentPlayerIndex;
@@ -22,6 +23,10 @@ public class GameRule : BaseSystem
     private int Pair => CardPointData.GetData(CardPoints.Pair).f_Point;
     private int HighCard => CardPointData.GetData(CardPoints.HighCard).f_Point;
 
+    public GameRule(TableSystem tableSystem)
+    {
+        _tableSystem = tableSystem;
+    }
 
     public void Init()
     {
@@ -29,10 +34,10 @@ public class GameRule : BaseSystem
 
     public void EndRound()
     {
-        if (GM.Table == null) return;
-        var playerCard = GM.Table.playerCardBoxParent.allCards;
-        var npcCard = GM.Table.npcCardBoxParent.allCards;
-        var publicCard = GM.Table.publicCardBoxParent.allCards;
+        if (_tableSystem == null) return;
+        var playerCard = _tableSystem.playerCardBoxParent.allCards;
+        var npcCard = _tableSystem.npcCardBoxParent.allCards;
+        var publicCard = _tableSystem.publicCardBoxParent.allCards;
 
         // 将玩家手牌和公共牌合并
         var playerCombination = new List<(Suits suit, int number)>();

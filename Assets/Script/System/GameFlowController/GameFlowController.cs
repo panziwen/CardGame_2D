@@ -2,13 +2,38 @@
 
 public class GameFlowController : BaseSystem
 {
+    private readonly AISystem _aiSystem;
+    private readonly GameRule _gameRule;
+    private readonly DiceSystem _diceSystem;
+    private readonly CardSystem _cardSystem;
+    private readonly TableSystem _tableSystem;
+    private readonly BettingSystem _bettingSystem;
+    private readonly EventCenter _eventCenter;
+    private readonly AllGameUseDataSet _allGameUseDataSet;
+    private readonly GameOperation _gameOperation;
+
     public GameState currentState = GameState.NotStarted;
 
     private bool playerActed = false;
-    public AISystem aiSystem => GM.AI;
+
+    public GameFlowController(AISystem aISystem, GameRule gameRule, DiceSystem diceSystem,
+        CardSystem cardSystem, TableSystem tableSystem, BettingSystem bettingSystem, EventCenter eventCenter,
+        AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
+    {
+        _aiSystem = aISystem;
+        _gameRule = gameRule;
+        _diceSystem = diceSystem;
+        _cardSystem = cardSystem;
+        _tableSystem = tableSystem;
+        _bettingSystem = bettingSystem;
+        _eventCenter = eventCenter;
+        _allGameUseDataSet = allGameUseDataSet;
+        _gameOperation = gameOperation;
+    }
 
     public void Init(int __deck = 1)
     {
+        _tableSystem.Show();
         CardSystemInit(__deck);
         DiceSystemInit();
     }
@@ -87,17 +112,17 @@ public class GameFlowController : BaseSystem
         //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
         //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
         //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
-        GM.CardSystem.GetCard(BelongTo.Player, true);
-        GM.CardSystem.GetCard(BelongTo.Npc, true);
-        GM.CardSystem.GetCard(BelongTo.Player, true);
-        GM.CardSystem.GetCard(BelongTo.Npc, true);
+        _cardSystem.GetCard(BelongTo.Player, true);
+        _cardSystem.GetCard(BelongTo.Npc, true);
+        _cardSystem.GetCard(BelongTo.Player, true);
+        _cardSystem.GetCard(BelongTo.Npc, true);
     }
 
     public void DealCommunityCards(int count)
     {
         for (int i = 0; i < count; i++)
         {
-            GM.CardSystem.GetCard(BelongTo.Public, true);
+            _cardSystem.GetCard(BelongTo.Public, true);
         }
     }
 
@@ -121,17 +146,17 @@ public class GameFlowController : BaseSystem
 
     private void Showdown()
     {
-        GM.Rule.EndRound();
+        _gameRule.EndRound();
     }
 
     private void CardSystemInit(int __deck)
     {
-        GM.CardSystem.SetDeck(__deck);
-        GM.CardSystem.Init();
+        _cardSystem.SetDeck(__deck);
+        _cardSystem.Init();
     }
 
     private void DiceSystemInit()
     {
-        GM.DiceSystem.Init();
+        _diceSystem.Init();
     }
 }

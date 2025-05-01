@@ -5,7 +5,13 @@ using UnityEngine;
 
 public class DiceSystem : BaseSystem
 {
+    private readonly TableSystem _tableSystem;
     public List<DiceCell> AllDiceCells = new List<DiceCell>();
+
+    public DiceSystem(TableSystem tableSystem)
+    {
+        _tableSystem = tableSystem;
+    }
 
     public void Init()
     {
@@ -23,9 +29,10 @@ public class DiceSystem : BaseSystem
 
         for (var i = 0; i < count; i++)
         {
-            var dice = GameObject.Instantiate(GM.AllGameUseDataSet.Dice, Vector3.zero, Quaternion.identity);
-            dice.DiceInit(face, i == 0);
-            AllDiceCells.Add(dice);
+            //node 需要调整
+            // var dice = GameObject.Instantiate(GM.AllGameUseDataSet.Dice, Vector3.zero, Quaternion.identity);
+            // dice.DiceInit(face, i == 0);
+            // AllDiceCells.Add(dice);
         }
 
         return d;

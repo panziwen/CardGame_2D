@@ -1,43 +1,54 @@
 ﻿using ExcleTool;
 using UnityEngine;
+using UnityEngine.Serialization;
 
-public class GameManager : Mono, ISOBJHandler
+public class GameManager : CustomSingleton<GameManager>, ISOBJHandler
 {
-    public static GameManager I;
-    public GameFlowController GameController = new();
-    public AISystem AI = new();
-    public GameRule Rule = new();
-    public DiceSystem DiceSystem = new();
-    public CardSystem CardSystem = new();
-    public Table Table;
+    public GameFlowController GameController { get; }
+    public AISystem AI { get; }
+    public GameRule Rule { get; }
+    public DiceSystem DiceSystem { get; }
+    public CardSystem CardSystem { get; }
+    public TableSystem TableSystem { get; }
+    public BettingSystem BettingSystem { get; } 
+    public EventCenter EventCenter { get; }
+
+
     public SceneInterface sceneInterface;
 
     private void Awake()
     {
+        DontDestroyOnLoad(gameObject);
+        AssetInit();
         GameInit();
     }
 
-    public void GameInit()
+    private GameManager()
     {
-        SingletonInit();
-        AssetInit();
-        ExcelDataInit();
-        SystemInit();
-        TableInit();
+        EventCenter = new EventCenter();
+        AI = new();
+        TableSystem = new();
+        BettingSystem = new();
+        DiceSystem = new(TableSystem);
+        Rule = new(TableSystem);
+        CardSystem = new(TableSystem, AllGameUseDataSet, GameOperation);
+        GameController = new GameFlowController
+        (
+            AI
+            , Rule
+            , DiceSystem
+            , CardSystem
+            , TableSystem
+            , BettingSystem
+            , EventCenter
+            , AllGameUseDataSet
+            , GameOperation
+        );
     }
 
-    private void SingletonInit()
+    private void GameInit()
     {
-        if (I == null)
-        {
-            I = this;
-        }
-        else
-        {
-            if (I != this) Destroy(gameObject);
-        }
-
-        DontDestroyOnLoad(gameObject);
+        ExcelDataInit();
     }
 
     private void AssetInit()
@@ -51,18 +62,6 @@ public class GameManager : Mono, ISOBJHandler
         ExcleCenter.常规加载();
     }
 
-    private void SystemInit()
-    {
-        Rule.Init();
-    }
-
-    private void TableInit()
-    {
-        if (Table == null)
-        {
-            Table = Instantiate(AllGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
-        }
-    }
 
     #region Asset
 
