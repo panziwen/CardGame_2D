@@ -20,7 +20,7 @@ public class BaseUI : Mono, IMainHandler
 
     public SceneInterface SceneInterface
     {
-        get { return _sceneInterface ??= GM.sceneInterface; }
+        get { return _sceneInterface ??= GM.SceneInterface; }
         set => _sceneInterface = value;
     }
 

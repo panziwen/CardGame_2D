@@ -40,7 +40,7 @@
         publicCardBoxParent.CloseAll();
     }
 
-    public void DestroyAllCard()
+    public void DestroyAllCard() 
     {
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();

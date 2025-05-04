@@ -23,7 +23,7 @@ public class AllGameUseDataSet : ScriptableObject
 
     public CardCell Card;
     public DiceCell Dice;
-    [FormerlySerializedAs("Table")] public TableSystem tableSystem;
+    public TableView Table;
 
     public Sprite Spade;
     public Sprite Heart;

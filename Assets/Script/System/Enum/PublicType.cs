@@ -73,3 +73,11 @@ public enum CharacterType
     Npc,
     Boss,
 }
+
+public enum AppScene
+{
+    Title,
+    Start,
+    CharacterSelect,
+    Game
+}
