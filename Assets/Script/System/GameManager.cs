@@ -12,7 +12,7 @@ public class GameManager : CustomSingleton<GameManager>
     public EventCenter EventCenter;
     public AllGameUseDataSet AllGameUseDataSet;
     public GameOperation GameOperation;
-    public SceneInterface SceneInterface;
+    public SceneFlowController SceneFlowController;
 
     private void Awake()
     {
@@ -23,7 +23,7 @@ public class GameManager : CustomSingleton<GameManager>
     private void GameInit()
     {
         ExcelDataInit();
-        SceneInterface = new SceneInterface();
+        SceneFlowController = new SceneFlowController();
         EventCenter = new EventCenter();
         AI = new AISystem();
         TableSystem = new TableSystem();

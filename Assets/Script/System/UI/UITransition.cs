@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-public class UITransition : MonoBehaviour
+public class UITransition : BaseUI
 {
     public static UITransition I;
 

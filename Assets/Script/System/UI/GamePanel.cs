@@ -14,25 +14,25 @@ public class GamePanel : BaseUI
 
     private void DrawCardEvent()
     {
-        if (_totalOperation >= GM.GameOperation.Operations)
-        {
-            "操作数达到上限".Log();
-            return;
-        }
-
-        GM.CardSystem.GetCard(BelongTo.Player, false);
-        _totalOperation += 1;
+        // if (_totalOperation >= GM.GameOperation.Operations)
+        // {
+        //     "操作数达到上限".Log();
+        //     return;
+        // }
+        //
+        // GM.CardSystem.GetCard(BelongTo.Player, false);
+        // _totalOperation += 1;
     }
 
     private void RollDiceEvent()
     {
-        if (_totalOperation >= GM.GameOperation.Operations)
-        {
-            "操作数达到上限".Log();
-            return;
-        }
-
-        GM.DiceSystem.GetDice();
-        _totalOperation += 1;
+        // if (_totalOperation >= GM.GameOperation.Operations)
+        // {
+        //     "操作数达到上限".Log();
+        //     return;
+        // }
+        //
+        // GM.DiceSystem.GetDice();
+        // _totalOperation += 1;
     }
 }

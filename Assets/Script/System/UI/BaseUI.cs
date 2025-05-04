@@ -1,28 +1,6 @@
-public class BaseUI : Mono, IMainHandler
+public class BaseUI : Mono, ISceneInterface
 {
-    private GameManager _gm;
-    protected SceneInterface _sceneInterface;
     public bool IsOpen;
-
-    public GameManager GM
-    {
-        get
-        {
-            if (_gm == null)
-            {
-                _gm = GameManager.I;
-            }
-
-            return _gm;
-        }
-        set => _gm = value;
-    }
-
-    public SceneInterface SceneInterface
-    {
-        get { return _sceneInterface ??= GM.SceneInterface; }
-        set => _sceneInterface = value;
-    }
 
     public void Show()
     {
@@ -34,5 +12,15 @@ public class BaseUI : Mono, IMainHandler
     {
         IsOpen = false;
         gameObject.SetActive(false);
+    }
+
+    public virtual void OnSceneEnter()
+    {
+        throw new System.NotImplementedException();
+    }
+
+    public virtual void OnSceneExit()
+    {
+        throw new System.NotImplementedException();
     }
 }

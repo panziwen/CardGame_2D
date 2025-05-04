@@ -1,4 +1,4 @@
-﻿public class StartSceneInterface : CustomSingleton<StartSceneInterface>,ISceneInterface
+﻿public class StartSceneInterface : BaseUI
 {
     public void OnSceneEnter()
     {

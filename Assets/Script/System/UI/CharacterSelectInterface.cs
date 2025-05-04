@@ -1,4 +1,4 @@
-﻿public class CharacterSelectInterface : CustomSingleton<CharacterSelectInterface>,ISceneInterface
+﻿public class CharacterSelectInterface : BaseUI
 {
     public void OnSceneEnter()
     {
