@@ -9,6 +9,17 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField] private GameSceneInterface gamePanel;
     [SerializeField] private UITransition transition; // 对应 UITransitionPanel
 
+    /// <summary>
+    /// 直接隐藏所有 UI（可在切出后用）
+    /// </summary>
+    public void HideAll()
+    {
+        titlePanel.gameObject.SetActive(false);
+        startPanel.gameObject.SetActive(false);
+        characterSelectPanel.gameObject.SetActive(false);
+        gamePanel.gameObject.SetActive(false);
+    }
+
     public void ShowOnly(AppScene scene)
     {
         // 隐藏所有场景Panel
@@ -34,7 +45,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     {
         // 播放渐隐
         // yield return transition.FadeOut();
-        // // 切场景面板
+        // // 切场景面板 
         // ShowOnly(scene);
         // // 播放渐显
         // yield return transition.FadeIn();

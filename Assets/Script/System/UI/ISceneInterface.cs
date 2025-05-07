@@ -1,5 +1,13 @@
 ﻿public interface ISceneInterface
 {
-    void OnSceneEnter(); // 场景进入后调用（SceneFlowController 控制）
-    void OnSceneExit(); // 场景离开时清理（可选）
+    /// <summary>
+    /// 场景进入时由 SceneFlowController 调用
+    /// </summary>
+    /// <param name="sceneFlow">流程控制器引用</param>
+    void OnSceneEnter(SceneFlowController sceneFlow);
+
+    /// <summary>
+    /// 场景退出时（可选）由 SceneFlowController 调用
+    /// </summary>
+    void OnSceneExit();
 }

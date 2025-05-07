@@ -14,7 +14,7 @@ public class BaseUI : Mono, ISceneInterface
         gameObject.SetActive(false);
     }
 
-    public virtual void OnSceneEnter()
+    public void OnSceneEnter(SceneFlowController sceneFlow)
     {
         throw new System.NotImplementedException();
     }
