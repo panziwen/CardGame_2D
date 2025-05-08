@@ -22,7 +22,7 @@ public class TitleSceneInterface : BaseUI
         // 开始闪烁并在结束后切场景
         StartCoroutine(BlinkAndLoadNext());
     }
-
+    
     /// <summary>
     /// 由 SceneFlowController 调用，切出 Title 面板前触发
     /// </summary>
