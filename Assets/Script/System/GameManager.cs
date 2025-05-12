@@ -2,16 +2,16 @@
 
 public class GameManager : CustomSingleton<GameManager>
 {
-    public GameFlowController GameController;
-    public AISystem AI;
-    public GameRule Rule;
-    public DiceSystem DiceSystem;
-    public CardSystem CardSystem;
-    public TableSystem TableSystem;
-    public BettingSystem BettingSystem;
-    public EventCenter EventCenter;
-    public AllGameUseDataSet AllGameUseDataSet;
-    public GameOperation GameOperation;
+    public GameFlowController  GameController;
+    public AISystem            AI;
+    public GameRule            Rule;
+    public DiceSystem          DiceSystem;
+    public CardSystem          CardSystem;
+    public TableSystem         TableSystem;
+    public BettingSystem       BettingSystem;
+    public EventCenter         EventCenter;
+    public AllGameUseDataSet   AllGameUseDataSet;
+    public GameOperation       GameOperation;
     public SceneFlowController SceneFlowController;
 
     private void Awake()
@@ -23,30 +23,35 @@ public class GameManager : CustomSingleton<GameManager>
     private void GameInit()
     {
         ExcelDataInit();
-        SceneFlowController = new SceneFlowController();
-        EventCenter = new EventCenter();
-        AI = new AISystem();
-        TableSystem = new TableSystem();
-        BettingSystem = new BettingSystem();
-        DiceSystem = new DiceSystem(TableSystem);
-        Rule = new GameRule(TableSystem);
-        CardSystem = new CardSystem(TableSystem, AllGameUseDataSet, GameOperation);
-        GameController = new GameFlowController
-        (
-            AI,
-            Rule,
-            DiceSystem,
-            CardSystem,
-            TableSystem,
-            BettingSystem,
-            EventCenter,
-            AllGameUseDataSet,
-            GameOperation
-        );
+        SystemInit();
     }
 
     private void ExcelDataInit()
     {
         ExcleCenter.常规加载();
+    }
+
+    private void SystemInit()
+    {
+        SceneFlowController = new SceneFlowController();
+        EventCenter         = new EventCenter();
+        AI                  = new AISystem();
+        TableSystem         = new TableSystem();
+        BettingSystem       = new BettingSystem();
+        DiceSystem          = new DiceSystem(TableSystem);
+        Rule                = new GameRule(TableSystem);
+        CardSystem          = new CardSystem(TableSystem, AllGameUseDataSet, GameOperation);
+        GameController = new GameFlowController
+            (
+             AI,
+             Rule,
+             DiceSystem,
+             CardSystem,
+             TableSystem,
+             BettingSystem,
+             EventCenter,
+             AllGameUseDataSet,
+             GameOperation
+            );
     }
 }
