@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections;
 using Sirenix.OdinInspector;
+using UnityEngine;
 
 public class TestMono : BaseUI
 {
@@ -9,6 +11,17 @@ public class TestMono : BaseUI
     {
         inited = false;
         DontDestroyOnLoad(gameObject);
+    }
+
+    [Button, BoxGroup("测试携程")]
+    public void InitGame()
+    {
+        CoroutineHost.I.Run(dsadsa());
+    }
+
+    public IEnumerator dsadsa()
+    {
+        yield return new WaitForSeconds(1);
     }
 
     // [Button, BoxGroup("GameFlow")]
