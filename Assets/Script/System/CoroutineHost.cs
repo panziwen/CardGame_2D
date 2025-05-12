@@ -1,4 +1,7 @@
-﻿public class CoroutineHost: CustomSingleton<CoroutineHost>
+﻿using System.Collections;
+using UnityEngine;
+
+public class CoroutineHost : CustomSingleton<CoroutineHost>
 {
     public Coroutine Run(IEnumerator routine)
     {

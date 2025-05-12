@@ -14,7 +14,7 @@ public class TestMono : BaseUI
     }
 
     [Button, BoxGroup("测试携程")]
-    public void InitGame()
+    public void CoroutineTest()
     {
         CoroutineHost.I.Run(dsadsa());
     }
@@ -22,6 +22,7 @@ public class TestMono : BaseUI
     public IEnumerator dsadsa()
     {
         yield return new WaitForSeconds(1);
+        "协程测试".Log();
     }
 
     // [Button, BoxGroup("GameFlow")]
