@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine.SceneManagement;
 
@@ -17,7 +18,8 @@ public class SceneFlowController : BaseSystem
         yield return GlobalUIManager.I.TransitionTo(target); // 这里你只依赖接口行为
 
         // 2. 物理加载 Unity 场景（假设场景名和枚举名称一致）
-        var op = SceneManager.LoadSceneAsync(target.ToString());
+        var scene = GetSceneName(target);
+        var op    = SceneManager.LoadSceneAsync(scene);
         op.allowSceneActivation = true;
         while (!op.isDone)
             yield return null;
@@ -51,5 +53,19 @@ public class SceneFlowController : BaseSystem
                 GlobalUIManager.I.gamePanel.OnSceneEnter(this);
                 break;
         }
+    }
+
+    private string GetSceneName(AppScene target)
+    {
+        var str = target switch
+        {
+            AppScene.Title           => "Game_Title",
+            AppScene.Start           => "Game_Start",
+            AppScene.CharacterSelect => "Game_CharacterSelect",
+            AppScene.Game            => "Game_Game",
+            _                        => throw new ArgumentOutOfRangeException(nameof(target), target, null)
+        };
+
+        return str;
     }
 }
