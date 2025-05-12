@@ -19,10 +19,13 @@ public class SceneFlowController : BaseSystem
 
         // 2. 物理加载 Unity 场景（假设场景名和枚举名称一致）
         var scene = GetSceneName(target);
-        var op    = SceneManager.LoadSceneAsync(scene);
-        op.allowSceneActivation = true;
-        while (!op.isDone)
-            yield return null;
+        if (scene != SceneManager.GetActiveScene().name)
+        {
+            var op = SceneManager.LoadSceneAsync(scene);
+            op.allowSceneActivation = true;
+            while (!op.isDone)
+                yield return null;
+        }
 
         // 3. UI 面板切换
         GlobalUIManager.I.ShowOnly(target);
@@ -59,11 +62,11 @@ public class SceneFlowController : BaseSystem
     {
         var str = target switch
         {
-            AppScene.Title           => "Game_Title",
-            AppScene.Start           => "Game_Start",
+            AppScene.Title => "Game_Title",
+            AppScene.Start => "Game_Start",
             AppScene.CharacterSelect => "Game_CharacterSelect",
-            AppScene.Game            => "Game_Game",
-            _                        => throw new ArgumentOutOfRangeException(nameof(target), target, null)
+            AppScene.Game => "Game_Game",
+            _ => throw new ArgumentOutOfRangeException(nameof(target), target, null)
         };
 
         return str;

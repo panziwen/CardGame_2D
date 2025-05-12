@@ -10,7 +10,6 @@ public class TestMono : BaseUI
     private void Awake()
     {
         inited = false;
-        DontDestroyOnLoad(gameObject);
     }
 
     [Button, BoxGroup("测试携程")]
