@@ -1,4 +1,5 @@
 using System.Collections;
+using UnityEngine.SceneManagement;
 
 public class SceneFlowController : BaseSystem
 {
@@ -15,6 +16,17 @@ public class SceneFlowController : BaseSystem
         // 1. 淡出
         yield return GlobalUIManager.I.TransitionTo(target); // 这里你只依赖接口行为
 
+        // 2. 物理加载 Unity 场景（假设场景名和枚举名称一致）
+        var op = SceneManager.LoadSceneAsync(target.ToString());
+        op.allowSceneActivation = true;
+        while (!op.isDone)
+            yield return null;
+
+        // 3. UI 面板切换
+        GlobalUIManager.I.ShowOnly(target);
+
+        // 4. 更新内部状态
+        CurrentScene = target;
         // 2. 更新状态
         CurrentScene = target;
 

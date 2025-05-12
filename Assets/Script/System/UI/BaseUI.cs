@@ -1,6 +1,10 @@
+using UnityEngine;
+
 public class BaseUI : Mono, ISceneInterface
 {
-    public bool IsOpen;
+    public    bool                IsOpen;
+    protected Coroutine           _coroutine;
+    protected SceneFlowController _flow;
 
     public void Show()
     {
@@ -16,6 +20,8 @@ public class BaseUI : Mono, ISceneInterface
 
     public virtual void OnSceneEnter(SceneFlowController sceneFlowController)
     {
+        gameObject.SetActive(true);
+        _flow = sceneFlowController;
     }
 
     public virtual void OnSceneExit()

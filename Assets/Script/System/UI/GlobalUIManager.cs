@@ -23,10 +23,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     public void ShowOnly(AppScene scene)
     {
         // 隐藏所有场景Panel
-        titlePanel.gameObject.SetActive(false);
-        startPanel.gameObject.SetActive(false);
-        characterSelectPanel.gameObject.SetActive(false);
-        gamePanel.gameObject.SetActive(false);
+        HideAll();
 
         // 显示对应场景Panel
         switch (scene)
