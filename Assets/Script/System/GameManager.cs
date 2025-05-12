@@ -33,15 +33,15 @@ public class GameManager : CustomSingleton<GameManager>
         CardSystem = new CardSystem(TableSystem, AllGameUseDataSet, GameOperation);
         GameController = new GameFlowController
         (
-            AI
-            , Rule
-            , DiceSystem
-            , CardSystem
-            , TableSystem
-            , BettingSystem
-            , EventCenter
-            , AllGameUseDataSet
-            , GameOperation
+            AI,
+            Rule,
+            DiceSystem,
+            CardSystem,
+            TableSystem,
+            BettingSystem,
+            EventCenter,
+            AllGameUseDataSet,
+            GameOperation
         );
     }
 
