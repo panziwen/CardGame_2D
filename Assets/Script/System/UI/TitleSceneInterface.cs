@@ -10,25 +10,20 @@ public class TitleSceneInterface : BaseUI
     [SerializeField] private float blinkInterval = 0.5f; // 每次闪烁间隔
     [SerializeField] private int   blinkCount    = 2;    // 闪烁次数
 
-    private SceneFlowController _sceneFlow;
+    private Coroutine           _coroutine;
+    private SceneFlowController _flow;
 
-    /// <summary>
-    /// 由 SceneFlowController 调用，进入 Title 面板时触发
-    /// </summary>
-    // public void OnSceneEnter(SceneFlowController sceneFlow)
-    // {
-    //     gameObject.SetActive(true);
-    //     _sceneFlow = sceneFlow;
-    //     // 开始闪烁并在结束后切场景
-    //     StartCoroutine(BlinkAndLoadNext());
-    // }
+    public override void OnSceneEnter(SceneFlowController sceneFlowController)
+    {
+        gameObject.SetActive(true);
+        _flow = sceneFlowController;
+        // 开始闪烁并在结束后切场景
+        _coroutine = CoroutineHost.I.Run(BlinkAndLoadNext());
+    }
 
-    /// <summary>
-    /// 由 SceneFlowController 调用，切出 Title 面板前触发
-    /// </summary>
     public void OnSceneExit()
     {
-        StopAllCoroutines();
+        CoroutineHost.I.StopRunning(_coroutine);
         gameObject.SetActive(false);
     }
 
@@ -49,6 +44,6 @@ public class TitleSceneInterface : BaseUI
         }
 
         // 闪烁完毕，异步切到 Start 场景
-        _sceneFlow.LoadScene(AppScene.Start);
+        _flow.LoadScene(AppScene.Start);
     }
 }

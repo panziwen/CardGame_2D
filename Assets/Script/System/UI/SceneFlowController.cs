@@ -6,7 +6,8 @@ public class SceneFlowController : BaseSystem
 
     public void LoadScene(AppScene target)
     {
-        CoroutineHost.I.StartCoroutine(DoLoad(target));
+        GlobalUIManager.I.HideAll();
+        CoroutineHost.I.Run(DoLoad(target));
     }
 
     private IEnumerator DoLoad(AppScene target)
@@ -26,16 +27,16 @@ public class SceneFlowController : BaseSystem
         switch (scene)
         {
             case AppScene.Title:
-                GlobalUIManager.I.titlePanel.OnSceneEnter();
+                GlobalUIManager.I.titlePanel.OnSceneEnter(this);
                 break;
             case AppScene.Start:
-                GlobalUIManager.I.startPanel.OnSceneEnter();
+                GlobalUIManager.I.startPanel.OnSceneEnter(this);
                 break;
             case AppScene.CharacterSelect:
-                GlobalUIManager.I.characterSelectPanel.OnSceneEnter();
+                GlobalUIManager.I.characterSelectPanel.OnSceneEnter(this);
                 break;
             case AppScene.Game:
-                GlobalUIManager.I.gamePanel.OnSceneEnter();
+                GlobalUIManager.I.gamePanel.OnSceneEnter(this);
                 break;
         }
     }

@@ -14,13 +14,11 @@ public class BaseUI : Mono, ISceneInterface
         gameObject.SetActive(false);
     }
 
-    public void OnSceneEnter(SceneFlowController sceneFlow)
+    public virtual void OnSceneEnter(SceneFlowController sceneFlowController)
     {
-        throw new System.NotImplementedException();
     }
 
     public virtual void OnSceneExit()
     {
-        throw new System.NotImplementedException();
     }
 }
