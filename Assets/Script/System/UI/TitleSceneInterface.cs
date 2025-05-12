@@ -20,8 +20,8 @@ public class TitleSceneInterface : BaseUI
 
     public void OnSceneExit()
     {
+        base.OnSceneExit();
         CoroutineHost.I.StopRunning(_coroutine);
-        gameObject.SetActive(false);
     }
 
     private IEnumerator BlinkAndLoadNext()
@@ -41,6 +41,7 @@ public class TitleSceneInterface : BaseUI
         }
 
         // 闪烁完毕，异步切到 Start 场景
+        OnSceneExit();
         _flow.LoadScene(AppScene.Start);
     }
 }

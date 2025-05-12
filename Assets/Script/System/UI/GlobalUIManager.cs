@@ -14,10 +14,10 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     /// </summary>
     public void HideAll()
     {
-        titlePanel.gameObject.SetActive(false);
-        startPanel.gameObject.SetActive(false);
-        characterSelectPanel.gameObject.SetActive(false);
-        gamePanel.gameObject.SetActive(false);
+        titlePanel.Hide();
+        startPanel.Hide();
+        characterSelectPanel.Hide();
+        gamePanel.Hide();
     }
 
     public void ShowOnly(AppScene scene)
@@ -28,10 +28,10 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         // 显示对应场景Panel
         switch (scene)
         {
-            case AppScene.Title:           titlePanel.gameObject.SetActive(true); break;
-            case AppScene.Start:           startPanel.gameObject.SetActive(true); break;
-            case AppScene.CharacterSelect: characterSelectPanel.gameObject.SetActive(true); break;
-            case AppScene.Game:            gamePanel.gameObject.SetActive(true); break;
+            case AppScene.Title:           titlePanel.Show(); break;
+            case AppScene.Start:           startPanel.Show(); break;
+            case AppScene.CharacterSelect: characterSelectPanel.Show(); break;
+            case AppScene.Game:            gamePanel.Show(); break;
         }
 
         // 隐藏过渡面板

@@ -62,5 +62,15 @@ public class StartSceneInterface : BaseUI
         Application.Quit();
     }
 
+    public override void OnSceneExit()
+    {
+        base.OnSceneExit();
+        // 解绑事件
+        btnContinue.onClick.RemoveListener(OnContinueClicked);
+        btnNewGame.onClick.RemoveListener(OnNewGameClicked);
+        btnSettings.onClick.RemoveListener(OnSettingsClicked);
+        btnQuit.onClick.RemoveListener(OnQuitClicked);
+    }
+
     #endregion
 }

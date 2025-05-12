@@ -20,11 +20,12 @@ public class BaseUI : Mono, ISceneInterface
 
     public virtual void OnSceneEnter(SceneFlowController sceneFlowController)
     {
-        gameObject.SetActive(true);
+        Show();
         _flow = sceneFlowController;
     }
 
     public virtual void OnSceneExit()
     {
+        Hide();
     }
 }
