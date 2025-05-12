@@ -3,11 +3,11 @@ using UnityEngine;
 
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 {
-    [SerializeField] private TitleSceneInterface titlePanel;
-    [SerializeField] private StartSceneInterface startPanel;
-    [SerializeField] private CharacterSelectInterface characterSelectPanel;
-    [SerializeField] private GameSceneInterface gamePanel;
-    [SerializeField] private UITransition transition; // 对应 UITransitionPanel
+    [SerializeField] public TitleSceneInterface      titlePanel;
+    [SerializeField] public StartSceneInterface      startPanel;
+    [SerializeField] public CharacterSelectInterface characterSelectPanel;
+    [SerializeField] public GameSceneInterface       gamePanel;
+    [SerializeField] public UITransition             transition; // 对应 UITransitionPanel
 
     /// <summary>
     /// 直接隐藏所有 UI（可在切出后用）
@@ -31,10 +31,10 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         // 显示对应场景Panel
         switch (scene)
         {
-            case AppScene.Title: titlePanel.gameObject.SetActive(true); break;
-            case AppScene.Start: startPanel.gameObject.SetActive(true); break;
+            case AppScene.Title:           titlePanel.gameObject.SetActive(true); break;
+            case AppScene.Start:           startPanel.gameObject.SetActive(true); break;
             case AppScene.CharacterSelect: characterSelectPanel.gameObject.SetActive(true); break;
-            case AppScene.Game: gamePanel.gameObject.SetActive(true); break;
+            case AppScene.Game:            gamePanel.gameObject.SetActive(true); break;
         }
 
         // 隐藏过渡面板

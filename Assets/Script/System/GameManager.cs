@@ -24,6 +24,7 @@ public class GameManager : CustomSingleton<GameManager>
     {
         ExcelDataInit();
         SystemInit();
+        SceneFlowController.LoadScene(AppScene.Title);
     }
 
     private void ExcelDataInit()

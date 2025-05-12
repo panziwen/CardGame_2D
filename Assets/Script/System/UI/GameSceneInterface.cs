@@ -1,8 +1,8 @@
 ﻿public class GameSceneInterface : BaseUI
 {
-    public BaseBtn DrawCard;
-    public BaseBtn RollDice;
-    private int _totalOperation;
+    public  BaseBtn DrawCard;
+    public  BaseBtn RollDice;
+    private int     _totalOperation;
 
     protected override void FirstInit()
     {
@@ -34,15 +34,5 @@
         //
         // GM.DiceSystem.GetDice();
         // _totalOperation += 1;
-    }
-
-    public void OnSceneEnter()
-    {
-        throw new System.NotImplementedException();
-    }
-
-    public void OnSceneExit()
-    {
-        throw new System.NotImplementedException();
     }
 }
