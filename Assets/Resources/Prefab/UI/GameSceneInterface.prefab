@@ -2228,8 +2228,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   IsOpen: 0
-  DrawCard: {fileID: 0}
-  RollDice: {fileID: 0}
+  DrawCard: {fileID: 3939824452436578203}
+  RollDice: {fileID: 8918877515370661408}
+  txtPhase: {fileID: 0}
+  resultPanel: {fileID: 0}
+  txtResult: {fileID: 0}
 --- !u!1 &8273545494053190593
 GameObject:
   m_ObjectHideFlags: 0
