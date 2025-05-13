@@ -2,40 +2,40 @@
 
 public class GameFlowController : BaseSystem
 {
-    private readonly AISystem _aiSystem;
-    private readonly GameRule _gameRule;
-    private readonly DiceSystem _diceSystem;
-    private readonly CardSystem _cardSystem;
-    private readonly TableSystem _tableSystem;
-    private readonly BettingSystem _bettingSystem;
-    private readonly EventCenter _eventCenter;
+    private readonly AISystem          _aiSystem;
+    private readonly GameRule          _gameRule;
+    private readonly DiceSystem        _diceSystem;
+    private readonly CardSystem        _cardSystem;
+    private readonly TableSystem       _tableSystem;
+    private readonly BettingSystem     _bettingSystem;
+    private readonly EventCenter       _eventCenter;
     private readonly AllGameUseDataSet _allGameUseDataSet;
-    private readonly GameOperation _gameOperation;
+    private readonly GameOperation     _gameOperation;
 
     public GameState currentState = GameState.NotStarted;
 
     private bool playerActed = false;
 
-    public GameFlowController(AISystem aISystem, GameRule gameRule, DiceSystem diceSystem,
-        CardSystem cardSystem, TableSystem tableSystem, BettingSystem bettingSystem, EventCenter eventCenter,
-        AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
+    public GameFlowController(AISystem aISystem, GameRule gameRule, DiceSystem diceSystem, CardSystem cardSystem,
+                              TableSystem tableSystem, BettingSystem bettingSystem, EventCenter eventCenter,
+                              AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
-        _aiSystem = aISystem;
-        _gameRule = gameRule;
-        _diceSystem = diceSystem;
-        _cardSystem = cardSystem;
-        _tableSystem = tableSystem;
-        _bettingSystem = bettingSystem;
-        _eventCenter = eventCenter;
+        _aiSystem          = aISystem;
+        _gameRule          = gameRule;
+        _diceSystem        = diceSystem;
+        _cardSystem        = cardSystem;
+        _tableSystem       = tableSystem;
+        _bettingSystem     = bettingSystem;
+        _eventCenter       = eventCenter;
         _allGameUseDataSet = allGameUseDataSet;
-        _gameOperation = gameOperation;
+        _gameOperation     = gameOperation;
     }
 
-    public void Init(int __deck = 1)
+    public void GameInit(int __deck = 1)
     {
-        _tableSystem.Show();
-        CardSystemInit(__deck);
-        DiceSystemInit();
+        _deck = __deck;
+        _tableSystem.CreateTable();
+        _eventCenter.TableInit.AddListener(CardAndDiceInit);
     }
 
     public void StartGame()
@@ -113,9 +113,9 @@ public class GameFlowController : BaseSystem
         //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
         //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
         _cardSystem.GetCard(BelongTo.Player, true);
-        _cardSystem.GetCard(BelongTo.Npc, true);
+        _cardSystem.GetCard(BelongTo.Npc,    true);
         _cardSystem.GetCard(BelongTo.Player, true);
-        _cardSystem.GetCard(BelongTo.Npc, true);
+        _cardSystem.GetCard(BelongTo.Npc,    true);
     }
 
     public void DealCommunityCards(int count)
@@ -149,14 +149,12 @@ public class GameFlowController : BaseSystem
         _gameRule.EndRound();
     }
 
-    private void CardSystemInit(int __deck)
-    {
-        _cardSystem.SetDeck(__deck);
-        _cardSystem.Init();
-    }
+    private int _deck = 1;
 
-    private void DiceSystemInit()
+    private void CardAndDiceInit()
     {
+        _cardSystem.SetDeck(_deck);
+        _cardSystem.Init();
         _diceSystem.Init();
     }
 }

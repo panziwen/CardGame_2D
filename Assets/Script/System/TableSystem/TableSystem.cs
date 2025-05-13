@@ -1,84 +1,25 @@
-﻿public class TableSystem : BaseSystem
+﻿using UnityEngine;
+
+public class TableSystem : BaseSystem
 {
-    public CardParent playerCardBoxParent;
-    public CardParent publicCardBoxParent;
-    public CardParent npcCardBoxParent;
+    private readonly AllGameUseDataSet _allGameUseDataSet;
+    private readonly EventCenter       _eventCenter;
+    private          TableView         _table;
 
-    public CharacterPackage Player => playerCardBoxParent.Self;
-    public CharacterPackage Npc => npcCardBoxParent.Self;
-    public bool isShow = false;
-
-    // protected override void FirstInit()
-    // {
-    //     HideAll();
-    //     Hide();
-    // }
-
-    public void SetCard(BelongTo __belongTo, CardCell __cell)
+    public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {
-        switch (__belongTo)
+        _allGameUseDataSet = allGameUseDataSet;
+        _eventCenter       = eventCenter;
+    }
+
+    public void CreateTable()
+    {
+        _table = GameObject.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
+        if (_table != null)
         {
-            case BelongTo.Player:
-                playerCardBoxParent.SetCell(__cell);
-                break;
-            case BelongTo.Npc:
-                npcCardBoxParent.SetCell(__cell);
-                break;
-            case BelongTo.Public:
-                publicCardBoxParent.SetCell(__cell);
-                break;
-            default:
-                $"{nameof(BelongTo)}:{__belongTo}超限".Exception();
-                break;
+            _table.Init(this);
+            _table.Show();
+            _eventCenter.TableInit.Invoke();
         }
-    }
-
-    public void HideAll()
-    {
-        playerCardBoxParent.CloseAll();
-        npcCardBoxParent.CloseAll();
-        publicCardBoxParent.CloseAll();
-    }
-
-    public void DestroyAllCard()
-    {
-        playerCardBoxParent.DestroyAllCard();
-        npcCardBoxParent.DestroyAllCard();
-        publicCardBoxParent.DestroyAllCard();
-    }
-
-    public void ShowAll()
-    {
-        playerCardBoxParent.ShowAll();
-        npcCardBoxParent.ShowAll();
-        publicCardBoxParent.ShowAll();
-    }
-
-    public void Hide()
-    {
-        isShow = false;
-        // gameObject.SetActive(false);
-    }
-
-    public void Show()
-    {
-        isShow = true;
-        // gameObject.SetActive(true);
-
-        // switch (__belongTo)
-        // {
-        //     case BelongTo.Player:
-        //         playerCardBoxParent.Show(i);
-        //         break;
-        //     case BelongTo.Npc:
-        //         npcCardBoxParent.Show(i);
-        //         break;
-        //     case BelongTo.Public:
-        //         publicCardBoxParent.Show(i);
-        //         break;
-        //     default:
-        //         $"{nameof(BelongTo)}:{__belongTo}超限".Exception();
-        //         break;
-        // }
     }
 }

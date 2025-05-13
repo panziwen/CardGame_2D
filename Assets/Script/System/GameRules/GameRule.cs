@@ -5,23 +5,23 @@ using UnityEngine;
 
 public class GameRule : BaseSystem
 {
-    private readonly TableSystem _tableSystem;
-    private List<List<CardCell>> playerHands = new List<List<CardCell>>();
-    private List<CardCell> communityCards = new List<CardCell>();
-    private int currentPlayerIndex;
-    private int currentBettingRound;
-    private int currentBet;
-    private int pot;
-    private int RoyalFlush => CardPointData.GetData(CardPoints.RoyalFlush).f_Point;
-    private int StraightFlush => CardPointData.GetData(CardPoints.StraightFlush).f_Point;
-    private int FourOfAKind => CardPointData.GetData(CardPoints.FourOfAKind).f_Point;
-    private int FullHouse => CardPointData.GetData(CardPoints.FullHouse).f_Point;
-    private int Flush => CardPointData.GetData(CardPoints.Flush).f_Point;
-    private int Straight => CardPointData.GetData(CardPoints.Straight).f_Point;
-    private int ThreeOfAKind => CardPointData.GetData(CardPoints.ThreeOfAKind).f_Point;
-    private int TwoPair => CardPointData.GetData(CardPoints.TwoPair).f_Point;
-    private int Pair => CardPointData.GetData(CardPoints.Pair).f_Point;
-    private int HighCard => CardPointData.GetData(CardPoints.HighCard).f_Point;
+    private readonly TableSystem          _tableSystem;
+    private          List<List<CardCell>> playerHands    = new List<List<CardCell>>();
+    private          List<CardCell>       communityCards = new List<CardCell>();
+    private          int                  currentPlayerIndex;
+    private          int                  currentBettingRound;
+    private          int                  currentBet;
+    private          int                  pot;
+    private          int                  RoyalFlush    => CardPointData.GetData(CardPoints.RoyalFlush).f_Point;
+    private          int                  StraightFlush => CardPointData.GetData(CardPoints.StraightFlush).f_Point;
+    private          int                  FourOfAKind   => CardPointData.GetData(CardPoints.FourOfAKind).f_Point;
+    private          int                  FullHouse     => CardPointData.GetData(CardPoints.FullHouse).f_Point;
+    private          int                  Flush         => CardPointData.GetData(CardPoints.Flush).f_Point;
+    private          int                  Straight      => CardPointData.GetData(CardPoints.Straight).f_Point;
+    private          int                  ThreeOfAKind  => CardPointData.GetData(CardPoints.ThreeOfAKind).f_Point;
+    private          int                  TwoPair       => CardPointData.GetData(CardPoints.TwoPair).f_Point;
+    private          int                  Pair          => CardPointData.GetData(CardPoints.Pair).f_Point;
+    private          int                  HighCard      => CardPointData.GetData(CardPoints.HighCard).f_Point;
 
     public GameRule(TableSystem tableSystem)
     {
@@ -35,9 +35,12 @@ public class GameRule : BaseSystem
     public void EndRound()
     {
         if (_tableSystem == null) return;
-        var playerCard = _tableSystem.playerCardBoxParent.allCards;
-        var npcCard = _tableSystem.npcCardBoxParent.allCards;
-        var publicCard = _tableSystem.publicCardBoxParent.allCards;
+        // var playerCard = _tableSystem.playerCardBoxParent.allCards;
+        // var npcCard    = _tableSystem.npcCardBoxParent.allCards;
+        // var publicCard = _tableSystem.publicCardBoxParent.allCards;
+        var playerCard = new List<(Suits suit, int number)>();
+        var npcCard    = new List<(Suits suit, int number)>();
+        var publicCard = new List<(Suits suit, int number)>();
 
         // 将玩家手牌和公共牌合并
         var playerCombination = new List<(Suits suit, int number)>();
@@ -51,7 +54,7 @@ public class GameRule : BaseSystem
 
         // 计算各自得分
         int playerScore = EvaluateHand(playerCombination);
-        int npcScore = EvaluateHand(npcCombination);
+        int npcScore    = EvaluateHand(npcCombination);
 
         // 输出调试信息或后续游戏逻辑
         Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
@@ -137,9 +140,9 @@ public class GameRule : BaseSystem
     /// 一个简单的组合生成递归示例，用来从 n 张牌中选出 5 张所有组合
     /// </summary>
     private void CombinationsHelper(
-        List<(int value, Suits suit)> sourceCards,
-        int startIndex,
-        List<(int value, Suits suit)> currentCombo,
+        List<(int value, Suits suit)>       sourceCards,
+        int                                 startIndex,
+        List<(int value, Suits suit)>       currentCombo,
         List<List<(int value, Suits suit)>> results)
     {
         // 未写完 -> 组合算法说明
@@ -154,7 +157,7 @@ public class GameRule : BaseSystem
         for (int i = startIndex; i < sourceCards.Count; i++)
         {
             currentCombo.Add(sourceCards[i]);
-            CombinationsHelper(sourceCards, i + 1, currentCombo, results);
+            CombinationsHelper(sourceCards, i        + 1, currentCombo, results);
             currentCombo.RemoveAt(currentCombo.Count - 1);
         }
     }
@@ -192,9 +195,9 @@ public class GameRule : BaseSystem
         // 高牌：上述都不满足时
 
         // 记录最大重复形式，比如(4条,3条,2条)
-        bool isFourOfKind = valueCount.ContainsValue(4);
+        bool isFourOfKind  = valueCount.ContainsValue(4);
         bool isThreeOfKind = valueCount.ContainsValue(3);
-        int pairCount = 0; // 记录有多少“对子”
+        int  pairCount     = 0; // 记录有多少“对子”
         foreach (var pair in valueCount.Values)
         {
             if (pair == 2) pairCount++;
@@ -229,7 +232,7 @@ public class GameRule : BaseSystem
         {
             // 找到“四条”的那张牌值
             int fourValue = 0;
-            int kicker = 0;
+            int kicker    = 0;
             foreach (var kvp in valueCount)
             {
                 if (kvp.Value == 4)
@@ -245,7 +248,7 @@ public class GameRule : BaseSystem
         if (isFullHouse)
         {
             int tripleValue = 0;
-            int pairValue = 0;
+            int pairValue   = 0;
             foreach (var kvp in valueCount)
             {
                 if (kvp.Value == 3)
@@ -284,8 +287,8 @@ public class GameRule : BaseSystem
         if (isThreeOfKind)
         {
             // 找到三条和剩余两个Kicker
-            int tripleValue = 0;
-            List<int> kickers = new List<int>();
+            int       tripleValue = 0;
+            List<int> kickers     = new List<int>();
             foreach (var kvp in valueCount)
             {
                 if (kvp.Value == 3)
@@ -297,7 +300,7 @@ public class GameRule : BaseSystem
             // 按降序对kicker排序 
             kickers.Sort((a, b) => b.CompareTo(a));
             // 示例计算：基础分 + 三条牌值*10000 + kicker1*100 + kicker2
-            int result = ThreeOfAKind + tripleValue * 10000;
+            int result                    = ThreeOfAKind + tripleValue * 10000;
             if (kickers.Count > 0) result += kickers[0] * 100;
             if (kickers.Count > 1) result += kickers[1];
             return result;
@@ -308,7 +311,7 @@ public class GameRule : BaseSystem
         {
             // 找到两个对子与剩余Kicker
             List<int> pairValues = new List<int>();
-            int kicker = 0;
+            int       kicker     = 0;
             foreach (var kvp in valueCount)
             {
                 if (kvp.Value == 2)
@@ -342,7 +345,7 @@ public class GameRule : BaseSystem
 
             // 计算示例：100000 + pairValue*14^3 + kicker1*14^2 + kicker2*14^1 + kicker3
             int result = Pair;
-            int power = 1;
+            int power  = 1;
             // 先加对子
             result += pairValue * (int)Mathf.Pow(14, 3);
             // 再加kickers
@@ -358,12 +361,12 @@ public class GameRule : BaseSystem
         // 没有任何组合时，根据五张牌由大到小累加，保证高牌之间也有区分度
         {
             int baseScore = HighCard;
-            int power = 1;
+            int power     = 1;
             // 从最小到最大依次加入
             for (int i = fiveCards.Count - 1; i >= 0; i--)
             {
                 baseScore += fiveCards[i].value * power;
-                power *= 14;
+                power     *= 14;
             }
 
             return baseScore; // 基础分0 + 高牌权重

@@ -1,15 +1,16 @@
 ﻿public class TableView : OBJ
 {
-    public CardParent playerCardBoxParent;
-    public CardParent publicCardBoxParent;
-    public CardParent npcCardBoxParent;
+    public  CardParent       playerCardBoxParent;
+    public  CardParent       publicCardBoxParent;
+    public  CardParent       npcCardBoxParent;
+    public  CharacterPackage Player => playerCardBoxParent.Self;
+    public  CharacterPackage Npc    => npcCardBoxParent.Self;
+    public  bool             isShow = false;
+    private TableSystem      _tableSystem;
 
-    public CharacterPackage Player => playerCardBoxParent.Self;
-    public CharacterPackage Npc => npcCardBoxParent.Self;
-    public bool isShow = false;
-
-    protected override void FirstInit()
+    public void Init(TableSystem tableSystem)
     {
+        _tableSystem = tableSystem;
         HideAll();
         Hide();
     }
@@ -40,7 +41,7 @@
         publicCardBoxParent.CloseAll();
     }
 
-    public void DestroyAllCard() 
+    public void DestroyAllCard()
     {
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();

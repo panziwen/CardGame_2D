@@ -6,11 +6,11 @@ public class CustomEvent
     private class HandlerEntry
     {
         public Action Handler;
-        public int Remaining; // -1 = 无限次数
+        public int    Remaining; // -1 = 无限次数
 
         public HandlerEntry(Action handler, int times)
         {
-            Handler = handler;
+            Handler   = handler;
             Remaining = times;
         }
     }
@@ -61,8 +61,8 @@ public class CustomEvent
 public class CustomEvent<T>
 {
     private event Action<T> _handlers;
-    public void AddListener(Action<T> h) => _handlers += h;
-    public void RemoveListener(Action<T> h) => _handlers -= h;
-    public void Invoke(T arg) => _handlers?.Invoke(arg);
-    public void RemoveAllListeners() => _handlers = null;
+    public void             AddListener(Action<T>    h)   => _handlers += h;
+    public void             RemoveListener(Action<T> h)   => _handlers -= h;
+    public void             Invoke(T                 arg) => _handlers?.Invoke(arg);
+    public void             RemoveAllListeners()          => _handlers = null;
 }
