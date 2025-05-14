@@ -35,8 +35,11 @@ public class GameFlowController : BaseSystem
     {
         _deck = __deck;
         _tableSystem.CreateTable();
-        _eventCenter.TableInit.AddListener(CardAndDiceInit);
-        StartGame();
+        _eventCenter.TableInit.AddListener(() =>
+        {
+            CardAndDiceInit();
+            StartGame();
+        });
     }
 
     public void StartGame()

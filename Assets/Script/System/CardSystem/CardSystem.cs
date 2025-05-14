@@ -9,6 +9,7 @@ public class CardSystem : BaseSystem
     private readonly TableSystem       _tableSystem;
     private readonly AllGameUseDataSet _allGameUseDataSet;
     private readonly GameOperation     _gameOperation;
+    private readonly EventCenter       _eventCenter;
     public           List<CardCell>    AllCardCells  = new List<CardCell>();
     private          List<PokerData>   _deck         = new List<PokerData>();
     public           int               _decksOfCards = 1;
@@ -16,11 +17,13 @@ public class CardSystem : BaseSystem
     // 标记当前已经发出的牌索引
     private int _deckIndex = 1;
 
-    public CardSystem(TableSystem tableSystem, AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
+    public CardSystem(TableSystem tableSystem, AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation,
+                      EventCenter eventCenter)
     {
         _tableSystem       = tableSystem;
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
+        _eventCenter       = eventCenter;
     }
 
 
