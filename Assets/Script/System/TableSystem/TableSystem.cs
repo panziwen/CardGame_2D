@@ -17,9 +17,11 @@ public class TableSystem : BaseSystem
         _table = GameObject.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (_table != null)
         {
-            _table.Init(this);
-            _table.Show();
-            _eventCenter.TableInit.Invoke();
+            _table.Init(this, () =>
+            {
+                _table.Show();
+                _eventCenter.TableInit.Invoke();
+            });
         }
     }
 }

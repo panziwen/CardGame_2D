@@ -1,4 +1,8 @@
-﻿public class TableView : OBJ
+﻿using System;
+using System.Collections;
+using UnityEngine;
+
+public class TableView : OBJ
 {
     public  CardParent       playerCardBoxParent;
     public  CardParent       publicCardBoxParent;
@@ -8,12 +12,20 @@
     public  bool             isShow = false;
     private TableSystem      _tableSystem;
 
-    public void Init(TableSystem tableSystem)
+    public void Init(TableSystem tableSystem, Action onInitComplete = null)
     {
         _tableSystem = tableSystem;
+        CoroutineHost.I.Run(InitRoutine(onInitComplete));
+    }
+
+    private IEnumerator InitRoutine(Action onInitComplete)
+    {
+        yield return new WaitForSeconds(0.2f); // 模拟异步任务
         HideAll();
         Hide();
+        onInitComplete?.Invoke();
     }
+
 
     public void SetCard(BelongTo __belongTo, CardCell __cell)
     {
