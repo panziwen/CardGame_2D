@@ -45,7 +45,7 @@ public class GameFlowController : BaseSystem
     public void StartGame()
     {
         DealHoleCards();
-        currentState = GameState.PreFlop;
+        currentState = GameState.PreFlop; 
         OnPhaseStart(currentState);
         Debug.Log("游戏开始，已发玩家与NPC手牌，进入 PreFlop 阶段");
     }
