@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 
 public class GameFlowController : BaseSystem
 {
@@ -31,21 +32,9 @@ public class GameFlowController : BaseSystem
         _gameOperation     = gameOperation;
     }
 
-    public void GameInit(int __deck = 1)
-    {
-        _deck = __deck;
-        _tableSystem.CreateTable();
-        _eventCenter.TableInit.AddListener(() =>
-        {
-            CardAndDiceInit();
-            StartGame();
-        });
-    }
-
     public void StartGame()
     {
-        DealHoleCards();
-        currentState = GameState.PreFlop; 
+        currentState = GameState.NotStarted;
         OnPhaseStart(currentState);
         Debug.Log("游戏开始，已发玩家与NPC手牌，进入 PreFlop 阶段");
     }
@@ -54,61 +43,153 @@ public class GameFlowController : BaseSystem
     {
         switch (currentState)
         {
-            case GameState.PreFlop:
-                if (HaveAllActorsActed())
-                {
-                    DealCommunityCards(3);
-                    currentState = GameState.Flop;
-                    OnPhaseStart(currentState);
-                }
-
-                break;
-
-            case GameState.Flop:
-                if (HaveAllActorsActed())
-                {
-                    DealCommunityCards(1);
-                    currentState = GameState.Turn;
-                    OnPhaseStart(currentState);
-                }
-
-                break;
-
-            case GameState.Turn:
-                if (HaveAllActorsActed())
-                {
-                    DealCommunityCards(1);
-                    currentState = GameState.River;
-                    OnPhaseStart(currentState);
-                }
-
-                break;
-
-            case GameState.River:
-                if (HaveAllActorsActed())
-                {
-                    currentState = GameState.Showdown;
-                    Debug.Log("进入摊牌阶段 Showdown");
-                    Showdown();
-                }
-
-                break;
-
+            // case GameState.PreFlop:
+            //     if (HaveAllActorsActed())
+            //     {
+            //         DealCommunityCards(3);
+            //         currentState = GameState.Flop;
+            //         OnPhaseStart(currentState);
+            //     }
+            //
+            //     break;
+            //
+            // case GameState.Flop:
+            //     if (HaveAllActorsActed())
+            //     {
+            //         DealCommunityCards(1);
+            //         currentState = GameState.Turn;
+            //         OnPhaseStart(currentState);
+            //     }
+            //
+            //     break;
+            //
+            // case GameState.Turn:
+            //     if (HaveAllActorsActed())
+            //     {
+            //         DealCommunityCards(1);
+            //         currentState = GameState.River;
+            //         OnPhaseStart(currentState);
+            //     }
+            //
+            //     break;
+            //
+            // case GameState.River:
+            //     if (HaveAllActorsActed())
+            //     {
+            //         currentState = GameState.Showdown;
+            //         Debug.Log("进入摊牌阶段 Showdown");
+            //         Showdown();
+            //     }
+            //
+            //     break;
+            //
+            // case GameState.Showdown:
+            //     currentState = GameState.GameEnd;
+            //     Debug.Log("此局结束，可准备下一局");
+            //     break;
+            //
+            // case GameState.GameEnd:
+            //     break;
+            case GameState.NotStarted:
+            case GameState.StartRound:
+            case GameState.DealHoleCards:
+            case GameState.PreFlopBetting:
+            case GameState.DealFlop:
+            case GameState.FlopBetting:
+            case GameState.DealTurn:
+            case GameState.TurnBetting:
+            case GameState.DealRiver:
+            case GameState.RiverBetting:
             case GameState.Showdown:
-                currentState = GameState.GameEnd;
-                Debug.Log("此局结束，可准备下一局");
-                break;
-
-            case GameState.GameEnd:
-                break;
+            case GameState.EndRound:
+            default: break;
         }
     }
 
     private void OnPhaseStart(GameState state)
     {
+        switch (currentState)
+        {
+            //node
+            // case GameState.PreFlop:
+            //     if (HaveAllActorsActed())
+            //     {
+            //         DealCommunityCards(3);
+            //         currentState = GameState.Flop;
+            //         OnPhaseStart(currentState);
+            //     }
+            //
+            //     break;
+            //
+            // case GameState.Flop:
+            //     if (HaveAllActorsActed())
+            //     {
+            //         DealCommunityCards(1);
+            //         currentState = GameState.Turn;
+            //         OnPhaseStart(currentState);
+            //     }
+            //
+            //     break;
+            //
+            // case GameState.Turn:
+            //     if (HaveAllActorsActed())
+            //     {
+            //         DealCommunityCards(1);
+            //         currentState = GameState.River;
+            //         OnPhaseStart(currentState);
+            //     }
+            //
+            //     break;
+            //
+            // case GameState.River:
+            //     if (HaveAllActorsActed())
+            //     {
+            //         currentState = GameState.Showdown;
+            //         Debug.Log("进入摊牌阶段 Showdown");
+            //         Showdown();
+            //     }
+            //
+            //     break;
+            //
+            // case GameState.Showdown:
+            //     currentState = GameState.GameEnd;
+            //     Debug.Log("此局结束，可准备下一局");
+            //     break;
+            //
+            // case GameState.GameEnd:
+            //     break;
+            case GameState.NotStarted:
+                InitThisGame();
+                break;
+            case GameState.StartRound:
+                DealHoleCards();
+                break;
+            case GameState.DealHoleCards:
+            case GameState.PreFlopBetting:
+            case GameState.DealFlop:
+            case GameState.FlopBetting:
+            case GameState.DealTurn:
+            case GameState.TurnBetting:
+            case GameState.DealRiver:
+            case GameState.RiverBetting:
+            case GameState.Showdown:
+            case GameState.EndRound:
+            default: break;
+        }
+
         ResetActors();
         // aiSystem.DoAction(state); // AI 立即行动（测试用）
         Debug.Log($"进入阶段：{state}");
+    }
+
+    private void InitThisGame()
+    {
+        _tableSystem.CreateTable();
+        _eventCenter.TableInit.AddListener(() =>
+        {
+            CardAndDiceInit();
+            StartGame();
+        });
     }
 
     private void DealHoleCards()
@@ -153,11 +234,10 @@ public class GameFlowController : BaseSystem
         _gameRule.EndRound();
     }
 
-    private int _deck = 1;
 
     private void CardAndDiceInit()
     {
-        _cardSystem.SetDeck(_deck);
+        _cardSystem.SetDeck();
         _cardSystem.Init();
         _diceSystem.Init();
     }

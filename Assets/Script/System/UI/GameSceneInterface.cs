@@ -4,13 +4,15 @@ using UnityEngine.UI;
 
 public class GameSceneInterface : BaseUI
 {
-    public                   BaseBtn            DrawCard;
-    public                   BaseBtn            RollDice;
-    private                  int                _totalOperation;
+    public BaseBtn DrawCard;
+    public BaseBtn RollDice;
+
+    private int _totalOperation;
+
     // [SerializeField] private TMP_Text           txtPhase;
     // [SerializeField] private GameObject         resultPanel;
     // [SerializeField] private TMP_Text           txtResult;
-    private                  GameFlowController _gameFlow;
+    private GameFlowController _gameFlow;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -18,10 +20,7 @@ public class GameSceneInterface : BaseUI
         DrawCard.self.onClick.AddListener(DrawCardEvent);
         RollDice.self.onClick.AddListener(RollDiceEvent);
         _gameFlow = GameManager.I.GameController;
-        // 隐藏结果面板
-        // resultPanel.SetActive(false);
-        // 游戏初始化
-        _gameFlow.GameInit();
+        _gameFlow.StartGame();
     }
 
     private void DrawCardEvent()

@@ -106,7 +106,7 @@ public class CardSystem : BaseSystem
         return drawnCards;
     }
 
-    public void SetDeck(int __deck)
+    public void SetDeck(int __deck = 1)
     {
         _decksOfCards = __deck;
     }
