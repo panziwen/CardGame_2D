@@ -91,6 +91,8 @@ public class GameFlowController : BaseSystem
             // case GameState.GameEnd:
             //     break;
             case GameState.NotStarted:
+                currentState = GameState.StartRound;
+                break;
             case GameState.StartRound:
             case GameState.DealHoleCards:
             case GameState.PreFlopBetting:
@@ -104,6 +106,8 @@ public class GameFlowController : BaseSystem
             case GameState.EndRound:
             default: break;
         }
+
+        OnPhaseStart(currentState);
     }
 
     private void OnPhaseStart(GameState state)
@@ -188,7 +192,7 @@ public class GameFlowController : BaseSystem
         _eventCenter.TableInit.AddListener(() =>
         {
             CardAndDiceInit();
-            StartGame();
+            ChangeNextSteep();
         });
     }
 
