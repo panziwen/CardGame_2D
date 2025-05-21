@@ -122,9 +122,7 @@ public class GameFlowController : BaseSystem
             //         currentState = GameState.Flop;
             //         OnPhaseStart(currentState);
             //     }
-            //
             //     break;
-            //
             // case GameState.Flop:
             //     if (HaveAllActorsActed())
             //     {
@@ -132,9 +130,7 @@ public class GameFlowController : BaseSystem
             //         currentState = GameState.Turn;
             //         OnPhaseStart(currentState);
             //     }
-            //
             //     break;
-            //
             // case GameState.Turn:
             //     if (HaveAllActorsActed())
             //     {
@@ -142,9 +138,7 @@ public class GameFlowController : BaseSystem
             //         currentState = GameState.River;
             //         OnPhaseStart(currentState);
             //     }
-            //
             //     break;
-            //
             // case GameState.River:
             //     if (HaveAllActorsActed())
             //     {
@@ -152,14 +146,11 @@ public class GameFlowController : BaseSystem
             //         Debug.Log("进入摊牌阶段 Showdown");
             //         Showdown();
             //     }
-            //
             //     break;
-            //
             // case GameState.Showdown:
             //     currentState = GameState.GameEnd;
             //     Debug.Log("此局结束，可准备下一局");
             //     break;
-            //
             // case GameState.GameEnd:
             //     break;
             case GameState.NotStarted:
@@ -198,21 +189,8 @@ public class GameFlowController : BaseSystem
 
     private void DealHoleCards()
     {
-        //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
-        //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
-        //bug 这里有问题 不应该显示 但是现在是测试中 所以需要显示
-        _cardSystem.GetCard(BelongTo.Player, true);
-        _cardSystem.GetCard(BelongTo.Npc,    true);
-        _cardSystem.GetCard(BelongTo.Player, true);
-        _cardSystem.GetCard(BelongTo.Npc,    true);
-    }
-
-    public void DealCommunityCards(int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            _cardSystem.GetCard(BelongTo.Public, true);
-        }
+        var card = _cardSystem.DrawCards(1);
+        _tableSystem.SetCards(BelongTo.Player, card, false);
     }
 
     private bool HaveAllActorsActed()
