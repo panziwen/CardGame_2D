@@ -191,6 +191,7 @@ public class GameFlowController : BaseSystem
     private void GameStart()
     {
         currentState = GameState.DealHoleCards;
+        ChangeNextSteep();
     }
 
     private void DealHoleCards()
