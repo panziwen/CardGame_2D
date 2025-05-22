@@ -15,10 +15,10 @@ public class TestMono : BaseUI
     [Button, BoxGroup("测试携程")]
     public void CoroutineTest()
     {
-        CoroutineHost.I.Run(dsadsa());
+        CoroutineHost.I.Run(TestLoadTime());
     }
 
-    public IEnumerator dsadsa()
+    public IEnumerator TestLoadTime()
     {
         yield return new WaitForSeconds(1);
         "协程测试".Log();

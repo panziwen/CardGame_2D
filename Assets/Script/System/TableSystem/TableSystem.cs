@@ -65,44 +65,45 @@ public class TableSystem : BaseSystem
     private int _playerCardCount = 0;
     private int _npcCardCount    = 0;
 
-    public BelongTo SetBelongTo(GameState __curState)
+    public BelongTo SetBelongTo(GameState curState)
     {
-        //node 不完善
+        // 只处理发底牌阶段（DealHoleCards）
+        if (curState != GameState.DealHoleCards)
+        {
+            return BelongTo.No;
+        }
+
+        // 若发牌结束直接重置并返回 No
+        if (_playerCardCount >= 2 && _npcCardCount >= 2)
+        {
+            _playerCardCount = 0;
+            _npcCardCount    = 0;
+            next             = BelongTo.No;
+            return BelongTo.No;
+        }
+
+        // 首次决定谁先发
         if (next == BelongTo.No)
         {
-            var data = Random.Range(0, 1f);
-            next = data > 0.5 ? BelongTo.Player : BelongTo.Npc;
-            switch (next)
-            {
-                case BelongTo.Player:
-                    _playerCardCount += 1;
-                    break;
-                case BelongTo.Npc:
-                    _npcCardCount += 1;
-                    break;
-            }
-
-            return next;
+            next = Random.value > 0.5f ? BelongTo.Player : BelongTo.Npc;
         }
 
-        if (__curState == GameState.DealHoleCards && _playerCardCount == 2 && _npcCardCount == 2)
+        BelongTo current = next;
+
+        // 发牌 & 计数
+        if (current == BelongTo.Player)
         {
-            next             = BelongTo.No;
-            _playerCardCount = _npcCardCount = 0;
-            return next;
+            _playerCardCount++;
+            // 下一个该NPC
+            next = BelongTo.Npc;
+        }
+        else if (current == BelongTo.Npc)
+        {
+            _npcCardCount++;
+            // 下一个该Player
+            next = BelongTo.Player;
         }
 
-        if (next == BelongTo.Player)
-        {
-            _playerCardCount += 1;
-            next             =  BelongTo.Npc;
-        }
-        else if (next == BelongTo.Npc)
-        {
-            _npcCardCount += 1;
-            next          =  BelongTo.Player;
-        }
-
-        return next;
+        return current;
     }
 }
