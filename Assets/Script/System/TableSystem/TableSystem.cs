@@ -37,7 +37,6 @@ public class TableSystem : BaseSystem
     {
         foreach (var data in cards)
         {
-            _eventCenter.CreateACardStart.Invoke();
             var card = Object.Instantiate(_allGameUseDataSet.Card);
             card.CardInit(data, flip);
             AllCardCells.Add(card);
@@ -55,8 +54,6 @@ public class TableSystem : BaseSystem
                     _table.publicCardBoxParent.SetCell(card);
                     break;
             }
-
-            _eventCenter.CreateACardEnd.Invoke();
         }
     }
 
@@ -68,7 +65,7 @@ public class TableSystem : BaseSystem
     private int _playerCardCount = 0;
     private int _npcCardCount    = 0;
 
-    public BelongTo SetBelongTo()
+    public BelongTo SetBelongTo(GameState __curState)
     {
         //node 不完善
         if (next == BelongTo.No)
@@ -88,9 +85,10 @@ public class TableSystem : BaseSystem
             return next;
         }
 
-        if (_playerCardCount == 2 && _npcCardCount == 2)
+        if (__curState == GameState.DealHoleCards && _playerCardCount == 2 && _npcCardCount == 2)
         {
-            next = BelongTo.No;
+            next             = BelongTo.No;
+            _playerCardCount = _npcCardCount = 0;
             return next;
         }
 

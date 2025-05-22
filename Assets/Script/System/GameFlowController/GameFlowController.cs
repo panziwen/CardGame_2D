@@ -157,9 +157,10 @@ public class GameFlowController : BaseSystem
                 InitThisGame();
                 break;
             case GameState.StartRound:
-                DealHoleCards();
                 break;
             case GameState.DealHoleCards:
+                DealHoleCards();
+                break;
             case GameState.PreFlopBetting:
             case GameState.DealFlop:
             case GameState.FlopBetting:
@@ -187,6 +188,11 @@ public class GameFlowController : BaseSystem
         });
     }
 
+    private void GameStart()
+    {
+        currentState = GameState.DealHoleCards;
+    }
+
     private void DealHoleCards()
     {
         CheckAndGetACard();
@@ -194,12 +200,18 @@ public class GameFlowController : BaseSystem
 
     private void CheckAndGetACard()
     {
-        _eventCenter.CreateACardEnd.AddListener(CheckAndGetACard);
-        var next = _tableSystem.SetBelongTo();
-        if (next != BelongTo.No)
+        while (true)
         {
-            var card = _cardSystem.DrawCards(1);
-            _tableSystem.SetCards(card, false);
+            var next = _tableSystem.SetBelongTo(currentState);
+            if (next != BelongTo.No)
+            {
+                var card = _cardSystem.DrawCards(1);
+                _tableSystem.SetCards(card, false);
+            }
+            else
+            {
+                break;
+            }
         }
     }
 
