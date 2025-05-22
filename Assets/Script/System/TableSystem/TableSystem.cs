@@ -1,6 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using ExcleTool;
 using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
 
 public class TableSystem : BaseSystem
 {
@@ -9,6 +12,7 @@ public class TableSystem : BaseSystem
     private          TableView         _table;
     private          List<PokerData>   _deck;
     private          List<CardCell>    AllCardCells = new List<CardCell>();
+    private          BelongTo          next;
 
     public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {
@@ -29,16 +33,17 @@ public class TableSystem : BaseSystem
         }
     }
 
-    public void SetCards(BelongTo owner, List<PokerData> cards, bool flip)
+    public void SetCards(List<PokerData> cards, bool flip)
     {
         foreach (var data in cards)
         {
+            _eventCenter.CreateACardStart.Invoke();
             var card = Object.Instantiate(_allGameUseDataSet.Card);
             card.CardInit(data, flip);
             AllCardCells.Add(card);
 
             // 这里根据归属地，放到不同的区域
-            switch (owner)
+            switch (next)
             {
                 case BelongTo.Player:
                     _table.playerCardBoxParent.SetCell(card);
@@ -50,11 +55,56 @@ public class TableSystem : BaseSystem
                     _table.publicCardBoxParent.SetCell(card);
                     break;
             }
+
+            _eventCenter.CreateACardEnd.Invoke();
         }
     }
 
     public void SetCardData(List<PokerData> pokerData)
     {
         _deck = pokerData;
+    }
+
+    private int _playerCardCount = 0;
+    private int _npcCardCount    = 0;
+
+    public BelongTo SetBelongTo()
+    {
+        //node 不完善
+        if (next == BelongTo.No)
+        {
+            var data = Random.Range(0, 1f);
+            next = data > 0.5 ? BelongTo.Player : BelongTo.Npc;
+            switch (next)
+            {
+                case BelongTo.Player:
+                    _playerCardCount += 1;
+                    break;
+                case BelongTo.Npc:
+                    _npcCardCount += 1;
+                    break;
+            }
+
+            return next;
+        }
+
+        if (_playerCardCount == 2 && _npcCardCount == 2)
+        {
+            next = BelongTo.No;
+            return next;
+        }
+
+        if (next == BelongTo.Player)
+        {
+            _playerCardCount += 1;
+            next             =  BelongTo.Npc;
+        }
+        else if (next == BelongTo.Npc)
+        {
+            _npcCardCount += 1;
+            next          =  BelongTo.Player;
+        }
+
+        return next;
     }
 }

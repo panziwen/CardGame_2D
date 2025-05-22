@@ -189,8 +189,18 @@ public class GameFlowController : BaseSystem
 
     private void DealHoleCards()
     {
-        var card = _cardSystem.DrawCards(1);
-        _tableSystem.SetCards(BelongTo.Player, card, false);
+        CheckAndGetACard();
+    }
+
+    private void CheckAndGetACard()
+    {
+        _eventCenter.CreateACardEnd.AddListener(CheckAndGetACard);
+        var next = _tableSystem.SetBelongTo();
+        if (next != BelongTo.No)
+        {
+            var card = _cardSystem.DrawCards(1);
+            _tableSystem.SetCards(card, false);
+        }
     }
 
     private bool HaveAllActorsActed()
