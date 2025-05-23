@@ -30,7 +30,6 @@ namespace ExcleTool
 
         public static Task Initialize__TASK()
         {
-            Debug.Log(typeof(T).Name + $":TASK加载启动时间: {DateTime.Now:HH:mm:ss.fff}");
             return ExcelReader.ReadExcelSheet_TASK<T>(Path.Combine(Application.dataPath, "DataBase",
                 typeof(T).Name + ".xlsx")).ContinueWith
             (task => { 赋值(task.Result, null); }
@@ -39,7 +38,6 @@ namespace ExcleTool
 
         public static void Initialize__()
         {
-            Debug.Log(typeof(T).Name + $":TASK加载启动时间: {DateTime.Now:HH:mm:ss.fff}");
             _entities = ExcelReader.ReadSingleXlsxFile<T>(Path.Combine(Application.dataPath, "DataBase",
                 typeof(T).Name + ".xlsx"));
 

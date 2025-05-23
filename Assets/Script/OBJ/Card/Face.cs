@@ -7,16 +7,16 @@ using UnityEngine.UI;
 
 public class Face : Mono
 {
-    public GameManager GM => GameManager.I;
+    public GameManager    GM => GameManager.I;
     public SpriteRenderer spriteRenderer;
-    public CardCell parent;
-    public TMP_Text number;
-    public Image suits;
-    public Image cardIcon;
-    public Image infoBG;
-    public TMP_Text info;
-    private bool _isFaceUp = true;
-    public GameObject cardInformation;
+    public CardCell       parent;
+    public TMP_Text       number;
+    public Image          suits;
+    public Image          cardIcon;
+    public Image          infoBG;
+    public TMP_Text       info;
+    public bool           _isFaceUp = true;
+    public GameObject     cardInformation;
 
     [Button]
     protected override void FirstInit()
@@ -37,25 +37,25 @@ public class Face : Mono
         number.text = $"{parent.Package.Number}";
         suits.sprite = parent.Package.Suit switch
         {
-            Suits.Spade => GM.AllGameUseDataSet.Spade,
-            Suits.Heart => GM.AllGameUseDataSet.Heart,
+            Suits.Spade   => GM.AllGameUseDataSet.Spade,
+            Suits.Heart   => GM.AllGameUseDataSet.Heart,
             Suits.Diamond => GM.AllGameUseDataSet.Diamond,
-            Suits.Club => GM.AllGameUseDataSet.Club,
-            _ => null,
+            Suits.Club    => GM.AllGameUseDataSet.Club,
+            _             => null,
         };
         cardIcon.sprite = null;
-        info.text = $"测试{TempTest()}{parent.Package.Number}";
+        info.text       = $"测试{TempTest()}{parent.Package.Number}";
         return;
 
         string TempTest()
         {
             return parent.Package.Suit switch
             {
-                Suits.Spade => "♠",
-                Suits.Heart => "♥",
+                Suits.Spade   => "♠",
+                Suits.Heart   => "♥",
                 Suits.Diamond => "♦",
-                Suits.Club => "♣",
-                _ => ""
+                Suits.Club    => "♣",
+                _             => ""
             };
         }
     }

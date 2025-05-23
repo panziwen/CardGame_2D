@@ -27,25 +27,6 @@ public class TableView : OBJ
     }
 
 
-    public void SetCard(BelongTo __belongTo, CardCell __cell)
-    {
-        switch (__belongTo)
-        {
-            case BelongTo.Player:
-                playerCardBoxParent.SetCell(__cell);
-                break;
-            case BelongTo.Npc:
-                npcCardBoxParent.SetCell(__cell);
-                break;
-            case BelongTo.Public:
-                publicCardBoxParent.SetCell(__cell);
-                break;
-            default:
-                $"{nameof(BelongTo)}:{__belongTo}超限".Exception();
-                break;
-        }
-    }
-
     public void HideAll()
     {
         playerCardBoxParent.CloseAll();

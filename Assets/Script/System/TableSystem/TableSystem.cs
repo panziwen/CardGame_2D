@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using ExcleTool;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -13,8 +14,12 @@ public class TableSystem : BaseSystem
     private          List<PokerData>   _deck;
     private readonly List<CardCell>    _allCardCells = new List<CardCell>();
     private          BelongTo          _next;
-    private          GameState         _currentState = GameState.NotStarted;
-    public           TableView         Table => _table;
+    private          GameState         _currentState    = GameState.NotStarted;
+    private          int               _playerCardCount = 0;
+    private          int               _npcCardCount    = 0;
+    private          int               _publicCardCount = 0;
+
+    public TableView Table => _table;
 
     public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {
@@ -80,9 +85,6 @@ public class TableSystem : BaseSystem
         _deck = pokerData;
     }
 
-    private int _playerCardCount = 0;
-    private int _npcCardCount    = 0;
-    private int _publicCardCount = 0;
 
     public BelongTo SetBelongTo(GameState curState)
     {
@@ -140,5 +142,14 @@ public class TableSystem : BaseSystem
         }
 
         return BelongTo.No;
+    }
+
+    public void FlipCard()
+    {
+        //node 临时用
+        foreach (var card in _allCardCells.Where(card => card.CardFont._isFaceUp == false))
+        {
+            card.FlipCard();
+        }
     }
 }

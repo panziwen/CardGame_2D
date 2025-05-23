@@ -36,7 +36,6 @@ public class GameFlowController : BaseSystem
     {
         currentState = GameState.NotStarted;
         OnPhaseStart(currentState);
-        Debug.Log("游戏开始，已发玩家与NPC手牌，进入 PreFlop 阶段");
     }
 
     private void ChangeNextSteep()
@@ -103,8 +102,6 @@ public class GameFlowController : BaseSystem
         }
 
         ResetActors();
-        // aiSystem.DoAction(state); // AI 立即行动（测试用）
-        Debug.Log($"进入阶段：{state}");
     }
 
     private void InitThisGame()
@@ -193,6 +190,7 @@ public class GameFlowController : BaseSystem
 
     private void Showdown()
     {
+        _tableSystem.FlipCard();
         _gameRule.EndRound();
     }
 

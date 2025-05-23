@@ -49,10 +49,9 @@ public class GameRule : BaseSystem
         int playerScore = EvaluateHand(playerCombination);
         int npcScore    = EvaluateHand(npcCombination);
 
+        //node 临时留测试结果用
         // 输出调试信息或后续游戏逻辑
         Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
-
-        // 如果需要在此判断胜负
         if (playerScore > npcScore)
         {
             Debug.Log("玩家胜利！");
