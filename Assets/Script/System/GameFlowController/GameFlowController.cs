@@ -34,6 +34,8 @@ public class GameFlowController : BaseSystem
         _gameOperation     = gameOperation;
     }
 
+    #region GameFlow
+
     public void StartGame()
     {
         currentState = GameState.NotStarted;
@@ -138,7 +140,6 @@ public class GameFlowController : BaseSystem
         ChangeNextSteep();
     }
 
-
     private void DealFlop()
     {
         while (true)
@@ -200,17 +201,35 @@ public class GameFlowController : BaseSystem
     {
     }
 
-    private void ResetActors()
-    {
-        playerActed = false;
-        // aiSystem.Reset();
-    }
-
     private void CardAndDiceInit()
     {
         _cardSystem.SetDeck();
         _cardSystem.Init();
         _diceSystem.Init();
+    }
+
+    private bool SetCard()
+    {
+        var next = _tableSystem.SetBelongTo(currentState);
+        if (next == BelongTo.No) return true;
+        var card = _cardSystem.DrawCards(1);
+        _tableSystem.SetCards(card);
+        return false;
+    }
+
+    #endregion
+
+    public void CreateCharacter()
+    {
+        _player = new CharacterPackage();
+        _npc    = new CharacterPackage();
+        _bettingSystem.Init(_player, _npc);
+    }
+
+    private void ResetActors()
+    {
+        playerActed = false;
+        // aiSystem.Reset();
     }
 
     //////
@@ -224,14 +243,5 @@ public class GameFlowController : BaseSystem
     public void PlayerAct()
     {
         playerActed = true;
-    }
-
-    private bool SetCard()
-    {
-        var next = _tableSystem.SetBelongTo(currentState);
-        if (next == BelongTo.No) return true;
-        var card = _cardSystem.DrawCards(1);
-        _tableSystem.SetCards(card);
-        return false;
     }
 }

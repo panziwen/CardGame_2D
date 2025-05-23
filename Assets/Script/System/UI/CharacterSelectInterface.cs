@@ -19,6 +19,7 @@ public class CharacterSelectInterface : BaseUI
 
     private void EnterGame()
     {
+        GameFlow.CreateCharacter();
         _flow.LoadScene(AppScene.Game);
     }
 }
