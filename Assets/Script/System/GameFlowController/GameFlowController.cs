@@ -87,66 +87,19 @@ public class GameFlowController : BaseSystem
     {
         switch (currentState)
         {
-            //node
-            // case GameState.PreFlop:
-            //     if (HaveAllActorsActed())
-            //     {
-            //         DealCommunityCards(3);
-            //         currentState = GameState.Flop;
-            //         OnPhaseStart(currentState);
-            //     }
-            //     break;
-            // case GameState.Flop:
-            //     if (HaveAllActorsActed())
-            //     {
-            //         DealCommunityCards(1);
-            //         currentState = GameState.Turn;
-            //         OnPhaseStart(currentState);
-            //     }
-            //     break;
-            // case GameState.Turn:
-            //     if (HaveAllActorsActed())
-            //     {
-            //         DealCommunityCards(1);
-            //         currentState = GameState.River;
-            //         OnPhaseStart(currentState);
-            //     }
-            //     break;
-            // case GameState.River:
-            //     if (HaveAllActorsActed())
-            //     {
-            //         currentState = GameState.Showdown;
-            //         Debug.Log("进入摊牌阶段 Showdown");
-            //         Showdown();
-            //     }
-            //     break;
-            // case GameState.Showdown:
-            //     currentState = GameState.GameEnd;
-            //     Debug.Log("此局结束，可准备下一局");
-            //     break;
-            // case GameState.GameEnd:
-            //     break;
-            case GameState.NotStarted:
-                InitThisGame();
-                break;
-            case GameState.StartRound:
-                GameStart();
-                break;
-            case GameState.DealHoleCards:
-                DealHoleCards();
-                break;
-            case GameState.PreFlopBetting:
-                PreFlopBetting();
-                break;
-            case GameState.DealFlop:
-            case GameState.FlopBetting:
-            case GameState.DealTurn:
-            case GameState.TurnBetting:
-            case GameState.DealRiver:
-            case GameState.RiverBetting:
-            case GameState.Showdown:
-            case GameState.EndRound:
-            default: break;
+            case GameState.NotStarted:     InitThisGame(); break;
+            case GameState.StartRound:     GameStart(); break;
+            case GameState.DealHoleCards:  DealHoleCards(); break;
+            case GameState.PreFlopBetting: PreFlopBetting(); break;
+            case GameState.DealFlop:       DealFlop(); break;
+            case GameState.FlopBetting:    FlopBetting(); break;
+            case GameState.DealTurn:       DealTurn(); break;
+            case GameState.TurnBetting:    TurnBetting(); break;
+            case GameState.DealRiver:      DealRiver(); break;
+            case GameState.RiverBetting:   RiverBetting(); break;
+            case GameState.Showdown:       Showdown(); break;
+            case GameState.EndRound:       EndRound(); break;
+            default:                       break;
         }
 
         ResetActors();
@@ -173,17 +126,10 @@ public class GameFlowController : BaseSystem
     {
         while (true)
         {
-            var next = _tableSystem.SetBelongTo(currentState);
-            if (next != BelongTo.No)
-            {
-                var card = _cardSystem.DrawCards(1);
-                _tableSystem.SetCards(card, false);
-            }
-            else
-            {
-                ChangeNextSteep();
-                break;
-            }
+            var canBreak = SetCard();
+            if (!canBreak) continue;
+            ChangeNextSteep();
+            break;
         }
     }
 
@@ -193,11 +139,65 @@ public class GameFlowController : BaseSystem
         ChangeNextSteep();
     }
 
-    //////
-    private bool HaveAllActorsActed()
+
+    private void DealFlop()
     {
-        // return playerActed && aiSystem.HasActed;
-        return false;
+        while (true)
+        {
+            var canBreak = SetCard();
+            if (!canBreak) continue;
+            ChangeNextSteep();
+            break;
+        }
+    }
+
+    private void FlopBetting()
+    {
+        _bettingSystem.PlaceBet();
+        ChangeNextSteep();
+    }
+
+    private void DealTurn()
+    {
+        while (true)
+        {
+            var canBreak = SetCard();
+            if (!canBreak) continue;
+            ChangeNextSteep();
+            break;
+        }
+    }
+
+    private void TurnBetting()
+    {
+        _bettingSystem.PlaceBet();
+        ChangeNextSteep();
+    }
+
+    private void DealRiver()
+    {
+        while (true)
+        {
+            var canBreak = SetCard();
+            if (!canBreak) continue;
+            ChangeNextSteep();
+            break;
+        }
+    }
+
+    private void RiverBetting()
+    {
+        _bettingSystem.PlaceBet();
+        ChangeNextSteep();
+    }
+
+    private void Showdown()
+    {
+        _gameRule.EndRound();
+    }
+
+    private void EndRound()
+    {
     }
 
     private void ResetActors()
@@ -206,22 +206,32 @@ public class GameFlowController : BaseSystem
         // aiSystem.Reset();
     }
 
+    private void CardAndDiceInit()
+    {
+        _cardSystem.SetDeck();
+        _cardSystem.Init();
+        _diceSystem.Init();
+    }
+
+    //////
+    private bool HaveAllActorsActed()
+    {
+        // return playerActed && aiSystem.HasActed;
+        return false;
+    }
+
     // 手动调用此方法表示玩家完成了行动
     public void PlayerAct()
     {
         playerActed = true;
     }
 
-    private void Showdown()
+    private bool SetCard()
     {
-        _gameRule.EndRound();
-    }
-
-
-    private void CardAndDiceInit()
-    {
-        _cardSystem.SetDeck();
-        _cardSystem.Init();
-        _diceSystem.Init();
+        var next = _tableSystem.SetBelongTo(currentState);
+        if (next == BelongTo.No) return true;
+        var card = _cardSystem.DrawCards(1);
+        _tableSystem.SetCards(card);
+        return false;
     }
 }

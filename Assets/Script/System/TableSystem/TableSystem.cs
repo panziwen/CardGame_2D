@@ -11,8 +11,10 @@ public class TableSystem : BaseSystem
     private readonly EventCenter       _eventCenter;
     private          TableView         _table;
     private          List<PokerData>   _deck;
-    private          List<CardCell>    AllCardCells = new List<CardCell>();
-    private          BelongTo          next;
+    private readonly List<CardCell>    _allCardCells = new List<CardCell>();
+    private          BelongTo          _next;
+    private          GameState         _currentState = GameState.NotStarted;
+    public           TableView         Table => _table;
 
     public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {
@@ -33,16 +35,17 @@ public class TableSystem : BaseSystem
         }
     }
 
-    public void SetCards(List<PokerData> cards, bool flip)
+    public void SetCards(List<PokerData> cards)
     {
         foreach (var data in cards)
         {
             var card = Object.Instantiate(_allGameUseDataSet.Card);
+            var flip = CanFlip();
             card.CardInit(data, flip);
-            AllCardCells.Add(card);
+            _allCardCells.Add(card);
 
             // 这里根据归属地，放到不同的区域
-            switch (next)
+            switch (_next)
             {
                 case BelongTo.Player:
                     _table.playerCardBoxParent.SetCell(card);
@@ -55,6 +58,21 @@ public class TableSystem : BaseSystem
                     break;
             }
         }
+
+        bool CanFlip()
+        {
+            if (_currentState == GameState.DealHoleCards)
+            {
+                return false;
+            }
+
+            if (_currentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
+            {
+                return true;
+            }
+
+            return false;
+        }
     }
 
     public void SetCardData(List<PokerData> pokerData)
@@ -64,46 +82,63 @@ public class TableSystem : BaseSystem
 
     private int _playerCardCount = 0;
     private int _npcCardCount    = 0;
+    private int _publicCardCount = 0;
 
     public BelongTo SetBelongTo(GameState curState)
     {
+        _currentState = curState;
         // 只处理发底牌阶段（DealHoleCards）
-        if (curState != GameState.DealHoleCards)
+        if (_currentState == GameState.DealHoleCards)
         {
-            return BelongTo.No;
+            // 若发牌结束直接重置并返回 No
+            if (_playerCardCount >= 2 && _npcCardCount >= 2)
+            {
+                _playerCardCount = 0;
+                _npcCardCount    = 0;
+                _next            = BelongTo.No;
+                return _next;
+            }
+
+            // 首次决定谁先发
+            if (_next == BelongTo.No)
+            {
+                _next = Random.value > 0.5f ? BelongTo.Player : BelongTo.Npc;
+            }
+
+            BelongTo current = _next;
+
+            // 发牌 & 计数
+            if (current == BelongTo.Player)
+            {
+                _playerCardCount++;
+                // 下一个该NPC
+                _next = BelongTo.Npc;
+            }
+            else if (current == BelongTo.Npc)
+            {
+                _npcCardCount++;
+                // 下一个该Player
+                _next = BelongTo.Player;
+            }
+
+            return current;
         }
 
-        // 若发牌结束直接重置并返回 No
-        if (_playerCardCount >= 2 && _npcCardCount >= 2)
+        if (_currentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
         {
-            _playerCardCount = 0;
-            _npcCardCount    = 0;
-            next             = BelongTo.No;
-            return BelongTo.No;
+            var limit = _currentState is GameState.DealFlop ? 3 : 1;
+            if (_publicCardCount >= limit)
+            {
+                _publicCardCount = 0;
+                _next            = BelongTo.No;
+                return _next;
+            }
+
+            _publicCardCount += 1;
+            _next            =  BelongTo.Public;
+            return _next;
         }
 
-        // 首次决定谁先发
-        if (next == BelongTo.No)
-        {
-            next = Random.value > 0.5f ? BelongTo.Player : BelongTo.Npc;
-        }
-
-        BelongTo current = next;
-
-        // 发牌 & 计数
-        if (current == BelongTo.Player)
-        {
-            _playerCardCount++;
-            // 下一个该NPC
-            next = BelongTo.Npc;
-        }
-        else if (current == BelongTo.Npc)
-        {
-            _npcCardCount++;
-            // 下一个该Player
-            next = BelongTo.Player;
-        }
-
-        return current;
+        return BelongTo.No;
     }
 }

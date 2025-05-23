@@ -28,19 +28,12 @@ public class GameRule : BaseSystem
         _tableSystem = tableSystem;
     }
 
-    public void Init()
-    {
-    }
-
     public void EndRound()
     {
         if (_tableSystem == null) return;
-        // var playerCard = _tableSystem.playerCardBoxParent.allCards;
-        // var npcCard    = _tableSystem.npcCardBoxParent.allCards;
-        // var publicCard = _tableSystem.publicCardBoxParent.allCards;
-        var playerCard = new List<(Suits suit, int number)>();
-        var npcCard    = new List<(Suits suit, int number)>();
-        var publicCard = new List<(Suits suit, int number)>();
+        var playerCard = _tableSystem.Table?.playerCardBoxParent.allCards;
+        var npcCard    = _tableSystem.Table?.npcCardBoxParent.allCards;
+        var publicCard = _tableSystem.Table?.publicCardBoxParent.allCards;
 
         // 将玩家手牌和公共牌合并
         var playerCombination = new List<(Suits suit, int number)>();
