@@ -12,15 +12,13 @@ public class GameSceneInterface : BaseUI
     // [SerializeField] private TMP_Text           txtPhase;
     // [SerializeField] private GameObject         resultPanel;
     // [SerializeField] private TMP_Text           txtResult;
-    private GameFlowController _gameFlow;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
         DrawCard.self.onClick.AddListener(DrawCardEvent);
         RollDice.self.onClick.AddListener(RollDiceEvent);
-        _gameFlow = GameManager.I.GameController;
-        _gameFlow.StartGame();
+        GameFlow.StartGame();
     }
 
     private void DrawCardEvent()

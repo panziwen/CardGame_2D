@@ -1,5 +1,7 @@
 ﻿public interface ISceneInterface
 {
+    public GameFlowController GameFlow { get; set; }
+
     /// <summary>
     /// 场景进入时由 SceneFlowController 调用
     /// </summary>
