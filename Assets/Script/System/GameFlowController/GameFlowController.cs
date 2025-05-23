@@ -12,6 +12,8 @@ public class GameFlowController : BaseSystem
     private readonly EventCenter       _eventCenter;
     private readonly AllGameUseDataSet _allGameUseDataSet;
     private readonly GameOperation     _gameOperation;
+    private          CharacterPackage  _player;
+    private          CharacterPackage  _npc;
 
     public GameState currentState = GameState.NotStarted;
 

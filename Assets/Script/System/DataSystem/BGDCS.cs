@@ -16,10 +16,10 @@ namespace ExcleTool
 
     public abstract class BaseEntity<T> where T : BaseEntity<T>, new()
     {
-        public static List<string> 全名称Cache = new List<string>();
-        public static List<T> _entities = new List<T>();
-        public static Action 附表生成Action;
-        protected GameManager GM => GameManager.I;
+        public static List<string> 全名称Cache  = new List<string>();
+        public static List<T>      _entities = new List<T>();
+        public static Action       附表生成Action;
+        protected     GameManager  GM => GameManager.I;
 
         private static void 赋值(List<T> input, Action 完成后)
         {
@@ -31,15 +31,15 @@ namespace ExcleTool
         public static Task Initialize__TASK()
         {
             return ExcelReader.ReadExcelSheet_TASK<T>(Path.Combine(Application.dataPath, "DataBase",
-                typeof(T).Name + ".xlsx")).ContinueWith
-            (task => { 赋值(task.Result, null); }
-            );
+                                                                   typeof(T).Name + ".xlsx")).ContinueWith
+                (task => { 赋值(task.Result, null); }
+                );
         }
 
         public static void Initialize__()
         {
             _entities = ExcelReader.ReadSingleXlsxFile<T>(Path.Combine(Application.dataPath, "DataBase",
-                typeof(T).Name + ".xlsx"));
+                                                                       typeof(T).Name + ".xlsx"));
 
 
             if (_entities == null)
@@ -114,16 +114,16 @@ namespace ExcleTool
     public class PokerData : BaseEntity<PokerData>
     {
         public string f_ID;
-        public int f_Number;
-        public Suits f_Suits;
+        public int    f_Number;
+        public Suits  f_Suits;
 
-        public static List<PokerData> _AllCard = new List<PokerData>();
+        public static List<PokerData> _AllCard        = new List<PokerData>();
         public static List<PokerData> _AllCardNoJoker = new List<PokerData>();
-        public static List<PokerData> _SpadesCard = new List<PokerData>();
-        public static List<PokerData> _Hearts = new List<PokerData>();
-        public static List<PokerData> _Diamonds = new List<PokerData>();
-        public static List<PokerData> _Clubs = new List<PokerData>();
-        public static List<PokerData> _Joker = new List<PokerData>();
+        public static List<PokerData> _SpadesCard     = new List<PokerData>();
+        public static List<PokerData> _Hearts         = new List<PokerData>();
+        public static List<PokerData> _Diamonds       = new List<PokerData>();
+        public static List<PokerData> _Clubs          = new List<PokerData>();
+        public static List<PokerData> _Joker          = new List<PokerData>();
 
         public static void 附表生成()
         {
@@ -165,11 +165,11 @@ namespace ExcleTool
         {
             return __suit switch
             {
-                Suits.Spade => _SpadesCard.Find(o => o.f_Number == __number),
-                Suits.Heart => _Hearts.Find(o => o.f_Number == __number),
-                Suits.Diamond => _Diamonds.Find(o => o.f_Number == __number),
-                Suits.Club => _Clubs.Find(o => o.f_Number == __number),
-                _ => _Joker.RandomList().First(),
+                Suits.Spade   => _SpadesCard.Find(o => o.f_Number == __number),
+                Suits.Heart   => _Hearts.Find(o => o.f_Number     == __number),
+                Suits.Diamond => _Diamonds.Find(o => o.f_Number   == __number),
+                Suits.Club    => _Clubs.Find(o => o.f_Number      == __number),
+                _             => _Joker.RandomList().First(),
             };
         }
 
@@ -177,10 +177,10 @@ namespace ExcleTool
         {
             return __suit switch
             {
-                Suits.Spade => _SpadesCard.Find(o => o.f_Number == __number),
-                Suits.Heart => _Hearts.Find(o => o.f_Number == __number),
-                Suits.Diamond => _Diamonds.Find(o => o.f_Number == __number),
-                Suits.Club => _Clubs.Find(o => o.f_Number == __number),
+                Suits.Spade   => _SpadesCard.Find(o => o.f_Number == __number),
+                Suits.Heart   => _Hearts.Find(o => o.f_Number     == __number),
+                Suits.Diamond => _Diamonds.Find(o => o.f_Number   == __number),
+                Suits.Club    => _Clubs.Find(o => o.f_Number      == __number),
             };
         }
 
@@ -193,8 +193,8 @@ namespace ExcleTool
 
     public class CardPointData : BaseEntity<CardPointData>
     {
-        public CardPoints f_CardType;
-        public int f_Point;
+        public        CardPoints          f_CardType;
+        public        int                 f_Point;
         public static List<CardPointData> _AllPoints = new List<CardPointData>();
 
         public static void 附表生成()
@@ -218,8 +218,8 @@ namespace ExcleTool
 
     public class BuffData : BaseEntity<BuffData>
     {
-        public BuffEnum f_BuffName;
-        public BuffType f_Type;
+        public BuffEnum      f_BuffName;
+        public BuffType      f_Type;
         public TriggerTiming f_Effect;
         public TriggerTiming f_Unlock;
 

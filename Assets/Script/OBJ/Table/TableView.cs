@@ -4,13 +4,11 @@ using UnityEngine;
 
 public class TableView : OBJ
 {
-    public  CardParent       playerCardBoxParent;
-    public  CardParent       publicCardBoxParent;
-    public  CardParent       npcCardBoxParent;
-    public  CharacterPackage Player => playerCardBoxParent.Self;
-    public  CharacterPackage Npc    => npcCardBoxParent.Self;
-    public  bool             isShow = false;
-    private TableSystem      _tableSystem;
+    public  CardParent  playerCardBoxParent;
+    public  CardParent  publicCardBoxParent;
+    public  CardParent  npcCardBoxParent;
+    public  bool        isShow = false;
+    private TableSystem _tableSystem;
 
     public void Init(TableSystem tableSystem, Action onInitComplete = null)
     {

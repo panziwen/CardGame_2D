@@ -6,6 +6,9 @@ using UnityEngine;
 /// </summary>
 public class CharacterPackage : BaseSystem
 {
+    public int Coin = 500;
+
+
     public bool HasActed;
 
     /// <summary>
@@ -42,8 +45,8 @@ public class CharacterPackage : BaseSystem
     public void InitCharacter(string name, bool isAI, int initialChips)
     {
         CharacterName = name;
-        IsAI = isAI;
-        Chips = initialChips;
+        IsAI          = isAI;
+        Chips         = initialChips;
         HandCards.Clear();
         Score = 0;
     }

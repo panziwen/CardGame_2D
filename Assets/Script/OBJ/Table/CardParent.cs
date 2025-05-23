@@ -6,22 +6,16 @@ using UnityEngine;
 public class CardParent : OBJ
 {
     public RectTransform CardParenTransform;
-    public CharacterPackage Self = new CharacterPackage();
+    public CardBox       Cell1;
+    public CardBox       Cell2;
+    public CardBox       Cell3;
+    public CardBox       Cell4;
+    public CardBox       Cell5;
+    public int           CurIndex   => allBoxes.FindAll(d => d.isShow).Count;
+    public bool          CanSetCard => CurIndex < allBoxes.Count;
 
-    public CharacterPackage Npc
-        = new CharacterPackage();
-
-
-    public CardBox Cell1;
-    public CardBox Cell2;
-    public CardBox Cell3;
-    public CardBox Cell4;
-    public CardBox Cell5;
-    public int CurIndex => allBoxes.FindAll(d => d.isShow).Count;
-    public bool CanSetCard => CurIndex < allBoxes.Count;
-
-    private List<CardBox> allBoxes = new List<CardBox>();
-    public List<(Suits suit, int number)> allCards = new List<(Suits, int)>();
+    private List<CardBox>                  allBoxes = new List<CardBox>();
+    public  List<(Suits suit, int number)> allCards = new List<(Suits, int)>();
 
     protected override void FirstInit()
     {
