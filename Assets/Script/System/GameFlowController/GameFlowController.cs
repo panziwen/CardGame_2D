@@ -4,7 +4,8 @@ using UnityEngine;
 public class GameFlowController : BaseSystem
 {
     private readonly AISystem          _aiSystem;
-    private readonly GameRule          _gameRule;
+    private readonly CardRule          _cardRule;
+    private readonly BettingRule       _bettingRule;
     private readonly DiceSystem        _diceSystem;
     private readonly CardSystem        _cardSystem;
     private readonly TableSystem       _tableSystem;
@@ -19,12 +20,14 @@ public class GameFlowController : BaseSystem
 
     private bool playerActed = false;
 
-    public GameFlowController(AISystem aISystem, GameRule gameRule, DiceSystem diceSystem, CardSystem cardSystem,
+    public GameFlowController(AISystem aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
+                              CardSystem cardSystem,
                               TableSystem tableSystem, BettingSystem bettingSystem, EventCenter eventCenter,
                               AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
         _aiSystem          = aISystem;
-        _gameRule          = gameRule;
+        _cardRule          = cardRule;
+        _bettingRule       = bettingRule;
         _diceSystem        = diceSystem;
         _cardSystem        = cardSystem;
         _tableSystem       = tableSystem;
@@ -136,7 +139,7 @@ public class GameFlowController : BaseSystem
 
     private void PreFlopBetting()
     {
-        _bettingSystem.PlaceBet();
+        // _bettingSystem.PlaceBet();
         ChangeNextSteep();
     }
 
@@ -153,7 +156,7 @@ public class GameFlowController : BaseSystem
 
     private void FlopBetting()
     {
-        _bettingSystem.PlaceBet();
+        // _bettingSystem.PlaceBet();
         ChangeNextSteep();
     }
 
@@ -170,7 +173,7 @@ public class GameFlowController : BaseSystem
 
     private void TurnBetting()
     {
-        _bettingSystem.PlaceBet();
+        // _bettingSystem.PlaceBet();
         ChangeNextSteep();
     }
 
@@ -187,14 +190,14 @@ public class GameFlowController : BaseSystem
 
     private void RiverBetting()
     {
-        _bettingSystem.PlaceBet();
+        // _bettingSystem.PlaceBet();
         ChangeNextSteep();
     }
 
     private void Showdown()
     {
         _tableSystem.FlipCard();
-        _gameRule.EndRound();
+        _cardRule.EndRound();
     }
 
     private void EndRound()
@@ -223,7 +226,7 @@ public class GameFlowController : BaseSystem
     {
         _player = new CharacterPackage();
         _npc    = new CharacterPackage();
-        _bettingSystem.Init(_player, _npc);
+        _bettingSystem.Init(_player, _npc, 0, 0);
     }
 
     private void ResetActors()

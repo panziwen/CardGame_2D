@@ -4,7 +4,8 @@ public class GameManager : CustomSingleton<GameManager>
 {
     public GameFlowController  GameController;
     public AISystem            AI;
-    public GameRule            Rule;
+    public CardRule            CardRule;
+    public BettingRule         BettingRule;
     public DiceSystem          DiceSystem;
     public CardSystem          CardSystem;
     public TableSystem         TableSystem;
@@ -40,12 +41,14 @@ public class GameManager : CustomSingleton<GameManager>
         TableSystem         = new TableSystem(AllGameUseDataSet, EventCenter);
         BettingSystem       = new BettingSystem();
         DiceSystem          = new DiceSystem(TableSystem);
-        Rule                = new GameRule(TableSystem);
+        CardRule            = new CardRule(TableSystem);
+        BettingRule         = new BettingRule();
         CardSystem          = new CardSystem(TableSystem, AllGameUseDataSet, GameOperation, EventCenter);
         GameController = new GameFlowController
             (
              AI,
-             Rule,
+             CardRule,
+             BettingRule,
              DiceSystem,
              CardSystem,
              TableSystem,

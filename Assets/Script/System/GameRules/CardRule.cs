@@ -3,7 +3,7 @@ using System.Linq;
 using ExcleTool;
 using UnityEngine;
 
-public class GameRule : BaseSystem
+public class CardRule : BaseSystem
 {
     private readonly TableSystem          _tableSystem;
     private          List<List<CardCell>> playerHands    = new List<List<CardCell>>();
@@ -23,7 +23,7 @@ public class GameRule : BaseSystem
     private          int                  Pair          => CardPointData.GetData(CardPoints.Pair).f_Point;
     private          int                  HighCard      => CardPointData.GetData(CardPoints.HighCard).f_Point;
 
-    public GameRule(TableSystem tableSystem)
+    public CardRule(TableSystem tableSystem)
     {
         _tableSystem = tableSystem;
     }
