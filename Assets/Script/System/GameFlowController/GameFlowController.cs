@@ -55,12 +55,12 @@ public class GameFlowController : BaseSystem
                 currentState = GameState.StartRound;
                 break;
             case GameState.StartRound:
-                currentState = GameState.DealHoleCards;
-                break;
-            case GameState.DealHoleCards:
                 currentState = GameState.PreFlopBetting;
                 break;
             case GameState.PreFlopBetting:
+                currentState = GameState.DealHoleCards;
+                break;
+            case GameState.DealHoleCards:
                 currentState = GameState.DealFlop;
                 break;
             case GameState.DealFlop:
@@ -128,6 +128,12 @@ public class GameFlowController : BaseSystem
         ChangeGameState.Invoke();
     }
 
+
+    private void PreFlopBetting()
+    {
+        _eventCenter.PlaceBet.Invoke(true);
+        // ChangeGameState.Invoke();
+    }
     private void DealHoleCards()
     {
         while (true)
@@ -137,12 +143,6 @@ public class GameFlowController : BaseSystem
             ChangeGameState.Invoke();
             break;
         }
-    }
-
-    private void PreFlopBetting()
-    {
-        _bettingSystem.PlaceBet();
-        ChangeGameState.Invoke();
     }
 
     private void DealFlop()
