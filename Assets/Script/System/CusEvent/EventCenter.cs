@@ -3,4 +3,5 @@
     public CustomEvent OnMagicCardPlayed = new();
     public CustomEvent OnTurnStart       = new();
     public CustomEvent TableInit         = new();
+    public CustomEvent ChangeGameState   = new();
 }

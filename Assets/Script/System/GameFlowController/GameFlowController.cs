@@ -18,7 +18,8 @@ public class GameFlowController : BaseSystem
 
     public GameState currentState = GameState.NotStarted;
 
-    private bool playerActed = false;
+    private bool        playerActed = false;
+    private CustomEvent ChangeGameState => _eventCenter.ChangeGameState;
 
     public GameFlowController(AISystem aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
                               CardSystem cardSystem,
@@ -35,6 +36,7 @@ public class GameFlowController : BaseSystem
         _eventCenter       = eventCenter;
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
+        ChangeGameState.AddListener(ChangeNextSteep);
     }
 
     #region GameFlow
@@ -117,13 +119,13 @@ public class GameFlowController : BaseSystem
         _eventCenter.TableInit.AddListener(() =>
         {
             CardAndDiceInit();
-            ChangeNextSteep();
+            ChangeGameState.Invoke();
         });
     }
 
     private void GameStart()
     {
-        ChangeNextSteep();
+        ChangeGameState.Invoke();
     }
 
     private void DealHoleCards()
@@ -132,7 +134,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
-            ChangeNextSteep();
+            ChangeGameState.Invoke();
             break;
         }
     }
@@ -140,7 +142,7 @@ public class GameFlowController : BaseSystem
     private void PreFlopBetting()
     {
         // _bettingSystem.PlaceBet();
-        ChangeNextSteep();
+        ChangeGameState.Invoke();
     }
 
     private void DealFlop()
@@ -149,7 +151,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
-            ChangeNextSteep();
+            ChangeGameState.Invoke();
             break;
         }
     }
@@ -157,7 +159,7 @@ public class GameFlowController : BaseSystem
     private void FlopBetting()
     {
         // _bettingSystem.PlaceBet();
-        ChangeNextSteep();
+        ChangeGameState.Invoke();
     }
 
     private void DealTurn()
@@ -166,7 +168,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
-            ChangeNextSteep();
+            ChangeGameState.Invoke();
             break;
         }
     }
@@ -174,7 +176,7 @@ public class GameFlowController : BaseSystem
     private void TurnBetting()
     {
         // _bettingSystem.PlaceBet();
-        ChangeNextSteep();
+        ChangeGameState.Invoke();
     }
 
     private void DealRiver()
@@ -183,7 +185,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
-            ChangeNextSteep();
+            ChangeGameState.Invoke();
             break;
         }
     }
@@ -191,7 +193,7 @@ public class GameFlowController : BaseSystem
     private void RiverBetting()
     {
         // _bettingSystem.PlaceBet();
-        ChangeNextSteep();
+        ChangeGameState.Invoke();
     }
 
     private void Showdown()
