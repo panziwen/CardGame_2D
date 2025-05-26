@@ -228,7 +228,7 @@ public class GameFlowController : BaseSystem
     {
         _player = new CharacterPackage();
         _npc    = new CharacterPackage();
-        _bettingSystem.Init(_player, _npc,_eventCenter);
+        _bettingSystem.Init(_player, _npc, _eventCenter);
     }
 
     private void ResetActors()
