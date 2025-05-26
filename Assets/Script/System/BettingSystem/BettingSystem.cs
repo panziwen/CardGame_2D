@@ -3,31 +3,36 @@ using System;
 
 public class BettingSystem : BaseSystem
 {
-    private CharacterPackage _player;
-    private CharacterPackage _npc;
-    private EventCenter      _eventCenter;
+    private          CharacterPackage _player;
+    private          CharacterPackage _npc;
+    private readonly BettingRule      _bettingRule;
+    private          EventCenter      _eventCenter;
 
     private int _pot;        // 底池总额
     private int _smallBlind; // 小盲注金额
     private int _bigBlind;   // 大盲注金额
     private int _currentBet; // 当前本轮最高下注
-    public BettingSystem(BettingRule bettingRule, EventCenter eventCenter){
+
+    public BettingSystem(BettingRule bettingRule, EventCenter eventCenter)
+    {
+        _bettingRule = bettingRule;
         _eventCenter = eventCenter;
         _eventCenter.BettingRuleInit.AddListener(BettingRuleInit);
         _eventCenter.PlaceBet.AddListener(StartBettingRound);
-
     }
 
     public void Init(CharacterPackage player, CharacterPackage npc)
     {
-        _player      = player;
-        _npc         = npc;
-        _pot         = 0;
+        _player = player;
+        _npc    = npc;
+        _pot    = 0;
     }
 
-private void BettingRuleInit(){
+    private void BettingRuleInit()
+    {
+        _bettingRule.Init(this);
+    }
 
-}
     /// <summary>
     /// 本轮下注流程
     /// </summary>

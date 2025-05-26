@@ -134,6 +134,7 @@ public class GameFlowController : BaseSystem
         _eventCenter.PlaceBet.Invoke(true);
         // ChangeGameState.Invoke();
     }
+
     private void DealHoleCards()
     {
         while (true)
@@ -228,7 +229,7 @@ public class GameFlowController : BaseSystem
     {
         _player = new CharacterPackage();
         _npc    = new CharacterPackage();
-        _bettingSystem.Init(_player, _npc, _eventCenter);
+        _bettingSystem.Init(_player, _npc);
     }
 
     private void ResetActors()
