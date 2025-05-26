@@ -141,7 +141,7 @@ public class GameFlowController : BaseSystem
 
     private void PreFlopBetting()
     {
-        // _bettingSystem.PlaceBet();
+        _bettingSystem.PlaceBet();
         ChangeGameState.Invoke();
     }
 
@@ -228,7 +228,7 @@ public class GameFlowController : BaseSystem
     {
         _player = new CharacterPackage();
         _npc    = new CharacterPackage();
-        _bettingSystem.Init(_player, _npc, 0, 0);
+        _bettingSystem.Init(_player, _npc,_eventCenter);
     }
 
     private void ResetActors()

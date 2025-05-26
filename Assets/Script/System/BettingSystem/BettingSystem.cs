@@ -5,25 +5,26 @@ public class BettingSystem : BaseSystem
 {
     private CharacterPackage _player;
     private CharacterPackage _npc;
+    private EventCenter _eventCenter;
 
     private int _pot;        // 底池总额
     private int _smallBlind; // 小盲注金额
     private int _bigBlind;   // 大盲注金额
     private int _currentBet; // 当前本轮最高下注
 
-    public void Init(CharacterPackage player, CharacterPackage npc, int smallBlind, int bigBlind)
+    public void Init(CharacterPackage player, CharacterPackage npc,EventCenter eventCenter)
     {
+        _eventCenter=eventCenter;
         _player     = player;
         _npc        = npc;
-        _smallBlind = smallBlind;
-        _bigBlind   = bigBlind;
         _pot        = 0;
+        eventCenter.PlaceBet.AddListener(StartBettingRound)
     }
 
     /// <summary>
     /// 本轮下注流程
     /// </summary>
-    public void StartBettingRound(bool isPreFlop)
+    private void StartBettingRound(bool isPreFlop)
     {
         // 重置当前下注
         _player.CurrentBet = 0;
