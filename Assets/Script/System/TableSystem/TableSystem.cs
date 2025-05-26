@@ -1,6 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using ExcleTool;
 using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
 
 public class TableSystem : BaseSystem
 {
@@ -9,6 +12,7 @@ public class TableSystem : BaseSystem
     private          TableView         _table;
     private          List<PokerData>   _deck;
     private          List<CardCell>    AllCardCells = new List<CardCell>();
+    private          BelongTo          next;
 
     public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {
@@ -29,7 +33,7 @@ public class TableSystem : BaseSystem
         }
     }
 
-    public void SetCards(BelongTo owner, List<PokerData> cards, bool flip)
+    public void SetCards(List<PokerData> cards, bool flip)
     {
         foreach (var data in cards)
         {
@@ -38,7 +42,7 @@ public class TableSystem : BaseSystem
             AllCardCells.Add(card);
 
             // 这里根据归属地，放到不同的区域
-            switch (owner)
+            switch (next)
             {
                 case BelongTo.Player:
                     _table.playerCardBoxParent.SetCell(card);
@@ -56,5 +60,50 @@ public class TableSystem : BaseSystem
     public void SetCardData(List<PokerData> pokerData)
     {
         _deck = pokerData;
+    }
+
+    private int _playerCardCount = 0;
+    private int _npcCardCount    = 0;
+
+    public BelongTo SetBelongTo(GameState curState)
+    {
+        // 只处理发底牌阶段（DealHoleCards）
+        if (curState != GameState.DealHoleCards)
+        {
+            return BelongTo.No;
+        }
+
+        // 若发牌结束直接重置并返回 No
+        if (_playerCardCount >= 2 && _npcCardCount >= 2)
+        {
+            _playerCardCount = 0;
+            _npcCardCount    = 0;
+            next             = BelongTo.No;
+            return BelongTo.No;
+        }
+
+        // 首次决定谁先发
+        if (next == BelongTo.No)
+        {
+            next = Random.value > 0.5f ? BelongTo.Player : BelongTo.Npc;
+        }
+
+        BelongTo current = next;
+
+        // 发牌 & 计数
+        if (current == BelongTo.Player)
+        {
+            _playerCardCount++;
+            // 下一个该NPC
+            next = BelongTo.Npc;
+        }
+        else if (current == BelongTo.Npc)
+        {
+            _npcCardCount++;
+            // 下一个该Player
+            next = BelongTo.Player;
+        }
+
+        return current;
     }
 }

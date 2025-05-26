@@ -5,9 +5,9 @@ using UnityEngine;
 public class CardCell : OBJ
 {
     public CardPackage Package = new CardPackage();
-    public Face CardFont;
-    public Sprite frontSprite;
-    public Sprite backSprite;
+    public Face        CardFont;
+    public Sprite      frontSprite;
+    public Sprite      backSprite;
 
     public void CardInit(PokerData __pokerData, bool __flip)
     {

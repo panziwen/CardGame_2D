@@ -29,6 +29,7 @@ public enum DiceValueType
 
 public enum BelongTo
 {
+    No,
     Player,
     Npc,
     Public,

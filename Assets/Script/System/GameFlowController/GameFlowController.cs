@@ -43,66 +43,39 @@ public class GameFlowController : BaseSystem
     {
         switch (currentState)
         {
-            // case GameState.PreFlop:
-            //     if (HaveAllActorsActed())
-            //     {
-            //         DealCommunityCards(3);
-            //         currentState = GameState.Flop;
-            //         OnPhaseStart(currentState);
-            //     }
-            //
-            //     break;
-            //
-            // case GameState.Flop:
-            //     if (HaveAllActorsActed())
-            //     {
-            //         DealCommunityCards(1);
-            //         currentState = GameState.Turn;
-            //         OnPhaseStart(currentState);
-            //     }
-            //
-            //     break;
-            //
-            // case GameState.Turn:
-            //     if (HaveAllActorsActed())
-            //     {
-            //         DealCommunityCards(1);
-            //         currentState = GameState.River;
-            //         OnPhaseStart(currentState);
-            //     }
-            //
-            //     break;
-            //
-            // case GameState.River:
-            //     if (HaveAllActorsActed())
-            //     {
-            //         currentState = GameState.Showdown;
-            //         Debug.Log("进入摊牌阶段 Showdown");
-            //         Showdown();
-            //     }
-            //
-            //     break;
-            //
-            // case GameState.Showdown:
-            //     currentState = GameState.GameEnd;
-            //     Debug.Log("此局结束，可准备下一局");
-            //     break;
-            //
-            // case GameState.GameEnd:
-            //     break;
             case GameState.NotStarted:
                 currentState = GameState.StartRound;
                 break;
             case GameState.StartRound:
+                currentState = GameState.DealHoleCards;
+                break;
             case GameState.DealHoleCards:
+                currentState = GameState.PreFlopBetting;
+                break;
             case GameState.PreFlopBetting:
+                currentState = GameState.DealFlop;
+                break;
             case GameState.DealFlop:
+                currentState = GameState.FlopBetting;
+                break;
             case GameState.FlopBetting:
+                currentState = GameState.DealTurn;
+                break;
             case GameState.DealTurn:
+                currentState = GameState.TurnBetting;
+                break;
             case GameState.TurnBetting:
+                currentState = GameState.DealRiver;
+                break;
             case GameState.DealRiver:
+                currentState = GameState.RiverBetting;
+                break;
             case GameState.RiverBetting:
+                currentState = GameState.Showdown;
+                break;
             case GameState.Showdown:
+                currentState = GameState.EndRound;
+                break;
             case GameState.EndRound:
             default: break;
         }
@@ -157,10 +130,14 @@ public class GameFlowController : BaseSystem
                 InitThisGame();
                 break;
             case GameState.StartRound:
-                DealHoleCards();
+                GameStart();
                 break;
             case GameState.DealHoleCards:
+                DealHoleCards();
+                break;
             case GameState.PreFlopBetting:
+                PreFlopBetting();
+                break;
             case GameState.DealFlop:
             case GameState.FlopBetting:
             case GameState.DealTurn:
@@ -187,12 +164,36 @@ public class GameFlowController : BaseSystem
         });
     }
 
-    private void DealHoleCards()
+    private void GameStart()
     {
-        var card = _cardSystem.DrawCards(1);
-        _tableSystem.SetCards(BelongTo.Player, card, false);
+        ChangeNextSteep();
     }
 
+    private void DealHoleCards()
+    {
+        while (true)
+        {
+            var next = _tableSystem.SetBelongTo(currentState);
+            if (next != BelongTo.No)
+            {
+                var card = _cardSystem.DrawCards(1);
+                _tableSystem.SetCards(card, false);
+            }
+            else
+            {
+                ChangeNextSteep();
+                break;
+            }
+        }
+    }
+
+    private void PreFlopBetting()
+    {
+        _bettingSystem.PlaceBet();
+        ChangeNextSteep();
+    }
+
+    //////
     private bool HaveAllActorsActed()
     {
         // return playerActed && aiSystem.HasActed;
