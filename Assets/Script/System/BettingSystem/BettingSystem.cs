@@ -65,16 +65,8 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        // 第一轮下注
-        BettingTurn(_player, _npc);
-
-        // 如果两个人都未弃牌且下注不一致，再补一轮
-        if (!_player.HasFolded && !_npc.HasFolded && _player.CurrentBet != _npc.CurrentBet)
-        {
-            BettingTurn(_npc, _player);
-        }
-
-        _eventCenter.ChangeGameState.Invoke();
+        // 正常下注
+        BettingTurn();
     }
 
     /// 发大/小盲注
@@ -127,9 +119,17 @@ public class BettingSystem : BaseSystem
     }
 
     /// 单人决策流程
-    private void BettingTurn(CharacterPackage actor, CharacterPackage other)
+    private void BettingTurn()
     {
-        if (actor.HasFolded) return;
+        if (_player==null || _npc==null) return;
+
+//获得当前下注的人
+  var curCharacter= _bettingRule.GetCurBetCharacter();
+  if (curCharacter==null)
+  {
+    Debug.Debug.LogException(new Exception("当前获得下注的人物为空,请检查下注逻辑"));
+    return;
+  }
 
         PlayerAction action = GetActionFor(actor, other);
 
@@ -161,8 +161,10 @@ public class BettingSystem : BaseSystem
                 // 若没需要补钱则过牌
                 break;
         }
+//换人下注
 
-        _eventCenter.ChangeGameState.Invoke();
+
+        // _eventCenter.ChangeGameState.Invoke();
     }
 
     //bug 这个到时候写在AI 系统中

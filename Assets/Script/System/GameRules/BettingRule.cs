@@ -94,4 +94,9 @@ public class BettingRule : BaseSystem
             _npc = npc;
         }
     }
+    public CharacterPackage GetCurBetCharacter()
+    {
+        //谁的牌型大谁先下注
+        return null;
+    }
 }
