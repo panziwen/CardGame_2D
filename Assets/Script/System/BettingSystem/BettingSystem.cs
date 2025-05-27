@@ -121,6 +121,8 @@ public class BettingSystem : BaseSystem
                 // 若没需要补钱则过牌
                 break;
         }
+
+        _eventCenter.ChangeGameState.Invoke();
     }
 
     /// <summary>

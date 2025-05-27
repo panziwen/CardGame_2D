@@ -44,54 +44,32 @@ public class GameFlowController : BaseSystem
     public void StartGame()
     {
         currentState = GameState.NotStarted;
-        OnPhaseStart(currentState);
+        OnPhaseStart();
     }
 
     private void ChangeNextSteep()
     {
         switch (currentState)
         {
-            case GameState.NotStarted:
-                currentState = GameState.StartRound;
-                break;
-            case GameState.StartRound:
-                currentState = GameState.PreFlopBetting;
-                break;
-            case GameState.PreFlopBetting:
-                currentState = GameState.DealHoleCards;
-                break;
-            case GameState.DealHoleCards:
-                currentState = GameState.DealFlop;
-                break;
-            case GameState.DealFlop:
-                currentState = GameState.FlopBetting;
-                break;
-            case GameState.FlopBetting:
-                currentState = GameState.DealTurn;
-                break;
-            case GameState.DealTurn:
-                currentState = GameState.TurnBetting;
-                break;
-            case GameState.TurnBetting:
-                currentState = GameState.DealRiver;
-                break;
-            case GameState.DealRiver:
-                currentState = GameState.RiverBetting;
-                break;
-            case GameState.RiverBetting:
-                currentState = GameState.Showdown;
-                break;
-            case GameState.Showdown:
-                currentState = GameState.EndRound;
-                break;
+            case GameState.NotStarted:     currentState = GameState.StartRound; break;
+            case GameState.StartRound:     currentState = GameState.PreFlopBetting; break;
+            case GameState.PreFlopBetting: currentState = GameState.DealHoleCards; break;
+            case GameState.DealHoleCards:  currentState = GameState.DealFlop; break;
+            case GameState.DealFlop:       currentState = GameState.FlopBetting; break;
+            case GameState.FlopBetting:    currentState = GameState.DealTurn; break;
+            case GameState.DealTurn:       currentState = GameState.TurnBetting; break;
+            case GameState.TurnBetting:    currentState = GameState.DealRiver; break;
+            case GameState.DealRiver:      currentState = GameState.RiverBetting; break;
+            case GameState.RiverBetting:   currentState = GameState.Showdown; break;
+            case GameState.Showdown:       currentState = GameState.EndRound; break;
             case GameState.EndRound:
             default: break;
         }
 
-        OnPhaseStart(currentState);
+        OnPhaseStart();
     }
 
-    private void OnPhaseStart(GameState state)
+    private void OnPhaseStart()
     {
         switch (currentState)
         {
@@ -158,8 +136,7 @@ public class GameFlowController : BaseSystem
 
     private void FlopBetting()
     {
-        // _bettingSystem.PlaceBet();
-        ChangeGameState.Invoke();
+        _eventCenter.PlaceBet.Invoke(false);
     }
 
     private void DealTurn()
@@ -175,8 +152,7 @@ public class GameFlowController : BaseSystem
 
     private void TurnBetting()
     {
-        // _bettingSystem.PlaceBet();
-        ChangeGameState.Invoke();
+        _eventCenter.PlaceBet.Invoke(false);
     }
 
     private void DealRiver()
@@ -192,8 +168,7 @@ public class GameFlowController : BaseSystem
 
     private void RiverBetting()
     {
-        // _bettingSystem.PlaceBet();
-        ChangeGameState.Invoke();
+        _eventCenter.PlaceBet.Invoke(false);
     }
 
     private void Showdown()

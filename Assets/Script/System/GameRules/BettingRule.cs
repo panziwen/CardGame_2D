@@ -37,7 +37,7 @@ public class BettingRule : BaseSystem
         _npc.IsDealer    = !isPlayerDealer;
 
         Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "AI")}");
-        _eventCenter.PlaceBet.Invoke(true);
+        _eventCenter.ChangeGameState.Invoke();
 
         // TODO: 可在此触发事件通知 UI，如：
         // EventManager.TriggerEvent("OnDealerChosen", isPlayerDealer ? _player : _npc);
