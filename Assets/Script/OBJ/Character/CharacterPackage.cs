@@ -1,55 +1,27 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// 用于绑定玩家或AI角色的基础数据，如名称、当前手牌、筹码、积分等。
-/// </summary>
+// 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterPackage : BaseSystem
 {
-    // public int Credit = 1000;
+    public int            Chips      = 1000;                // 当前可用筹码（初始1000）
+    public int            CurrentBet = 0;                   // 当前正在下注筹码数
+    public bool           HasFolded;                        // 是否已弃牌
+    public bool           IsPlayer;                         // 是否是玩家本身
+    public bool           IsDealer;                         // 是否担任庄家
+    public bool           HasActed;                         // 当前回合是否已行动
+    public string         CharacterName;                    // 角色名称（例如"Player1"、"AI1"）
+    public bool           IsAI;                             // 是否为AI（true表示AI控制，false表示玩家控制）
+    public bool           IsAllIn;                             // 
+    public List<CardCell> HandCards = new List<CardCell>(); // 当前手牌列表
+    public int            Score;                            // 当前积分（用于累计得分或升级）
 
-    /// <summary>
-    /// 角色可用的筹码数量（用于下注）
-    /// </summary>
-    public int Chips = 1000;
+    private AISystem _aiSystem;
 
-    public int  CurrentBet = 0;
-    public bool HasFolded; // 是否已弃牌
-    public bool IsPlayer;  // 是否为玩家
-    public bool IsDealer;  // 是否为玩家
-
-    public bool HasActed;
-
-    /// <summary>
-    /// 角色名称（如 “Player1” 、“AI1”）
-    /// </summary>
-    public string CharacterName;
-
-    /// <summary>
-    /// 是否由AI控制（true表示AI，false表示真实玩家）
-    /// </summary>
-    public bool IsAI;
-
-
-    /// <summary>
-    /// 角色当前手中的牌
-    /// </summary>
-    public List<CardCell> HandCards = new List<CardCell>();
-
-    /// <summary>
-    /// 角色当前积分（可作为德州扑克中的分数或等级）
-    /// </summary>
-    public int Score;
-
-
-    /// <summary>
-    /// 初始化角色信息（可在角色创建或游戏开始时调用）
-    /// </summary>
-    /// <param name="name">角色名称</param>
-    /// <param name="isAI">是否AI控制</param>
-    /// <param name="initialChips">初始筹码</param>
-    public void InitCharacter(string name, bool isAI, int initialChips)
+    // 初始化角色属性（创建角色或新游戏开始时调用）
+    public void Init(string name, bool isAI, int initialChips, AISystem aiSystem = null)
     {
+        _aiSystem     = aiSystem;
         CharacterName = name;
         IsAI          = isAI;
         Chips         = initialChips;
@@ -57,10 +29,7 @@ public class CharacterPackage : BaseSystem
         Score = 0;
     }
 
-    /// <summary>
-    /// 将卡牌加入到角色手牌中
-    /// </summary>
-    /// <param name="card">要加入的牌</param>
+    // 添加单张手牌
     public void AddCardToHand(CardCell card)
     {
         if (card != null)
@@ -69,10 +38,7 @@ public class CharacterPackage : BaseSystem
         }
     }
 
-    /// <summary>
-    /// 在加入多张卡牌时使用（如发初始牌时）
-    /// </summary>
-    /// <param name="cards">要加入的多张牌</param>
+    // 添加多张手牌（如发起始手牌）
     public void AddCardsToHand(List<CardCell> cards)
     {
         if (cards != null)
@@ -81,20 +47,15 @@ public class CharacterPackage : BaseSystem
         }
     }
 
-    /// <summary>
-    /// 修改角色筹码数，可在下注或结算时调用
-    /// 正数表示增加，负数表示减少
-    /// </summary>
-    /// <param name="delta">变动数量，可能为负</param>
+    // 修改筹码数（下注、结算等增减筹码时使用）
+    // delta为变更值，可正可负，筹码不会低于0
     public void ModifyChips(int delta)
     {
         Chips += delta;
-        if (Chips < 0) Chips = 0; // 不允许出现负筹码，可根据需求调整
+        if (Chips < 0) Chips = 0;
     }
 
-    /// <summary>
-    /// 重置手牌和临时积分，便于下一局游戏开始
-    /// </summary>
+    // 新回合重置手牌和积分
     public void ResetForNewRound()
     {
         HandCards.Clear();
