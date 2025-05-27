@@ -121,15 +121,14 @@ public class BettingSystem : BaseSystem
     /// 单人决策流程
     private void BettingTurn()
     {
-        if (_player==null || _npc==null) return;
-
-//获得当前下注的人
-  var curCharacter= _bettingRule.GetCurBetCharacter();
-  if (curCharacter==null)
-  {
-    Debug.Debug.LogException(new Exception("当前获得下注的人物为空,请检查下注逻辑"));
-    return;
-  }
+        if (_player == null || _npc == null) return;
+        //获得当前下注的人
+        var curCharacter = _bettingRule.GetCurBetCharacter();
+        if (curCharacter == null)
+        {
+            Debug.Debug.LogException(new Exception("当前获得下注的人物为空,请检查下注逻辑"));
+            return;
+        }
 
         PlayerAction action = GetActionFor(actor, other);
 
