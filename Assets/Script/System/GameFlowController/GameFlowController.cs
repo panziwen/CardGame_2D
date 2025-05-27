@@ -52,9 +52,9 @@ public class GameFlowController : BaseSystem
         switch (currentState)
         {
             case GameState.NotStarted:     currentState = GameState.StartRound; break;
-            case GameState.StartRound:     currentState = GameState.PreFlopBetting; break;
-            case GameState.PreFlopBetting: currentState = GameState.DealHoleCards; break;
-            case GameState.DealHoleCards:  currentState = GameState.DealFlop; break;
+            case GameState.StartRound:     currentState = GameState.DealHoleCards; break;
+            case GameState.DealHoleCards:  currentState = GameState.PreFlopBetting; break;
+            case GameState.PreFlopBetting: currentState = GameState.DealFlop; break;
             case GameState.DealFlop:       currentState = GameState.FlopBetting; break;
             case GameState.FlopBetting:    currentState = GameState.DealTurn; break;
             case GameState.DealTurn:       currentState = GameState.TurnBetting; break;
@@ -75,8 +75,8 @@ public class GameFlowController : BaseSystem
         {
             case GameState.NotStarted:     InitThisGame(); break;
             case GameState.StartRound:     StartRound(); break;
-            case GameState.PreFlopBetting: PreFlopBetting(); break;
             case GameState.DealHoleCards:  DealHoleCards(); break;
+            case GameState.PreFlopBetting: PreFlopBetting(); break;
             case GameState.DealFlop:       DealFlop(); break;
             case GameState.FlopBetting:    FlopBetting(); break;
             case GameState.DealTurn:       DealTurn(); break;
@@ -106,12 +106,6 @@ public class GameFlowController : BaseSystem
         _eventCenter.ChoseDealer.Invoke();
     }
 
-
-    private void PreFlopBetting()
-    {
-        _eventCenter.PlaceBet.Invoke(true);
-    }
-
     private void DealHoleCards()
     {
         while (true)
@@ -122,6 +116,12 @@ public class GameFlowController : BaseSystem
             break;
         }
     }
+
+    private void PreFlopBetting()
+    {
+        _eventCenter.PlaceBet.Invoke(false);
+    }
+
 
     private void DealFlop()
     {
