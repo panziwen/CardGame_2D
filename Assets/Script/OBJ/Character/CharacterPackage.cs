@@ -6,8 +6,14 @@ using UnityEngine;
 /// </summary>
 public class CharacterPackage : BaseSystem
 {
-    public int  Credit     = 500;
-    public int  CurrentBet = 500;
+    // public int Credit = 1000;
+
+    /// <summary>
+    /// 角色可用的筹码数量（用于下注）
+    /// </summary>
+    public int Chips = 1000;
+
+    public int  CurrentBet = 0;
     public bool HasFolded; // 是否已弃牌
     public bool IsPlayer;  // 是否为玩家
     public bool IsDealer;  // 是否为玩家
@@ -24,6 +30,7 @@ public class CharacterPackage : BaseSystem
     /// </summary>
     public bool IsAI;
 
+
     /// <summary>
     /// 角色当前手中的牌
     /// </summary>
@@ -34,10 +41,6 @@ public class CharacterPackage : BaseSystem
     /// </summary>
     public int Score;
 
-    /// <summary>
-    /// 角色可用的筹码数量（用于下注）
-    /// </summary>
-    public int Chips;
 
     /// <summary>
     /// 初始化角色信息（可在角色创建或游戏开始时调用）

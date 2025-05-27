@@ -30,17 +30,56 @@ public class BettingRule : BaseSystem
             return;
         }
 
-        // 使用 Unity 的随机系统在 [0, 1] 中随机选择一个庄家
-        bool isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
-
-        _player.IsDealer = isPlayerDealer;
-        _npc.IsDealer    = !isPlayerDealer;
-
-        Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "AI")}");
+        Dealer();
+        SetBlinds();
         _eventCenter.ChangeGameState.Invoke();
-
         // TODO: 可在此触发事件通知 UI，如：
         // EventManager.TriggerEvent("OnDealerChosen", isPlayerDealer ? _player : _npc);
+    }
+
+    private void Dealer()
+    {
+        // 使用 Unity 的随机系统在 [0, 1] 中随机选择一个庄家
+        var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
+        _bettingSystem.SetDealer(isPlayerDealer);
+        Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "AI")}");
+    }
+
+    private void SetBlinds()
+    {
+        // 校验必需的依赖
+        if (_bettingSystem == null || _player == null || _npc == null)
+        {
+            Debug.LogError("SetBlinds 失败：_bettingSystem、_player 或 _npc 未初始化。");
+            return;
+        }
+
+
+        // 小盲和大盲注分配
+        CharacterPackage smallBlindPlayer, bigBlindPlayer;
+        if (_player.IsDealer)
+        {
+            // 庄家给小盲（德州扑克反之，可以按规则调整）
+            smallBlindPlayer = _npc;
+            bigBlindPlayer   = _player;
+        }
+        else
+        {
+            smallBlindPlayer = _player;
+            bigBlindPlayer   = _npc;
+        }
+
+        // 获取小盲和大盲的数值，防止直接硬编码，可以从BettingSystem获取
+        // 若有需要也可自行设置默认值
+        var bigBlind   = bigBlindPlayer.Chips / 10; // 默认大盲注
+        var smallBlind = bigBlind             / 2;  // 默认小盲注
+
+
+        // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
+        smallBlindPlayer.CurrentBet = smallBlind;
+        bigBlindPlayer.CurrentBet   = bigBlind;
+        _bettingSystem.SetBlinds(bigBlind, smallBlind);
+        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {smallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {bigBlind}。");
     }
 
     public void RefreshCharacterPackage(CharacterPackage player, CharacterPackage npc)

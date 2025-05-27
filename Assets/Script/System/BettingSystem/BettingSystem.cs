@@ -31,6 +31,19 @@ public class BettingSystem : BaseSystem
         _eventCenter.RefreshCharacter.Invoke();
     }
 
+    public void SetDealer(bool isPlayer)
+    {
+        _player.IsDealer = isPlayer;
+        _npc.IsDealer = !isPlayer;
+    }
+
+    public void SetBlinds(int bb, int sb)
+    {
+        _bigBlind   = bb;
+        _smallBlind = sb;
+    }
+
+
     private void RefreshCharacter()
     {
         _bettingRule.RefreshCharacterPackage(_player, _npc);
@@ -72,12 +85,12 @@ public class BettingSystem : BaseSystem
     private void PostBlinds()
     {
         // 假定_player为小盲，_npc为大盲
-        int actualSmallBlind = Mathf.Min(_smallBlind, _player.Credit);
-        int actualBigBlind   = Mathf.Min(_bigBlind,   _npc.Credit);
+        int actualSmallBlind = Mathf.Min(_smallBlind, _player.Chips);
+        int actualBigBlind   = Mathf.Min(_bigBlind,   _npc.Chips);
 
-        _player.Credit     -= actualSmallBlind;
+        _player.Chips      -= actualSmallBlind;
         _player.CurrentBet =  actualSmallBlind;
-        _npc.Credit        -= actualBigBlind;
+        _npc.Chips         -= actualBigBlind;
         _npc.CurrentBet    =  actualBigBlind;
 
         _currentBet = actualBigBlind;
@@ -101,8 +114,8 @@ public class BettingSystem : BaseSystem
 
             case PlayerAction.Call:
                 int callAmount = _currentBet - actor.CurrentBet;
-                int toPay      = Mathf.Min(callAmount, actor.Credit);
-                actor.Credit     -= toPay;
+                int toPay      = Mathf.Min(callAmount, actor.Chips);
+                actor.Chips      -= toPay;
                 actor.CurrentBet += toPay;
                 _pot             += toPay;
                 break;
@@ -110,8 +123,8 @@ public class BettingSystem : BaseSystem
             case PlayerAction.Raise:
                 int raiseAmount = GetRaiseAmount(actor);
                 int totalBet    = _currentBet - actor.CurrentBet + raiseAmount;
-                int finalPay    = Mathf.Min(totalBet, actor.Credit);
-                actor.Credit     -= finalPay;
+                int finalPay    = Mathf.Min(totalBet, actor.Chips);
+                actor.Chips      -= finalPay;
                 actor.CurrentBet += finalPay;
                 _pot             += finalPay;
                 _currentBet      =  actor.CurrentBet;
@@ -137,7 +150,7 @@ public class BettingSystem : BaseSystem
             // 但本示例自动化：补齐时优先call（可根据需求自定义）
             int diff = _currentBet - actor.CurrentBet;
             if (diff == 0) return PlayerAction.Check;
-            if (actor.Credit > diff) return PlayerAction.Call;
+            if (actor.Chips > diff) return PlayerAction.Call;
             else return PlayerAction.Fold;
         }
         else
@@ -146,7 +159,7 @@ public class BettingSystem : BaseSystem
             int diff = _currentBet - actor.CurrentBet;
             if (diff                     == 0) return PlayerAction.Check;
             if (UnityEngine.Random.value < 0.1f) return PlayerAction.Fold;
-            if (UnityEngine.Random.value < 0.2f && actor.Credit > diff + _bigBlind) return PlayerAction.Raise;
+            if (UnityEngine.Random.value < 0.2f && actor.Chips > diff + _bigBlind) return PlayerAction.Raise;
             return PlayerAction.Call;
         }
     }
@@ -158,7 +171,7 @@ public class BettingSystem : BaseSystem
     {
         // 加注最小为大盲，可以改为界面读数或AI决策
         int minRaise = _bigBlind;
-        int maxRaise = actor.Credit;
+        int maxRaise = actor.Chips;
         return Mathf.Min(minRaise, maxRaise);
     }
 
