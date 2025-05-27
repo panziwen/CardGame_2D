@@ -21,7 +21,7 @@ public class TestMono : BaseUI
     public IEnumerator TestLoadTime()
     {
         yield return new WaitForSeconds(1);
-        "协程测试".Log();
+        Debug.Log("协程测试");
     }
 
     // [Button, BoxGroup("GameFlow")]

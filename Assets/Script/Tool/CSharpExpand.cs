@@ -99,7 +99,7 @@ public static class CSharpExpand
     public static void FillParent(this RectTransform original)
     {
         original.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, 0, 0);
-        original.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, 0, 0);
+        original.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top,  0, 0);
         original.anchorMin = Vector2.zero;
         original.anchorMax = Vector2.one;
     }
@@ -119,7 +119,7 @@ public static class CSharpExpand
     public static void ToSquare(this RectTransform original)
     {
         var sizeDelta = original.sizeDelta;
-        var length = Mathf.Min(sizeDelta.x, sizeDelta.y);
+        var length    = Mathf.Min(sizeDelta.x, sizeDelta.y);
         original.sizeDelta = new Vector2(length, length);
     }
 
@@ -865,7 +865,7 @@ public static class CSharpExpand
     public static string Indent(this string original, int count)
     {
         var indent = "\u3000";
-        var sb = new StringBuilder();
+        var sb     = new StringBuilder();
         for (var i = 0; i < count; i++) sb.Append(indent);
 
         sb.Append(original);
@@ -879,7 +879,7 @@ public static class CSharpExpand
     /// <returns></returns>
     public static string Reverse(this string original)
     {
-        var temp = "";
+        var temp                                            = "";
         for (var i = original.Length - 1; i >= 0; i--) temp += original[i];
 
         return temp;
@@ -935,12 +935,12 @@ public static class CSharpExpand
     public static Canvas FindCanvas(this RectTransform original)
     {
         // 从此UI向上寻找最远的Canvas
-        var parentTrans = original.parent;
-        Canvas result = null;
+        var    parentTrans = original.parent;
+        Canvas result      = null;
 
         while (parentTrans != null)
         {
-            var canvasSelf = parentTrans.GetComponent<Canvas>();
+            var canvasSelf                 = parentTrans.GetComponent<Canvas>();
             if (canvasSelf != null) result = canvasSelf;
 
             parentTrans = parentTrans.parent;
@@ -959,7 +959,7 @@ public static class CSharpExpand
         _RandomSeed++;
         // 产生随机数的时候同时生成随机种子
         var random = new Random((int)DateTime.Now.Ticks + _RandomSeed);
-        var temp = new List<T>();
+        var temp   = new List<T>();
         foreach (var item in original) temp.Insert(random.Next(temp.Count + 1), item);
 
         original.Clear();
@@ -996,7 +996,7 @@ public static class CSharpExpand
 
         _RandomSeed++;
         // 产生随机数的时候同时生成随机种子
-        var random = new Random((int)DateTime.Now.Ticks + _RandomSeed);
+        var random      = new Random((int)DateTime.Now.Ticks + _RandomSeed);
         var randomValue = random.Next(original.Count);
         return original[randomValue];
     }
@@ -1008,7 +1008,7 @@ public static class CSharpExpand
     /// <typeparam name="T"></typeparam>
     public static List<T> GetRandomList<T>(this List<T> original, int returnCount)
     {
-        var temp = new List<T>(original);
+        var temp   = new List<T>(original);
         var result = temp.RandomList();
         if (returnCount == result.Count) return result;
 
@@ -1025,9 +1025,9 @@ public static class CSharpExpand
     {
         if (original.IsNullOrEmpty()) return default;
 
-        T result = default;
+        T   result   = default;
         var maxCount = 0;
-        var tempDic = new Dictionary<T, int>();
+        var tempDic  = new Dictionary<T, int>();
         if (original.Count == 1)
             return original[0];
         foreach (var o in original)
@@ -1037,7 +1037,7 @@ public static class CSharpExpand
                 if (maxCount < tempDic[o])
                 {
                     maxCount = tempDic[o];
-                    result = o;
+                    result   = o;
                 }
             }
             else
@@ -1049,7 +1049,7 @@ public static class CSharpExpand
         foreach (var o in tempDic)
             if (o.Value > maxValue)
             {
-                result = o.Key;
+                result   = o.Key;
                 maxValue = o.Value;
             }
             else if (o.Value == maxValue)
@@ -1162,7 +1162,7 @@ public static class CSharpExpand
     public static int FloatToIntRounding(this float origin)
     {
         var str = origin.ToString(CultureInfo.InvariantCulture).Split('.');
-        var t = "";
+        var t   = "";
         t = str.Length > 1 ? "0." + str[1] : "0";
         var num = Convert.ToDouble(t);
         if (num >= 0.5) return Convert.ToInt32(str[0]) + 1;
@@ -1195,7 +1195,7 @@ public static class CSharpExpand
 
         // 利用插值取三个点构成的三角形内的随机点
         var point = Vector3.Lerp(navMeshData.vertices[navMeshData.indices[t]],
-            navMeshData.vertices[navMeshData.indices[t + 1]], UnityEngine.Random.value);
+                                 navMeshData.vertices[navMeshData.indices[t + 1]], UnityEngine.Random.value);
         point = Vector3.Lerp(point, navMeshData.vertices[navMeshData.indices[t + 2]], UnityEngine.Random.value);
 
         return point;
@@ -1219,7 +1219,7 @@ public static class CSharpExpand
     {
         original.localRotation = Quaternion.identity;
         original.localPosition = Vector3.zero;
-        original.localScale = Vector3.one;
+        original.localScale    = Vector3.one;
     }
 
     public static void SetAllChildrenLayer(this GameObject original, int layer)
@@ -1231,10 +1231,10 @@ public static class CSharpExpand
     {
         var dis = bounds.max - bounds.min;
         var min = -dis / 2;
-        var max = dis / 2;
+        var max = dis  / 2;
         UnityEngine.Random.InitState(randomSeed + (int)DateTime.Now.Ticks);
         return new Vector3(UnityEngine.Random.Range(min.x, max.x), UnityEngine.Random.Range(min.y, max.y),
-            UnityEngine.Random.Range(min.z, max.z));
+                           UnityEngine.Random.Range(min.z, max.z));
     }
 
     public static Vector3 GetWorldRandomPos(this Bounds bounds, int randomSeed = 0)
@@ -1243,7 +1243,7 @@ public static class CSharpExpand
         var max = bounds.max;
         UnityEngine.Random.InitState(randomSeed + (int)DateTime.Now.Ticks);
         return new Vector3(UnityEngine.Random.Range(min.x, max.x), UnityEngine.Random.Range(min.y, max.y),
-            UnityEngine.Random.Range(min.z, max.z));
+                           UnityEngine.Random.Range(min.z, max.z));
     }
 
 
@@ -1261,8 +1261,8 @@ public static class CSharpExpand
 
         int Value(float __v)
         {
-            var integerPart = Mathf.FloorToInt(__v);
-            var decimalPart = __v - integerPart;
+            var integerPart                     = Mathf.FloorToInt(__v);
+            var decimalPart                     = __v - integerPart;
             if (decimalPart > 0.5f) integerPart += 1;
 
             return integerPart;
@@ -1302,7 +1302,7 @@ public static class CSharpExpand
 
     private static List<Vector2Int> 获得最短路径(Dictionary<Vector2Int, Vector2Int> parent, Vector2Int start, Vector2Int end)
     {
-        var path = new List<Vector2Int>();
+        var path    = new List<Vector2Int>();
         var current = end;
 
         while (current != start)
@@ -1321,9 +1321,9 @@ public static class CSharpExpand
     {
         if (obj == null) Debug.LogWarning("输入的对象为空，不能找到路径！");
 
-        var tempTimes = 0;
-        var parents = new List<Transform>();
-        var targetObj = obj.transform;
+        var tempTimes  = 0;
+        var parents    = new List<Transform>();
+        var targetObj  = obj.transform;
         var tempTarget = targetObj;
         if (tempTarget == null) return string.Empty;
 
@@ -1359,7 +1359,7 @@ public static class CSharpExpand
                 if (component == null)
                 {
                     Debug.LogWarning($"对象【{monoObj.name}】没有组件，路径【{GetScenePath(monoObj.gameObject)}】！",
-                        monoObj.gameObject);
+                                     monoObj.gameObject);
                     continue;
                 }
 
@@ -1384,7 +1384,7 @@ public static class CSharpExpand
     {
         var baseSingle = typeof(CustomSingleton<>);
         var types = baseSingle.Assembly.GetTypes().ToList()
-            .FindAll(data => data.BaseType != null && data.BaseType.Name == baseSingle.Name);
+                              .FindAll(data => data.BaseType != null && data.BaseType.Name == baseSingle.Name);
 
         return types;
     }
@@ -1487,34 +1487,14 @@ public static class CSharpExpand
 
         return origin switch
         {
-            11 => "J",
-            12 => "Q",
-            13 => "K",
-            14 => "A",
-            1 => "A",
-            0 => "Joker",
+            11  => "J",
+            12  => "Q",
+            13  => "K",
+            14  => "A",
+            1   => "A",
+            0   => "Joker",
             999 => "Joker",
-            _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, null)
+            _   => throw new ArgumentOutOfRangeException(nameof(origin), origin, null)
         };
-    }
-
-    public static void Log(this string origin)
-    {
-        Debug.Log(origin);
-    }
-
-    public static void Error(this string origin)
-    {
-        Debug.LogError(origin);
-    }
-
-    public static void Warning(this string origin)
-    {
-        Debug.LogWarning(origin);
-    }
-
-    public static void Exception(this string origin)
-    {
-        Debug.LogException(new Exception(origin));
     }
 }

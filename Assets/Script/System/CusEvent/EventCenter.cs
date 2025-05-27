@@ -4,6 +4,7 @@
     public CustomEvent       OnTurnStart       = new();
     public CustomEvent       TableInit         = new();
     public CustomEvent       ChangeGameState   = new();
-    public CustomEvent       BettingRuleInit   = new();
+    public CustomEvent       ChoseDealer   = new();
+    public CustomEvent       RefreshCharacter   = new();
     public CustomEvent<bool> PlaceBet          = new();
 }

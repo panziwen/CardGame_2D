@@ -17,7 +17,9 @@ public class BettingSystem : BaseSystem
     {
         _bettingRule = bettingRule;
         _eventCenter = eventCenter;
-        _eventCenter.BettingRuleInit.AddListener(BettingRuleInit);
+        _bettingRule.Init(this, _player, _npc, _eventCenter);
+        _eventCenter.ChoseDealer.AddListener(_bettingRule.ChoseDealer);
+        _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
         _eventCenter.PlaceBet.AddListener(StartBettingRound);
     }
 
@@ -26,11 +28,12 @@ public class BettingSystem : BaseSystem
         _player = player;
         _npc    = npc;
         _pot    = 0;
+        _eventCenter.RefreshCharacter.Invoke();
     }
 
-    private void BettingRuleInit()
+    private void RefreshCharacter()
     {
-        _bettingRule.Init(this);
+        _bettingRule.RefreshCharacterPackage(_player, _npc);
     }
 
     /// <summary>
@@ -47,6 +50,7 @@ public class BettingSystem : BaseSystem
         if (isPreFlop)
         {
             PostBlinds();
+            _eventCenter.ChangeGameState.Invoke();
             return;
         }
 
@@ -58,6 +62,8 @@ public class BettingSystem : BaseSystem
         {
             BettingTurn(_npc, _player);
         }
+
+        _eventCenter.ChangeGameState.Invoke();
     }
 
     /// <summary>

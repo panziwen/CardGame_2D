@@ -96,9 +96,9 @@ public class GameFlowController : BaseSystem
         switch (currentState)
         {
             case GameState.NotStarted:     InitThisGame(); break;
-            case GameState.StartRound:     GameStart(); break;
-            case GameState.DealHoleCards:  DealHoleCards(); break;
+            case GameState.StartRound:     StartRound(); break;
             case GameState.PreFlopBetting: PreFlopBetting(); break;
+            case GameState.DealHoleCards:  DealHoleCards(); break;
             case GameState.DealFlop:       DealFlop(); break;
             case GameState.FlopBetting:    FlopBetting(); break;
             case GameState.DealTurn:       DealTurn(); break;
@@ -123,16 +123,15 @@ public class GameFlowController : BaseSystem
         });
     }
 
-    private void GameStart()
+    private void StartRound()
     {
-        ChangeGameState.Invoke();
+        _eventCenter.ChoseDealer.Invoke();
     }
 
 
     private void PreFlopBetting()
     {
         _eventCenter.PlaceBet.Invoke(true);
-        // ChangeGameState.Invoke();
     }
 
     private void DealHoleCards()

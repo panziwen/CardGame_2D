@@ -9,7 +9,8 @@ public class CharacterPackage : BaseSystem
     public int  Credit     = 500;
     public int  CurrentBet = 500;
     public bool HasFolded; // 是否已弃牌
-    public bool IsPlayer;   // 是否为玩家
+    public bool IsPlayer;  // 是否为玩家
+    public bool IsDealer;  // 是否为玩家
 
     public bool HasActed;
 
