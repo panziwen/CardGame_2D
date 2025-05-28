@@ -86,4 +86,27 @@ public class AISystem : BaseSystem
     // {
     //     HasActed = false;
     // }
+
+    private PlayerAction GetActionFor(CharacterPackage actor, CharacterPackage other)
+    {
+        // 若未下注和当前最高注持平，可选择check，否则只能call/raise/fold
+        if (actor.IsPlayer)
+        {
+            // 这里可以接UI，根据UI玩家点击选择动作
+            // 但本示例自动化：补齐时优先call（可根据需求自定义）
+            int diff = _currentBet - actor.CurrentBet;
+            if (diff == 0) return PlayerAction.Check;
+            if (actor.Chips > diff) return PlayerAction.Call;
+            else return PlayerAction.Fold;
+        }
+        else
+        {
+            // 简易NPC逻辑：优先call，有20%概率raise，有小概率fold
+            int diff = _currentBet - actor.CurrentBet;
+            if (diff                     == 0) return PlayerAction.Check;
+            if (UnityEngine.Random.value < 0.1f) return PlayerAction.Fold;
+            if (UnityEngine.Random.value < 0.2f && actor.Chips > diff + _bigBlind) return PlayerAction.Raise;
+            return PlayerAction.Call;
+        }
+    }
 }

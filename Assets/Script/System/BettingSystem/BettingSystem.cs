@@ -126,71 +126,24 @@ public class BettingSystem : BaseSystem
         var curCharacter = _bettingRule.GetCurBetCharacter();
         if (curCharacter == null)
         {
-            Debug.Debug.LogException(new Exception("当前获得下注的人物为空,请检查下注逻辑"));
+            Debug.LogException(new Exception("当前获得下注的人物为空,请检查下注逻辑"));
             return;
         }
 
-        PlayerAction action = GetActionFor(actor, other);
-
-        switch (action)
+        if (curCharacter.IsPlayer)
         {
-            case PlayerAction.Fold:
-                actor.HasFolded = true;
-                break;
-
-            case PlayerAction.Call:
-                int callAmount = _currentBet - actor.CurrentBet;
-                int toPay      = Mathf.Min(callAmount, actor.Chips);
-                actor.Chips      -= toPay;
-                actor.CurrentBet += toPay;
-                _pot             += toPay;
-                break;
-
-            case PlayerAction.Raise:
-                int raiseAmount = GetRaiseAmount(actor);
-                int totalBet    = _currentBet - actor.CurrentBet + raiseAmount;
-                int finalPay    = Mathf.Min(totalBet, actor.Chips);
-                actor.Chips      -= finalPay;
-                actor.CurrentBet += finalPay;
-                _pot             += finalPay;
-                _currentBet      =  actor.CurrentBet;
-                break;
-
-            case PlayerAction.Check:
-                // 若没需要补钱则过牌
-                break;
+            
         }
-//换人下注
-
-
+        else
+        {
+ai
+        }
+        // 换人下注
         // _eventCenter.ChangeGameState.Invoke();
     }
 
     //bug 这个到时候写在AI 系统中
     /// 根据当前情境，让玩家（或AI）做出决策
-    private PlayerAction GetActionFor(CharacterPackage actor, CharacterPackage other)
-    {
-        // 若未下注和当前最高注持平，可选择check，否则只能call/raise/fold
-        if (actor.IsPlayer)
-        {
-            // 这里可以接UI，根据UI玩家点击选择动作
-            // 但本示例自动化：补齐时优先call（可根据需求自定义）
-            int diff = _currentBet - actor.CurrentBet;
-            if (diff == 0) return PlayerAction.Check;
-            if (actor.Chips > diff) return PlayerAction.Call;
-            else return PlayerAction.Fold;
-        }
-        else
-        {
-            // 简易NPC逻辑：优先call，有20%概率raise，有小概率fold
-            int diff = _currentBet - actor.CurrentBet;
-            if (diff                     == 0) return PlayerAction.Check;
-            if (UnityEngine.Random.value < 0.1f) return PlayerAction.Fold;
-            if (UnityEngine.Random.value < 0.2f && actor.Chips > diff + _bigBlind) return PlayerAction.Raise;
-            return PlayerAction.Call;
-        }
-    }
-
     /// 获取加注额度
     private int GetRaiseAmount(CharacterPackage actor)
     {

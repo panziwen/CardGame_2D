@@ -98,6 +98,12 @@ public class BettingRule : BaseSystem
     public CharacterPackage GetCurBetCharacter()
     {
         //谁的牌型大谁先下注
-        return null;
+        if (_player == null || _npc == null)
+        {
+            Debug.LogError("GetCurBetCharacter 失败：玩家对象未初始化");
+            return null;
+        }
+
+        return _player.IsDealer ? _npc : _player;
     }
 }
