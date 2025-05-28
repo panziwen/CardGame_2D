@@ -5,6 +5,19 @@
 /// </summary>
 public class AISystem : BaseSystem
 {
+    private readonly TableSystem   _tableSystem;
+    private          BettingSystem _bettingSystem;
+
+    public AISystem(TableSystem tableSystem)
+    {
+        _tableSystem = tableSystem;
+    }
+
+    public void Init(BettingSystem bettingSystem)
+    {
+        _bettingSystem = bettingSystem;
+    }
+
     // // 当前是否已经完成操作（用于流程判断）
     // public bool HasActed { get; private set; } = false;
     //
@@ -85,28 +98,62 @@ public class AISystem : BaseSystem
     // public void ResetAction()
     // {
     //     HasActed = false;
-    // }
-
-    private PlayerAction GetActionFor(CharacterPackage actor, CharacterPackage other)
+    // }if (_tableSystem.Table == null) return;
+    public void AIBet(CharacterPackage self, CharacterPackage enemy)
     {
-        // 若未下注和当前最高注持平，可选择check，否则只能call/raise/fold
-        if (actor.IsPlayer)
+        if (_tableSystem.Table == null) return;
+
+        int currentHighestBet = _bettingSystem.CurrentBet;
+        int aiCurrentBet      = self.CurrentBet;
+        int toCall            = currentHighestBet - aiCurrentBet;
+
+        // 简易牌力评分（可换成真实手牌评分函数）
+        float handStrength = EvaluateHandStrength(self); // 0.0 ~ 1.0
+
+        // 简单策略：
+        if (handStrength < 0.3f)
         {
-            // 这里可以接UI，根据UI玩家点击选择动作
-            // 但本示例自动化：补齐时优先call（可根据需求自定义）
-            int diff = _currentBet - actor.CurrentBet;
-            if (diff == 0) return PlayerAction.Check;
-            if (actor.Chips > diff) return PlayerAction.Call;
-            else return PlayerAction.Fold;
+            if (toCall == 0)
+            {
+                _bettingSystem.Check(self);
+                Debug.Log($"{self.CharacterName} 选择 Check");
+            }
+            else
+            {
+                _bettingSystem.Fold(self);
+                Debug.Log($"{self.CharacterName} 选择 Fold");
+            }
+        }
+        else if (handStrength < 0.6f)
+        {
+            if (toCall <= self.Chips * 0.1f)
+            {
+                _bettingSystem.Call(self, toCall);
+                Debug.Log($"{self.CharacterName} 选择 Call {toCall}");
+            }
+            else
+            {
+                _bettingSystem.Fold(self);
+                Debug.Log($"{self.CharacterName} 选择 Fold（因为跟注成本太高）");
+            }
+        }
+        else if (handStrength < 0.85f)
+        {
+            int raiseAmount                            = toCall + (int)(self.Chips * 0.2f);
+            if (raiseAmount >= self.Chips) raiseAmount = self.Chips;
+            _bettingSystem.Raise(self, raiseAmount);
+            Debug.Log($"{self.CharacterName} 选择加注 Raise 到 {raiseAmount}");
         }
         else
         {
-            // 简易NPC逻辑：优先call，有20%概率raise，有小概率fold
-            int diff = _currentBet - actor.CurrentBet;
-            if (diff                     == 0) return PlayerAction.Check;
-            if (UnityEngine.Random.value < 0.1f) return PlayerAction.Fold;
-            if (UnityEngine.Random.value < 0.2f && actor.Chips > diff + _bigBlind) return PlayerAction.Raise;
-            return PlayerAction.Call;
+            _bettingSystem.AllIn(self);
+            Debug.Log($"{self.CharacterName} 选择 All-In！");
         }
+    }
+
+    private float EvaluateHandStrength(CharacterPackage self)
+    {
+        // 这里返回一个假设的手牌强度值（你可以换成真实的牌力评估）
+        return Random.Range(0, 1.0f); // 返回 0.0 ~ 1.0 随机值
     }
 }

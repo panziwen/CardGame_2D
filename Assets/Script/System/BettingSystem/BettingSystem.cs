@@ -7,20 +7,24 @@ public class BettingSystem : BaseSystem
     private          CharacterPackage _npc;
     private readonly BettingRule      _bettingRule;
     private          EventCenter      _eventCenter;
+    private readonly AISystem         _aiSystem;
 
-    private int _pot;        // 底池总额
-    private int _smallBlind; // 小盲注金额
-    private int _bigBlind;   // 大盲注金额
-    private int _currentBet; // 当前本轮最高下注
+    private int _pot;                      // 底池总额
+    private int _smallBlind;               // 小盲注金额
+    private int _bigBlind;                 // 大盲注金额
+    public  int CurrentBet => _currentBet; // 当前本轮最高下注
+    private int _currentBet;               // 当前本轮最高下注
 
-    public BettingSystem(BettingRule bettingRule, EventCenter eventCenter)
+    public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem)
     {
         _bettingRule = bettingRule;
         _eventCenter = eventCenter;
+        _aiSystem    = aiSystem;
         _bettingRule.Init(this, _player, _npc, _eventCenter);
         _eventCenter.ChoseDealer.AddListener(_bettingRule.ChoseDealer);
         _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
         _eventCenter.PlaceBet.AddListener(StartBettingRound);
+        _aiSystem.Init(this);
     }
 
     public void Init(CharacterPackage player, CharacterPackage npc)
@@ -43,6 +47,25 @@ public class BettingSystem : BaseSystem
         _smallBlind = sb;
     }
 
+    public void Check(CharacterPackage character)
+    {
+    }
+
+    public void Fold(CharacterPackage character)
+    {
+    }
+
+    public void Call(CharacterPackage character, int value)
+    {
+    }
+
+    public void Raise(CharacterPackage character, int value)
+    {
+    }
+
+    public void AllIn(CharacterPackage character)
+    {
+    }
 
     private void RefreshCharacter()
     {
@@ -130,40 +153,20 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        if (curCharacter.IsPlayer)
-        {
-            
-        }
-        else
-        {
-ai
-        }
+        GetActionFor();
         // 换人下注
         // _eventCenter.ChangeGameState.Invoke();
     }
 
-    //bug 这个到时候写在AI 系统中
-    /// 根据当前情境，让玩家（或AI）做出决策
-    /// 获取加注额度
-    private int GetRaiseAmount(CharacterPackage actor)
+    private void GetActionFor()
     {
-        // 加注最小为大盲，可以改为界面读数或AI决策
-        int minRaise = _bigBlind;
-        int maxRaise = actor.Chips;
-        return Mathf.Min(minRaise, maxRaise);
-    }
-
-    /// 获取当前底池总额度
-    public int GetPot() => _pot;
-
-    /// 重置弃牌/当前下注(用于新手牌)
-    public void ResetForNewHand()
-    {
-        _player.CurrentBet = 0;
-        _npc.CurrentBet    = 0;
-        _player.HasFolded  = false;
-        _npc.HasFolded     = false;
-        _pot               = 0;
-        _currentBet        = 0;
+        if (_player.IsDealer)
+        {
+            //玩家下注逻辑
+        }
+        else
+        {
+            _aiSystem.AIBet(_npc, _player);
+        }
     }
 }
