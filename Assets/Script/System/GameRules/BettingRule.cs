@@ -73,11 +73,9 @@ public class BettingRule : BaseSystem
         // 若有需要也可自行设置默认值
         var bigBlind   = bigBlindPlayer.Chips / 10; // 默认大盲注
         var smallBlind = bigBlind             / 2;  // 默认小盲注
-
-
         // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
-        smallBlindPlayer.CurrentBet = smallBlind;
-        bigBlindPlayer.CurrentBet   = bigBlind;
+        smallBlindPlayer.SetBlind(smallBlind);
+        bigBlindPlayer.SetBlind(bigBlind);
         _bettingSystem.SetBlinds(bigBlind, smallBlind);
         Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {smallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {bigBlind}。");
     }

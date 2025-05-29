@@ -4,17 +4,19 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterPackage : BaseSystem
 {
-    public int            Chips      = 1000;                // 当前可用筹码（初始1000）
-    public int            CurrentBet = 0;                   // 当前正在下注筹码数
-    public bool           HasFolded;                        // 是否已弃牌
-    public bool           IsPlayer;                         // 是否是玩家本身
-    public bool           IsDealer;                         // 是否担任庄家
-    public bool           HasActed;                         // 当前回合是否已行动
-    public string         CharacterName;                    // 角色名称（例如"Player1"、"AI1"）
-    public bool           IsAI;                             // 是否为AI（true表示AI控制，false表示玩家控制）
-    public bool           IsAllIn;                             // 
-    public List<CardCell> HandCards = new List<CardCell>(); // 当前手牌列表
-    public int            Score;                            // 当前积分（用于累计得分或升级）
+    public  int            CurrentBet => _currentBet;        // 当前正在下注筹码数
+    public  int            Chips      => _chips;             // 当前可用筹码（初始1000）
+    private int            _chips      = 1000;               // 当前可用筹码（初始1000）
+    private int            _currentBet = 0;                  // 当前正在下注筹码数
+    public  bool           HasFolded;                        // 是否已弃牌
+    public  bool           IsPlayer;                         // 是否是玩家本身
+    public  bool           IsDealer;                         // 是否担任庄家
+    public  bool           HasActed;                         // 当前回合是否已行动
+    public  string         CharacterName;                    // 角色名称（例如"Player1"、"AI1"）
+    public  bool           IsAI;                             // 是否为AI（true表示AI控制，false表示玩家控制）
+    public  bool           IsAllIn;                          // 
+    public  List<CardCell> HandCards = new List<CardCell>(); // 当前手牌列表
+    public  int            Score;                            // 当前积分（用于累计得分或升级）
 
     private AISystem _aiSystem;
 
@@ -24,7 +26,7 @@ public class CharacterPackage : BaseSystem
         _aiSystem     = aiSystem;
         CharacterName = name;
         IsAI          = isAI;
-        Chips         = initialChips;
+        _chips        = initialChips;
         HandCards.Clear();
         Score = 0;
     }
@@ -51,11 +53,31 @@ public class CharacterPackage : BaseSystem
     // delta为变更值，可正可负，筹码不会低于0
     public void ModifyChips(int delta)
     {
-        Chips += delta;
-        if (Chips < 0) Chips = 0;
+        var oldChips = _chips;
+        _chips += delta;
+        if (_chips < 0) _chips = 0;
+        var actualDelta        = _chips - oldChips; // 实际变化量
+        // 如果是下注（减少筹码），CurrentBet 增加实际减少的数量
+        if (actualDelta < 0)
+        {
+            _currentBet += -actualDelta;
+        }
     }
 
+
     // 新回合重置手牌和积分
+    public void SetBlind(int value)
+    {
+        _currentBet = value;
+    }
+
+    public void ResetForNewGame()
+    {
+        HandCards.Clear();
+        _currentBet = 0;
+        Score       = 0;
+    }
+
     public void ResetForNewRound()
     {
         HandCards.Clear();

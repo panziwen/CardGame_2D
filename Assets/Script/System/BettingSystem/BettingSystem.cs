@@ -49,22 +49,55 @@ public class BettingSystem : BaseSystem
 
     public void Check(CharacterPackage character)
     {
+        // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
+        // 这里简单实现为标记该玩家已操作
+        character.HasActed = true;
     }
 
     public void Fold(CharacterPackage character)
     {
+        // Fold 表示弃牌，玩家不参与本轮
+        character.HasFolded = true;
+        character.HasActed  = true;
     }
 
     public void Call(CharacterPackage character, int value)
     {
+        // Call 表示跟注，把当前下注补齐
+        int betToCall = value - character.CurrentBet;
+        if (betToCall > 0)
+        {
+            int actualBet = Math.Min(betToCall, character.Chips);
+            character.ModifyChips(-actualBet);
+        }
+
+        character.HasActed = true;
     }
 
     public void Raise(CharacterPackage character, int value)
     {
+        // Raise 表示加注
+        int raiseAmount = value - character.CurrentBet;
+        if (raiseAmount > 0)
+        {
+            int actualBet = Math.Min(raiseAmount, character.Chips);
+            character.ModifyChips(-actualBet);
+            ;
+        }
+
+        character.HasActed = true;
     }
 
     public void AllIn(CharacterPackage character)
     {
+        // All-in 表示把当前所有筹码都投入赌注
+        int allinAmount = character.Chips;
+        if (allinAmount > 0)
+        {
+            character.ModifyChips(-allinAmount);
+        }
+
+        character.HasActed = true;
     }
 
     private void RefreshCharacter()
@@ -76,9 +109,11 @@ public class BettingSystem : BaseSystem
     private void StartBettingRound(bool isPreFlop)
     {
         // 重置当前下注
-        _player.CurrentBet = 0;
-        _npc.CurrentBet    = 0;
-        _currentBet        = 0;
+        _player.ResetForNewRound();
+        _npc.ResetForNewRound();
+        // _player.CurrentBet = 0;
+        // _npc.CurrentBet    = 0;
+        _currentBet = 0;
 
         // 盲注阶段（翻牌前执行）
         if (isPreFlop)
@@ -131,8 +166,6 @@ public class BettingSystem : BaseSystem
         int actualAmount = Mathf.Min(player.Chips, amount);
 
         player.ModifyChips(-actualAmount);
-        player.CurrentBet = actualAmount;
-
         // 如果筹码不足，可能还需要标记“全下”状态，可扩展处理
         if (actualAmount < amount)
         {
