@@ -40,9 +40,16 @@ public class BettingRule : BaseSystem
     private void Dealer()
     {
         // 使用 Unity 的随机系统在 [0, 1] 中随机选择一个庄家
-        var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
-        _bettingSystem.SetDealer(isPlayerDealer);
-        Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "AI")}");
+        if (_player.IsDealer == false && _npc.IsDealer == false)
+        {
+            var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
+            _bettingSystem.SetDealer(isPlayerDealer);
+            Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "AI")}");
+        }
+        else
+        {
+            _bettingSystem.SetDealer(!_player.IsDealer);
+        }
     }
 
     private void SetBlinds()

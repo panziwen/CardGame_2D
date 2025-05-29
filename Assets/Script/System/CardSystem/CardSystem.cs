@@ -26,6 +26,10 @@ public class CardSystem : BaseSystem
         _eventCenter       = eventCenter;
     }
 
+    public void ReTurn()
+    {
+        Init();
+    }
 
     public void Init()
     {

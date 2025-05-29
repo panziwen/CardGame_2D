@@ -6,11 +6,13 @@
 public class AISystem : BaseSystem
 {
     private readonly TableSystem   _tableSystem;
+    private readonly EventCenter   _eventCenter;
     private          BettingSystem _bettingSystem;
 
-    public AISystem(TableSystem tableSystem)
+    public AISystem(TableSystem tableSystem, EventCenter eventCenter)
     {
         _tableSystem = tableSystem;
+        _eventCenter = eventCenter;
     }
 
     public void Init(BettingSystem bettingSystem)
@@ -149,6 +151,8 @@ public class AISystem : BaseSystem
             _bettingSystem.AllIn(self);
             Debug.Log($"{self.CharacterName} 选择 All-In！");
         }
+
+        _eventCenter.RotateAction.Invoke();
     }
 
     private float EvaluateHandStrength(CharacterPackage self)

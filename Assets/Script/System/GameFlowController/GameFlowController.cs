@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using UnityEngine;
 
 public class GameFlowController : BaseSystem
@@ -37,7 +38,7 @@ public class GameFlowController : BaseSystem
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
         ChangeGameState.AddListener(ChangeNextSteep);
-        EventListener();
+        // EventListener();
     }
 
     #region GameFlow
@@ -63,8 +64,8 @@ public class GameFlowController : BaseSystem
             case GameState.DealRiver:      currentState = GameState.RiverBetting; break;
             case GameState.RiverBetting:   currentState = GameState.Showdown; break;
             case GameState.Showdown:       currentState = GameState.EndRound; break;
-            case GameState.EndRound:
-            default: break;
+            case GameState.EndRound:       currentState = GameState.StartRound; break;
+            default:                       break;
         }
 
         OnPhaseStart();
@@ -123,7 +124,6 @@ public class GameFlowController : BaseSystem
         _eventCenter.PlaceBet.Invoke(false);
     }
 
-
     private void DealFlop()
     {
         while (true)
@@ -176,10 +176,14 @@ public class GameFlowController : BaseSystem
     {
         _tableSystem.FlipCard();
         _cardRule.EndRound();
+        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
     }
 
     private void EndRound()
     {
+        _tableSystem.ReTurn();
+        _cardSystem.ReTurn();
+        ChangeGameState.Invoke();
     }
 
     private void CardAndDiceInit()

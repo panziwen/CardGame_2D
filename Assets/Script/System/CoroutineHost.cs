@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using UnityEngine;
 
 public class CoroutineHost : CustomSingleton<CoroutineHost>
@@ -6,6 +7,11 @@ public class CoroutineHost : CustomSingleton<CoroutineHost>
     public Coroutine Run(IEnumerator routine)
     {
         return StartCoroutine(routine);
+    }
+
+    public Coroutine Run(Action ac, float time)
+    {
+        return StartCoroutine(SelfIEnumerator(ac));
     }
 
     public void StopRunning(Coroutine coroutine)
@@ -17,5 +23,11 @@ public class CoroutineHost : CustomSingleton<CoroutineHost>
     public void StopAll()
     {
         StopAllCoroutines();
+    }
+
+    private IEnumerator SelfIEnumerator(Action ac)
+    {
+        yield return new WaitForSeconds(1);
+        ac.Invoke();
     }
 }

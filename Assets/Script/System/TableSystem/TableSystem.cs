@@ -85,7 +85,6 @@ public class TableSystem : BaseSystem
         _deck = pokerData;
     }
 
-
     public BelongTo SetBelongTo(GameState curState)
     {
         _currentState = curState;
@@ -151,6 +150,11 @@ public class TableSystem : BaseSystem
         {
             card.FlipCard();
         }
+    }
+
+    public void ReTurn()
+    {
+        _table.DestroyAllCard();
     }
 
     protected override void EventListener()

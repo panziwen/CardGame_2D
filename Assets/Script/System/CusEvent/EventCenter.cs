@@ -6,8 +6,8 @@
     public CustomEvent       ChangeGameState   = new();
     public CustomEvent       ChoseDealer       = new();
     public CustomEvent       RefreshCharacter  = new();
-    public CustomEvent       Fold              = new();
     public CustomEvent<bool> PlaceBet          = new();
+    public CustomEvent       RotateAction      = new();
 
     protected override void EventListener()
     {

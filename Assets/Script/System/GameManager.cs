@@ -38,7 +38,7 @@ public class GameManager : CustomSingleton<GameManager>
         SceneFlowController = new SceneFlowController();
         EventCenter         = new EventCenter();
         TableSystem         = new TableSystem(AllGameUseDataSet, EventCenter);
-        AI                  = new AISystem(TableSystem);
+        AI                  = new AISystem(TableSystem,EventCenter);
         BettingRule         = new BettingRule();
         BettingSystem       = new BettingSystem(BettingRule, EventCenter, AI);
         DiceSystem          = new DiceSystem(TableSystem);
