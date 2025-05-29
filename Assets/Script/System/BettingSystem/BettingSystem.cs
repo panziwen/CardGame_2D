@@ -32,6 +32,8 @@ public class BettingSystem : BaseSystem
         _player = player;
         _npc    = npc;
         _pot    = 0;
+        _player.ResetForNewGame();
+        _npc.ResetForNewGame();
         _eventCenter.RefreshCharacter.Invoke();
     }
 
@@ -82,7 +84,6 @@ public class BettingSystem : BaseSystem
         {
             int actualBet = Math.Min(raiseAmount, character.Chips);
             character.ModifyChips(-actualBet);
-            ;
         }
 
         character.HasActed = true;
