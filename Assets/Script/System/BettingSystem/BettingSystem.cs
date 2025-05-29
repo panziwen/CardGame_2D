@@ -208,6 +208,6 @@ public class BettingSystem : BaseSystem
 
     protected override void EventListener()
     {
-        throw new NotImplementedException();
+        _eventCenter.RotateAction.AddListener();
     }
 }
