@@ -389,4 +389,9 @@ public class CardRule : BaseSystem
 
         return true;
     }
+
+    protected override void EventListener()
+    {
+        throw new System.NotImplementedException();
+    }
 }

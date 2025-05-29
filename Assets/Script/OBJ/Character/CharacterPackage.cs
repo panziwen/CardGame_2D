@@ -83,4 +83,9 @@ public class CharacterPackage : BaseSystem
         HandCards.Clear();
         Score = 0;
     }
+
+    protected override void EventListener()
+    {
+        throw new System.NotImplementedException();
+    }
 }

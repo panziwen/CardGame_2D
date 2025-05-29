@@ -44,4 +44,9 @@ public class DiceSystem : BaseSystem
             ? DiceType.D100
             : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
     }
+
+    protected override void EventListener()
+    {
+        throw new NotImplementedException();
+    }
 }

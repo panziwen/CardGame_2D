@@ -104,4 +104,9 @@ public class BettingRule : BaseSystem
 
         return _player.IsDealer ? _npc : _player;
     }
+
+    protected override void EventListener()
+    {
+        throw new System.NotImplementedException();
+    }
 }

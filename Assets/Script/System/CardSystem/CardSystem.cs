@@ -82,4 +82,9 @@ public class CardSystem : BaseSystem
     {
         _decksOfCards = 1;
     }
+
+    protected override void EventListener()
+    {
+        throw new NotImplementedException();
+    }
 }

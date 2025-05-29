@@ -152,4 +152,9 @@ public class TableSystem : BaseSystem
             card.FlipCard();
         }
     }
+
+    protected override void EventListener()
+    {
+        throw new NotImplementedException();
+    }
 }

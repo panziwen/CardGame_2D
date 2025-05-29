@@ -37,6 +37,7 @@ public class GameFlowController : BaseSystem
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
         ChangeGameState.AddListener(ChangeNextSteep);
+        EventListener();
     }
 
     #region GameFlow
@@ -214,16 +215,8 @@ public class GameFlowController : BaseSystem
         // aiSystem.Reset();
     }
 
-    //////
-    private bool HaveAllActorsActed()
+    protected override void EventListener()
     {
-        // return playerActed && aiSystem.HasActed;
-        return false;
-    }
-
-    // 手动调用此方法表示玩家完成了行动
-    public void PlayerAct()
-    {
-        playerActed = true;
+        throw new NotImplementedException();
     }
 }

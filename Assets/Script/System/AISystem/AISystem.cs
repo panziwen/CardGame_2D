@@ -156,4 +156,9 @@ public class AISystem : BaseSystem
         // 这里返回一个假设的手牌强度值（你可以换成真实的牌力评估）
         return Random.Range(0, 1.0f); // 返回 0.0 ~ 1.0 随机值
     }
+
+    protected override void EventListener()
+    {
+        throw new System.NotImplementedException();
+    }
 }

@@ -71,4 +71,9 @@ public class SceneFlowController : BaseSystem
 
         return str;
     }
+
+    protected override void EventListener()
+    {
+        throw new NotImplementedException();
+    }
 }

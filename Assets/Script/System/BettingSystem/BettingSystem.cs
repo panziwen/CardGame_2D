@@ -61,6 +61,7 @@ public class BettingSystem : BaseSystem
         // Fold 表示弃牌，玩家不参与本轮
         character.HasFolded = true;
         character.HasActed  = true;
+        _eventCenter.Fold.Invoke();
     }
 
     public void Call(CharacterPackage character, int value)
@@ -202,5 +203,10 @@ public class BettingSystem : BaseSystem
         {
             _aiSystem.AIBet(_npc, _player);
         }
+    }
+
+    protected override void EventListener()
+    {
+        throw new NotImplementedException();
     }
 }

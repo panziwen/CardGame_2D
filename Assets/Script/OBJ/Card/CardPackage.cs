@@ -37,6 +37,11 @@ public class CardPackage : BaseSystem
         _pokerData = __data;
         parent = __card;
     }
+
+    protected override void EventListener()
+    {
+        throw new NotImplementedException();
+    }
 }
 
 public class DicePackage : BaseSystem
@@ -70,6 +75,11 @@ public class DicePackage : BaseSystem
     public DiceFace GetValue()
     {
         return null;
+    }
+
+    protected override void EventListener()
+    {
+        throw new NotImplementedException();
     }
 }
 
