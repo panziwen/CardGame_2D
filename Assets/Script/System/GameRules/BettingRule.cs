@@ -102,14 +102,31 @@ public class BettingRule : BaseSystem
 
     public CharacterPackage GetCurBetCharacter()
     {
-        //谁的牌型大谁先下注
-        if (_player == null || _npc == null)
+        if (_player == null || _npc == null || _player.IsAllIn || _npc.IsAllIn)
         {
             Debug.LogError("GetCurBetCharacter 失败：玩家对象未初始化");
             return null;
         }
 
-        return _player.IsDealer ? _npc : _player;
+        CharacterPackage curAction;
+        if (_player.IsDealer)
+        {
+            curAction = _npc;
+            if (_npc.HasActed && _player.HasActed == false)
+            {
+                curAction = _player;
+            }
+        }
+        else
+        {
+            curAction = _player;
+            if (_npc.HasActed == false && _player.HasActed)
+            {
+                curAction = _npc;
+            }
+        }
+
+        return curAction;
     }
 
     protected override void EventListener()

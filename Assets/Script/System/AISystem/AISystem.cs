@@ -101,7 +101,7 @@ public class AISystem : BaseSystem
     // {
     //     HasActed = false;
     // }if (_tableSystem.Table == null) return;
-    public void AIBet(CharacterPackage self, CharacterPackage enemy)
+    public void AIBet(CharacterPackage self)
     {
         if (_tableSystem.Table == null) return;
 

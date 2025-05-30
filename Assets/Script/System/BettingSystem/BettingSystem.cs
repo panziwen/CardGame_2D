@@ -25,6 +25,7 @@ public class BettingSystem : BaseSystem
         _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
         _eventCenter.PlaceBet.AddListener(StartBettingRound);
         _aiSystem.Init(this);
+        EventListener();
     }
 
     public void Init(CharacterPackage player, CharacterPackage npc)
@@ -99,6 +100,7 @@ public class BettingSystem : BaseSystem
         }
 
         character.HasActed = true;
+        character.IsAllIn  = true;
     }
 
     private void RefreshCharacter()
@@ -183,31 +185,23 @@ public class BettingSystem : BaseSystem
         var curCharacter = _bettingRule.GetCurBetCharacter();
         if (curCharacter == null)
         {
-            Debug.LogException(new Exception("当前获得下注的人物为空,请检查下注逻辑"));
+            _eventCenter.ChangeGameState.Invoke();
+            Debug.Log(new Exception("当前获得下注的人物为空,回合结束"));
             return;
         }
 
-        GetActionFor();
+        GetActionFor(curCharacter);
         // 换人下注
         // _eventCenter.ChangeGameState.Invoke();
     }
 
-    private void GetActionFor()
+    private void GetActionFor(CharacterPackage curCharacter)
     {
-        if (_player.IsDealer)
-        {
-            //玩家下注逻辑
-            //node 这里测试用
-            _aiSystem.AIBet(_player, _npc);
-        }
-        else
-        {
-            _aiSystem.AIBet(_npc, _player);
-        }
+        _aiSystem.AIBet(curCharacter);
     }
 
-    protected override void EventListener()
+    protected sealed override void EventListener()
     {
-        _eventCenter.RotateAction.AddListener();
+        _eventCenter.RotateAction.AddListener(BettingTurn);
     }
 }
