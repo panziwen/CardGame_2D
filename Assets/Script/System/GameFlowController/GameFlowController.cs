@@ -208,8 +208,8 @@ public class GameFlowController : BaseSystem
     {
         _player = new CharacterPackage(_aiSystem);
         _npc    = new CharacterPackage(_aiSystem);
-        _player.Init("player", false, 1000, _npc);
-        _npc.Init("npc", true, 1000, _player);
+        _player.Init("player", 1000, _npc);
+        _npc.Init("npc", 1000, _player);
         _bettingSystem.Init(_player, _npc);
     }
 

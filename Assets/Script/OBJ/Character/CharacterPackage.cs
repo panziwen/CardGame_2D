@@ -9,15 +9,14 @@ public class CharacterPackage : BaseSystem
     public  int              Chips => _chips;                  // 当前可用筹码（初始1000）
     private int              _chips      = 1000;               // 当前可用筹码（初始1000）
     private int              _currentBet = 0;                  // 当前正在下注筹码数
-    public  bool             HasFolded;                        // 是否已弃牌
     public  bool             IsPlayer;                         // 是否是玩家本身
     public  bool             IsDealer;                         // 是否担任庄家
-    public  bool             HasActed;                         // 当前回合是否已行动
     public  string           CharacterName;                    // 角色名称（例如"Player1"、"AI1"）
-    public  bool             IsAI;                             // 是否为AI（true表示AI控制，false表示玩家控制）
-    public  bool             IsAllIn;                          // 
     public  List<CardCell>   HandCards = new List<CardCell>(); // 当前手牌列表
     public  int              Score;                            // 当前积分（用于累计得分或升级）
+    public  bool             HasFolded;                        // 是否已弃牌
+    public  bool             HasActed;                         // 当前回合是否已行动
+    public  bool             IsAllIn;                          // 
 
     private AISystem _aiSystem;
 
@@ -27,10 +26,9 @@ public class CharacterPackage : BaseSystem
     }
 
     // 初始化角色属性（创建角色或新游戏开始时调用）
-    public void Init(string name, bool isAI, int initialChips, CharacterPackage enemy)
+    public void Init(string name, int initialChips, CharacterPackage enemy)
     {
         CharacterName = name;
-        IsAI          = isAI;
         _chips        = initialChips;
         Enemy         = enemy;
         HandCards.Clear();
@@ -80,14 +78,24 @@ public class CharacterPackage : BaseSystem
     public void ResetForNewGame()
     {
         HandCards.Clear();
+        HasFolded   = false;
+        HasActed    = false;
+        IsAllIn     = false;
         _currentBet = 0;
         Score       = 0;
     }
 
     public void ResetForNewRound()
     {
-        HandCards.Clear();
         Score = 0;
+        if (HasFolded || IsAllIn)
+        {
+            HasActed = true;
+        }
+        else
+        {
+            HasActed = false;
+        }
     }
 
     protected override void EventListener()

@@ -20,91 +20,9 @@ public class AISystem : BaseSystem
         _bettingSystem = bettingSystem;
     }
 
-    // // 当前是否已经完成操作（用于流程判断）
-    // public bool HasActed { get; private set; } = false;
-    //
-    // /// <summary>
-    // /// AI 决策类型枚举
-    // /// </summary>
-    // public enum AIDecision
-    // {
-    //     Fold, // 弃牌
-    //     Call, // 跟注
-    //     Raise, // 加注
-    //     Check // 过牌
-    // }
-    //
-    // /// <summary>
-    // /// 根据当前游戏阶段决定 NPC 的行为
-    // /// </summary>
-    // public AIDecision DecideAction(GameState state)
-    // {
-    //     int roll = Random.Range(0, 100);
-    //
-    //     switch (state)
-    //     {
-    //         case GameState.PreFlop:
-    //             if (roll < 20) return AIDecision.Fold;
-    //             if (roll < 60) return AIDecision.Call;
-    //             if (roll < 90) return AIDecision.Check;
-    //             return AIDecision.Raise;
-    //
-    //         case GameState.Flop:
-    //         case GameState.Turn:
-    //         case GameState.River:
-    //             if (roll < 10) return AIDecision.Fold;
-    //             if (roll < 70) return AIDecision.Call;
-    //             return AIDecision.Check;
-    //
-    //         default:
-    //             return AIDecision.Check;
-    //     }
-    // }
-    //
-    // /// <summary>
-    // /// 执行 NPC 行动
-    // /// </summary>
-    // public void DoAction(GameState currentState)
-    // {
-    //     AIDecision decision = DecideAction(currentState);
-    //
-    //     switch (decision)
-    //     {
-    //         case AIDecision.Fold:
-    //             Debug.Log("[AI] 决定弃牌");
-    //             GM.Actor.Enemy.Fold(); // 示例方法：你需要在 Enemy 类中实现
-    //             break;
-    //
-    //         case AIDecision.Call:
-    //             Debug.Log("[AI] 决定跟注");
-    //             GM.Actor.Enemy.Call(); // 示例方法：你需要在 Enemy 类中实现
-    //             break;
-    //
-    //         case AIDecision.Raise:
-    //             Debug.Log("[AI] 决定加注");
-    //             GM.Actor.Enemy.Raise(10); // 示例方法，加注金额可调
-    //             break;
-    //
-    //         case AIDecision.Check:
-    //             Debug.Log("[AI] 决定检查");
-    //             GM.Actor.Enemy.Check(); // 示例方法
-    //             break;
-    //     }
-    //
-    //     HasActed = true;
-    // }
-    //
-    // /// <summary>
-    // /// 每回合开始前重置 AI 的行为状态
-    // /// </summary>
-    // public void ResetAction()
-    // {
-    //     HasActed = false;
-    // }if (_tableSystem.Table == null) return;
     public void AIBet(CharacterPackage self)
     {
         if (_tableSystem.Table == null) return;
-
         int currentHighestBet = _bettingSystem.CurrentBet;
         int aiCurrentBet      = self.CurrentBet;
         int toCall            = currentHighestBet - aiCurrentBet;
