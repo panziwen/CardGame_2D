@@ -18,7 +18,8 @@ public class CharacterPackage : BaseSystem
     public  bool             HasActed;                         // 当前回合是否已行动
     public  bool             IsAllIn;                          // 
 
-    private AISystem _aiSystem;
+    private AISystem    _aiSystem;
+    public  EventCenter EventCenter = new EventCenter();
 
     public CharacterPackage(AISystem aiSystem)
     {

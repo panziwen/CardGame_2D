@@ -183,7 +183,8 @@ public class GameFlowController : BaseSystem
     {
         _tableSystem.ReTurn();
         _cardSystem.ReTurn();
-        ChangeGameState.Invoke();
+        Debug.Log("当前游戏已经End了");
+        // ChangeGameState.Invoke();
     }
 
     private void CardAndDiceInit()

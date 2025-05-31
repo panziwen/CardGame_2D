@@ -22,13 +22,47 @@ public class AISystem : BaseSystem
 
     public void AIBet(CharacterPackage self)
     {
-        if (_tableSystem.Table == null) return;
-        int currentHighestBet = _bettingSystem.CurrentBet;
-        int aiCurrentBet      = self.CurrentBet;
-        int toCall            = currentHighestBet - aiCurrentBet;
+        if (!_tableSystem.Table) return;
+        int   currentHighestBet = _bettingSystem.CurrentBet;
+        int   aiCurrentBet      = self.CurrentBet;
+        int   toCall            = currentHighestBet - aiCurrentBet;
+        float handStrength      = 0;
+        if (self.Enemy.HasFolded || self.Enemy.IsAllIn)
+        {
+            // 如果对手已弃牌或全下，当前玩家只需决策一次，然后结束回合
+            if (!self.HasActed)
+            {
+                // 对手弃牌时，当前玩家无需任何操作，直接赢得底池
+                if (self.Enemy.HasFolded)
+                {
+                    self.HasActed = true;
+                    Debug.Log($"{self.CharacterName} 自动获胜 - 对手已弃牌");
+                }
+                // 对手全下时，当前玩家需要决定是否跟注
+                else if (self.Enemy.IsAllIn)
+                {
+                    // 如果牌力足够，跟注
+                    handStrength = EvaluateHandStrength(self);
+                    if (handStrength > 0.4f)
+                    {
+                        _bettingSystem.Call(self, toCall);
+                        Debug.Log($"{self.CharacterName} 跟注对手的全下");
+                    }
+                    else
+                    {
+                        _bettingSystem.Fold(self);
+                        Debug.Log($"{self.CharacterName} 弃牌 - 不跟注对手的全下");
+                    }
+                }
+            }
+
+            // 触发下一个游戏状态
+            _eventCenter.ChangeGameState.Invoke();
+            return; // 结束本回合
+        }
 
         // 简易牌力评分（可换成真实手牌评分函数）
-        float handStrength = EvaluateHandStrength(self); // 0.0 ~ 1.0
+        handStrength = EvaluateHandStrength(self); // 0.0 ~ 1.0
 
         // 简单策略：
         if (handStrength < 0.3f)

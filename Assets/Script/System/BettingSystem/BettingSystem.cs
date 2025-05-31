@@ -55,6 +55,7 @@ public class BettingSystem : BaseSystem
         // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
         // 这里简单实现为标记该玩家已操作
         character.HasActed = true;
+        Debug.Log($"{character.CharacterName}Check");
     }
 
     public void Fold(CharacterPackage character)
@@ -62,6 +63,7 @@ public class BettingSystem : BaseSystem
         // Fold 表示弃牌，玩家不参与本轮
         character.HasFolded = true;
         character.HasActed  = true;
+        Debug.Log($"{character.CharacterName}Fold");
     }
 
     public void Call(CharacterPackage character, int value)
@@ -75,6 +77,7 @@ public class BettingSystem : BaseSystem
         }
 
         character.HasActed = true;
+        Debug.Log($"{character.CharacterName}Call");
     }
 
     public void Raise(CharacterPackage character, int value)
@@ -88,6 +91,7 @@ public class BettingSystem : BaseSystem
         }
 
         character.HasActed = true;
+        Debug.Log($"{character.CharacterName}Raise");
     }
 
     public void AllIn(CharacterPackage character)
@@ -101,6 +105,7 @@ public class BettingSystem : BaseSystem
 
         character.HasActed = true;
         character.IsAllIn  = true;
+        Debug.Log($"{character.CharacterName}AllIn");
     }
 
     private void RefreshCharacter()
