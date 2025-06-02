@@ -1,28 +1,23 @@
-﻿using System;
-using System.Collections;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class GameFlowController : BaseSystem
 {
     private readonly AISystem          _aiSystem;
-    private readonly CardRule          _cardRule;
-    private readonly BettingRule       _bettingRule;
-    private readonly DiceSystem        _diceSystem;
-    private readonly CardSystem        _cardSystem;
-    private readonly TableSystem       _tableSystem;
-    private readonly BettingSystem     _bettingSystem;
-    private readonly EventCenter       _eventCenter;
     private readonly AllGameUseDataSet _allGameUseDataSet;
+    private readonly BettingRule       _bettingRule;
+    private readonly BettingSystem     _bettingSystem;
+    private readonly CardRule          _cardRule;
+    private readonly CardSystem        _cardSystem;
+    private readonly DiceSystem        _diceSystem;
+    private readonly EventCenter       _eventCenter;
     private readonly GameOperation     _gameOperation;
-    private          CharacterPackage  _player;
+    private readonly TableSystem       _tableSystem;
     private          CharacterPackage  _npc;
+    private          CharacterPackage  _player;
 
     public GameState currentState = GameState.NotStarted;
 
-    private bool        playerActed = false;
-    private CustomEvent ChangeGameState => _eventCenter.ChangeGameState;
-    private CustomEvent AllIn => _eventCenter.AllIn;
-    private CustomEvent Fold => _eventCenter.Fold;
+    private bool playerActed;
 
     public GameFlowController(AISystem aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
                               CardSystem cardSystem,
@@ -40,6 +35,40 @@ public class GameFlowController : BaseSystem
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
         EventListener();
+    }
+
+    private CustomEvent ChangeGameState => _eventCenter.ChangeGameState;
+    private CustomEvent AllIn           => _eventCenter.AllIn;
+    private CustomEvent Fold            => _eventCenter.Fold;
+
+    public void CreateCharacter()
+    {
+        _player = new CharacterPackage(_aiSystem);
+        _npc    = new CharacterPackage(_aiSystem);
+        _player.Init("player", 1000, _npc);
+        _npc.Init("npc", 1000, _player);
+        _bettingSystem.Init(_player, _npc);
+    }
+
+    private void ResetActors()
+    {
+        playerActed = false;
+        // aiSystem.Reset();
+    }
+
+    protected sealed override void EventListener()
+    {
+        ChangeGameState.AddListener(ChangeNextSteep);
+        AllIn.AddListener(AllInEvent);
+        Fold.AddListener(FoldEvent);
+    }
+
+    private void AllInEvent()
+    {
+    }
+
+    private void FoldEvent()
+    {
     }
 
     #region GameFlow
@@ -66,7 +95,6 @@ public class GameFlowController : BaseSystem
             case GameState.RiverBetting:   currentState = GameState.Showdown; break;
             case GameState.Showdown:       currentState = GameState.EndRound; break;
             case GameState.EndRound:       currentState = GameState.StartRound; break;
-            default:                       break;
         }
 
         OnPhaseStart();
@@ -88,7 +116,6 @@ public class GameFlowController : BaseSystem
             case GameState.RiverBetting:   RiverBetting(); break;
             case GameState.Showdown:       Showdown(); break;
             case GameState.EndRound:       EndRound(); break;
-            default:                       break;
         }
 
         ResetActors();
@@ -205,33 +232,4 @@ public class GameFlowController : BaseSystem
     }
 
     #endregion
-
-    public void CreateCharacter()
-    {
-        _player = new CharacterPackage(_aiSystem);
-        _npc    = new CharacterPackage(_aiSystem);
-        _player.Init("player", 1000, _npc);
-        _npc.Init("npc", 1000, _player);
-        _bettingSystem.Init(_player, _npc);
-    }
-
-    private void ResetActors()
-    {
-        playerActed = false;
-        // aiSystem.Reset();
-    }
-
-    protected sealed override void EventListener()
-    {
-        ChangeGameState.AddListener(ChangeNextSteep);
-AllIn.AddListener(AllInEvent);
-    Fold.AddListener(FoldEvent);}
-    private void AllInEvent()
-    {
-    
-    }
-    private void FoldEvent()
-    {
-
-    }
 }
