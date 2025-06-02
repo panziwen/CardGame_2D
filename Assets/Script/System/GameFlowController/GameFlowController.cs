@@ -21,6 +21,8 @@ public class GameFlowController : BaseSystem
 
     private bool        playerActed = false;
     private CustomEvent ChangeGameState => _eventCenter.ChangeGameState;
+    private CustomEvent AllIn => _eventCenter.AllIn;
+    private CustomEvent Fold => _eventCenter.Fold;
 
     public GameFlowController(AISystem aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
                               CardSystem cardSystem,
@@ -37,8 +39,7 @@ public class GameFlowController : BaseSystem
         _eventCenter       = eventCenter;
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
-        ChangeGameState.AddListener(ChangeNextSteep);
-        // EventListener();
+        EventListener();
     }
 
     #region GameFlow
@@ -220,8 +221,17 @@ public class GameFlowController : BaseSystem
         // aiSystem.Reset();
     }
 
-    protected override void EventListener()
+    protected sealed override void EventListener()
     {
-        throw new NotImplementedException();
+        ChangeGameState.AddListener(ChangeNextSteep);
+AllIn.AddListener(AllInEvent);
+    Fold.AddListener(FoldEvent);}
+    private void AllInEvent()
+    {
+    
+    }
+    private void FoldEvent()
+    {
+
     }
 }
