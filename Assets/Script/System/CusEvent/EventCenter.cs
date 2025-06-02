@@ -8,6 +8,8 @@
     public CustomEvent       RefreshCharacter  = new();
     public CustomEvent<bool> PlaceBet          = new();
     public CustomEvent       RotateAction      = new();
+    public CustomEvent       Fold              = new CustomEvent();
+    public CustomEvent       AllIn             = new CustomEvent();
 
     protected override void EventListener()
     {

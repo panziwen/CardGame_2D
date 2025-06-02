@@ -63,6 +63,8 @@ public class BettingSystem : BaseSystem
         // Fold 表示弃牌，玩家不参与本轮
         character.HasFolded = true;
         character.HasActed  = true;
+        _eventCenter.Fold.Invoke();
+        character.EventCenter.Fold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
     }
 
@@ -105,6 +107,8 @@ public class BettingSystem : BaseSystem
 
         character.HasActed = true;
         character.IsAllIn  = true;
+        _eventCenter.AllIn.Invoke();
+        character.EventCenter.AllIn.Invoke();
         Debug.Log($"{character.CharacterName}AllIn");
     }
 
