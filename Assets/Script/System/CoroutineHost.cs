@@ -11,7 +11,7 @@ public class CoroutineHost : CustomSingleton<CoroutineHost>
 
     public Coroutine Run(Action ac, float time)
     {
-        return StartCoroutine(SelfIEnumerator(ac));
+        return StartCoroutine(SelfIEnumerator(ac, time));
     }
 
     public void StopRunning(Coroutine coroutine)
@@ -25,9 +25,9 @@ public class CoroutineHost : CustomSingleton<CoroutineHost>
         StopAllCoroutines();
     }
 
-    private IEnumerator SelfIEnumerator(Action ac)
+    private IEnumerator SelfIEnumerator(Action ac,float time)
     {
-        yield return new WaitForSeconds(1);
+        yield return new WaitForSeconds(time);
         ac.Invoke();
     }
 }
