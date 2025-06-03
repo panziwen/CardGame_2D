@@ -225,7 +225,7 @@ public class GameFlowController : BaseSystem
         _tableSystem.FlipCard();
         _cardRule.EndRound();
         ChangeGameState.Invoke();
-        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
+        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);//node 不是这里的问题
     }
 
     private void EndRound()
