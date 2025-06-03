@@ -63,6 +63,7 @@ public enum GameState
     RiverBetting,
     Showdown,
     EndRound,
+    SomeOneAllIn,
 }
 
 public enum AIActionType

@@ -14,10 +14,14 @@ public class TableSystem : BaseSystem
     private          List<PokerData>   _deck;
     private readonly List<CardCell>    _allCardCells = new List<CardCell>();
     private          BelongTo          _next;
-    private          GameState         _currentState    = GameState.NotStarted;
-    private          int               _playerCardCount = 0;
-    private          int               _npcCardCount    = 0;
+    private          GameState         _currentState = GameState.NotStarted;
+    private          int               PlayerCardCount => _player.HandCards.Count;
+    private          int               NpcCardCount    => _npc.HandCards.Count;
     private          int               _publicCardCount = 0;
+    private readonly List<CardCell>    _publicCardCells = new List<CardCell>();
+    private          CharacterPackage  _player;
+    private          CharacterPackage  _npc;
+    public           List<CardCell>    PublicCardCells => _publicCardCells;
 
     public TableView Table => _table;
 
@@ -25,6 +29,14 @@ public class TableSystem : BaseSystem
     {
         _allGameUseDataSet = allGameUseDataSet;
         _eventCenter       = eventCenter;
+    }
+
+    public void Init(CharacterPackage player, CharacterPackage npc)
+    {
+        _player = player;
+        _npc    = npc;
+        _player.ResetForNewGame();
+        _npc.ResetForNewGame();
     }
 
     public void CreateTable()
@@ -46,7 +58,7 @@ public class TableSystem : BaseSystem
         {
             var card = Object.Instantiate(_allGameUseDataSet.Card);
             var flip = CanFlip();
-            card.CardInit(data, flip);
+            card.CardInit(data, flip, _next);
             _allCardCells.Add(card);
 
             // 这里根据归属地，放到不同的区域
@@ -54,12 +66,15 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     _table.playerCardBoxParent.SetCell(card);
+                    _player.HandCards.Add(card);
                     break;
                 case BelongTo.Npc:
                     _table.npcCardBoxParent.SetCell(card);
+                    _npc.HandCards.Add(card);
                     break;
                 case BelongTo.Public:
                     _table.publicCardBoxParent.SetCell(card);
+                    _publicCardCells.Add(card);
                     break;
             }
         }
@@ -92,11 +107,9 @@ public class TableSystem : BaseSystem
         if (_currentState == GameState.DealHoleCards)
         {
             // 若发牌结束直接重置并返回 No
-            if (_playerCardCount >= 2 && _npcCardCount >= 2)
+            if (PlayerCardCount >= 2 && NpcCardCount >= 2)
             {
-                _playerCardCount = 0;
-                _npcCardCount    = 0;
-                _next            = BelongTo.No;
+                _next = BelongTo.No;
                 return _next;
             }
 
@@ -111,13 +124,11 @@ public class TableSystem : BaseSystem
             // 发牌 & 计数
             if (current == BelongTo.Player)
             {
-                _playerCardCount++;
                 // 下一个该NPC
                 _next = BelongTo.Npc;
             }
             else if (current == BelongTo.Npc)
             {
-                _npcCardCount++;
                 // 下一个该Player
                 _next = BelongTo.Player;
             }
@@ -143,9 +154,15 @@ public class TableSystem : BaseSystem
         return BelongTo.No;
     }
 
+    public void SetBelongToNext(BelongTo belongto)
+    {
+        _next = belongto;
+    }
+
     public void FlipCard()
     {
         //node 临时用
+
         foreach (var card in _allCardCells.Where(card => card.CardFont._isFaceUp == false))
         {
             card.FlipCard();

@@ -102,12 +102,13 @@ public class BettingRule : BaseSystem
 
     public CharacterPackage GetCurBetCharacter()
     {
-        if (_player == null || _npc == null || _player.IsAllIn || _npc.IsAllIn)
+        if (_player == null || _npc == null)
         {
             Debug.LogError("GetCurBetCharacter 失败：玩家对象未初始化");
             return null;
         }
 
+        //bug 这里逻辑不完全
         CharacterPackage curAction;
         if (_player.IsDealer)
         {

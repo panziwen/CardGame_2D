@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using ExcleTool;
+using UnityEngine;
 
 public class GameFlowController : BaseSystem
 {
@@ -47,6 +49,7 @@ public class GameFlowController : BaseSystem
         _npc    = new CharacterPackage(_aiSystem);
         _player.Init("player", 1000, _npc);
         _npc.Init("npc", 1000, _player);
+        _tableSystem.Init(_player, _npc);
         _bettingSystem.Init(_player, _npc);
     }
 
@@ -65,10 +68,24 @@ public class GameFlowController : BaseSystem
 
     private void AllInEvent()
     {
+        // 玩家或NPC选择All-In，将自己的所有筹码推入底池
+        // 确认当前为可下注阶段
+        if (currentState != GameState.PreFlopBetting &&
+            currentState != GameState.FlopBetting    &&
+            currentState != GameState.TurnBetting    &&
+            currentState != GameState.RiverBetting)
+        {
+            return;
+        }
+
+        currentState = GameState.SomeOneAllIn;
     }
 
     private void FoldEvent()
     {
+        // 玩家弃牌后，直接进入本轮结算
+        currentState = GameState.Showdown;
+        OnPhaseStart();
     }
 
     #region GameFlow
@@ -95,6 +112,7 @@ public class GameFlowController : BaseSystem
             case GameState.RiverBetting:   currentState = GameState.Showdown; break;
             case GameState.Showdown:       currentState = GameState.EndRound; break;
             case GameState.EndRound:       currentState = GameState.StartRound; break;
+            case GameState.SomeOneAllIn:   currentState = GameState.Showdown; break;
         }
 
         OnPhaseStart();
@@ -202,16 +220,17 @@ public class GameFlowController : BaseSystem
 
     private void Showdown()
     {
+        currentState = GameState.Showdown;
+        CheckCard();
         _tableSystem.FlipCard();
         _cardRule.EndRound();
-        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
+        // CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
     }
 
     private void EndRound()
     {
         _tableSystem.ReTurn();
         _cardSystem.ReTurn();
-        Debug.Log("当前游戏已经End了");
         // ChangeGameState.Invoke();
     }
 
@@ -229,6 +248,37 @@ public class GameFlowController : BaseSystem
         var card = _cardSystem.DrawCards(1);
         _tableSystem.SetCards(card);
         return false;
+    }
+
+    private void CheckCard()
+    {
+        FillHand(_player, BelongTo.Player, 2);
+        FillHand(_npc,    BelongTo.Npc,    2);
+        FillPublicCards(5);
+
+        // 补手牌
+        void FillHand(CharacterPackage character, BelongTo belongTo, int targetCount)
+        {
+            int need = targetCount - character.HandCards.Count;
+            for (int i = 0; i < need; i++)
+            {
+                var card = _cardSystem.DrawCards(1);
+                _tableSystem.SetBelongToNext(belongTo);
+                _tableSystem.SetCards(card);
+            }
+        }
+
+        // 补公共牌
+        void FillPublicCards(int targetCount)
+        {
+            int need = targetCount - _tableSystem.PublicCardCells.Count;
+            for (int i = 0; i < need; i++)
+            {
+                var card = _cardSystem.DrawCards(1);
+                _tableSystem.SetBelongToNext(BelongTo.Public);
+                _tableSystem.SetCards(card);
+            }
+        }
     }
 
     #endregion

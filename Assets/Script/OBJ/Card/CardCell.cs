@@ -8,12 +8,14 @@ public class CardCell : OBJ
     public Face        CardFont;
     public Sprite      frontSprite;
     public Sprite      backSprite;
+    public BelongTo    parent;
 
-    public void CardInit(PokerData __pokerData, bool __flip)
+    public void CardInit(PokerData __pokerData, bool __flip, BelongTo __parent)
     {
         Package.SetData(__pokerData, this);
         CardFont.SetFace(__flip);
         CardFont.CardInit();
+        parent = __parent;
     }
 
 
