@@ -224,7 +224,8 @@ public class GameFlowController : BaseSystem
         CheckCard();
         _tableSystem.FlipCard();
         _cardRule.EndRound();
-        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
+        ChangeGameState.Invoke();
+        // CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
     }
 
     private void EndRound()
