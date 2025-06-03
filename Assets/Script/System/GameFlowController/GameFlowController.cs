@@ -224,14 +224,21 @@ public class GameFlowController : BaseSystem
         CheckCard();
         _tableSystem.FlipCard();
         _cardRule.EndRound();
-        // CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
+        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
     }
 
     private void EndRound()
     {
+        if (_player.Chips < _tableSystem.bigBlind || _npc.Chips < _tableSystem.smallBlind)
+        {
+            Debug.Log("Chips is not enough,GameEnd");
+            return;
+        }
+
+
         _tableSystem.ReTurn();
         _cardSystem.ReTurn();
-        // ChangeGameState.Invoke();
+        ChangeGameState.Invoke();
     }
 
     private void CardAndDiceInit()

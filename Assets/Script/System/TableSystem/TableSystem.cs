@@ -24,6 +24,9 @@ public class TableSystem : BaseSystem
     public           List<CardCell>    PublicCardCells => _publicCardCells;
 
     public TableView Table => _table;
+    public int       smallBlind = 0;
+    public int       bigBlind   = 0;
+
 
     public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {

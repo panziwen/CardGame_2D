@@ -8,6 +8,7 @@ public class BettingSystem : BaseSystem
     private readonly BettingRule      _bettingRule;
     private          EventCenter      _eventCenter;
     private readonly AISystem         _aiSystem;
+    private readonly TableSystem      _tableSystem;
 
     private int _pot;                      // 底池总额
     private int _smallBlind;               // 小盲注金额
@@ -15,12 +16,13 @@ public class BettingSystem : BaseSystem
     public  int CurrentBet => _currentBet; // 当前本轮最高下注
     private int _currentBet;               // 当前本轮最高下注
 
-    public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem)
+    public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
     {
         _bettingRule = bettingRule;
         _eventCenter = eventCenter;
         _aiSystem    = aiSystem;
-        _bettingRule.Init(this, _player, _npc, _eventCenter);
+        _tableSystem = tableSystem;
+        _bettingRule.Init(this, _player, _npc, _eventCenter, _tableSystem);
         _eventCenter.ChoseDealer.AddListener(_bettingRule.ChoseDealer);
         _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
         _eventCenter.PlaceBet.AddListener(StartBettingRound);
