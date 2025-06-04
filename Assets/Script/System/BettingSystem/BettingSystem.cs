@@ -13,8 +13,25 @@ public class BettingSystem : BaseSystem
     private int _pot;                      // 底池总额
     private int _smallBlind;               // 小盲注金额
     private int _bigBlind;                 // 大盲注金额
-    public  int CurrentBet => _currentBet; // 当前本轮最高下注
+
+    private int pot;               // 底池
+    private int _lastBet;              
     private int _currentBet;               // 当前本轮最高下注
+    
+    public int MinBet{
+        get{
+return            _lastBet;
+        }
+    }
+    public int MinRaise//最小加注
+    {
+        get{
+            return _currentBet-_lastBet;
+        }
+    }
+
+    public  int CurrentBet => _currentBet; // 当前本轮最高下注
+
 
     public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
     {
