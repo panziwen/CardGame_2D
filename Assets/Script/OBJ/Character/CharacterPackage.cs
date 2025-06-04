@@ -74,6 +74,7 @@ public class CharacterPackage : BaseSystem
     public void SetBlind(int value)
     {
         _currentBet = value;
+        ModifyChips(-value);
     }
 
     public void ResetForNewGame()

@@ -119,10 +119,10 @@ public class TableSystem : BaseSystem
             // 首次决定谁先发
             if (_next == BelongTo.No)
             {
-                _next = Random.value > 0.5f ? BelongTo.Player : BelongTo.Npc;
+                _next = _player.IsDealer ? BelongTo.Npc : BelongTo.Player;
             }
 
-            BelongTo current = _next;
+            var current = _next;
 
             // 发牌 & 计数
             if (current == BelongTo.Player)
@@ -175,6 +175,9 @@ public class TableSystem : BaseSystem
     public void ReTurn()
     {
         _table.DestroyAllCard();
+        _publicCardCells.Clear();
+        _publicCardCount = 0;
+        _next            = BelongTo.No;
     }
 
     protected override void EventListener()

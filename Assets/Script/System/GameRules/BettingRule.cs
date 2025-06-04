@@ -86,14 +86,18 @@ public class BettingRule : BaseSystem
             // 若有需要也可自行设置默认值
             bigBlind   = bigBlindPlayer.Chips / 10; // 默认大盲注
             smallBlind = bigBlind             / 2;  // 默认小盲注
-            // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
-            smallBlindPlayer.SetBlind(smallBlind);
-            bigBlindPlayer.SetBlind(bigBlind);
             _bettingSystem.SetBlinds(bigBlind, smallBlind);
-            _tableSystem.bigBlind   = bigBlind;
-            _tableSystem.smallBlind = smallBlind;
-            _thisGameFirst          = false;
+            _thisGameFirst = false;
         }
+        else
+        {
+            bigBlind   = _tableSystem.bigBlind;
+            smallBlind = _tableSystem.smallBlind;
+        }
+
+        // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
+        smallBlindPlayer.SetBlind(smallBlind);
+        bigBlindPlayer.SetBlind(bigBlind);
 
         Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_tableSystem.smallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_tableSystem.bigBlind}。");
     }
@@ -115,9 +119,15 @@ public class BettingRule : BaseSystem
 
     public CharacterPackage GetCurBetCharacter()
     {
-        if (_player == null || _npc == null || _player.HasFolded || _npc.HasFolded)
+        if (_player == null || _npc == null)
         {
             Debug.LogError("GetCurBetCharacter 失败：玩家对象未初始化");
+            return null;
+        }
+
+        if (_player.HasFolded || _npc.HasFolded)
+        {
+            Debug.LogError("GetCurBetCharacter 有人弃牌,直接开牌");
             return null;
         }
 

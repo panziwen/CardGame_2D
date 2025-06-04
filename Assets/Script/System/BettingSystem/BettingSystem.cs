@@ -48,8 +48,10 @@ public class BettingSystem : BaseSystem
 
     public void SetBlinds(int bb, int sb)
     {
-        _bigBlind   = bb;
-        _smallBlind = sb;
+        _bigBlind               = bb;
+        _smallBlind             = sb;
+        _tableSystem.bigBlind   = _bigBlind;
+        _tableSystem.smallBlind = _smallBlind;
     }
 
     public void Check(CharacterPackage character)

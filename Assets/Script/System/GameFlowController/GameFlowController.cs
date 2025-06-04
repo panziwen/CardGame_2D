@@ -19,7 +19,6 @@ public class GameFlowController : BaseSystem
 
     public GameState currentState = GameState.NotStarted;
 
-    private bool playerActed;
 
     public GameFlowController(AISystem aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
                               CardSystem cardSystem,
@@ -55,7 +54,7 @@ public class GameFlowController : BaseSystem
 
     private void ResetActors()
     {
-        playerActed = false;
+        //bug 这里不知道是干啥的
         // aiSystem.Reset();
     }
 
@@ -84,7 +83,7 @@ public class GameFlowController : BaseSystem
     private void FoldEvent()
     {
         // 玩家弃牌后，直接进入本轮结算
-        currentState = GameState.RiverBetting;
+        currentState = GameState.SomeOneAllIn;
     }
 
     #region GameFlow
@@ -223,7 +222,6 @@ public class GameFlowController : BaseSystem
         CheckCard();
         _tableSystem.FlipCard();
         _cardRule.EndRound();
-        ChangeGameState.Invoke();
         CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
     }
 
@@ -235,9 +233,16 @@ public class GameFlowController : BaseSystem
             return;
         }
 
+        ClearCardsInHand();
         _tableSystem.ReTurn();
         _cardSystem.ReTurn();
         ChangeGameState.Invoke();
+
+        void ClearCardsInHand()
+        {
+            _player.HandCards.Clear();
+            _npc.HandCards.Clear();
+        }
     }
 
     private void CardAndDiceInit()

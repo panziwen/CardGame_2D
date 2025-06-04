@@ -9,6 +9,10 @@ public class CharacterSelectInterface : BaseUI
     {
         base.OnSceneEnter(sceneFlowController);
         Character1.self.onClick.AddListener(EnterGame);
+
+
+        //node 测试用
+        Character1.self.onClick.Invoke();
     }
 
     public override void OnSceneExit()
