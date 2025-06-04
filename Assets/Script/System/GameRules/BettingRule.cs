@@ -91,15 +91,15 @@ public class BettingRule : BaseSystem
         }
         else
         {
-            bigBlind   = _tableSystem.bigBlind;
-            smallBlind = _tableSystem.smallBlind;
+            bigBlind   = _tableSystem.BigBlind;
+            smallBlind = _tableSystem.SmallBlind;
         }
 
         // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
         smallBlindPlayer.SetBlind(smallBlind);
         bigBlindPlayer.SetBlind(bigBlind);
 
-        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_tableSystem.smallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_tableSystem.bigBlind}。");
+        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_tableSystem.SmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_tableSystem.BigBlind}。");
     }
 
     public void RefreshCharacterPackage(CharacterPackage player, CharacterPackage npc)
@@ -127,7 +127,7 @@ public class BettingRule : BaseSystem
 
         if (_player.HasFolded || _npc.HasFolded)
         {
-            Debug.LogError("GetCurBetCharacter 有人弃牌,直接开牌");
+            Debug.Log("GetCurBetCharacter 有人弃牌,直接开牌");
             return null;
         }
 

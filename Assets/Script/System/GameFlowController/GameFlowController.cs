@@ -48,8 +48,8 @@ public class GameFlowController : BaseSystem
         _npc    = new CharacterPackage(_aiSystem);
         _player.Init("player", 1000, _npc);
         _npc.Init("npc", 1000, _player);
-        _tableSystem.Init(_player, _npc);
         _bettingSystem.Init(_player, _npc);
+        _tableSystem.Init(_player, _npc, _bettingSystem);
     }
 
     private void ResetActors()
@@ -227,7 +227,7 @@ public class GameFlowController : BaseSystem
 
     private void EndRound()
     {
-        if (_player.Chips < _tableSystem.bigBlind || _npc.Chips < _tableSystem.smallBlind)
+        if (_tableSystem.CanContinueThisGame == false)
         {
             Debug.Log("Chips is not enough,GameEnd");
             return;

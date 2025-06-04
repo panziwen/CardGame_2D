@@ -11,22 +11,25 @@ public class TableSystem : BaseSystem
     private readonly AllGameUseDataSet _allGameUseDataSet;
     private readonly EventCenter       _eventCenter;
     private          TableView         _table;
+    private          BettingSystem     _bettingSystem;
     private          List<PokerData>   _deck;
     private readonly List<CardCell>    _allCardCells = new List<CardCell>();
     private          BelongTo          _next;
     private          GameState         _currentState = GameState.NotStarted;
-    private          int               PlayerCardCount => _player.HandCards.Count;
-    private          int               NpcCardCount    => _npc.HandCards.Count;
+    private          int               PlayerCardCount => _curGameData.Player.HandCards.Count;
+    private          int               NpcCardCount    => _curGameData.Npc.HandCards.Count;
     private          int               _publicCardCount = 0;
     private readonly List<CardCell>    _publicCardCells = new List<CardCell>();
-    private          CharacterPackage  _player;
-    private          CharacterPackage  _npc;
-    public           List<CardCell>    PublicCardCells => _publicCardCells;
+    private          CurGameData       _curGameData     = new CurGameData();
+    private          CharacterPackage  Player              => _curGameData.Player;
+    private          CharacterPackage  Npc                 => _curGameData.Npc;
+    public           TableView         Table               => _table;
+    public           List<CardCell>    PublicCardCells     => _publicCardCells;
+    public           CurGameData       CurGameData         => _curGameData;
+    public           bool              CanContinueThisGame => _curGameData.CanContinueThisGame;
+    public           int               BigBlind            => _curGameData.BigBlind;
+    public           int               SmallBlind          => _curGameData.SmallBlind;
 
-    public TableView Table => _table;
-
-    public int       smallBlind = 0;
-    public int       bigBlind   = 0;
 
     public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {
@@ -34,12 +37,10 @@ public class TableSystem : BaseSystem
         _eventCenter       = eventCenter;
     }
 
-    public void Init(CharacterPackage player, CharacterPackage npc)
+    public void Init(CharacterPackage player, CharacterPackage npc, BettingSystem bettingSystem)
     {
-        _player = player;
-        _npc    = npc;
-        _player.ResetForNewGame();
-        _npc.ResetForNewGame();
+        _curGameData.Init(player, npc);
+        _bettingSystem = bettingSystem;
     }
 
     public void CreateTable()
@@ -69,11 +70,11 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     _table.playerCardBoxParent.SetCell(card);
-                    _player.HandCards.Add(card);
+                    Player.HandCards.Add(card);
                     break;
                 case BelongTo.Npc:
                     _table.npcCardBoxParent.SetCell(card);
-                    _npc.HandCards.Add(card);
+                    Npc.HandCards.Add(card);
                     break;
                 case BelongTo.Public:
                     _table.publicCardBoxParent.SetCell(card);
@@ -119,7 +120,7 @@ public class TableSystem : BaseSystem
             // 首次决定谁先发
             if (_next == BelongTo.No)
             {
-                _next = _player.IsDealer ? BelongTo.Npc : BelongTo.Player;
+                _next = Player.IsDealer ? BelongTo.Npc : BelongTo.Player;
             }
 
             var current = _next;
@@ -178,6 +179,11 @@ public class TableSystem : BaseSystem
         _publicCardCells.Clear();
         _publicCardCount = 0;
         _next            = BelongTo.No;
+    }
+
+    public void SetBlinds(int bb, int sb)
+    {
+        _curGameData.SetBlinds(bb, sb);
     }
 
     protected override void EventListener()

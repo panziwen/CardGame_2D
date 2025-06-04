@@ -10,27 +10,23 @@ public class BettingSystem : BaseSystem
     private readonly AISystem         _aiSystem;
     private readonly TableSystem      _tableSystem;
 
-    private int _pot;                      // 底池总额
-    private int _smallBlind;               // 小盲注金额
-    private int _bigBlind;                 // 大盲注金额
+    private int _pot;        // 底池总额
+    private int _smallBlind; // 小盲注金额
+    private int _bigBlind;   // 大盲注金额
+    private int _lastBet;
+    private int _currentBet; // 当前本轮最高下注
 
-    private int pot;               // 底池
-    private int _lastBet;              
-    private int _currentBet;               // 当前本轮最高下注
-    
-    public int MinBet{
-        get{
-return            _lastBet;
-        }
-    }
-    public int MinRaise//最小加注
+    public int MinBet
     {
-        get{
-            return _currentBet-_lastBet;
-        }
+        get { return _lastBet; }
     }
 
-    public  int CurrentBet => _currentBet; // 当前本轮最高下注
+    public int MinRaise //最小加注
+    {
+        get { return _currentBet - _lastBet; }
+    }
+
+    public int CurrentBet => _currentBet; // 当前本轮最高下注
 
 
     public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
@@ -65,10 +61,9 @@ return            _lastBet;
 
     public void SetBlinds(int bb, int sb)
     {
-        _bigBlind               = bb;
-        _smallBlind             = sb;
-        _tableSystem.bigBlind   = _bigBlind;
-        _tableSystem.smallBlind = _smallBlind;
+        _bigBlind   = bb;
+        _smallBlind = sb;
+        _tableSystem.SetBlinds(bb, sb);
     }
 
     public void Check(CharacterPackage character)
@@ -188,10 +183,6 @@ return            _lastBet;
         // 扣除筹码并设置当前下注额
         DeductBlind(smallBlindPlayer, actualSmallBlind);
         DeductBlind(bigBlindPlayer,   actualBigBlind);
-
-        // 更新当前最大下注和底池
-        _currentBet = actualBigBlind;
-        _pot        = actualSmallBlind + actualBigBlind;
     }
 
     private void DeductBlind(CharacterPackage player, int amount)
@@ -205,6 +196,10 @@ return            _lastBet;
             player.IsAllIn = true; // 假设有这个字段
             Debug.Log($"{player.CharacterName} 筹码不足，仅强制盲注 {actualAmount}，已全下");
         }
+
+        // 更新当前最大下注和底池
+        _currentBet =  actualAmount;
+        _pot        += _currentBet;
     }
 
     /// 单人决策流程
