@@ -9,7 +9,7 @@ public class CoroutineHost : CustomSingleton<CoroutineHost>
         return StartCoroutine(routine);
     }
 
-    public Coroutine Run(Action ac, float time)
+    public Coroutine Run(Action ac, float time = 0)
     {
         return StartCoroutine(SelfIEnumerator(ac, time));
     }
@@ -25,7 +25,7 @@ public class CoroutineHost : CustomSingleton<CoroutineHost>
         StopAllCoroutines();
     }
 
-    private IEnumerator SelfIEnumerator(Action ac,float time)
+    private IEnumerator SelfIEnumerator(Action ac, float time)
     {
         yield return new WaitForSeconds(time);
         ac.Invoke();

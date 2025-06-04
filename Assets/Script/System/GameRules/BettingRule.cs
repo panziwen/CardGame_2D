@@ -95,7 +95,7 @@ public class BettingRule : BaseSystem
             _thisGameFirst          = false;
         }
 
-        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {smallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {bigBlind}。");
+        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_tableSystem.smallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_tableSystem.bigBlind}。");
     }
 
     public void RefreshCharacterPackage(CharacterPackage player, CharacterPackage npc)
@@ -115,7 +115,7 @@ public class BettingRule : BaseSystem
 
     public CharacterPackage GetCurBetCharacter()
     {
-        if (_player == null || _npc == null)
+        if (_player == null || _npc == null || _player.HasFolded || _npc.HasFolded)
         {
             Debug.LogError("GetCurBetCharacter 失败：玩家对象未初始化");
             return null;

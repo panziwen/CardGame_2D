@@ -84,8 +84,7 @@ public class GameFlowController : BaseSystem
     private void FoldEvent()
     {
         // 玩家弃牌后，直接进入本轮结算
-        currentState = GameState.Showdown;
-        OnPhaseStart();
+        currentState = GameState.RiverBetting;
     }
 
     #region GameFlow
@@ -225,7 +224,7 @@ public class GameFlowController : BaseSystem
         _tableSystem.FlipCard();
         _cardRule.EndRound();
         ChangeGameState.Invoke();
-        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);//node 不是这里的问题
+        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
     }
 
     private void EndRound()
@@ -235,7 +234,6 @@ public class GameFlowController : BaseSystem
             Debug.Log("Chips is not enough,GameEnd");
             return;
         }
-
 
         _tableSystem.ReTurn();
         _cardSystem.ReTurn();
