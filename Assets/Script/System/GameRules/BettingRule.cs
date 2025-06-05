@@ -4,19 +4,14 @@ public class BettingRule : BaseSystem
 {
     private BettingSystem    _bettingSystem;
     private EventCenter      _eventCenter;
-    private TableSystem      _tableSystem;
-    private CharacterPackage _player;
-    private CharacterPackage _npc;
+    private CharacterPackage _player => _bettingSystem.CurGameData.Player;
+    private CharacterPackage _npc    => _bettingSystem.CurGameData.Npc;
     private bool             _thisGameFirst = true;
 
-    public void Init(BettingSystem bettingSystem, CharacterPackage player, CharacterPackage npc,
-                     EventCenter   eventCenter,   TableSystem      tableSystem)
+    public void Init(BettingSystem bettingSystem, EventCenter eventCenter)
     {
-        _tableSystem   = tableSystem;
         _bettingSystem = bettingSystem;
         _eventCenter   = eventCenter;
-        _player        = player;
-        _npc           = npc;
     }
 
     /// <summary>
@@ -91,29 +86,19 @@ public class BettingRule : BaseSystem
         }
         else
         {
-            bigBlind   = _tableSystem.BigBlind;
-            smallBlind = _tableSystem.SmallBlind;
+            bigBlind   = _bettingSystem.BigBlind;
+            smallBlind = _bettingSystem.SmallBlind;
         }
 
         // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
         smallBlindPlayer.SetBlind(smallBlind);
         bigBlindPlayer.SetBlind(bigBlind);
 
-        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_tableSystem.SmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_tableSystem.BigBlind}。");
+        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_bettingSystem.SmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_bettingSystem.BigBlind}。");
     }
 
-    public void RefreshCharacterPackage(CharacterPackage player, CharacterPackage npc)
+    public void RefreshCharacterPackage()
     {
-        if (_player == null || _player != player)
-        {
-            _player = player;
-        }
-
-        if (_npc == null || _npc != npc)
-        {
-            _npc = npc;
-        }
-
         _thisGameFirst = true;
     }
 

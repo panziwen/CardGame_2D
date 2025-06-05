@@ -3,14 +3,16 @@ using System;
 
 public class BettingSystem : BaseSystem
 {
-    private          CharacterPackage _player;
-    private          CharacterPackage _npc;
+    private          CharacterPackage _player => _curGameData.Player;
+    private          CharacterPackage _npc    => _curGameData.Npc;
     private readonly BettingRule      _bettingRule;
     private          EventCenter      _eventCenter;
     private readonly AISystem         _aiSystem;
     private readonly TableSystem      _tableSystem;
     private          CurGameData      _curGameData => _tableSystem.CurGameData;
     public           CurGameData      CurGameData  => _curGameData;
+    public           int              BigBlind     => _curGameData.BigBlind;
+    public           int              SmallBlind   => _curGameData.SmallBlind;
     public           int              MinBet       => _curGameData.LastBet;
     public           int              MinRaise     => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
     public           int              CurrentBet   => _curGameData.CurrentBet;                        // 当前本轮最高下注
@@ -21,7 +23,7 @@ public class BettingSystem : BaseSystem
         _eventCenter = eventCenter;
         _aiSystem    = aiSystem;
         _tableSystem = tableSystem;
-        _bettingRule.Init(this, _player, _npc, _eventCenter, _tableSystem);
+        _bettingRule.Init(this, _eventCenter);
         _eventCenter.ChoseDealer.AddListener(ChoseDealer);
         _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
         _eventCenter.PlaceBet.AddListener(StartBettingRound);
@@ -119,7 +121,7 @@ public class BettingSystem : BaseSystem
 
     private void RefreshCharacter()
     {
-        _bettingRule.RefreshCharacterPackage(_player, _npc);
+        _bettingRule.RefreshCharacterPackage();
     }
 
     /// 本轮下注流程

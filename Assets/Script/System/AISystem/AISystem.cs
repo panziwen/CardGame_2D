@@ -47,7 +47,14 @@ public class AISystem : BaseSystem
         SetAction(self, toCall, toRise, selfAction);  // 执行决定的行动
 
         // 轮换行动
-        _eventCenter.RotateAction.Invoke();
+        if (_bettingSystem.CurGameData.NextState)
+        {
+            _eventCenter.ChangeGameState.Invoke();
+        }
+        else
+        {
+            _eventCenter.RotateAction.Invoke();
+        }
     }
 
     /// <summary>

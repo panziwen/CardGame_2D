@@ -27,8 +27,6 @@ public class TableSystem : BaseSystem
     public           List<CardPackage> PublicCardCells     => _publicCardCells;
     public           CurGameData       CurGameData         => _curGameData;
     public           bool              CanContinueThisGame => _curGameData.CanContinueThisGame;
-    public           int               BigBlind            => _curGameData.BigBlind;
-    public           int               SmallBlind          => _curGameData.SmallBlind;
 
 
     public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)

@@ -8,6 +8,7 @@
     public int              LastBet;    //上一次下注
     public int              CurrentBet; // 当前本轮最高下注
     public bool             CanContinueThisGame => Player.Chips >= BigBlind && Npc.Chips >= BigBlind;
+    public bool             NextState           => Player.HasActed          && Npc.HasActed;
 
     public void Init(CharacterPackage player, CharacterPackage npc)
     {
