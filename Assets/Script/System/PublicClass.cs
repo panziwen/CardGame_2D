@@ -1,14 +1,18 @@
-﻿public class CurGameData
+﻿using System.Collections.Generic;
+using UnityEngine;
+
+public class CurGameData
 {
-    public CharacterPackage Player;
-    public CharacterPackage Npc;
-    public int              Pot;        // 底池总额
-    public int              SmallBlind; // 小盲注金额
-    public int              BigBlind;   // 大盲注金额
-    public int              LastBet;    //上一次下注
-    public int              CurrentBet; // 当前本轮最高下注
-    public bool             CanContinueThisGame => Player.Chips >= BigBlind && Npc.Chips >= BigBlind;
-    public bool             NextState           => Player.HasActed          && Npc.HasActed;
+    public CharacterPackage                  Player;
+    public CharacterPackage                  Npc;
+    public int                               MainPot;                                           // 主池总额
+    public Dictionary<CharacterPackage, int> SidePot = new Dictionary<CharacterPackage, int>(); // 边池总额
+    public int                               SmallBlind;                                        // 小盲注金额
+    public int                               BigBlind;                                          // 大盲注金额
+    public int                               LastBet;                                           //上一次下注
+    public int                               CurrentBet;                                        // 当前本轮最高下注
+    public bool                              CanContinueThisGame => Player.Chips >= BigBlind && Npc.Chips >= BigBlind;
+    public bool                              NextState           => Player.HasActed          && Npc.HasActed;
 
     public void Init(CharacterPackage player, CharacterPackage npc)
     {
@@ -16,6 +20,13 @@
         Npc    = npc;
         Player.ResetForNewGame();
         Npc.ResetForNewGame();
+        SmallBlind = 0;
+        BigBlind   = 0;
+        LastBet    = 0;
+        CurrentBet = 0;
+        MainPot    = 0;
+        SidePot.Add(Player, 0);
+        SidePot.Add(Npc,    0);
     }
 
     public void SetBlinds(int bb, int sb)
@@ -28,6 +39,48 @@
     {
         LastBet    =  CurrentBet;
         CurrentBet =  bet;
-        Pot        += CurrentBet;
+        MainPot    += CurrentBet;
+    }
+
+    public void ClearPot(float playerScore, int npcScore)
+    {
+        //node 临时留测试结果用
+        // 输出调试信息或后续游戏逻辑
+        Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
+        if (playerScore > npcScore)
+        {
+            Player.ModifyChips(MainPot);
+            Player.ModifyChips(SidePot[Player]);
+            Debug.Log("玩家胜利！");
+        }
+        else if (playerScore < npcScore)
+        {
+            Npc.ModifyChips(MainPot);
+            Npc.ModifyChips(SidePot[Npc]);
+            Debug.Log("对家胜利！");
+        }
+        else
+        {
+            var splitAmount = MainPot / 2;
+            var remainder   = MainPot % 2;
+            Player.ModifyChips(splitAmount);
+            Player.ModifyChips(SidePot[Player]);
+            Npc.ModifyChips(splitAmount);
+            Npc.ModifyChips(SidePot[Npc]);
+            if (Player.IsDealer)
+            {
+                Npc.ModifyChips(remainder);
+            }
+            else
+            {
+                Npc.ModifyChips(splitAmount);
+                Player.ModifyChips(remainder);
+            }
+
+            Debug.Log("平局");
+        }
+
+        MainPot = 0;
+        SidePot.Clear();
     }
 }

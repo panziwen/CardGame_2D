@@ -5,23 +5,17 @@ using UnityEngine;
 
 public class CardRule : BaseSystem
 {
-    private readonly TableSystem          _tableSystem;
-    private          List<List<CardCell>> playerHands    = new List<List<CardCell>>();
-    private          List<CardCell>       communityCards = new List<CardCell>();
-    private          int                  currentPlayerIndex;
-    private          int                  currentBettingRound;
-    private          int                  currentBet;
-    private          int                  pot;
-    private          int                  RoyalFlush    => CardPointData.GetData(CardPoints.RoyalFlush).f_Point;
-    private          int                  StraightFlush => CardPointData.GetData(CardPoints.StraightFlush).f_Point;
-    private          int                  FourOfAKind   => CardPointData.GetData(CardPoints.FourOfAKind).f_Point;
-    private          int                  FullHouse     => CardPointData.GetData(CardPoints.FullHouse).f_Point;
-    private          int                  Flush         => CardPointData.GetData(CardPoints.Flush).f_Point;
-    private          int                  Straight      => CardPointData.GetData(CardPoints.Straight).f_Point;
-    private          int                  ThreeOfAKind  => CardPointData.GetData(CardPoints.ThreeOfAKind).f_Point;
-    private          int                  TwoPair       => CardPointData.GetData(CardPoints.TwoPair).f_Point;
-    private          int                  Pair          => CardPointData.GetData(CardPoints.Pair).f_Point;
-    private          int                  HighCard      => CardPointData.GetData(CardPoints.HighCard).f_Point;
+    private readonly TableSystem _tableSystem;
+    private          int         RoyalFlush    => CardPointData.GetData(CardPoints.RoyalFlush).f_Point;
+    private          int         StraightFlush => CardPointData.GetData(CardPoints.StraightFlush).f_Point;
+    private          int         FourOfAKind   => CardPointData.GetData(CardPoints.FourOfAKind).f_Point;
+    private          int         FullHouse     => CardPointData.GetData(CardPoints.FullHouse).f_Point;
+    private          int         Flush         => CardPointData.GetData(CardPoints.Flush).f_Point;
+    private          int         Straight      => CardPointData.GetData(CardPoints.Straight).f_Point;
+    private          int         ThreeOfAKind  => CardPointData.GetData(CardPoints.ThreeOfAKind).f_Point;
+    private          int         TwoPair       => CardPointData.GetData(CardPoints.TwoPair).f_Point;
+    private          int         Pair          => CardPointData.GetData(CardPoints.Pair).f_Point;
+    private          int         HighCard      => CardPointData.GetData(CardPoints.HighCard).f_Point;
 
     public CardRule(TableSystem tableSystem)
     {
@@ -44,26 +38,10 @@ public class CardRule : BaseSystem
         var npcCombination = new List<(Suits suit, int number)>();
         npcCombination.AddRange(npcCard);
         npcCombination.AddRange(publicCard);
-
         // 计算各自得分
-        int playerScore = EvaluateHand(playerCombination);
-        int npcScore    = EvaluateHand(npcCombination);
-
-        //node 临时留测试结果用
-        // 输出调试信息或后续游戏逻辑
-        Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
-        if (playerScore > npcScore)
-        {
-            Debug.Log("玩家胜利！");
-        }
-        else if (playerScore < npcScore)
-        {
-            Debug.Log("对家胜利！");
-        }
-        else
-        {
-            Debug.Log("平局");
-        }
+        var playerScore = EvaluateHand(playerCombination);
+        var npcScore    = EvaluateHand(npcCombination);
+        _tableSystem.GetChips(playerScore, npcScore);
     }
 
 

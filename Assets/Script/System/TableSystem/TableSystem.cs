@@ -161,6 +161,11 @@ public class TableSystem : BaseSystem
         _next = belongto;
     }
 
+    public void GetChips(float playerScore, int npcScore)
+    {
+        _curGameData.ClearPot(playerScore, npcScore);
+    }
+
     public void FlipCard()
     {
         //node 临时用
