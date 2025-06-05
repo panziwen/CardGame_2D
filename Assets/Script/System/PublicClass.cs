@@ -22,4 +22,11 @@
         BigBlind   = bb;
         SmallBlind = sb;
     }
+
+    public void SetCurrentBet(int bet)
+    {
+        LastBet    =  CurrentBet;
+        CurrentBet =  bet;
+        Pot        += CurrentBet;
+    }
 }

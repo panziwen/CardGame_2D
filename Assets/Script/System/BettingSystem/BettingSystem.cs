@@ -9,24 +9,13 @@ public class BettingSystem : BaseSystem
     private          EventCenter      _eventCenter;
     private readonly AISystem         _aiSystem;
     private readonly TableSystem      _tableSystem;
+    private          CurGameData      _curGameData => _tableSystem.CurGameData;
 
-    private int _pot;        // 底池总额
-    private int _smallBlind; // 小盲注金额
-    private int _bigBlind;   // 大盲注金额
-    private int _lastBet;
-    private int _currentBet; // 当前本轮最高下注
+    public int MinBet => _curGameData.LastBet;
 
-    public int MinBet
-    {
-        get { return _lastBet; }
-    }
+    public int MinRaise => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
 
-    public int MinRaise //最小加注
-    {
-        get { return _currentBet - _lastBet; }
-    }
-
-    public int CurrentBet => _currentBet; // 当前本轮最高下注
+    public int CurrentBet => _curGameData.CurrentBet; // 当前本轮最高下注
 
 
     public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
@@ -43,13 +32,10 @@ public class BettingSystem : BaseSystem
         EventListener();
     }
 
-    public void Init(CharacterPackage player, CharacterPackage npc)
+    public void Init()
     {
-        _player = player;
-        _npc    = npc;
-        _pot    = 0;
-        _player.ResetForNewGame();
-        _npc.ResetForNewGame();
+        _curGameData.Player.ResetForNewGame();
+        _curGameData.Npc.ResetForNewGame();
         _eventCenter.RefreshCharacter.Invoke();
     }
 
@@ -61,9 +47,7 @@ public class BettingSystem : BaseSystem
 
     public void SetBlinds(int bb, int sb)
     {
-        _bigBlind   = bb;
-        _smallBlind = sb;
-        _tableSystem.SetBlinds(bb, sb);
+        _curGameData.SetBlinds(bb, sb);
     }
 
     public void Check(CharacterPackage character)
@@ -141,7 +125,7 @@ public class BettingSystem : BaseSystem
         _npc.ResetForNewRound();
         // _player.CurrentBet = 0;
         // _npc.CurrentBet    = 0;
-        _currentBet = 0;
+        _curGameData.SetCurrentBet(0);
 
         // 盲注阶段（翻牌前执行）
         if (isPreFlop)
@@ -161,8 +145,8 @@ public class BettingSystem : BaseSystem
         if (_player == null || _npc == null) return;
 
         CharacterPackage smallBlindPlayer, bigBlindPlayer;
-        int              smallBlindAmount = _smallBlind;
-        int              bigBlindAmount   = _bigBlind;
+        int              smallBlindAmount = _curGameData.SmallBlind;
+        int              bigBlindAmount   = _curGameData.BigBlind;
 
         // 判断庄家是谁，小盲在庄家，大盲在另一人（经典德州规则）
         if (_player.IsDealer)
@@ -198,8 +182,7 @@ public class BettingSystem : BaseSystem
         }
 
         // 更新当前最大下注和底池
-        _currentBet =  actualAmount;
-        _pot        += _currentBet;
+        _curGameData.SetCurrentBet(actualAmount);
     }
 
     /// 单人决策流程
