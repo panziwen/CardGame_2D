@@ -68,10 +68,12 @@ public enum GameState
 
 public enum ActionType
 {
+    None,
     Check,
     Call,
     Raise,
-    Fold
+    Fold,
+    AllIn
 }
 
 public enum CharacterType

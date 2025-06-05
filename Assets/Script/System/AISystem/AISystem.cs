@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ public class AISystem : BaseSystem
     private readonly TableSystem   _tableSystem;
     private readonly EventCenter   _eventCenter;
     private          BettingSystem _bettingSystem;
-    private          ActionType    _action;
+    // private          ActionType    _action;
 
     public AISystem(TableSystem tableSystem, EventCenter eventCenter)
     {
@@ -25,88 +26,81 @@ public class AISystem : BaseSystem
 
     public void AIBet(CharacterPackage self)
     {
+        // 验证桌面是否有效
         if (!_tableSystem.Table) return;
-        int   toCall       = _bettingSystem.MinBet;
-        int   toRise       = _bettingSystem.MinRaise;
-        float handStrength = 0;
+
+        int        toCall = _bettingSystem.MinBet;
+        int        toRise = _bettingSystem.MinRaise;
+        float      handStrength;
+        ActionType selfAction;
+
+        // 处理特殊情况：对手已弃牌或全下
         if (self.Enemy.HasFolded || self.Enemy.IsAllIn)
         {
-            // 如果对手已弃牌或全下，当前玩家只需决策一次，然后结束回合
-            if (!self.HasActed)
-            {
-                // 对手弃牌时，当前玩家无需任何操作，直接赢得底池
-                if (self.Enemy.HasFolded)
-                {
-                    self.HasActed = true;
-                    Debug.Log($"{self.CharacterName} 自动获胜 - 对手已弃牌");
-                }
-                // 对手全下时，当前玩家需要决定是否跟注
-                else if (self.Enemy.IsAllIn)
-                {
-                    // 如果牌力足够，跟注
-                    handStrength = EvaluateHandStrength(self);
-                    if (handStrength > 0.4f)
-                    {
-                        _bettingSystem.Call(self, toCall);
-                        Debug.Log($"{self.CharacterName} 跟注对手的全下");
-                    }
-                    else
-                    {
-                        _bettingSystem.Fold(self);
-                        Debug.Log($"{self.CharacterName} 弃牌 - 不跟注对手的全下");
-                    }
-                }
-            }
-
-            // 触发下一个游戏状态
-            _eventCenter.ChangeGameState.Invoke();
-            return; // 结束本回合
+            HandleSpecialCase(self, toCall, toRise);
+            return;
         }
 
-        // 简易牌力评分（可换成真实手牌评分函数）
-        handStrength = EvaluateHandStrength(self); // 0.0 ~ 1.0
+        // 常规情况下的AI决策
+        handStrength = EvaluateHandStrength(self);    // 评估牌力 (0.0 ~ 1.0)
+        selfAction   = Intention(self, handStrength); // 根据牌力确定意图
+        SetAction(self, toCall, toRise, selfAction);  // 执行决定的行动
 
-        // 简单策略：
-        if (handStrength < 0.3f)
-        {
-            if (toCall == 0)
-            {
-                _bettingSystem.Check(self);
-                Debug.Log($"{self.CharacterName} 选择 Check");
-            }
-            else
-            {
-                _bettingSystem.Fold(self);
-                Debug.Log($"{self.CharacterName} 选择 Fold");
-            }
-        }
-        else if (handStrength < 0.6f)
-        {
-            if (toCall <= self.Chips)
-            {
-                _bettingSystem.Call(self, toCall);
-                Debug.Log($"{self.CharacterName} 选择 Call {toCall}");
-            }
-            else
-            {
-                _bettingSystem.Fold(self);
-                Debug.Log($"{self.CharacterName} 选择 Fold（因为跟注成本太高）");
-            }
-        }
-        else if (handStrength < 0.85f)
-        {
-            int raiseAmount                            = toCall + toRise;
-            if (raiseAmount >= self.Chips) raiseAmount = self.Chips;
-            _bettingSystem.Raise(self, raiseAmount);
-            Debug.Log($"{self.CharacterName} 选择加注 Raise 到 {raiseAmount}");
-        }
-        else
-        {
-            _bettingSystem.AllIn(self);
-            Debug.Log($"{self.CharacterName} 选择 All-In！");
-        }
-
+        // 轮换行动
         _eventCenter.RotateAction.Invoke();
+    }
+
+    /// <summary>
+    /// 处理对手已弃牌或全下的特殊情况
+    /// </summary>
+    private void HandleSpecialCase(CharacterPackage self, int toCall, int toRise)
+    {
+        // 如果已经采取行动则不需要再决策
+        if (!self.HasActed)
+        {
+            if (self.Enemy.HasFolded)
+            {
+                // 对手弃牌，直接获胜
+                self.HasActed = true;
+                Debug.Log($"{self.CharacterName} 自动获胜 - 对手已弃牌");
+            }
+            else if (self.Enemy.IsAllIn)
+            {
+                // 对手全下，需要决定是否跟注
+                var handStrength = EvaluateHandStrength(self);
+                var selfAction   = Intention(self, handStrength);
+                SetAction(self, toCall, toRise, selfAction);
+            }
+        }
+
+        // 触发下一个游戏状态
+        _eventCenter.ChangeGameState.Invoke();
+    }
+
+    private void SetAction(CharacterPackage self, int call, int raise, ActionType action)
+    {
+        switch (action)
+        {
+            case ActionType.Check:
+                _bettingSystem.Check(self);
+                break;
+            case ActionType.Call:
+                _bettingSystem.Call(self, call);
+                break;
+            case ActionType.Raise:
+                _bettingSystem.Raise(self, call + raise);
+                break;
+            case ActionType.Fold:
+                _bettingSystem.Fold(self);
+                break;
+            case ActionType.AllIn:
+                _bettingSystem.AllIn(self);
+                break;
+            case ActionType.None:
+            default:
+                Debug.LogError("无操作,有BUG");
+                break;
+        }
     }
 
     private float EvaluateHandStrength(CharacterPackage self)
@@ -122,9 +116,7 @@ public class AISystem : BaseSystem
         // 根据不同阶段采用不同的评估策略
         handStrength = totalCards <= 2
                            ? EvaluatePreFlop(allCards)
-                           : // 翻牌前，只有两张手牌
-                           // 有公共牌阶段
-                           EvaluatePostFlop(allCards);
+                           : EvaluatePostFlop(allCards);
         return handStrength;
     }
 
@@ -282,6 +274,21 @@ public class AISystem : BaseSystem
 
         // 7. 弱牌
         return 0.3f;
+    }
+
+    private ActionType Intention(CharacterPackage self, float intention)
+    {
+        // intention值范围应该在0.0到1.0之间，代表AI行动的激进程度
+        // 值越高表示越激进，越倾向于加注或跟注
+        // 值越低表示越保守，越倾向于弃牌或过牌
+        return intention switch
+        {
+            < 0.3f  => _bettingSystem.MinBet > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.5f  => _bettingSystem.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.8f  => ActionType.Call,
+            < 0.95f => ActionType.Raise,
+            _       => ActionType.AllIn
+        };
     }
 
     protected override void EventListener()
