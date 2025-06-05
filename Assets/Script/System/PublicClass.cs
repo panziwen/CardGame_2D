@@ -49,14 +49,14 @@ public class CurGameData
         Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
         if (playerScore > npcScore)
         {
-            Player.ModifyChips(MainPot);
-            Player.ModifyChips(SidePot[Player]);
+            Player.AddChips(MainPot);
+            Player.AddChips(SidePot[Player]);
             Debug.Log("玩家胜利！");
         }
         else if (playerScore < npcScore)
         {
-            Npc.ModifyChips(MainPot);
-            Npc.ModifyChips(SidePot[Npc]);
+            Npc.AddChips(MainPot);
+            Npc.AddChips(SidePot[Player]);
             Debug.Log("对家胜利！");
         }
         else
@@ -64,23 +64,24 @@ public class CurGameData
             var splitAmount = MainPot / 2;
             var remainder   = MainPot % 2;
             Player.ModifyChips(splitAmount);
-            Player.ModifyChips(SidePot[Player]);
+            Player.AddChips(SidePot[Player]);
             Npc.ModifyChips(splitAmount);
-            Npc.ModifyChips(SidePot[Npc]);
+            Npc.AddChips(SidePot[Npc]);
             if (Player.IsDealer)
             {
-                Npc.ModifyChips(remainder);
+                Npc.AddChips(remainder);
             }
             else
             {
-                Npc.ModifyChips(splitAmount);
-                Player.ModifyChips(remainder);
+                Npc.AddChips(splitAmount);
+                Player.AddChips(remainder);
             }
 
             Debug.Log("平局");
         }
 
-        MainPot = 0;
-        SidePot.Clear();
+        MainPot         = 0;
+        SidePot[Player] = 0;
+        SidePot[Npc]    = 0;
     }
 }

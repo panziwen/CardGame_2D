@@ -70,11 +70,15 @@ public class CharacterPackage : BaseSystem
         }
     }
 
-
     // 新回合重置手牌和积分
     public void SetBlind(int value)
     {
         ModifyChips(-value);
+    }
+
+    public void AddChips(int delta)
+    {
+        _chips += delta;
     }
 
     public void ResetForNewGame()
