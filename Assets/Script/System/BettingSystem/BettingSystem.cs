@@ -10,13 +10,10 @@ public class BettingSystem : BaseSystem
     private readonly AISystem         _aiSystem;
     private readonly TableSystem      _tableSystem;
     private          CurGameData      _curGameData => _tableSystem.CurGameData;
-
-    public int MinBet => _curGameData.LastBet;
-
-    public int MinRaise => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
-
-    public int CurrentBet => _curGameData.CurrentBet; // 当前本轮最高下注
-
+    public           CurGameData      CurGameData  => _curGameData;
+    public           int              MinBet       => _curGameData.LastBet;
+    public           int              MinRaise     => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
+    public           int              CurrentBet   => _curGameData.CurrentBet;                        // 当前本轮最高下注
 
     public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
     {
@@ -25,7 +22,7 @@ public class BettingSystem : BaseSystem
         _aiSystem    = aiSystem;
         _tableSystem = tableSystem;
         _bettingRule.Init(this, _player, _npc, _eventCenter, _tableSystem);
-        _eventCenter.ChoseDealer.AddListener(_bettingRule.ChoseDealer);
+        _eventCenter.ChoseDealer.AddListener(ChoseDealer);
         _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
         _eventCenter.PlaceBet.AddListener(StartBettingRound);
         _aiSystem.Init(this);
@@ -71,11 +68,13 @@ public class BettingSystem : BaseSystem
     public void Call(CharacterPackage character, int value)
     {
         // Call 表示跟注，把当前下注补齐
-        int betToCall = value - character.CurrentBet;
-        if (betToCall > 0)
+        int betToCall = character.CurrentBet + value;
+        int check     = character.Chips      - value;
+        if (check > 0)
         {
             int actualBet = Math.Min(betToCall, character.Chips);
             character.ModifyChips(-actualBet);
+            _curGameData.SetCurrentBet(actualBet);
         }
 
         character.HasActed = true;
@@ -85,11 +84,16 @@ public class BettingSystem : BaseSystem
     public void Raise(CharacterPackage character, int value)
     {
         // Raise 表示加注
-        int raiseAmount = value - character.CurrentBet;
+        int raiseAmount = value + character.CurrentBet;
         if (raiseAmount > 0)
         {
             int actualBet = Math.Min(raiseAmount, character.Chips);
             character.ModifyChips(-actualBet);
+            _curGameData.SetCurrentBet(actualBet);
+            if (actualBet == character.Chips)
+            {
+                character.IsAllIn = true;
+            }
         }
 
         character.HasActed = true;
@@ -103,6 +107,7 @@ public class BettingSystem : BaseSystem
         if (allinAmount > 0)
         {
             character.ModifyChips(-allinAmount);
+            _curGameData.SetCurrentBet(allinAmount);
         }
 
         character.HasActed = true;
@@ -123,66 +128,9 @@ public class BettingSystem : BaseSystem
         // 重置当前下注
         _player.ResetForNewRound();
         _npc.ResetForNewRound();
-        // _player.CurrentBet = 0;
-        // _npc.CurrentBet    = 0;
-        _curGameData.SetCurrentBet(0);
-
-        // 盲注阶段（翻牌前执行）
-        if (isPreFlop)
-        {
-            PostBlinds();
-            _eventCenter.ChangeGameState.Invoke();
-            return;
-        }
 
         // 正常下注
         BettingTurn();
-    }
-
-    /// 发大/小盲注
-    private void PostBlinds()
-    {
-        if (_player == null || _npc == null) return;
-
-        CharacterPackage smallBlindPlayer, bigBlindPlayer;
-        int              smallBlindAmount = _curGameData.SmallBlind;
-        int              bigBlindAmount   = _curGameData.BigBlind;
-
-        // 判断庄家是谁，小盲在庄家，大盲在另一人（经典德州规则）
-        if (_player.IsDealer)
-        {
-            smallBlindPlayer = _player;
-            bigBlindPlayer   = _npc;
-        }
-        else
-        {
-            smallBlindPlayer = _npc;
-            bigBlindPlayer   = _player;
-        }
-
-        // 实际盲注金额不得超过玩家筹码
-        int actualSmallBlind = Mathf.Min(smallBlindAmount, smallBlindPlayer.Chips);
-        int actualBigBlind   = Mathf.Min(bigBlindAmount,   bigBlindPlayer.Chips);
-
-        // 扣除筹码并设置当前下注额
-        DeductBlind(smallBlindPlayer, actualSmallBlind);
-        DeductBlind(bigBlindPlayer,   actualBigBlind);
-    }
-
-    private void DeductBlind(CharacterPackage player, int amount)
-    {
-        int actualAmount = Mathf.Min(player.Chips, amount);
-
-        player.ModifyChips(-actualAmount);
-        // 如果筹码不足，可能还需要标记“全下”状态，可扩展处理
-        if (actualAmount < amount)
-        {
-            player.IsAllIn = true; // 假设有这个字段
-            Debug.Log($"{player.CharacterName} 筹码不足，仅强制盲注 {actualAmount}，已全下");
-        }
-
-        // 更新当前最大下注和底池
-        _curGameData.SetCurrentBet(actualAmount);
     }
 
     /// 单人决策流程
@@ -190,7 +138,7 @@ public class BettingSystem : BaseSystem
     {
         if (_player == null || _npc == null) return;
         //获得当前下注的人
-        var curCharacter = _bettingRule.GetCurBetCharacter();
+        var curCharacter = GetCurBetCharacter();
         if (curCharacter == null)
         {
             _eventCenter.ChangeGameState.Invoke();
@@ -206,6 +154,16 @@ public class BettingSystem : BaseSystem
     private void GetActionFor(CharacterPackage curCharacter)
     {
         _aiSystem.AIBet(curCharacter);
+    }
+
+    private void ChoseDealer()
+    {
+        _bettingRule.ChoseDealer();
+    }
+
+    private CharacterPackage GetCurBetCharacter()
+    {
+        return _bettingRule.GetCurBetCharacter();
     }
 
     protected sealed override void EventListener()

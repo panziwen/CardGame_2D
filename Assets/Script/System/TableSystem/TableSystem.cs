@@ -181,11 +181,6 @@ public class TableSystem : BaseSystem
         _next            = BelongTo.No;
     }
 
-    public void SetBlinds(int bb, int sb)
-    {
-        _curGameData.SetBlinds(bb, sb);
-    }
-
     protected override void EventListener()
     {
         throw new NotImplementedException();

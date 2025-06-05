@@ -23,10 +23,9 @@ public class AISystem : BaseSystem
     public void AIBet(CharacterPackage self)
     {
         if (!_tableSystem.Table) return;
-        int   currentHighestBet = _bettingSystem.CurrentBet;
-        int   aiCurrentBet      = self.CurrentBet;
-        int   toCall            = currentHighestBet - aiCurrentBet;
-        float handStrength      = 0;
+        int   toCall       = _bettingSystem.MinBet;
+        int   toRise       = _bettingSystem.MinRaise;
+        float handStrength = 0;
         if (self.Enemy.HasFolded || self.Enemy.IsAllIn)
         {
             // 如果对手已弃牌或全下，当前玩家只需决策一次，然后结束回合
@@ -80,7 +79,7 @@ public class AISystem : BaseSystem
         }
         else if (handStrength < 0.6f)
         {
-            if (toCall <= self.Chips * 0.1f)
+            if (toCall <= self.Chips)
             {
                 _bettingSystem.Call(self, toCall);
                 Debug.Log($"{self.CharacterName} 选择 Call {toCall}");
@@ -93,7 +92,7 @@ public class AISystem : BaseSystem
         }
         else if (handStrength < 0.85f)
         {
-            int raiseAmount                            = toCall + (int)(self.Chips * 0.2f);
+            int raiseAmount                            = toCall + toRise;
             if (raiseAmount >= self.Chips) raiseAmount = self.Chips;
             _bettingSystem.Raise(self, raiseAmount);
             Debug.Log($"{self.CharacterName} 选择加注 Raise 到 {raiseAmount}");
