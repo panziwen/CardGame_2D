@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 
 /// <summary>
 /// NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
@@ -8,6 +10,7 @@ public class AISystem : BaseSystem
     private readonly TableSystem   _tableSystem;
     private readonly EventCenter   _eventCenter;
     private          BettingSystem _bettingSystem;
+    private          ActionType    _action;
 
     public AISystem(TableSystem tableSystem, EventCenter eventCenter)
     {
@@ -108,8 +111,177 @@ public class AISystem : BaseSystem
 
     private float EvaluateHandStrength(CharacterPackage self)
     {
-        // 这里返回一个假设的手牌强度值（你可以换成真实的牌力评估）
-        return Random.Range(0, 1.0f); // 返回 0.0 ~ 1.0 随机值
+        // 结合手牌和公共牌
+        List<CardPackage> allCards = new List<CardPackage>();
+        allCards.AddRange(self.HandCards);
+        allCards.AddRange(_tableSystem.PublicCardCells);
+        // 初始化手牌强度
+        var handStrength = 0.0f;
+        var totalCards   = allCards.Count;
+
+        // 根据不同阶段采用不同的评估策略
+        handStrength = totalCards <= 2
+                           ? EvaluatePreFlop(allCards)
+                           : // 翻牌前，只有两张手牌
+                           // 有公共牌阶段
+                           EvaluatePostFlop(allCards);
+        return handStrength;
+    }
+
+    // 翻牌前评估（只有两张手牌时）
+    private float EvaluatePreFlop(List<CardPackage> cards)
+    {
+        if (cards.Count < 2) return 0.1f;
+
+        // 获取两张手牌
+        int   card1    = cards[0].NumberInt;
+        int   card2    = cards[1].NumberInt;
+        Suits suit1    = cards[0].Suit;
+        Suits suit2    = cards[1].Suit;
+        bool  isSuited = suit1 == suit2 && suit1 != Suits.None;
+
+        // 将牌面值从小到大排序
+        if (card1 > card2)
+        {
+            (card1, card2) = (card2, card1);
+        }
+
+        // 特定强牌型评分
+        // 1. 高对：AA、KK、QQ、JJ
+        if (card1 == card2) // 对子
+        {
+            if (card1 >= 11) return 0.9f; // AA, KK, QQ, JJ
+            if (card1 >= 8) return 0.75f; // TT, 99, 88
+            return 0.6f;                  // 小对
+        }
+
+        // 2. 高牌组合：AK, AQ, AJ, KQ
+        if (card2 >= 11) // 有A、K、Q
+        {
+            if (card1 >= 10) // AK, AQ, AJ, KQ, KJ, QJ
+            {
+                return isSuited ? 0.8f : 0.7f;
+            }
+
+            if (card1 >= 8) // AT, A9, A8, KT, K9, K8
+            {
+                return isSuited ? 0.7f : 0.6f;
+            }
+
+            // Ax, Kx
+            return isSuited ? 0.6f : 0.5f;
+        }
+
+        // 3. 中等连牌
+        if (card2 - card1 <= 2 && card1 >= 8) // T9, 98, JT, etc.
+        {
+            return isSuited ? 0.65f : 0.55f;
+        }
+
+        // 4. 小连牌或间隔牌
+        if (card2 - card1 <= 3)
+        {
+            return isSuited ? 0.5f : 0.4f;
+        }
+
+        // 5. 其他情况
+        return isSuited ? 0.4f : 0.3f;
+    }
+
+    // 翻牌后评估（有公共牌时）
+    private float EvaluatePostFlop(List<CardPackage> allCards)
+    {
+        // 计算当前持有的牌型和潜在牌型
+        float handStrength = 0.5f; // 基础得分
+
+        // 统计同花、顺子可能性
+        bool hasPair         = false;
+        bool hasTrips        = false;
+        bool hasStraightDraw = false;
+        bool hasFlushDraw    = false;
+
+        // 1. 计算同数值牌的数量
+        Dictionary<int, int> valueCount = new Dictionary<int, int>();
+        foreach (var card in allCards)
+        {
+            if (!valueCount.ContainsKey(card.NumberInt))
+            {
+                valueCount[card.NumberInt] = 0;
+            }
+
+            valueCount[card.NumberInt]++;
+        }
+
+        // 检查对子、三条、四条
+        int pairCount = 0;
+        foreach (var count in valueCount.Values)
+        {
+            if (count == 2) pairCount++;
+            if (count == 3) hasTrips = true;
+            if (count == 4) return 0.95f; // 四条，非常强
+        }
+
+        hasPair = pairCount > 0;
+
+        // 2. 计算同花可能性
+        Dictionary<Suits, int> suitCount = new Dictionary<Suits, int>();
+        foreach (var card in allCards)
+        {
+            if (card.Suit == Suits.None) continue;
+            if (!suitCount.ContainsKey(card.Suit))
+            {
+                suitCount[card.Suit] = 0;
+            }
+
+            suitCount[card.Suit]++;
+        }
+
+        // 检查同花或同花听牌
+        foreach (var count in suitCount.Values)
+        {
+            if (count >= 5) return 0.9f;         // 同花
+            if (count == 4) hasFlushDraw = true; // 差一张同花
+        }
+
+        // 3. 检查顺子可能性（简化版）
+        List<int> sortedValues = allCards.Select(c => c.NumberInt).Distinct().OrderBy(v => v).ToList();
+
+        // 检查是否有顺子
+        for (int i = 0; i <= sortedValues.Count - 5; i++)
+        {
+            if (sortedValues[i + 4] - sortedValues[i] == 4) // 连续5张
+            {
+                return 0.85f; // 顺子
+            }
+        }
+
+        // 检查顺子听牌（简化，只检查是否有4张连续）
+        for (int i = 0; i <= sortedValues.Count - 4; i++)
+        {
+            if (sortedValues[i + 3] - sortedValues[i] == 3) // 连续4张
+            {
+                hasStraightDraw = true;
+                break;
+            }
+        }
+
+        // 4. 组合牌型评分
+        if (hasTrips && hasPair) return 0.88f; // 葫芦
+        if (hasTrips) return 0.8f;             // 三条
+        if (pairCount >= 2) return 0.75f;      // 两对
+        if (hasPair) return 0.6f;              // 一对
+
+        // 5. 听牌情况评分
+        if (hasFlushDraw && hasStraightDraw) return 0.7f; // 同花顺听牌
+        if (hasFlushDraw) return 0.65f;                   // 同花听牌
+        if (hasStraightDraw) return 0.6f;                 // 顺子听牌
+
+        // 6. 高牌情况
+        if (sortedValues.Max() >= 13) return 0.45f; // 有A或K的高牌
+        if (sortedValues.Max() >= 10) return 0.4f;  // 有J或Q的高牌
+
+        // 7. 弱牌
+        return 0.3f;
     }
 
     protected override void EventListener()

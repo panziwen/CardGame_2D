@@ -66,7 +66,7 @@ public enum GameState
     SomeOneAllIn,
 }
 
-public enum AIActionType
+public enum ActionType
 {
     Check,
     Call,

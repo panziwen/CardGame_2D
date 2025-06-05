@@ -19,12 +19,12 @@ public class TableSystem : BaseSystem
     private          int               PlayerCardCount => _curGameData.Player.HandCards.Count;
     private          int               NpcCardCount    => _curGameData.Npc.HandCards.Count;
     private          int               _publicCardCount = 0;
-    private readonly List<CardCell>    _publicCardCells = new List<CardCell>();
+    private readonly List<CardPackage> _publicCardCells = new List<CardPackage>();
     private          CurGameData       _curGameData     = new CurGameData();
     private          CharacterPackage  Player              => _curGameData.Player;
     private          CharacterPackage  Npc                 => _curGameData.Npc;
     public           TableView         Table               => _table;
-    public           List<CardCell>    PublicCardCells     => _publicCardCells;
+    public           List<CardPackage> PublicCardCells     => _publicCardCells;
     public           CurGameData       CurGameData         => _curGameData;
     public           bool              CanContinueThisGame => _curGameData.CanContinueThisGame;
     public           int               BigBlind            => _curGameData.BigBlind;
@@ -78,7 +78,7 @@ public class TableSystem : BaseSystem
                     break;
                 case BelongTo.Public:
                     _table.publicCardBoxParent.SetCell(card);
-                    _publicCardCells.Add(card);
+                    _publicCardCells.Add(card.Package);
                     break;
             }
         }
