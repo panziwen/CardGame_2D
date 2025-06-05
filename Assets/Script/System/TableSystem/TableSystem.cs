@@ -70,11 +70,11 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     _table.playerCardBoxParent.SetCell(card);
-                    Player.HandCards.Add(card);
+                    Player.HandCards.Add(card.Package);
                     break;
                 case BelongTo.Npc:
                     _table.npcCardBoxParent.SetCell(card);
-                    Npc.HandCards.Add(card);
+                    Npc.HandCards.Add(card.Package);
                     break;
                 case BelongTo.Public:
                     _table.publicCardBoxParent.SetCell(card);
