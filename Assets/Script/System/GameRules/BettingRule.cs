@@ -92,8 +92,9 @@ public class BettingRule : BaseSystem
 
         // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
         smallBlindPlayer.SetBlind(smallBlind);
+        _bettingSystem.CurGameData.SetCurrentBet(smallBlind);
         bigBlindPlayer.SetBlind(bigBlind);
-
+        _bettingSystem.CurGameData.SetCurrentBet(bigBlind);
         Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_bettingSystem.SmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_bettingSystem.BigBlind}。");
     }
 
