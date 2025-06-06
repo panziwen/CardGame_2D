@@ -4,10 +4,10 @@ using UnityEngine.UI;
 
 public class DiceCell : OBJ
 {
-    public DicePackage DicePackage = new DicePackage();
+    public DicePackage    DicePackage = new DicePackage();
     public SpriteRenderer SpriteRenderer;
-    public Image valueBG;
-    public TMP_Text value;
+    public Image          valueBG;
+    public TMP_Text       value;
 
 
     protected override void FirstInit()

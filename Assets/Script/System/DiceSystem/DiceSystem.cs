@@ -1,12 +1,70 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Burst.Intrinsics;
 using UnityEngine;
 
 public class DiceSystem : BaseSystem
 {
-    private readonly TableSystem _tableSystem;
-    public List<DiceCell> AllDiceCells = new List<DiceCell>();
+    /*
+
+2. 翻牌前阶段（Pre-Flop）
+玩家自由选择是否使用骰子（非强制）
+
+第一轮下注
+
+3. 翻牌阶段（Flop）
+发出3张公共牌
+
+【强制掷骰】 每位玩家依次掷1颗骰子，骰子效果影响翻牌区（如替换牌、暗牌等）
+
+第二轮下注
+
+4. 转牌阶段（Turn）
+发出第4张公共牌
+
+【强制掷骰】 每位玩家依次掷1颗骰子，骰子效果影响转牌（如冻结牌、改牌面等）
+
+第三轮下注
+
+5. 河牌阶段（River）
+发出第5张公共牌
+
+【强制掷骰】 每位玩家依次掷1颗骰子，骰子效果影响河牌（如全换公共牌、抽弃牌堆等）
+
+最后一轮下注
+
+6. 摊牌阶段（Showdown）
+比较牌型大小决定胜负
+
+玩家可自由使用“摊牌反击骰”（非强制），如偷看底牌、临时变鬼牌等
+
+结算筹码
+
+7. 骰子管理
+已使用的骰子进入弃骰堆，部分特殊骰子可冷却复活
+
+下一局重建公共骰池，玩家继续选骰
+
+8. 骰子阶段限定（建议）
+骰子加阶段限定，例如：
+
+盲注阶段骰子（调整底注、偷筹码）
+
+起手牌阶段骰子（重抽、偷看）
+
+翻牌阶段骰子（替换公共牌）
+
+转牌阶段骰子（冻结、变牌）
+
+河牌阶段骰子（全换、抽弃牌）
+
+摊牌阶段骰子（变鬼牌、偷看）
+     */
+
+    private readonly TableSystem       _tableSystem;
+    public           List<DicePackage> AllDiceCells = new List<DicePackage>();
+    private          CurGameData       CurGameData => _tableSystem.CurGameData;
 
     public DiceSystem(TableSystem tableSystem)
     {
@@ -15,13 +73,18 @@ public class DiceSystem : BaseSystem
 
     public void Init()
     {
+        // 准备阶段
+        // 构建公共骰池（基础骰子、特殊骰子、角色专属骰子）
+        // 玩家轮流从公共骰池选取若干骰子放入个人骰子槽（建议2~3颗）
+        // 发放每人2张底牌
+        CalculateDiceDistribution(CurGameData.CharacterCount, out var common, out var special);
     }
 
     public List<DiceCell> GetDice(bool __d100 = false)
     {
-        var d = new List<DiceCell>();
+        var d     = new List<DiceCell>();
         var count = 1;
-        var face = SetFace(__d100);
+        var face  = SetFace(__d100);
         if (face == DiceType.D100)
         {
             count = 2;
@@ -41,12 +104,31 @@ public class DiceSystem : BaseSystem
     private DiceType SetFace(bool __d100)
     {
         return __d100
-            ? DiceType.D100
-            : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
+                   ? DiceType.D100
+                   : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
     }
 
     protected override void EventListener()
     {
         throw new NotImplementedException();
+    }
+
+    private void CalculateDiceDistribution(int     playerCount, out int commonDice,
+                                           out int specialDice)
+    {
+        //node 到时候这个比例写到外面
+        var r_common = 0.65f;
+        var total    = CalculateTotalDice(playerCount);
+        commonDice  = (int)Math.Floor(total * r_common);
+        specialDice = total - commonDice;
+    }
+
+    private int CalculateTotalDice(int playerCount, int minTotal = 10)
+    {
+        if (playerCount <= 0) return minTotal;
+        var a     = 1.5;
+        var b     = 2.0;
+        var total = (int)(a * playerCount + b * Math.Sqrt(playerCount));
+        return Math.Max(total, minTotal);
     }
 }

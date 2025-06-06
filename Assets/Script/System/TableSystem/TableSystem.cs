@@ -20,11 +20,13 @@ public class TableSystem : BaseSystem
     private          int               NpcCardCount    => _curGameData.Npc.HandCards.Count;
     private          int               _publicCardCount = 0;
     private readonly List<CardPackage> _publicCardCells = new List<CardPackage>();
+    private readonly List<DicePackage> _publicDiceCells = new List<DicePackage>();
     private          CurGameData       _curGameData     = new CurGameData();
     private          CharacterPackage  Player              => _curGameData.Player;
     private          CharacterPackage  Npc                 => _curGameData.Npc;
     public           TableView         Table               => _table;
     public           List<CardPackage> PublicCardCells     => _publicCardCells;
+    public           List<DicePackage> PublicDiceCells     => _publicDiceCells;
     public           CurGameData       CurGameData         => _curGameData;
     public           bool              CanContinueThisGame => _curGameData.CanContinueThisGame;
 
