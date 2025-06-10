@@ -173,12 +173,18 @@ public class DicePackage : BaseSystem
         {
             case DiceRarity.Common:
                 DiceType=DiceType.D4;
+                DiceType=DiceType.D6;
                 // 设置普通骰子属性
                 break;
             case DiceRarity.Advanced:
+                DiceType=DiceType.D10;
+                DiceType=DiceType.D8;
                 // 设置进阶骰子属性
                 break;
             case DiceRarity.Rare:
+                        DiceType=DiceType.D12;
+                        DiceType=DiceType.D20;
+
                 // 设置稀有骰子属性
                 break;
             default:
