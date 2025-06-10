@@ -9,6 +9,13 @@ public enum Suits
     None,
 }
 
+public enum DiceRarity
+{
+    Common,
+    Advanced,
+    Rare,
+}
+
 public enum DiceType
 {
     D4,

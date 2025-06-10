@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using ExcleTool;
 using UnityEngine;
 
-public class CurGameData
+public class CurGameData : BaseSystem
 {
     public CharacterPackage                  Player;
     public CharacterPackage                  Npc;
@@ -87,6 +87,10 @@ public class CurGameData
         SidePot[Player] = 0;
         SidePot[Npc]    = 0;
     }
+
+    protected override void EventListener()
+    {
+    }
 }
 
 public class CardPackage : BaseSystem
@@ -163,13 +167,38 @@ public class DicePackage : BaseSystem
         return null;
     }
 
+    public void SetNewDice(DiceRarity type)
+    {
+        switch (type)
+        {
+            case DiceRarity.Common:
+                DiceType=DiceType.D4;
+                // 设置普通骰子属性
+                break;
+            case DiceRarity.Advanced:
+                // 设置进阶骰子属性
+                break;
+            case DiceRarity.Rare:
+                // 设置稀有骰子属性
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(type), type, null);
+        }
+    }
+
+    public void InitDice()
+    {
+        for (int i = 0; i < sides; i++)
+        {
+        }
+    }
+
     protected override void EventListener()
     {
-        throw new NotImplementedException();
     }
 }
 
-public class DiceFace
+public class DiceFace : BaseSystem
 {
     public int           FaceValue     { get; private set; }
     public TriggerEvent  TriggerEvent  { get; private set; }
@@ -184,5 +213,9 @@ public class DiceFace
     public bool VerifyFaceValue(int sides)
     {
         return FaceValue > 0 && FaceValue <= sides;
+    }
+
+    protected override void EventListener()
+    {
     }
 }

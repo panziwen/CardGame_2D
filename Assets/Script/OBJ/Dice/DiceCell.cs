@@ -18,11 +18,6 @@ public class DiceCell : OBJ
         }
     }
 
-    public void DiceInit(DiceType __face, bool __unitsPlace)
-    {
-        DicePackage.PackageInit(__face, __unitsPlace);
-    }
-
     private void Refresh()
     {
         var data = DicePackage.GetValue();

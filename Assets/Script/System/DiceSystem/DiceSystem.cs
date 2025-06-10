@@ -77,7 +77,23 @@ public class DiceSystem : BaseSystem
         // 构建公共骰池（基础骰子、特殊骰子、角色专属骰子）
         // 玩家轮流从公共骰池选取若干骰子放入个人骰子槽（建议2~3颗）
         // 发放每人2张底牌
-        CalculateDiceDistribution(CurGameData.CharacterCount, out var common, out var special);
+        CalculateDiceDistribution(CurGameData.CharacterCount, out var common, out var advanced, out var rare);
+        var commonDice   = GetDice(common,   DiceRarity.Common);
+        var advancedDice = GetDice(advanced, DiceRarity.Advanced);
+        var rareDice     = GetDice(rare,     DiceRarity.Rare);
+    }
+
+    public List<DicePackage> GetDice(int count, DiceRarity type)
+    {
+        var result = new List<DicePackage>();
+        for (int i = 0; i < count; i++)
+        {
+            var d = new DicePackage();
+            d.SetNewDice(type);
+            result.Add(d);
+        }           
+
+        return result;
     }
 
     public List<DiceCell> GetDice(bool __d100 = false)
@@ -113,19 +129,27 @@ public class DiceSystem : BaseSystem
         throw new NotImplementedException();
     }
 
-    private void CalculateDiceDistribution(int     playerCount, out int commonDice,
-                                           out int specialDice)
+    private void CalculateDiceDistribution(
+        int     playerCount,
+        out int commonDice,
+        out int advancedDice,
+        out int rareDice,
+        float   r_common   = 0.6f,
+        float   r_advanced = 0.3f,
+        float   r_rare     = 0.1f)
     {
-        //node 到时候这个比例写到外面
-        var r_common = 0.65f;
-        var total    = CalculateTotalDice(playerCount);
-        commonDice  = (int)Math.Floor(total * r_common);
-        specialDice = total - commonDice;
+        var total = CalculateTotalDice(playerCount);
+
+        // 为了防止浮点误差，最后一个用“总数减前两者”
+        commonDice   = (int)Math.Floor(total * r_common);
+        advancedDice = (int)Math.Floor(total * r_advanced);
+        rareDice     = total - commonDice - advancedDice;
     }
 
     private int CalculateTotalDice(int playerCount, int minTotal = 10)
     {
         if (playerCount <= 0) return minTotal;
+
         var a     = 1.5;
         var b     = 2.0;
         var total = (int)(a * playerCount + b * Math.Sqrt(playerCount));
