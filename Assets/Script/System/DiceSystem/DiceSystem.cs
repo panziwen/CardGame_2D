@@ -91,43 +91,38 @@ public class DiceSystem : BaseSystem
             var d = new DicePackage();
             d.SetNewDice(type);
             result.Add(d);
-        }           
+        }
 
         return result;
     }
 
-    public List<DiceCell> GetDice(bool __d100 = false)
-    {
-        var d     = new List<DiceCell>();
-        var count = 1;
-        var face  = SetFace(__d100);
-        if (face == DiceType.D100)
-        {
-            count = 2;
-        }
+    // public List<DiceCell> GetDice(bool __d100 = false)
+    // {
+    //     var d     = new List<DiceCell>();
+    //     var count = 1;
+    //     var face  = SetFace(__d100);
+    //     if (face == DiceType.D100)
+    //     {
+    //         count = 2;
+    //     }
+    //
+    //     for (var i = 0; i < count; i++)
+    //     {
+    //         //node 需要调整
+    //         // var dice = GameObject.Instantiate(GM.AllGameUseDataSet.Dice, Vector3.zero, Quaternion.identity);
+    //         // dice.DiceInit(face, i == 0);
+    //         // AllDiceCells.Add(dice);
+    //     }
+    //
+    //     return d;
+    // }
 
-        for (var i = 0; i < count; i++)
-        {
-            //node 需要调整
-            // var dice = GameObject.Instantiate(GM.AllGameUseDataSet.Dice, Vector3.zero, Quaternion.identity);
-            // dice.DiceInit(face, i == 0);
-            // AllDiceCells.Add(dice);
-        }
-
-        return d;
-    }
-
-    private DiceType SetFace(bool __d100)
-    {
-        return __d100
-                   ? DiceType.D100
-                   : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
-    }
-
-    protected override void EventListener()
-    {
-        throw new NotImplementedException();
-    }
+    // private DiceType SetFace(bool __d100)
+    // {
+    //     return __d100
+    //                ? DiceType.D100
+    //                : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
+    // }
 
     private void CalculateDiceDistribution(
         int     playerCount,
@@ -154,5 +149,9 @@ public class DiceSystem : BaseSystem
         var b     = 2.0;
         var total = (int)(a * playerCount + b * Math.Sqrt(playerCount));
         return Math.Max(total, minTotal);
+    }
+
+    protected override void EventListener()
+    {
     }
 }

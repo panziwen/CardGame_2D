@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using ExcleTool;
 using UnityEngine;
 
@@ -139,11 +140,67 @@ public class DicePackage : BaseSystem
     public int            sides;
     public bool           UnitsPlace;
     public List<DiceFace> DiceFaces = new List<DiceFace>();
-    public DiceType       DiceType;
 
-    public void PackageInit(DiceType __type, bool __unitsPlace)
+    public DiceType DiceType;
+
+    // public void PackageInit(DiceType __type, bool __unitsPlace)
+    // {
+    //     sides = __type switch
+    //     {
+    //         DiceType.D4   => 4,
+    //         DiceType.D6   => 6,
+    //         DiceType.D8   => 8,
+    //         DiceType.D10  => 10,
+    //         DiceType.D12  => 12,
+    //         DiceType.D20  => 20,
+    //         DiceType.D100 => 10,
+    //         _             => 4,
+    //     };
+    //     UnitsPlace = __unitsPlace;
+    //     DiceFaces.Clear();
+    //     for (int i = 1; i <= sides; i++)
+    //     {
+    //         DiceFaces.Add(new DiceFace(i));
+    //     }
+    // }
+    public DiceFace GetValue()
     {
-        sides = __type switch
+        return null;
+    }
+
+
+    public void SetNewDice(DiceRarity rarity)
+    {
+        DiceType = rarity switch
+        {
+            DiceRarity.Common => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
+            {
+                { DiceType.D4, 0.7f }, { DiceType.D6, 0.3f } // D4概率70%，D6概率30%
+            }),
+            DiceRarity.Advanced => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
+            {
+                { DiceType.D8, 0.6f }, { DiceType.D10, 0.4f }
+            }),
+            DiceRarity.Rare => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
+            {
+                { DiceType.D12, 0.65f }, { DiceType.D20, 0.35f }
+            }),
+            _ => throw new ArgumentOutOfRangeException(nameof(rarity), rarity, null)
+        };
+        sides = Side();
+    }
+
+    public void InitDice()
+    {
+        for (int i = 0; i < sides; i++)
+        {
+            //todo  这里暂留，现在的想法是使用骰子的时候初始化
+        }
+    }
+
+    private int Side()
+    {
+        return DiceType switch
         {
             DiceType.D4   => 4,
             DiceType.D6   => 6,
@@ -151,53 +208,46 @@ public class DicePackage : BaseSystem
             DiceType.D10  => 10,
             DiceType.D12  => 12,
             DiceType.D20  => 20,
-            DiceType.D100 => 10,
-            _             => 4,
+            DiceType.D100 => 100,
+            _             => throw new ArgumentOutOfRangeException()
         };
-        UnitsPlace = __unitsPlace;
-        DiceFaces.Clear();
-        for (int i = 1; i <= sides; i++)
-        {
-            DiceFaces.Add(new DiceFace(i));
-        }
     }
 
-    public DiceFace GetValue()
+    // 根据给定的权重随机返回一个DiceType
+    private DiceType GetRandomDiceTypeByWeight(Dictionary<DiceType, float> diceWeight)
     {
-        return null;
-    }
-
-    public void SetNewDice(DiceRarity type)
-    {
-        switch (type)
+        if (diceWeight == null || diceWeight.Count == 0)
+            throw new ArgumentException("类型和权重数组不可为空，且长度必须相等");
+        var rand       = UnityEngine.Random.value;
+        var cumulative = 0f;
+        foreach (var o in diceWeight)
         {
-            case DiceRarity.Common:
-                DiceType=DiceType.D4;
-                DiceType=DiceType.D6;
-                // 设置普通骰子属性
-                break;
-            case DiceRarity.Advanced:
-                DiceType=DiceType.D10;
-                DiceType=DiceType.D8;
-                // 设置进阶骰子属性
-                break;
-            case DiceRarity.Rare:
-                        DiceType=DiceType.D12;
-                        DiceType=DiceType.D20;
-
-                // 设置稀有骰子属性
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(type), type, null);
+            cumulative += o.Value;
+            if (rand < cumulative)
+                return o.Key;
         }
-    }
 
-    public void InitDice()
-    {
-        for (int i = 0; i < sides; i++)
-        {
-        }
+        // 防止因浮点数精度问题遗漏
+        return diceWeight.Last().Key;
     }
+    // public void SetNewDice(DiceRarity type)
+    // {
+    //     // 随机生成数值用来做权重随机
+    //     var rand = UnityEngine.Random.value;
+    //     DiceType = type switch
+    //     {
+    //         DiceRarity.Common =>
+    //             // D4概率高于D6，例如：D4（70%），D6（30%）
+    //             rand < 0.7f ? DiceType.D4 : DiceType.D6,
+    //         DiceRarity.Advanced =>
+    //             // D8概率高于D10，例如：D8（60%），D10（40%）
+    //             rand < 0.6f ? DiceType.D8 : DiceType.D10,
+    //         DiceRarity.Rare =>
+    //             // D12概率高于D20，例如：D12（65%），D20（35%）
+    //             rand < 0.65f ? DiceType.D12 : DiceType.D20,
+    //         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+    //     };
+    // }
 
     protected override void EventListener()
     {
