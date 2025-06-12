@@ -198,14 +198,20 @@ UI和规则需清晰标示限制，避免误用
 
     private void GetDiceToCharacter()
     {
-        var result = new List<DicePackage>();
+        var playerDice = new List<DicePackage>();
+        var npcDice = new List<DicePackage>();
         if (Player.IsDealer)
         {
             // 庄家领取3个骰子
             for (int i = 0; i < 3; i++)
             {
                 var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
-                result.Add(dice);
+                playerDice.Add(dice);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
+                npcDice.Add(dice);
             }
         }
         else
@@ -214,11 +220,17 @@ UI和规则需清晰标示限制，避免误用
             for (int i = 0; i < 2; i++)
             {
                 var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
-                result.Add(dice);
+                playerDice.Add(dice);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
+                npcDice.Add(dice);
             }
         }
-        // 可以将 result 分配给玩家，例如：
-        // Player.DicePackages = result;
+        
+            Player.SetCurrentDice(playerDice);
+            Npc.SetCurrentDice(npcDice);
     }
 
     protected sealed override void EventListener()
