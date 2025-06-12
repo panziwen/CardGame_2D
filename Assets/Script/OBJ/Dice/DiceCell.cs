@@ -12,6 +12,7 @@ public class DiceCell : OBJ
     public void Init(DicePackage package)
     {
         DicePackage = package;
+        gameObject.SetActive(false);
     }
 
     protected override void FirstInit()

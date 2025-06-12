@@ -176,8 +176,7 @@ UI和规则需清晰标示限制，避免误用
         out int advancedDice,
         out int rareDice,
         float   r_common   = 0.6f,
-        float   r_advanced = 0.3f,
-        float   r_rare     = 0.1f)
+        float   r_advanced = 0.3f)
     {
         var total = CalculateTotalDice(playerCount);
 

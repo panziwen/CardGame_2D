@@ -230,6 +230,7 @@ public class GameFlowController : BaseSystem
         if (_tableSystem.CanContinueThisGame == false)
         {
             Debug.Log("Chips is not enough,GameEnd");
+            Debug.Log($"Final Winner is {(_player.Chips > _npc.Chips ? _player.CharacterName : _npc.CharacterName)}");
             return;
         }
 
