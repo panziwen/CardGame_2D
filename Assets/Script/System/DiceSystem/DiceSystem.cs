@@ -81,6 +81,10 @@ public class DiceSystem : BaseSystem
         var commonDice   = GetDice(common,   DiceRarity.Common);
         var advancedDice = GetDice(advanced, DiceRarity.Advanced);
         var rareDice     = GetDice(rare,     DiceRarity.Rare);
+        AllDiceCells.AddRange(commonDice);
+        AllDiceCells.AddRange(advancedDice);
+        AllDiceCells.AddRange(rareDice);
+        _tableSystem.SetAllDice(AllDiceCells);
     }
 
     public List<DicePackage> GetDice(int count, DiceRarity type)

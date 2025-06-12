@@ -45,7 +45,7 @@ public class TableSystem : BaseSystem
 
     public void CreateTable()
     {
-        _table = GameObject.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
+        _table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (_table != null)
         {
             _table.Init(this, () =>
@@ -184,6 +184,16 @@ public class TableSystem : BaseSystem
         _publicCardCells.Clear();
         _publicCardCount = 0;
         _next            = BelongTo.No;
+    }
+
+    public void SetAllDice(List<DicePackage> dices)
+    {
+        foreach (var o in dices.Where(o => _publicDiceCells.Contains(o) == false))
+        {
+            var dice = Object.Instantiate(_allGameUseDataSet.Dice);
+            dice.Init(o);
+            _publicDiceCells.Add(o);
+        }
     }
 
     protected override void EventListener()

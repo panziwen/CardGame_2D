@@ -4,15 +4,19 @@ using UnityEngine.UI;
 
 public class DiceCell : OBJ
 {
-    public DicePackage    DicePackage = new DicePackage();
+    public DicePackage    DicePackage;
     public SpriteRenderer SpriteRenderer;
     public Image          valueBG;
     public TMP_Text       value;
 
+    public void Init(DicePackage package)
+    {
+        DicePackage = package;
+    }
 
     protected override void FirstInit()
     {
-        if (SpriteRenderer == null)
+        if (!SpriteRenderer)
         {
             SpriteRenderer.GetComponent<SpriteRenderer>();
         }
