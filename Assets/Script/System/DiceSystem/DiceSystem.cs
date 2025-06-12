@@ -7,12 +7,6 @@ using UnityEngine;
 public class DiceSystem : BaseSystem
 {
     /*
-1. 准备阶段
-构建公共骰池（基础骰子、特殊骰子、角色专属骰子）
-
-玩家轮流从公共骰池选取若干骰子放入个人骰子槽（建议2~3颗）
-
-发放每人2张底牌
 
 2. 翻牌前阶段（Pre-Flop）
 玩家自由选择是否使用骰子（非强制）
@@ -105,17 +99,23 @@ UI和规则需清晰标示限制，避免误用
   */
 
     private readonly TableSystem       _tableSystem;
+    private readonly EventCenter       _eventCenter;
     public           List<DicePackage> AllDiceCells = new List<DicePackage>();
     private          CurGameData       CurGameData => _tableSystem.CurGameData;
 
-    public DiceSystem(TableSystem tableSystem)
+    private CharacterPackage Player => _tableSystem.CurGameData.Player;
+    private CharacterPackage Npc    => _tableSystem.CurGameData.Npc;
+
+    public DiceSystem(TableSystem tableSystem, EventCenter eventCenter)
     {
         _tableSystem = tableSystem;
+        _eventCenter = eventCenter;
+        EventListener();
     }
 
     public void Init()
     {
-        // 准备阶段
+        // 1. 准备阶段
         // 构建公共骰池（基础骰子、特殊骰子、角色专属骰子）
         // 玩家轮流从公共骰池选取若干骰子放入个人骰子槽（建议2~3颗）
         // 发放每人2张底牌
@@ -142,33 +142,33 @@ UI和规则需清晰标示限制，避免误用
         return result;
     }
 
-    // public List<DiceCell> GetDice(bool __d100 = false)
-    // {
-    //     var d     = new List<DiceCell>();
-    //     var count = 1;
-    //     var face  = SetFace(__d100);
-    //     if (face == DiceType.D100)
-    //     {
-    //         count = 2;
-    //     }
-    //
-    //     for (var i = 0; i < count; i++)
-    //     {
-    //         //node 需要调整
-    //         // var dice = GameObject.Instantiate(GM.AllGameUseDataSet.Dice, Vector3.zero, Quaternion.identity);
-    //         // dice.DiceInit(face, i == 0);
-    //         // AllDiceCells.Add(dice);
-    //     }
-    //
-    //     return d;
-    // }
+// public List<DiceCell> GetDice(bool __d100 = false)
+// {
+//     var d     = new List<DiceCell>();
+//     var count = 1;
+//     var face  = SetFace(__d100);
+//     if (face == DiceType.D100)
+//     {
+//         count = 2;
+//     }
+//
+//     for (var i = 0; i < count; i++)
+//     {
+//         //node 需要调整
+//         // var dice = GameObject.Instantiate(GM.AllGameUseDataSet.Dice, Vector3.zero, Quaternion.identity);
+//         // dice.DiceInit(face, i == 0);
+//         // AllDiceCells.Add(dice);
+//     }
+//
+//     return d;
+// }
 
-    // private DiceType SetFace(bool __d100)
-    // {
-    //     return __d100
-    //                ? DiceType.D100
-    //                : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
-    // }
+// private DiceType SetFace(bool __d100)
+// {
+//     return __d100
+//                ? DiceType.D100
+//                : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
+// }
 
     private void CalculateDiceDistribution(
         int     playerCount,
@@ -196,7 +196,33 @@ UI和规则需清晰标示限制，避免误用
         return Math.Max(total, minTotal);
     }
 
-    protected override void EventListener()
+    private void GetDiceToCharacter()
     {
+        var result = new List<DicePackage>();
+        if (Player.IsDealer)
+        {
+            // 庄家领取3个骰子
+            for (int i = 0; i < 3; i++)
+            {
+                var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
+                result.Add(dice);
+            }
+        }
+        else
+        {
+            // 非庄家可自定义，例如领取2个骰子
+            for (int i = 0; i < 2; i++)
+            {
+                var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
+                result.Add(dice);
+            }
+        }
+        // 可以将 result 分配给玩家，例如：
+        // Player.DicePackages = result;
+    }
+
+    protected sealed override void EventListener()
+    {
+        _eventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
     }
 }

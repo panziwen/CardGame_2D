@@ -150,6 +150,8 @@ public class GameFlowController : BaseSystem
     private void StartRound()
     {
         _eventCenter.ChoseDealer.Invoke();
+        _eventCenter.GetDiceToCharacter.Invoke();
+        ChangeGameState.Invoke();
     }
 
     private void DealHoleCards()

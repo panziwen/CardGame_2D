@@ -29,7 +29,6 @@ public class BettingRule : BaseSystem
 
         Dealer();
         SetBlinds();
-        _eventCenter.ChangeGameState.Invoke();
         // TODO: 可在此触发事件通知 UI，如：
         // EventManager.TriggerEvent("OnDealerChosen", isPlayerDealer ? _player : _npc);
     }
@@ -41,7 +40,7 @@ public class BettingRule : BaseSystem
         {
             var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
             _bettingSystem.SetDealer(isPlayerDealer);
-            Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "AI")}");
+            Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "NPC")}");
         }
         else
         {

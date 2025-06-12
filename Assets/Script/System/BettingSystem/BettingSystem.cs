@@ -24,9 +24,6 @@ public class BettingSystem : BaseSystem
         _aiSystem    = aiSystem;
         _tableSystem = tableSystem;
         _bettingRule.Init(this, _eventCenter);
-        _eventCenter.ChoseDealer.AddListener(ChoseDealer);
-        _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
-        _eventCenter.PlaceBet.AddListener(StartBettingRound);
         _aiSystem.Init(this);
         EventListener();
     }
@@ -171,5 +168,8 @@ public class BettingSystem : BaseSystem
     protected sealed override void EventListener()
     {
         _eventCenter.RotateAction.AddListener(BettingTurn);
+        _eventCenter.ChoseDealer.AddListener(ChoseDealer);
+        _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
+        _eventCenter.PlaceBet.AddListener(StartBettingRound);
     }
 }
