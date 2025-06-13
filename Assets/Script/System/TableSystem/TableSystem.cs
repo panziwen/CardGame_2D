@@ -196,6 +196,19 @@ public class TableSystem : BaseSystem
         }
     }
 
+    public void RemovePublicDice(List<DicePackage> dices)
+    {
+        foreach (var dice in dices)
+        {
+            RemovePublicDice(dice);
+        }
+    }
+
+    public void RemovePublicDice(DicePackage dices)
+    {
+        _publicDiceCells.Remove(dices);
+    }
+
     protected override void EventListener()
     {
         throw new NotImplementedException();

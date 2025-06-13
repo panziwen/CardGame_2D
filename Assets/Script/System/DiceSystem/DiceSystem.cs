@@ -98,10 +98,9 @@ UI和规则需清晰标示限制，避免误用
 
   */
 
-    private readonly TableSystem       _tableSystem;
-    private readonly EventCenter       _eventCenter;
-    public           List<DicePackage> AllDiceCells = new List<DicePackage>();
-    private          CurGameData       CurGameData => _tableSystem.CurGameData;
+    private readonly TableSystem _tableSystem;
+    private readonly EventCenter _eventCenter;
+    private          CurGameData CurGameData => _tableSystem.CurGameData;
 
     private CharacterPackage Player => _tableSystem.CurGameData.Player;
     private CharacterPackage Npc    => _tableSystem.CurGameData.Npc;
@@ -123,7 +122,7 @@ UI和规则需清晰标示限制，避免误用
         var commonDice   = GetDice(common,   DiceRarity.Common);
         var advancedDice = GetDice(advanced, DiceRarity.Advanced);
         var rareDice     = GetDice(rare,     DiceRarity.Rare);
-        AllDiceCells.AddRange(commonDice);
+        var AllDiceCells = new List<DicePackage>(commonDice);
         AllDiceCells.AddRange(advancedDice);
         AllDiceCells.AddRange(rareDice);
         _tableSystem.SetAllDice(AllDiceCells);
@@ -142,6 +141,7 @@ UI和规则需清晰标示限制，避免误用
         return result;
     }
 
+    //node 需要调整
 // public List<DiceCell> GetDice(bool __d100 = false)
 // {
 //     var d     = new List<DiceCell>();
@@ -151,25 +151,20 @@ UI和规则需清晰标示限制，避免误用
 //     {
 //         count = 2;
 //     }
-//
 //     for (var i = 0; i < count; i++)
 //     {
-//         //node 需要调整
 //         // var dice = GameObject.Instantiate(GM.AllGameUseDataSet.Dice, Vector3.zero, Quaternion.identity);
 //         // dice.DiceInit(face, i == 0);
 //         // AllDiceCells.Add(dice);
 //     }
-//
 //     return d;
 // }
-
 // private DiceType SetFace(bool __d100)
 // {
 //     return __d100
 //                ? DiceType.D100
 //                : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
 // }
-
     private void CalculateDiceDistribution(
         int     playerCount,
         out int commonDice,
@@ -198,43 +193,40 @@ UI和规则需清晰标示限制，避免误用
 
     private void GetDiceToCharacter()
     {
+        //NODE 这里的2和3后面需要提出来
+        // 定义庄家/非庄家双方骰子数量
+        int playerCount = Player.IsDealer ? 3 : 2;
+        int npcCount    = Player.IsDealer ? 2 : 3;
+
+        // 分配玩家的骰子
         var playerDice = new List<DicePackage>();
+        for (int i = 0; i < playerCount; i++)
+        {
+            var dice = _tableSystem.PublicDiceCells.RandomList().FirstOrDefault();
+            playerDice.Add(dice);
+            _tableSystem.RemovePublicDice(dice);
+        }
+
+        // 分配NPC的骰子
         var npcDice = new List<DicePackage>();
-        if (Player.IsDealer)
+        for (int i = 0; i < npcCount; i++)
         {
-            // 庄家领取3个骰子
-            for (int i = 0; i < 3; i++)
-            {
-                var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
-                playerDice.Add(dice);
-            }
-            for (int i = 0; i < 2; i++)
-            {
-                var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
-                npcDice.Add(dice);
-            }
+            var dice = _tableSystem.PublicDiceCells.RandomList().FirstOrDefault();
+            npcDice.Add(dice);
+            _tableSystem.RemovePublicDice(dice);
         }
-        else
-        {
-            // 非庄家可自定义，例如领取2个骰子
-            for (int i = 0; i < 2; i++)
-            {
-                var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
-                playerDice.Add(dice);
-            }
-            for (int i = 0; i < 3; i++)
-            {
-                var dice = AllDiceCells.RandomList().FirstOrDefault(); /* 生成或获取一个骰子数据包 */
-                npcDice.Add(dice);
-            }
-        }
-        
-            Player.SetCurrentDice(playerDice);
-            Npc.SetCurrentDice(npcDice);
+
+        Player.SetCurrentDice(playerDice);
+        Npc.SetCurrentDice(npcDice);
+    }
+
+    private void CharacterUseDice()
+    {
     }
 
     protected sealed override void EventListener()
     {
         _eventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
+        _eventCenter.UseDice.AddListener(CharacterUseDice);
     }
 }

@@ -38,9 +38,12 @@ public class GameFlowController : BaseSystem
         EventListener();
     }
 
-    private CustomEvent ChangeGameState => _eventCenter.ChangeGameState;
-    private CustomEvent AllIn           => _eventCenter.AllIn;
-    private CustomEvent Fold            => _eventCenter.Fold;
+    private CustomEvent ChangeGameState    => _eventCenter.ChangeGameState;
+    private CustomEvent ChoseDealer        => _eventCenter.ChoseDealer;
+    private CustomEvent UseDice            => _eventCenter.UseDice;
+    private CustomEvent GetDiceToCharacter => _eventCenter.GetDiceToCharacter;
+    private CustomEvent AllIn              => _eventCenter.AllIn;
+    private CustomEvent Fold               => _eventCenter.Fold;
 
     public void CreateCharacter()
     {
@@ -149,8 +152,8 @@ public class GameFlowController : BaseSystem
 
     private void StartRound()
     {
-        _eventCenter.ChoseDealer.Invoke();
-        _eventCenter.GetDiceToCharacter.Invoke();
+        ChoseDealer.Invoke();
+        GetDiceToCharacter.Invoke();
         ChangeGameState.Invoke();
     }
 
@@ -160,6 +163,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
+            UseDice.Invoke();
             ChangeGameState.Invoke();
             break;
         }

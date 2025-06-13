@@ -6,6 +6,7 @@
     public CustomEvent       ChangeGameState    = new();
     public CustomEvent       ChoseDealer        = new();
     public CustomEvent       GetDiceToCharacter = new();
+    public CustomEvent       UseDice            = new();
     public CustomEvent       RefreshCharacter   = new();
     public CustomEvent<bool> PlaceBet           = new();
     public CustomEvent       RotateAction       = new();
