@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.Burst.Intrinsics;
-using UnityEngine;
 
 public class DiceSystem : BaseSystem
 {
+    private readonly AISystem _aiSystem;
+
+    private readonly EventCenter _eventCenter;
     /*
     骰子阶段限定（建议）
     骰子加阶段限定，例如：
@@ -38,20 +39,18 @@ public class DiceSystem : BaseSystem
   */
 
     private readonly TableSystem _tableSystem;
-    private readonly AISystem _aiSystem;
-    private readonly EventCenter _eventCenter;
-    private CurGameData CurGameData => _tableSystem.CurGameData;
-
-    private CharacterPackage Player => _tableSystem.CurGameData.Player;
-    private CharacterPackage Npc => _tableSystem.CurGameData.Npc;
 
     public DiceSystem(TableSystem tableSystem, AISystem aiSystem, EventCenter eventCenter)
     {
         _tableSystem = tableSystem;
-        _aiSystem = aiSystem;
+        _aiSystem    = aiSystem;
         _eventCenter = eventCenter;
         EventListener();
     }
+
+    private CurGameData      CurGameData => _tableSystem.CurGameData;
+    private CharacterPackage Player      => _tableSystem.CurGameData.Player;
+    private CharacterPackage Npc         => _tableSystem.CurGameData.Npc;
 
     public void Init()
     {
@@ -60,9 +59,9 @@ public class DiceSystem : BaseSystem
         // 玩家轮流从公共骰池选取若干骰子放入个人骰子槽（建议2~3颗）
         // 发放每人2张底牌
         CalculateDiceDistribution(CurGameData.CharacterCount, out var common, out var advanced, out var rare);
-        var commonDice = GetDice(common, DiceRarity.Common);
+        var commonDice   = GetDice(common,   DiceRarity.Common);
         var advancedDice = GetDice(advanced, DiceRarity.Advanced);
-        var rareDice = GetDice(rare, DiceRarity.Rare);
+        var rareDice     = GetDice(rare,     DiceRarity.Rare);
         var AllDiceCells = new List<DicePackage>(commonDice);
         AllDiceCells.AddRange(advancedDice);
         AllDiceCells.AddRange(rareDice);
@@ -72,7 +71,7 @@ public class DiceSystem : BaseSystem
     public List<DicePackage> GetDice(int count, DiceRarity type)
     {
         var result = new List<DicePackage>();
-        for (int i = 0; i < count; i++)
+        for (var i = 0; i < count; i++)
         {
             var d = new DicePackage();
             d.SetNewDice(type);
@@ -107,27 +106,27 @@ public class DiceSystem : BaseSystem
     //                : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
     // }
     private void CalculateDiceDistribution(
-        int playerCount,
+        int     playerCount,
         out int commonDice,
         out int advancedDice,
         out int rareDice,
-        float r_common = 0.6f,
-        float r_advanced = 0.3f)
+        float   r_common   = 0.6f,
+        float   r_advanced = 0.3f)
     {
         var total = CalculateTotalDice(playerCount);
 
         // 为了防止浮点误差，最后一个用“总数减前两者”
-        commonDice = (int)Math.Floor(total * r_common);
+        commonDice   = (int)Math.Floor(total * r_common);
         advancedDice = (int)Math.Floor(total * r_advanced);
-        rareDice = total - commonDice - advancedDice;
+        rareDice     = total - commonDice - advancedDice;
     }
 
     private int CalculateTotalDice(int playerCount, int minTotal = 10)
     {
         if (playerCount <= 0) return minTotal;
 
-        var a = 1.5;
-        var b = 2.0;
+        var a     = 1.5;
+        var b     = 2.0;
         var total = (int)(a * playerCount + b * Math.Sqrt(playerCount));
         return Math.Max(total, minTotal);
     }
@@ -136,12 +135,12 @@ public class DiceSystem : BaseSystem
     {
         //NODE 这里的2和3后面需要提出来
         // 定义庄家/非庄家双方骰子数量
-        int playerCount = Player.IsDealer ? 3 : 2;
-        int npcCount = Player.IsDealer ? 2 : 3;
+        var playerCount = Player.IsDealer ? 3 : 2;
+        var npcCount    = Player.IsDealer ? 2 : 3;
 
         // 分配玩家的骰子
         var playerDice = new List<DicePackage>();
-        for (int i = 0; i < playerCount; i++)
+        for (var i = 0; i < playerCount; i++)
         {
             var dice = _tableSystem.PublicDiceCells.RandomList().FirstOrDefault();
             playerDice.Add(dice);
@@ -150,7 +149,7 @@ public class DiceSystem : BaseSystem
 
         // 分配NPC的骰子
         var npcDice = new List<DicePackage>();
-        for (int i = 0; i < npcCount; i++)
+        for (var i = 0; i < npcCount; i++)
         {
             var dice = _tableSystem.PublicDiceCells.RandomList().FirstOrDefault();
             npcDice.Add(dice);

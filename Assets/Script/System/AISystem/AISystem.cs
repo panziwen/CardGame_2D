@@ -3,15 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-/// <summary>
-/// NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
-/// </summary>
+//     NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
 public class AISystem : BaseSystem
 {
-    private readonly TableSystem _tableSystem;
-    private readonly EventCenter _eventCenter;
-    private BettingSystem _bettingSystem;
-    // private          ActionType    _action;
+    private readonly EventCenter   _eventCenter;
+    private readonly TableSystem   _tableSystem;
+    private          BettingSystem _bettingSystem;
 
     public AISystem(TableSystem tableSystem, EventCenter eventCenter)
     {
@@ -29,9 +26,9 @@ public class AISystem : BaseSystem
         // 验证桌面是否有效
         if (!_tableSystem.Table) return;
 
-        int toCall = _bettingSystem.MinBet;
-        int toRise = _bettingSystem.MinRaise;
-        float handStrength;
+        var        toCall = _bettingSystem.MinBet;
+        var        toRise = _bettingSystem.MinRaise;
+        float      handStrength;
         ActionType selfAction;
 
         // 处理特殊情况：对手已弃牌或全下
@@ -43,18 +40,14 @@ public class AISystem : BaseSystem
 
         // 常规情况下的AI决策
         handStrength = EvaluateHandStrength(self);    // 评估牌力 (0.0 ~ 1.0)
-        selfAction = Intention(self, handStrength); // 根据牌力确定意图
+        selfAction   = Intention(self, handStrength); // 根据牌力确定意图
         SetAction(self, toCall, toRise, selfAction);  // 执行决定的行动
 
         // 轮换行动
         if (_bettingSystem.CurGameData.NextState)
-        {
             _eventCenter.ChangeGameState.Invoke();
-        }
         else
-        {
             _eventCenter.RotateAction.Invoke();
-        }
     }
 
     public void AIDice(CharacterPackage self)
@@ -72,7 +65,7 @@ public class AISystem : BaseSystem
         {
             Debug.Log($"{self.CharacterName} AI自动掷骰子。");
             // 根据手牌强度决定是否使用骰子
-            float handStrength = EvaluateHandStrength(self);
+            var handStrength = EvaluateHandStrength(self);
             // 例如：手牌强度小于0.5时尝试使用骰子
             if (handStrength < 0.5f)
             {
@@ -90,11 +83,12 @@ public class AISystem : BaseSystem
             Debug.Log($"{self.CharacterName} 没有可用的骰子。");
             return;
         }
+
         self.UseDice();
     }
 
     /// <summary>
-    /// 处理对手已弃牌或全下的特殊情况
+    ///     处理对手已弃牌或全下的特殊情况
     /// </summary>
     private void HandleSpecialCase(CharacterPackage self, int toCall, int toRise)
     {
@@ -111,7 +105,7 @@ public class AISystem : BaseSystem
             {
                 // 对手全下，需要决定是否跟注
                 var handStrength = EvaluateHandStrength(self);
-                var selfAction = Intention(self, handStrength);
+                var selfAction   = Intention(self, handStrength);
                 SetAction(self, toCall, toRise, selfAction);
             }
         }
@@ -149,12 +143,12 @@ public class AISystem : BaseSystem
     private float EvaluateHandStrength(CharacterPackage self)
     {
         // 结合手牌和公共牌
-        List<CardPackage> allCards = new List<CardPackage>();
+        var allCards = new List<CardPackage>();
         allCards.AddRange(self.HandCards);
         allCards.AddRange(_tableSystem.PublicCardCells);
         // 初始化手牌强度
         var handStrength = 0.0f;
-        var totalCards = allCards.Count;
+        var totalCards   = allCards.Count;
 
         // 根据不同阶段采用不同的评估策略
         handStrength = totalCards <= 2
@@ -169,17 +163,14 @@ public class AISystem : BaseSystem
         if (cards.Count < 2) return 0.1f;
 
         // 获取两张手牌
-        int card1 = cards[0].NumberInt;
-        int card2 = cards[1].NumberInt;
-        Suits suit1 = cards[0].Suit;
-        Suits suit2 = cards[1].Suit;
-        bool isSuited = suit1 == suit2 && suit1 != Suits.None;
+        var card1    = cards[0].NumberInt;
+        var card2    = cards[1].NumberInt;
+        var suit1    = cards[0].Suit;
+        var suit2    = cards[1].Suit;
+        var isSuited = suit1 == suit2 && suit1 != Suits.None;
 
         // 将牌面值从小到大排序
-        if (card1 > card2)
-        {
-            (card1, card2) = (card2, card1);
-        }
+        if (card1 > card2) (card1, card2) = (card2, card1);
 
         // 特定强牌型评分
         // 1. 高对：AA、KK、QQ、JJ
@@ -194,14 +185,10 @@ public class AISystem : BaseSystem
         if (card2 >= 11) // 有A、K、Q
         {
             if (card1 >= 10) // AK, AQ, AJ, KQ, KJ, QJ
-            {
                 return isSuited ? 0.8f : 0.7f;
-            }
 
             if (card1 >= 8) // AT, A9, A8, KT, K9, K8
-            {
                 return isSuited ? 0.7f : 0.6f;
-            }
 
             // Ax, Kx
             return isSuited ? 0.6f : 0.5f;
@@ -209,15 +196,10 @@ public class AISystem : BaseSystem
 
         // 3. 中等连牌
         if (card2 - card1 <= 2 && card1 >= 8) // T9, 98, JT, etc.
-        {
             return isSuited ? 0.65f : 0.55f;
-        }
 
         // 4. 小连牌或间隔牌
-        if (card2 - card1 <= 3)
-        {
-            return isSuited ? 0.5f : 0.4f;
-        }
+        if (card2 - card1 <= 3) return isSuited ? 0.5f : 0.4f;
 
         // 5. 其他情况
         return isSuited ? 0.4f : 0.3f;
@@ -227,28 +209,25 @@ public class AISystem : BaseSystem
     private float EvaluatePostFlop(List<CardPackage> allCards)
     {
         // 计算当前持有的牌型和潜在牌型
-        float handStrength = 0.5f; // 基础得分
+        var handStrength = 0.5f; // 基础得分
 
         // 统计同花、顺子可能性
-        bool hasPair = false;
-        bool hasTrips = false;
-        bool hasStraightDraw = false;
-        bool hasFlushDraw = false;
+        var hasPair         = false;
+        var hasTrips        = false;
+        var hasStraightDraw = false;
+        var hasFlushDraw    = false;
 
         // 1. 计算同数值牌的数量
-        Dictionary<int, int> valueCount = new Dictionary<int, int>();
+        var valueCount = new Dictionary<int, int>();
         foreach (var card in allCards)
         {
-            if (!valueCount.ContainsKey(card.NumberInt))
-            {
-                valueCount[card.NumberInt] = 0;
-            }
+            if (!valueCount.ContainsKey(card.NumberInt)) valueCount[card.NumberInt] = 0;
 
             valueCount[card.NumberInt]++;
         }
 
         // 检查对子、三条、四条
-        int pairCount = 0;
+        var pairCount = 0;
         foreach (var count in valueCount.Values)
         {
             if (count == 2) pairCount++;
@@ -259,14 +238,11 @@ public class AISystem : BaseSystem
         hasPair = pairCount > 0;
 
         // 2. 计算同花可能性
-        Dictionary<Suits, int> suitCount = new Dictionary<Suits, int>();
+        var suitCount = new Dictionary<Suits, int>();
         foreach (var card in allCards)
         {
             if (card.Suit == Suits.None) continue;
-            if (!suitCount.ContainsKey(card.Suit))
-            {
-                suitCount[card.Suit] = 0;
-            }
+            if (!suitCount.ContainsKey(card.Suit)) suitCount[card.Suit] = 0;
 
             suitCount[card.Suit]++;
         }
@@ -279,26 +255,20 @@ public class AISystem : BaseSystem
         }
 
         // 3. 检查顺子可能性（简化版）
-        List<int> sortedValues = allCards.Select(c => c.NumberInt).Distinct().OrderBy(v => v).ToList();
+        var sortedValues = allCards.Select(c => c.NumberInt).Distinct().OrderBy(v => v).ToList();
 
         // 检查是否有顺子
-        for (int i = 0; i <= sortedValues.Count - 5; i++)
-        {
+        for (var i = 0; i <= sortedValues.Count - 5; i++)
             if (sortedValues[i + 4] - sortedValues[i] == 4) // 连续5张
-            {
-                return 0.85f; // 顺子
-            }
-        }
+                return 0.85f;                               // 顺子
 
         // 检查顺子听牌（简化，只检查是否有4张连续）
-        for (int i = 0; i <= sortedValues.Count - 4; i++)
-        {
+        for (var i = 0; i <= sortedValues.Count - 4; i++)
             if (sortedValues[i + 3] - sortedValues[i] == 3) // 连续4张
             {
                 hasStraightDraw = true;
                 break;
             }
-        }
 
         // 4. 组合牌型评分
         if (hasTrips && hasPair) return 0.88f; // 葫芦
@@ -326,16 +296,16 @@ public class AISystem : BaseSystem
         // 值越低表示越保守，越倾向于弃牌或过牌
         return intention switch
         {
-            < 0.3f => _bettingSystem.MinBet > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.5f => _bettingSystem.MinBet == 0 ? ActionType.Check : ActionType.Call,
-            < 0.8f => ActionType.Call,
+            < 0.3f  => _bettingSystem.MinBet > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.5f  => _bettingSystem.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.8f  => ActionType.Call,
             < 0.95f => ActionType.Raise,
-            _ => ActionType.AllIn
+            _       => ActionType.AllIn
         };
     }
 
     protected override void EventListener()
     {
-        throw new System.NotImplementedException();
+        throw new NotImplementedException();
     }
 }

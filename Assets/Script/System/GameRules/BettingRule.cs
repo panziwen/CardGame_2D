@@ -1,12 +1,14 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class BettingRule : BaseSystem
 {
     private BettingSystem    _bettingSystem;
     private EventCenter      _eventCenter;
+    private bool             _thisGameFirst = true;
     private CharacterPackage _player => _bettingSystem.CurGameData.Player;
     private CharacterPackage _npc    => _bettingSystem.CurGameData.Npc;
-    private bool             _thisGameFirst = true;
 
     public void Init(BettingSystem bettingSystem, EventCenter eventCenter)
     {
@@ -15,8 +17,8 @@ public class BettingRule : BaseSystem
     }
 
     /// <summary>
-    /// 随机选择庄家。每局游戏开始前调用一次。
-    /// 在两个玩家之间随机决定谁为庄家，并更新其 IsDealer 状态。
+    ///     随机选择庄家。每局游戏开始前调用一次。
+    ///     在两个玩家之间随机决定谁为庄家，并更新其 IsDealer 状态。
     /// </summary>
     public void ChoseDealer()
     {
@@ -121,18 +123,12 @@ public class BettingRule : BaseSystem
         if (_player.IsDealer)
         {
             curAction = _npc;
-            if (_npc.HasActed && _player.HasActed == false)
-            {
-                curAction = _player;
-            }
+            if (_npc.HasActed && _player.HasActed == false) curAction = _player;
         }
         else
         {
             curAction = _player;
-            if (_npc.HasActed == false && _player.HasActed)
-            {
-                curAction = _npc;
-            }
+            if (_npc.HasActed == false && _player.HasActed) curAction = _npc;
         }
 
         return curAction;
@@ -140,6 +136,6 @@ public class BettingRule : BaseSystem
 
     protected override void EventListener()
     {
-        throw new System.NotImplementedException();
+        throw new NotImplementedException();
     }
 }

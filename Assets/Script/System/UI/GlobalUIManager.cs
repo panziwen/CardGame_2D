@@ -10,7 +10,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField] public UITransition             transition; // 对应 UITransitionPanel
 
     /// <summary>
-    /// 直接隐藏所有 UI（可在切出后用）
+    ///     直接隐藏所有 UI（可在切出后用）
     /// </summary>
     public void HideAll()
     {

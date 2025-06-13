@@ -62,11 +62,11 @@ public class SceneFlowController : BaseSystem
     {
         var str = target switch
         {
-            AppScene.Title => "Game_Title",
-            AppScene.Start => "Game_Start",
+            AppScene.Title           => "Game_Title",
+            AppScene.Start           => "Game_Start",
             AppScene.CharacterSelect => "Game_CharacterSelect",
-            AppScene.Game => "Game_Game",
-            _ => throw new ArgumentOutOfRangeException(nameof(target), target, null)
+            AppScene.Game            => "Game_Game",
+            _                        => throw new ArgumentOutOfRangeException(nameof(target), target, null)
         };
 
         return str;

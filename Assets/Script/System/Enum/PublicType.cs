@@ -1,19 +1,17 @@
-using NPOI.Util;
-
 public enum Suits
 {
     Spade,   // 黑桃
     Heart,   // 红心
     Diamond, // 方块
     Club,    // 梅花
-    None,
+    None
 }
 
 public enum DiceRarity
 {
     Common,
     Advanced,
-    Rare,
+    Rare
 }
 
 public enum DiceType
@@ -24,14 +22,14 @@ public enum DiceType
     D10,
     D12,
     D20,
-    D100,
+    D100
 }
 
 public enum DiceValueType
 {
     Number,
     Event,
-    Mix,
+    Mix
 }
 
 public enum BelongTo
@@ -39,7 +37,7 @@ public enum BelongTo
     No,
     Player,
     Npc,
-    Public,
+    Public
 }
 
 public enum CardPoints
@@ -53,7 +51,7 @@ public enum CardPoints
     ThreeOfAKind,
     TwoPair,
     Pair,
-    HighCard,
+    HighCard
 }
 
 public enum GameState
@@ -70,7 +68,7 @@ public enum GameState
     RiverBetting,
     Showdown,
     EndRound,
-    SomeOneAllIn,
+    SomeOneAllIn
 }
 
 public enum ActionType
@@ -87,7 +85,7 @@ public enum CharacterType
 {
     Player,
     Npc,
-    Boss,
+    Boss
 }
 
 public enum AppScene

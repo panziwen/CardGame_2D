@@ -4,31 +4,17 @@ using System.Linq;
 using ExcleTool;
 using UnityEngine;
 using Object = UnityEngine.Object;
-using Random = UnityEngine.Random;
 
 public class TableSystem : BaseSystem
 {
+    private readonly List<CardCell>    _allCardCells = new();
     private readonly AllGameUseDataSet _allGameUseDataSet;
     private readonly EventCenter       _eventCenter;
-    private          TableView         _table;
     private          BettingSystem     _bettingSystem;
-    private          List<PokerData>   _deck;
-    private readonly List<CardCell>    _allCardCells = new List<CardCell>();
-    private          BelongTo          _next;
     private          GameState         _currentState = GameState.NotStarted;
-    private          int               PlayerCardCount => _curGameData.Player.HandCards.Count;
-    private          int               NpcCardCount    => _curGameData.Npc.HandCards.Count;
-    private          int               _publicCardCount = 0;
-    private readonly List<CardPackage> _publicCardCells = new List<CardPackage>();
-    private readonly List<DicePackage> _publicDiceCells = new List<DicePackage>();
-    private          CurGameData       _curGameData     = new CurGameData();
-    private          CharacterPackage  Player              => _curGameData.Player;
-    private          CharacterPackage  Npc                 => _curGameData.Npc;
-    public           TableView         Table               => _table;
-    public           List<CardPackage> PublicCardCells     => _publicCardCells;
-    public           List<DicePackage> PublicDiceCells     => _publicDiceCells;
-    public           CurGameData       CurGameData         => _curGameData;
-    public           bool              CanContinueThisGame => _curGameData.CanContinueThisGame;
+    private          List<PokerData>   _deck;
+    private          BelongTo          _next;
+    private          int               _publicCardCount;
 
 
     public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
@@ -37,23 +23,35 @@ public class TableSystem : BaseSystem
         _eventCenter       = eventCenter;
     }
 
+    private int              PlayerCardCount => CurGameData.Player.HandCards.Count;
+    private int              NpcCardCount    => CurGameData.Npc.HandCards.Count;
+    private CharacterPackage Player          => CurGameData.Player;
+    private CharacterPackage Npc             => CurGameData.Npc;
+    public  TableView        Table           { get; private set; }
+
+    public List<CardPackage> PublicCardCells { get; } = new();
+
+    public List<DicePackage> PublicDiceCells { get; } = new();
+
+    public CurGameData CurGameData { get; } = new();
+
+    public bool CanContinueThisGame => CurGameData.CanContinueThisGame;
+
     public void Init(CharacterPackage player, CharacterPackage npc, BettingSystem bettingSystem)
     {
-        _curGameData.Init(player, npc);
+        CurGameData.Init(player, npc);
         _bettingSystem = bettingSystem;
     }
 
     public void CreateTable()
     {
-        _table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
-        if (_table != null)
-        {
-            _table.Init(this, () =>
+        Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
+        if (Table != null)
+            Table.Init(this, () =>
             {
-                _table.Show();
+                Table.Show();
                 _eventCenter.TableInit.Invoke();
             });
-        }
     }
 
     public void SetCards(List<PokerData> cards)
@@ -69,31 +67,25 @@ public class TableSystem : BaseSystem
             switch (_next)
             {
                 case BelongTo.Player:
-                    _table.playerCardBoxParent.SetCell(card);
+                    Table.playerCardBoxParent.SetCell(card);
                     Player.HandCards.Add(card.Package);
                     break;
                 case BelongTo.Npc:
-                    _table.npcCardBoxParent.SetCell(card);
+                    Table.npcCardBoxParent.SetCell(card);
                     Npc.HandCards.Add(card.Package);
                     break;
                 case BelongTo.Public:
-                    _table.publicCardBoxParent.SetCell(card);
-                    _publicCardCells.Add(card.Package);
+                    Table.publicCardBoxParent.SetCell(card);
+                    PublicCardCells.Add(card.Package);
                     break;
             }
         }
 
         bool CanFlip()
         {
-            if (_currentState == GameState.DealHoleCards)
-            {
-                return false;
-            }
+            if (_currentState == GameState.DealHoleCards) return false;
 
-            if (_currentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
-            {
-                return true;
-            }
+            if (_currentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver) return true;
 
             return false;
         }
@@ -118,24 +110,17 @@ public class TableSystem : BaseSystem
             }
 
             // 首次决定谁先发
-            if (_next == BelongTo.No)
-            {
-                _next = Player.IsDealer ? BelongTo.Npc : BelongTo.Player;
-            }
+            if (_next == BelongTo.No) _next = Player.IsDealer ? BelongTo.Npc : BelongTo.Player;
 
             var current = _next;
 
             // 发牌 & 计数
             if (current == BelongTo.Player)
-            {
                 // 下一个该NPC
                 _next = BelongTo.Npc;
-            }
             else if (current == BelongTo.Npc)
-            {
                 // 下一个该Player
                 _next = BelongTo.Player;
-            }
 
             return current;
         }
@@ -165,48 +150,42 @@ public class TableSystem : BaseSystem
 
     public void GetChips(float playerScore, int npcScore)
     {
-        _curGameData.ClearPot(playerScore, npcScore);
+        CurGameData.ClearPot(playerScore, npcScore);
     }
 
     public void FlipCard()
     {
         //node 临时用
 
-        foreach (var card in _allCardCells.Where(card => card.CardFont._isFaceUp == false))
-        {
-            card.FlipCard();
-        }
+        foreach (var card in _allCardCells.Where(card => card.CardFont._isFaceUp == false)) card.FlipCard();
     }
 
     public void ReTurn()
     {
-        _table.DestroyAllCard();
-        _publicCardCells.Clear();
+        Table.DestroyAllCard();
+        PublicCardCells.Clear();
         _publicCardCount = 0;
         _next            = BelongTo.No;
     }
 
     public void SetAllDice(List<DicePackage> dices)
     {
-        foreach (var o in dices.Where(o => _publicDiceCells.Contains(o) == false))
+        foreach (var o in dices.Where(o => PublicDiceCells.Contains(o) == false))
         {
             var dice = Object.Instantiate(_allGameUseDataSet.Dice);
             dice.Init(o);
-            _publicDiceCells.Add(o);
+            PublicDiceCells.Add(o);
         }
     }
 
     public void RemovePublicDice(List<DicePackage> dices)
     {
-        foreach (var dice in dices)
-        {
-            RemovePublicDice(dice);
-        }
+        foreach (var dice in dices) RemovePublicDice(dice);
     }
 
     public void RemovePublicDice(DicePackage dices)
     {
-        _publicDiceCells.Remove(dices);
+        PublicDiceCells.Remove(dices);
     }
 
     protected override void EventListener()

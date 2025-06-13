@@ -29,7 +29,7 @@ public class TitleSceneInterface : BaseUI
         // 确保 Logo 初始可见
         logoImage.enabled = true;
 
-        for (int i = 0; i < blinkCount; i++)
+        for (var i = 0; i < blinkCount; i++)
         {
             // 先隐藏
             yield return new WaitForSeconds(blinkInterval);

@@ -1,18 +1,17 @@
 using System;
 using System.Collections.Generic;
 using ExcleTool;
-using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
-    private readonly TableSystem _tableSystem;
-    private readonly EventCenter _eventCenter;
-    private List<PokerData> _deck = new List<PokerData>();
-    public int _decksOfCards = 1;
+    private readonly EventCenter     _eventCenter;
+    private readonly TableSystem     _tableSystem;
+    private          List<PokerData> _deck = new();
 
     // 标记当前已经发出的牌索引
-    private int _deckIndex = 1;
+    private int _deckIndex    = 1;
+    public  int _decksOfCards = 1;
 
     public CardSystem(TableSystem tableSystem, EventCenter eventCenter)
     {
@@ -29,16 +28,10 @@ public class CardSystem : BaseSystem
     {
         _deck.Clear();
         for (var i = 0; i < _decksOfCards; i++)
-        {
             if (_deck.Count == 0)
-            {
                 _deck = new List<PokerData>(PokerData._AllCardNoJoker);
-            }
             else
-            {
                 _deck.AddRange(new List<PokerData>(PokerData._AllCardNoJoker));
-            }
-        }
 
         Shuffle();
     }
@@ -60,7 +53,7 @@ public class CardSystem : BaseSystem
     public List<PokerData> DrawCards(int count)
     {
         var result = new List<PokerData>();
-        for (int i = 0; i < count; i++)
+        for (var i = 0; i < count; i++)
         {
             if (_deckIndex >= _deck.Count)
                 Init();

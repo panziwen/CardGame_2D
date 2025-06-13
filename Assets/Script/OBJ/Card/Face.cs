@@ -1,13 +1,10 @@
-using System;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class Face : Mono
 {
-    public GameManager    GM => GameManager.I;
     public SpriteRenderer spriteRenderer;
     public CardCell       parent;
     public TMP_Text       number;
@@ -17,19 +14,14 @@ public class Face : Mono
     public TMP_Text       info;
     public bool           _isFaceUp = true;
     public GameObject     cardInformation;
+    public GameManager    GM => GameManager.I;
 
     [Button]
     protected override void FirstInit()
     {
-        if (spriteRenderer == null)
-        {
-            spriteRenderer = GetComponent<SpriteRenderer>();
-        }
+        if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
 
-        if (parent == null)
-        {
-            parent = gameObject.transform.parent.GetComponent<CardCell>();
-        }
+        if (parent == null) parent = gameObject.transform.parent.GetComponent<CardCell>();
     }
 
     public void CardInit()
@@ -41,7 +33,7 @@ public class Face : Mono
             Suits.Heart   => GM.AllGameUseDataSet.Heart,
             Suits.Diamond => GM.AllGameUseDataSet.Diamond,
             Suits.Club    => GM.AllGameUseDataSet.Club,
-            _             => null,
+            _             => null
         };
         cardIcon.sprite = null;
         info.text       = $"测试{TempTest()}{parent.Package.Number}";

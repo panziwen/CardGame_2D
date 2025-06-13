@@ -7,7 +7,7 @@ public class UITransition : BaseUI
     public static UITransition I;
 
     [Header("UI 元素")] public CanvasGroup fadeGroup;
-    public Slider loadingBar;
+    public                   Slider      loadingBar;
 
     private void Awake()
     {
@@ -46,16 +46,16 @@ public class UITransition : BaseUI
 
     private IEnumerator Fade(float from, float to, float duration)
     {
-        float time = 0f;
+        var time = 0f;
         fadeGroup.blocksRaycasts = true;
         while (time < duration)
         {
-            fadeGroup.alpha = Mathf.Lerp(from, to, time / duration);
-            time += Time.deltaTime;
+            fadeGroup.alpha =  Mathf.Lerp(from, to, time / duration);
+            time            += Time.deltaTime;
             yield return null;
         }
 
-        fadeGroup.alpha = to;
+        fadeGroup.alpha          = to;
         fadeGroup.blocksRaycasts = to > 0f;
     }
 }

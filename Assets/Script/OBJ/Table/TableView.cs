@@ -7,7 +7,7 @@ public class TableView : OBJ
     public  CardParent  playerCardBoxParent;
     public  CardParent  publicCardBoxParent;
     public  CardParent  npcCardBoxParent;
-    public  bool        isShow = false;
+    public  bool        isShow;
     private TableSystem _tableSystem;
 
     public void Init(TableSystem tableSystem, Action onInitComplete = null)

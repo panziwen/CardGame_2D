@@ -1,8 +1,4 @@
-﻿using TMPro;
-using UnityEngine;
-using UnityEngine.UI;
-
-public class GameSceneInterface : BaseUI
+﻿public class GameSceneInterface : BaseUI
 {
     public BaseBtn DrawCard;
     public BaseBtn RollDice;

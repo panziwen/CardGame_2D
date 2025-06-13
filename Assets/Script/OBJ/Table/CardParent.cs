@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using Org.BouncyCastle.Bcpg.OpenPgp;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
@@ -11,11 +10,11 @@ public class CardParent : OBJ
     public CardBox       Cell3;
     public CardBox       Cell4;
     public CardBox       Cell5;
-    public int           CurIndex   => allBoxes.FindAll(d => d.isShow).Count;
-    public bool          CanSetCard => CurIndex < allBoxes.Count;
 
-    private List<CardBox>                  allBoxes = new List<CardBox>();
-    public  List<(Suits suit, int number)> allCards = new List<(Suits, int)>();
+    private readonly List<CardBox>                  allBoxes = new();
+    public           List<(Suits suit, int number)> allCards = new();
+    public           int                            CurIndex   => allBoxes.FindAll(d => d.isShow).Count;
+    public           bool                           CanSetCard => CurIndex < allBoxes.Count;
 
     protected override void FirstInit()
     {
@@ -29,13 +28,11 @@ public class CardParent : OBJ
     public void DestroyAllCard()
     {
         foreach (var o in allBoxes)
-        {
             if (o.cell != null)
             {
                 DestroyImmediate(o.cell.gameObject);
                 if (o != null) o.cell = null;
             }
-        }
 
         allCards.Clear();
         CloseAll();
@@ -75,7 +72,7 @@ public class CardParent : OBJ
             2 => Cell3,
             3 => Cell4,
             4 => Cell5,
-            _ => null,
+            _ => null
         };
     }
 

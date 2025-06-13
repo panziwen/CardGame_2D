@@ -4,11 +4,11 @@ using UnityEngine;
 
 public class CardCell : OBJ
 {
-    public CardPackage Package = new CardPackage();
     public Face        CardFont;
     public Sprite      frontSprite;
     public Sprite      backSprite;
     public BelongTo    parent;
+    public CardPackage Package = new();
 
     public void CardInit(PokerData __pokerData, bool __flip, BelongTo __parent)
     {

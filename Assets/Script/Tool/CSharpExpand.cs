@@ -7,8 +7,6 @@ using System.Text;
 using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.Events;
-using UnityEngine.UI;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 using Random = System.Random;
@@ -16,6 +14,23 @@ using Random = System.Random;
 
 public static class CSharpExpand
 {
+    public static string ReversePokerNumber(this int origin)
+    {
+        if (origin is > 1 and <= 10) return origin.ToString();
+
+        return origin switch
+        {
+            11  => "J",
+            12  => "Q",
+            13  => "K",
+            14  => "A",
+            1   => "A",
+            0   => "Joker",
+            999 => "Joker",
+            _   => throw new ArgumentOutOfRangeException(nameof(origin), origin, null)
+        };
+    }
+
     #region 拓展方法
 
     /// <summary>
@@ -1477,24 +1492,4 @@ public static class CSharpExpand
     }
 
     #endregion
-
-    public static string ReversePokerNumber(this int origin)
-    {
-        if (origin is > 1 and <= 10)
-        {
-            return origin.ToString();
-        }
-
-        return origin switch
-        {
-            11  => "J",
-            12  => "Q",
-            13  => "K",
-            14  => "A",
-            1   => "A",
-            0   => "Joker",
-            999 => "Joker",
-            _   => throw new ArgumentOutOfRangeException(nameof(origin), origin, null)
-        };
-    }
 }

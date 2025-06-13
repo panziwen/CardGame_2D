@@ -1,6 +1,6 @@
 public enum TriggerTiming
 {
-    None,
+    None
 }
 
 public enum TriggerEvent

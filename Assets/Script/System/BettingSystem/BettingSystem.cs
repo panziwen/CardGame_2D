@@ -1,21 +1,12 @@
-﻿using UnityEngine;
-using System;
+﻿using System;
+using UnityEngine;
 
 public class BettingSystem : BaseSystem
 {
-    private          CharacterPackage _player => _curGameData.Player;
-    private          CharacterPackage _npc    => _curGameData.Npc;
-    private readonly BettingRule      _bettingRule;
-    private          EventCenter      _eventCenter;
-    private readonly AISystem         _aiSystem;
-    private readonly TableSystem      _tableSystem;
-    private          CurGameData      _curGameData => _tableSystem.CurGameData;
-    public           CurGameData      CurGameData  => _curGameData;
-    public           int              BigBlind     => _curGameData.BigBlind;
-    public           int              SmallBlind   => _curGameData.SmallBlind;
-    public           int              MinBet       => _curGameData.LastBet;
-    public           int              MinRaise     => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
-    public           int              CurrentBet   => _curGameData.CurrentBet;                        // 当前本轮最高下注
+    private readonly AISystem    _aiSystem;
+    private readonly BettingRule _bettingRule;
+    private readonly EventCenter _eventCenter;
+    private readonly TableSystem _tableSystem;
 
     public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
     {
@@ -27,6 +18,16 @@ public class BettingSystem : BaseSystem
         _aiSystem.Init(this);
         EventListener();
     }
+
+    private CharacterPackage _player      => _curGameData.Player;
+    private CharacterPackage _npc         => _curGameData.Npc;
+    private CurGameData      _curGameData => _tableSystem.CurGameData;
+    public  CurGameData      CurGameData  => _curGameData;
+    public  int              BigBlind     => _curGameData.BigBlind;
+    public  int              SmallBlind   => _curGameData.SmallBlind;
+    public  int              MinBet       => _curGameData.LastBet;
+    public  int              MinRaise     => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
+    public  int              CurrentBet   => _curGameData.CurrentBet;                        // 当前本轮最高下注
 
     public void Init()
     {
@@ -67,11 +68,11 @@ public class BettingSystem : BaseSystem
     public void Call(CharacterPackage character, int value)
     {
         // Call 表示跟注，把当前下注补齐
-        int betToCall = character.CurrentBet + value;
-        int check     = character.Chips      - value;
+        var betToCall = character.CurrentBet + value;
+        var check     = character.Chips      - value;
         if (check > 0)
         {
-            int actualBet = Math.Min(betToCall, character.Chips);
+            var actualBet = Math.Min(betToCall, character.Chips);
             character.ModifyChips(-actualBet);
             _curGameData.SetCurrentBet(actualBet);
         }
@@ -83,16 +84,13 @@ public class BettingSystem : BaseSystem
     public void Raise(CharacterPackage character, int value)
     {
         // Raise 表示加注
-        int raiseAmount = value + character.CurrentBet;
+        var raiseAmount = value + character.CurrentBet;
         if (raiseAmount > 0)
         {
-            int actualBet = Math.Min(raiseAmount, character.Chips);
+            var actualBet = Math.Min(raiseAmount, character.Chips);
             character.ModifyChips(-actualBet);
             _curGameData.SetCurrentBet(actualBet);
-            if (actualBet == character.Chips)
-            {
-                character.IsAllIn = true;
-            }
+            if (actualBet == character.Chips) character.IsAllIn = true;
         }
 
         character.HasActed = true;
@@ -102,7 +100,7 @@ public class BettingSystem : BaseSystem
     public void AllIn(CharacterPackage character)
     {
         // All-in 表示把当前所有筹码都投入赌注
-        int allinAmount = character.Chips;
+        var allinAmount = character.Chips;
         if (allinAmount > 0)
         {
             character.ModifyChips(-allinAmount);

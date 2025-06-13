@@ -2,18 +2,18 @@
 
 public class GameManager : CustomSingleton<GameManager>
 {
-    public GameFlowController  GameController;
-    public AISystem            AI;
-    public CardRule            CardRule;
-    public BettingRule         BettingRule;
-    public DiceSystem          DiceSystem;
-    public CardSystem          CardSystem;
-    public TableSystem         TableSystem;
-    public BettingSystem       BettingSystem;
-    public EventCenter         EventCenter;
     public AllGameUseDataSet   AllGameUseDataSet;
     public GameOperation       GameOperation;
+    public AISystem            AI;
+    public BettingRule         BettingRule;
+    public BettingSystem       BettingSystem;
+    public CardRule            CardRule;
+    public CardSystem          CardSystem;
+    public DiceSystem          DiceSystem;
+    public EventCenter         EventCenter;
+    public GameFlowController  GameController;
     public SceneFlowController SceneFlowController;
+    public TableSystem         TableSystem;
 
     private void Awake()
     {

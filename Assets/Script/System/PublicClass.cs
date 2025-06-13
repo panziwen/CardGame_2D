@@ -3,17 +3,18 @@ using System.Collections.Generic;
 using System.Linq;
 using ExcleTool;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class CurGameData : BaseSystem
 {
-    public CharacterPackage                  Player;
+    public int                               BigBlind;   // 大盲注金额
+    public int                               CurrentBet; // 当前本轮最高下注
+    public int                               LastBet;    //上一次下注
+    public int                               MainPot;    // 主池总额
     public CharacterPackage                  Npc;
-    public int                               MainPot;                                           // 主池总额
-    public Dictionary<CharacterPackage, int> SidePot = new Dictionary<CharacterPackage, int>(); // 边池总额
-    public int                               SmallBlind;                                        // 小盲注金额
-    public int                               BigBlind;                                          // 大盲注金额
-    public int                               LastBet;                                           //上一次下注
-    public int                               CurrentBet;                                        // 当前本轮最高下注
+    public CharacterPackage                  Player;
+    public Dictionary<CharacterPackage, int> SidePot = new(); // 边池总额
+    public int                               SmallBlind;      // 小盲注金额
     public bool                              CanContinueThisGame => Player.Chips >= BigBlind && Npc.Chips >= BigBlind;
     public bool                              NextState           => Player.HasActed          && Npc.HasActed;
     public int                               CharacterCount      => (Player != null ? 1 : 0) + (Npc != null ? 1 : 0);
@@ -96,21 +97,18 @@ public class CurGameData : BaseSystem
 
 public class CardPackage : BaseSystem
 {
+    private int       _numberInt = -1;
     private PokerData _pokerData;
 
     private CardCell parent;
     public  string   ID     => _pokerData.f_ID;
     public  string   Number => NumberInt.ReversePokerNumber();
-    private int      _numberInt = -1;
 
     public int NumberInt
     {
         get
         {
-            if (_numberInt == -1)
-            {
-                _numberInt = _pokerData.f_Number;
-            }
+            if (_numberInt == -1) _numberInt = _pokerData.f_Number;
 
             return _numberInt;
         }
@@ -137,11 +135,11 @@ public class CardPackage : BaseSystem
 
 public class DicePackage : BaseSystem
 {
-    public int            sides;
-    public bool           UnitsPlace;
-    public List<DiceFace> DiceFaces = new List<DiceFace>();
+    public List<DiceFace> DiceFaces = new();
 
     public DiceType DiceType;
+    public int      sides;
+    public bool     UnitsPlace;
 
     // public void PackageInit(DiceType __type, bool __unitsPlace)
     // {
@@ -192,7 +190,7 @@ public class DicePackage : BaseSystem
 
     public void InitDice()
     {
-        for (int i = 0; i < sides; i++)
+        for (var i = 0; i < sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
         }
@@ -218,7 +216,7 @@ public class DicePackage : BaseSystem
     {
         if (diceWeight == null || diceWeight.Count == 0)
             throw new ArgumentException("类型和权重数组不可为空，且长度必须相等");
-        var rand       = UnityEngine.Random.value;
+        var rand       = Random.value;
         var cumulative = 0f;
         foreach (var o in diceWeight)
         {
@@ -256,15 +254,15 @@ public class DicePackage : BaseSystem
 
 public class DiceFace : BaseSystem
 {
-    public int           FaceValue     { get; private set; }
-    public TriggerEvent  TriggerEvent  { get; private set; }
-    public TriggerTiming TriggerTiming { get; private set; }
-
     public DiceFace(int __faceValue, TriggerTiming __triggerTiming = TriggerTiming.None)
     {
         FaceValue     = __faceValue;
         TriggerTiming = __triggerTiming;
     }
+
+    public int           FaceValue     { get; }
+    public TriggerEvent  TriggerEvent  { get; private set; }
+    public TriggerTiming TriggerTiming { get; private set; }
 
     public bool VerifyFaceValue(int sides)
     {

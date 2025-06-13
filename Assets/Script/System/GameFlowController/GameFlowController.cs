@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using ExcleTool;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class GameFlowController : BaseSystem
 {
@@ -76,9 +74,7 @@ public class GameFlowController : BaseSystem
             currentState != GameState.FlopBetting    &&
             currentState != GameState.TurnBetting    &&
             currentState != GameState.RiverBetting)
-        {
             return;
-        }
 
         currentState = GameState.SomeOneAllIn;
     }
@@ -281,8 +277,8 @@ public class GameFlowController : BaseSystem
         // 补手牌
         void FillHand(CharacterPackage character, BelongTo belongTo, int targetCount)
         {
-            int need = targetCount - character.HandCards.Count;
-            for (int i = 0; i < need; i++)
+            var need = targetCount - character.HandCards.Count;
+            for (var i = 0; i < need; i++)
             {
                 var card = _cardSystem.DrawCards(1);
                 _tableSystem.SetBelongToNext(belongTo);
@@ -293,8 +289,8 @@ public class GameFlowController : BaseSystem
         // 补公共牌
         void FillPublicCards(int targetCount)
         {
-            int need = targetCount - _tableSystem.PublicCardCells.Count;
-            for (int i = 0; i < need; i++)
+            var need = targetCount - _tableSystem.PublicCardCells.Count;
+            for (var i = 0; i < need; i++)
             {
                 var card = _cardSystem.DrawCards(1);
                 _tableSystem.SetBelongToNext(BelongTo.Public);

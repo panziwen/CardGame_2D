@@ -1,18 +1,18 @@
-﻿using System;
-using System.Collections;
+﻿using System.Collections;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
 public class TestMono : BaseUI
 {
-    private bool inited = false;
+    private bool inited;
 
     private void Awake()
     {
         inited = false;
     }
 
-    [Button, BoxGroup("测试携程")]
+    [Button]
+    [BoxGroup("测试携程")]
     public void CoroutineTest()
     {
         CoroutineHost.I.Run(TestLoadTime());

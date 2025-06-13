@@ -1,23 +1,16 @@
-﻿using System.Runtime.InteropServices.WindowsRuntime;
-using NPOI.SS.Formula.Atp;
-using NPOI.SS.Formula.Functions;
-using TMPro;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
 
 namespace ExcleTool
 {
-    using System;
-    using System.Collections;
-    using System.Collections.Generic;
-    using System.IO;
-    using System.Linq;
-    using System.Reflection;
-    using System.Threading.Tasks;
-    using UnityEngine;
-
     public abstract class BaseEntity<T> where T : BaseEntity<T>, new()
     {
-        public static List<string> 全名称Cache  = new List<string>();
-        public static List<T>      _entities = new List<T>();
+        public static List<string> 全名称Cache  = new();
+        public static List<T>      _entities = new();
         public static Action       附表生成Action;
         protected     GameManager  GM => GameManager.I;
 
@@ -42,10 +35,7 @@ namespace ExcleTool
                                                                        typeof(T).Name + ".xlsx"));
 
 
-            if (_entities == null)
-            {
-                Debug.Log("没有数据被加载::" + typeof(T).Name);
-            }
+            if (_entities == null) Debug.Log("没有数据被加载::" + typeof(T).Name);
 
             Setup();
         }
@@ -63,7 +53,7 @@ namespace ExcleTool
         // }
 
         /// <summary>
-        /// 按条件查找单个实体对象
+        ///     按条件查找单个实体对象
         /// </summary>
         /// <param name="filter">过滤条件</param>
         /// <returns>匹配的实体对象</returns>
@@ -74,7 +64,7 @@ namespace ExcleTool
         }
 
         /// <summary>
-        /// 按条件查找多个实体对象
+        ///     按条件查找多个实体对象
         /// </summary>
         /// <param name="filter">过滤条件</param>
         /// <returns>匹配的实体对象集合</returns>
@@ -100,7 +90,7 @@ namespace ExcleTool
         }
 
         /// <summary>
-        /// 创建一个新的实体对象并添加到实体列表中
+        ///     创建一个新的实体对象并添加到实体列表中
         /// </summary>
         /// <returns>返回新创建的实体对象</returns>
         public static T NewEntity()
@@ -113,27 +103,28 @@ namespace ExcleTool
 
     public class PokerData : BaseEntity<PokerData>
     {
-        public string f_ID;
-        public int    f_Number;
-        public Suits  f_Suits;
+        public static List<PokerData> _AllCard        = new();
+        public static List<PokerData> _AllCardNoJoker = new();
+        public static List<PokerData> _SpadesCard     = new();
+        public static List<PokerData> _Hearts         = new();
+        public static List<PokerData> _Diamonds       = new();
+        public static List<PokerData> _Clubs          = new();
+        public static List<PokerData> _Joker          = new();
+        public        string          f_ID;
+        public        int             f_Number;
+        public        Suits           f_Suits;
 
-        public static List<PokerData> _AllCard        = new List<PokerData>();
-        public static List<PokerData> _AllCardNoJoker = new List<PokerData>();
-        public static List<PokerData> _SpadesCard     = new List<PokerData>();
-        public static List<PokerData> _Hearts         = new List<PokerData>();
-        public static List<PokerData> _Diamonds       = new List<PokerData>();
-        public static List<PokerData> _Clubs          = new List<PokerData>();
-        public static List<PokerData> _Joker          = new List<PokerData>();
+        static PokerData()
+        {
+            附表生成Action = 附表生成;
+        }
 
         public static void 附表生成()
         {
             foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_ID)))
             {
                 _AllCard.Add(o);
-                if (o.f_Suits != Suits.None)
-                {
-                    _AllCardNoJoker.Add(o);
-                }
+                if (o.f_Suits != Suits.None) _AllCardNoJoker.Add(o);
 
                 switch (o.f_Suits)
                 {
@@ -156,11 +147,6 @@ namespace ExcleTool
             }
         }
 
-        static PokerData()
-        {
-            附表生成Action = 附表生成;
-        }
-
         public static PokerData GetData(Suits __suit, int __number)
         {
             return __suit switch
@@ -169,7 +155,7 @@ namespace ExcleTool
                 Suits.Heart   => _Hearts.Find(o => o.f_Number     == __number),
                 Suits.Diamond => _Diamonds.Find(o => o.f_Number   == __number),
                 Suits.Club    => _Clubs.Find(o => o.f_Number      == __number),
-                _             => _Joker.RandomList().First(),
+                _             => _Joker.RandomList().First()
             };
         }
 
@@ -180,7 +166,7 @@ namespace ExcleTool
                 Suits.Spade   => _SpadesCard.Find(o => o.f_Number == __number),
                 Suits.Heart   => _Hearts.Find(o => o.f_Number     == __number),
                 Suits.Diamond => _Diamonds.Find(o => o.f_Number   == __number),
-                Suits.Club    => _Clubs.Find(o => o.f_Number      == __number),
+                Suits.Club    => _Clubs.Find(o => o.f_Number      == __number)
             };
         }
 
@@ -193,21 +179,19 @@ namespace ExcleTool
 
     public class CardPointData : BaseEntity<CardPointData>
     {
+        public static List<CardPointData> _AllPoints = new();
         public        CardPoints          f_CardType;
         public        int                 f_Point;
-        public static List<CardPointData> _AllPoints = new List<CardPointData>();
-
-        public static void 附表生成()
-        {
-            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_CardType.ToString()) && o.f_Point >= 0))
-            {
-                _AllPoints.Add(o);
-            }
-        }
 
         static CardPointData()
         {
             附表生成Action = 附表生成;
+        }
+
+        public static void 附表生成()
+        {
+            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_CardType.ToString()) && o.f_Point >= 0))
+                _AllPoints.Add(o);
         }
 
         public static CardPointData GetData(CardPoints __cardType)
@@ -218,24 +202,20 @@ namespace ExcleTool
 
     public class BuffData : BaseEntity<BuffData>
     {
-        public BuffEnum      f_BuffName;
-        public BuffType      f_Type;
-        public TriggerTiming f_Effect;
-        public TriggerTiming f_Unlock;
-
-        public static List<BuffData> _AllBuffData = new List<BuffData>();
-
-        public static void 附表生成()
-        {
-            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_BuffName.ToString())))
-            {
-                _AllBuffData.Add(o);
-            }
-        }
+        public static List<BuffData> _AllBuffData = new();
+        public        BuffEnum       f_BuffName;
+        public        TriggerTiming  f_Effect;
+        public        BuffType       f_Type;
+        public        TriggerTiming  f_Unlock;
 
         static BuffData()
         {
             附表生成Action = 附表生成;
+        }
+
+        public static void 附表生成()
+        {
+            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_BuffName.ToString()))) _AllBuffData.Add(o);
         }
 
         public static BuffData GetData(BuffEnum __buff)

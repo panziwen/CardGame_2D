@@ -6,15 +6,6 @@ public class BaseBtn : BaseUI, ICusBtnHandler
 {
     public Button self;
 
-    [Button]
-    protected override void FirstInit()
-    {
-        if (self == null)
-        {
-            self = GetComponent<Button>();
-        }
-    }
-
     public void OnPointerClick(PointerEventData eventData)
     {
     }
@@ -25,5 +16,11 @@ public class BaseBtn : BaseUI, ICusBtnHandler
 
     public void OnPointerExit(PointerEventData eventData)
     {
+    }
+
+    [Button]
+    protected override void FirstInit()
+    {
+        if (self == null) self = GetComponent<Button>();
     }
 }
