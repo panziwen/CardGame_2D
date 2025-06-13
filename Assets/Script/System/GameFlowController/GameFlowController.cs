@@ -163,7 +163,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
-            UseDice.Invoke();
+            UseDice.Invoke(); //node 初步设计非强制
             ChangeGameState.Invoke();
             break;
         }
@@ -180,6 +180,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
+            UseDice.Invoke(); //node 初步设计强制 骰子效果影响翻牌区
             ChangeGameState.Invoke();
             break;
         }
@@ -196,6 +197,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
+            UseDice.Invoke(); //node 初步设计强制 骰子效果影响转牌
             ChangeGameState.Invoke();
             break;
         }
@@ -212,6 +214,7 @@ public class GameFlowController : BaseSystem
         {
             var canBreak = SetCard();
             if (!canBreak) continue;
+            UseDice.Invoke(); //node 初步设计强制 骰子效果影响河牌
             ChangeGameState.Invoke();
             break;
         }
@@ -224,6 +227,7 @@ public class GameFlowController : BaseSystem
 
     private void Showdown()
     {
+        UseDice.Invoke(); //node 初步设计非强制
         currentState = GameState.Showdown;
         CheckCard();
         _tableSystem.FlipCard();

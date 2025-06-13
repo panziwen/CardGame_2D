@@ -57,6 +57,13 @@ public class AISystem : BaseSystem
         }
     }
 
+    public void AIDice(CharacterPackage self)
+    {
+        //node 逻辑待完善 还没想好谁先用.
+        //以及后续内容.
+        self.UseDice();
+    }
+
     /// <summary>
     /// 处理对手已弃牌或全下的特殊情况
     /// </summary>

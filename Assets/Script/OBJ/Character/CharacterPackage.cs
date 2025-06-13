@@ -117,4 +117,12 @@ public class CharacterPackage : BaseSystem
     {
         throw new System.NotImplementedException();
     }
+
+    public DicePackage UseDice()
+    {
+        var dice = dicePackger.RandomList().FirstOrDefault();
+        dicePackger.Remove(dice);
+        Debug.Log($"{CharacterName}正在使用骰子");
+        return dice;
+    }
 }

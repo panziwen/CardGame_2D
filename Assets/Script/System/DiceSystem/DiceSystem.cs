@@ -7,107 +7,48 @@ using UnityEngine;
 public class DiceSystem : BaseSystem
 {
     /*
-
-2. 翻牌前阶段（Pre-Flop）
-玩家自由选择是否使用骰子（非强制）
-
-第一轮下注
-
-3. 翻牌阶段（Flop）
-发出3张公共牌
-
-【强制掷骰】 每位玩家依次掷1颗骰子，骰子效果影响翻牌区（如替换牌、暗牌等）
-
-第二轮下注
-
-4. 转牌阶段（Turn）
-发出第4张公共牌
-
-【强制掷骰】 每位玩家依次掷1颗骰子，骰子效果影响转牌（如冻结牌、改牌面等）
-
-第三轮下注
-
-5. 河牌阶段（River）
-发出第5张公共牌
-
-【强制掷骰】 每位玩家依次掷1颗骰子，骰子效果影响河牌（如全换公共牌、抽弃牌堆等）
-
-最后一轮下注
-
-6. 摊牌阶段（Showdown）
-比较牌型大小决定胜负
-
-玩家可自由使用“摊牌反击骰”（非强制），如偷看底牌、临时变鬼牌等
-
-结算筹码
-
-7. 骰子管理
-已使用的骰子进入弃骰堆，部分特殊骰子可冷却复活
-
-下一局重建公共骰池，玩家继续选骰
-
-8. 骰子阶段限定（建议）
-骰子加阶段限定，例如：
-
-盲注阶段骰子（调整底注、偷筹码）
-
-起手牌阶段骰子（重抽、偷看）
-
-翻牌阶段骰子（替换公共牌）
-
-转牌阶段骰子（冻结、变牌）
-
-河牌阶段骰子（全换、抽弃牌）
-
-摊牌阶段骰子（变鬼牌、偷看）
-
-UI和规则需清晰标示限制，避免误用
-
-方案一：固定初始数量
-建议数量：10~15颗骰子左右
-既能保证丰富的选择和策略，又不至于让玩家眼花缭乱。
-
-组成示例：
-
-基础骰子（常规效果）6~8颗
-
-特殊骰子（强力/限定效果）3~5颗
-
-角色专属骰子 1~2颗（根据人数和角色数调整）
-
-优点：设计简单，玩家容易上手，便于平衡。
-
-方案二：动态初始数量（随游戏进度调整）
-开局10颗，随着玩家晋级或赌桌升级，公共骰池逐渐增加或更换更强骰子。
-
-优点：游戏有成长感，后期策略更多样。
-
-方案三：玩家人数相关
-根据参与人数决定骰池数量
-
-2人局：10颗骰子
-
-3-4人局：12-15颗骰子
-
-更多玩家可适当增加
-
-推荐做法
-先用方案一的固定数量做基础测试，观察游戏节奏和玩家反馈，再考虑动态调整。
-
-初始大约10~12颗骰子，是个比较平衡的起点。
-
+    骰子阶段限定（建议）
+    骰子加阶段限定，例如：
+    盲注阶段骰子（调整底注、偷筹码）
+    起手牌阶段骰子（重抽、偷看）
+    翻牌阶段骰子（替换公共牌）
+    转牌阶段骰子（冻结、变牌）
+    河牌阶段骰子（全换、抽弃牌）
+    摊牌阶段骰子（变鬼牌、偷看）
+    UI和规则需清晰标示限制，避免误用
+    方案一：固定初始数量
+    建议数量：10~15颗骰子左右
+    既能保证丰富的选择和策略，又不至于让玩家眼花缭乱。
+    组成示例：
+    基础骰子（常规效果）6~8颗
+    特殊骰子（强力/限定效果）3~5颗
+    角色专属骰子 1~2颗（根据人数和角色数调整）
+    优点：设计简单，玩家容易上手，便于平衡。
+    方案二：动态初始数量（随游戏进度调整）
+    开局10颗，随着玩家晋级或赌桌升级，公共骰池逐渐增加或更换更强骰子。
+    优点：游戏有成长感，后期策略更多样。
+    方案三：玩家人数相关
+    根据参与人数决定骰池数量
+    2人局：10颗骰子
+    3-4人局：12-15颗骰子
+    更多玩家可适当增加
+    推荐做法
+    先用方案一的固定数量做基础测试，观察游戏节奏和玩家反馈，再考虑动态调整。
+    初始大约10~12颗骰子，是个比较平衡的起点。
   */
 
     private readonly TableSystem _tableSystem;
+    private readonly AISystem    _aiSystem;
     private readonly EventCenter _eventCenter;
     private          CurGameData CurGameData => _tableSystem.CurGameData;
 
     private CharacterPackage Player => _tableSystem.CurGameData.Player;
     private CharacterPackage Npc    => _tableSystem.CurGameData.Npc;
 
-    public DiceSystem(TableSystem tableSystem, EventCenter eventCenter)
+    public DiceSystem(TableSystem tableSystem, AISystem aiSystem, EventCenter eventCenter)
     {
         _tableSystem = tableSystem;
+        _aiSystem    = aiSystem;
         _eventCenter = eventCenter;
         EventListener();
     }
@@ -222,6 +163,9 @@ UI和规则需清晰标示限制，避免误用
 
     private void CharacterUseDice()
     {
+        //node 临时用AI模拟操作流程.
+        _aiSystem.AIDice(Player);
+        _aiSystem.AIDice(Npc);
     }
 
     protected sealed override void EventListener()
