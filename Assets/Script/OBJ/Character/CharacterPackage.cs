@@ -5,23 +5,25 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterPackage : BaseSystem
 {
-    public  int               CurrentBet => _currentBet;             // 当前正在下注筹码数
-    public  CharacterPackage  Enemy;                                 // 当前正在下注筹码数
-    public  int               Chips => _chips;                       // 当前可用筹码（初始1000）
-    private int               _chips      = 1000;                    // 当前可用筹码（初始1000）
-    private int               _currentBet = 0;                       // 当前正在下注筹码数
-    public  bool              IsPlayer;                              // 是否是玩家本身
-    public  bool              IsDealer;                              // 是否担任庄家
-    public  string            CharacterName;                         // 角色名称（例如"Player1"、"AI1"）
-    public  List<CardPackage> HandCards   = new List<CardPackage>(); // 当前手牌列表
-    public  List<DicePackage> dicePackger = new List<DicePackage>(); // 骰子
-    public  int               Score;                                 // 当前积分（用于累计得分或升级）
-    public  bool              HasFolded;                             // 是否已弃牌
-    public  bool              HasActed;                              // 当前回合是否已行动
-    public  bool              IsAllIn;                               // 
+    public int CurrentBet => _currentBet;             // 当前正在下注筹码数
+    public CharacterPackage Enemy;                                 // 当前正在下注筹码数
+    public int Chips => _chips;                       // 当前可用筹码（初始1000）
+    private int _chips = 1000;                    // 当前可用筹码（初始1000）
+    private int _currentBet = 0;                       // 当前正在下注筹码数
+    public bool IsPlayer;                              // 是否是玩家本身
+    public bool IsDealer;                              // 是否担任庄家
+    public string CharacterName;                         // 角色名称（例如"Player1"、"AI1"）
+    public List<CardPackage> HandCards = new List<CardPackage>(); // 当前手牌列表
+    public List<DicePackage> dicePackger = new List<DicePackage>(); // 骰子
+    public int DiceCount => dicePackger.Count;                                 // 当前积分（用于累计得分或升级）
+    public int Score;                                 // 当前积分（用于累计得分或升级）
+    public bool HasFolded;                             // 是否已弃牌
+    public bool HasActed;                              // 当前回合是否已行动
+    public bool IsAllIn;                               // 
+    public bool HasUsedDice;                               // 
 
-    private AISystem    _aiSystem;
-    public  EventCenter EventCenter = new EventCenter();
+    private AISystem _aiSystem;
+    public EventCenter EventCenter = new EventCenter();
 
     public CharacterPackage(AISystem aiSystem)
     {
@@ -32,8 +34,8 @@ public class CharacterPackage : BaseSystem
     public void Init(string name, int initialChips, CharacterPackage enemy)
     {
         CharacterName = name;
-        _chips        = initialChips;
-        Enemy         = enemy;
+        _chips = initialChips;
+        Enemy = enemy;
         HandCards.Clear();
         Score = 0;
     }
@@ -63,7 +65,7 @@ public class CharacterPackage : BaseSystem
         var oldChips = _chips;
         _chips += delta;
         if (_chips < 0) _chips = 0;
-        var actualDelta        = _chips - oldChips; // 实际变化量
+        var actualDelta = _chips - oldChips; // 实际变化量
         // 如果是下注（减少筹码），CurrentBet 增加实际减少的数量
         if (actualDelta < 0)
         {
@@ -85,11 +87,11 @@ public class CharacterPackage : BaseSystem
     public void ResetForNewGame()
     {
         HandCards.Clear();
-        HasFolded   = false;
-        HasActed    = false;
-        IsAllIn     = false;
+        HasFolded = false;
+        HasActed = false;
+        IsAllIn = false;
         _currentBet = 0;
-        Score       = 0;
+        Score = 0;
     }
 
     public void ResetForNewRound()

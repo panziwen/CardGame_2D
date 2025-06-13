@@ -6,10 +6,10 @@ using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
-    private readonly TableSystem     _tableSystem;
-    private readonly EventCenter     _eventCenter;
-    private          List<PokerData> _deck         = new List<PokerData>();
-    public           int             _decksOfCards = 1;
+    private readonly TableSystem _tableSystem;
+    private readonly EventCenter _eventCenter;
+    private List<PokerData> _deck = new List<PokerData>();
+    public int _decksOfCards = 1;
 
     // 标记当前已经发出的牌索引
     private int _deckIndex = 1;

@@ -8,9 +8,9 @@ using UnityEngine;
 /// </summary>
 public class AISystem : BaseSystem
 {
-    private readonly TableSystem   _tableSystem;
-    private readonly EventCenter   _eventCenter;
-    private          BettingSystem _bettingSystem;
+    private readonly TableSystem _tableSystem;
+    private readonly EventCenter _eventCenter;
+    private BettingSystem _bettingSystem;
     // private          ActionType    _action;
 
     public AISystem(TableSystem tableSystem, EventCenter eventCenter)
@@ -29,9 +29,9 @@ public class AISystem : BaseSystem
         // 验证桌面是否有效
         if (!_tableSystem.Table) return;
 
-        int        toCall = _bettingSystem.MinBet;
-        int        toRise = _bettingSystem.MinRaise;
-        float      handStrength;
+        int toCall = _bettingSystem.MinBet;
+        int toRise = _bettingSystem.MinRaise;
+        float handStrength;
         ActionType selfAction;
 
         // 处理特殊情况：对手已弃牌或全下
@@ -43,7 +43,7 @@ public class AISystem : BaseSystem
 
         // 常规情况下的AI决策
         handStrength = EvaluateHandStrength(self);    // 评估牌力 (0.0 ~ 1.0)
-        selfAction   = Intention(self, handStrength); // 根据牌力确定意图
+        selfAction = Intention(self, handStrength); // 根据牌力确定意图
         SetAction(self, toCall, toRise, selfAction);  // 执行决定的行动
 
         // 轮换行动
@@ -61,6 +61,35 @@ public class AISystem : BaseSystem
     {
         //node 逻辑待完善 还没想好谁先用.
         //以及后续内容.
+        if (self == null || self.HasUsedDice)
+        {
+            Debug.LogWarning("AI尝试掷骰子，但已掷过或角色无效。");
+            return;
+        }
+
+        // 简单AI逻辑：如果有骰子可用，则掷骰子
+        if (self.DiceCount > 0)
+        {
+            Debug.Log($"{self.CharacterName} AI自动掷骰子。");
+            // 根据手牌强度决定是否使用骰子
+            float handStrength = EvaluateHandStrength(self);
+            // 例如：手牌强度小于0.5时尝试使用骰子
+            if (handStrength < 0.5f)
+            {
+                Debug.Log($"{self.CharacterName} 由于手牌较弱，AI决定使用骰子。");
+                // 这里可以添加骰子使用逻辑
+            }
+            else
+            {
+                Debug.Log($"{self.CharacterName} 牌力较强，AI选择不使用骰子。");
+                return;
+            }
+        }
+        else
+        {
+            Debug.Log($"{self.CharacterName} 没有可用的骰子。");
+            return;
+        }
         self.UseDice();
     }
 
@@ -82,7 +111,7 @@ public class AISystem : BaseSystem
             {
                 // 对手全下，需要决定是否跟注
                 var handStrength = EvaluateHandStrength(self);
-                var selfAction   = Intention(self, handStrength);
+                var selfAction = Intention(self, handStrength);
                 SetAction(self, toCall, toRise, selfAction);
             }
         }
@@ -125,7 +154,7 @@ public class AISystem : BaseSystem
         allCards.AddRange(_tableSystem.PublicCardCells);
         // 初始化手牌强度
         var handStrength = 0.0f;
-        var totalCards   = allCards.Count;
+        var totalCards = allCards.Count;
 
         // 根据不同阶段采用不同的评估策略
         handStrength = totalCards <= 2
@@ -140,11 +169,11 @@ public class AISystem : BaseSystem
         if (cards.Count < 2) return 0.1f;
 
         // 获取两张手牌
-        int   card1    = cards[0].NumberInt;
-        int   card2    = cards[1].NumberInt;
-        Suits suit1    = cards[0].Suit;
-        Suits suit2    = cards[1].Suit;
-        bool  isSuited = suit1 == suit2 && suit1 != Suits.None;
+        int card1 = cards[0].NumberInt;
+        int card2 = cards[1].NumberInt;
+        Suits suit1 = cards[0].Suit;
+        Suits suit2 = cards[1].Suit;
+        bool isSuited = suit1 == suit2 && suit1 != Suits.None;
 
         // 将牌面值从小到大排序
         if (card1 > card2)
@@ -201,10 +230,10 @@ public class AISystem : BaseSystem
         float handStrength = 0.5f; // 基础得分
 
         // 统计同花、顺子可能性
-        bool hasPair         = false;
-        bool hasTrips        = false;
+        bool hasPair = false;
+        bool hasTrips = false;
         bool hasStraightDraw = false;
-        bool hasFlushDraw    = false;
+        bool hasFlushDraw = false;
 
         // 1. 计算同数值牌的数量
         Dictionary<int, int> valueCount = new Dictionary<int, int>();
@@ -297,11 +326,11 @@ public class AISystem : BaseSystem
         // 值越低表示越保守，越倾向于弃牌或过牌
         return intention switch
         {
-            < 0.3f  => _bettingSystem.MinBet > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.5f  => _bettingSystem.MinBet == 0 ? ActionType.Check : ActionType.Call,
-            < 0.8f  => ActionType.Call,
+            < 0.3f => _bettingSystem.MinBet > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.5f => _bettingSystem.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.8f => ActionType.Call,
             < 0.95f => ActionType.Raise,
-            _       => ActionType.AllIn
+            _ => ActionType.AllIn
         };
     }
 
