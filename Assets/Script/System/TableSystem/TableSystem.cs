@@ -23,23 +23,25 @@ public class TableSystem : BaseSystem
         _eventCenter       = eventCenter;
     }
 
-    private int              PlayerCardCount => CurGameData.Player.HandCards.Count;
-    private int              NpcCardCount    => CurGameData.Npc.HandCards.Count;
-    private CharacterPackage Player          => CurGameData.Player;
-    private CharacterPackage Npc             => CurGameData.Npc;
-    public  TableView        Table           { get; private set; }
+    private int               PlayerCardCount => _curGameData.Player.HandCards.Count;
+    private int               NpcCardCount    => _curGameData.Npc.HandCards.Count;
+    private CharacterPackage  Player          => _curGameData.Player;
+    private CharacterPackage  Npc             => _curGameData.Npc;
+    public  TableView         Table           { get; private set; }
+    public  List<CardPackage> PublicCardCells { get; } = new();
+    public  List<DicePackage> PublicDiceCells => _publicDiceCells;
+    public  List<DicePackage> UsedDiceCells   => _usedDiceCells;
 
-    public List<CardPackage> PublicCardCells { get; } = new();
+    private List<DicePackage> _publicDiceCells = new();
+    private List<DicePackage> _usedDiceCells   = new();
+    public  CurGameData       CurGameData => _curGameData;
+    private CurGameData       _curGameData = new();
 
-    public List<DicePackage> PublicDiceCells { get; } = new();
-
-    public CurGameData CurGameData { get; } = new();
-
-    public bool CanContinueThisGame => CurGameData.CanContinueThisGame;
+    public bool CanContinueThisGame => _curGameData.CanContinueThisGame;
 
     public void Init(CharacterPackage player, CharacterPackage npc, BettingSystem bettingSystem)
     {
-        CurGameData.Init(player, npc);
+        _curGameData.Init(player, npc);
         _bettingSystem = bettingSystem;
     }
 
@@ -150,7 +152,7 @@ public class TableSystem : BaseSystem
 
     public void GetChips(float playerScore, int npcScore)
     {
-        CurGameData.ClearPot(playerScore, npcScore);
+        _curGameData.ClearPot(playerScore, npcScore);
     }
 
     public void FlipCard()
@@ -170,12 +172,31 @@ public class TableSystem : BaseSystem
 
     public void SetAllDice(List<DicePackage> dices)
     {
-        foreach (var o in dices.Where(o => PublicDiceCells.Contains(o) == false))
+        foreach (var o in dices.Where(o => _publicDiceCells.Contains(o) == false))
         {
             var dice = Object.Instantiate(_allGameUseDataSet.Dice);
             dice.Init(o);
-            PublicDiceCells.Add(o);
+            _publicDiceCells.Add(o);
         }
+    }
+
+    public List<DicePackage> GetRandomDice(int count = 1)
+    {
+        var result = new List<DicePackage>();
+
+        //node 这里的3到时候提取出
+        if (_publicDiceCells.Count <= 3 && _usedDiceCells.Any())
+        {
+            _publicDiceCells.AddRange(_usedDiceCells);
+            _usedDiceCells.Clear();
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            result.Add(_publicDiceCells.RandomList().FirstOrDefault());
+        }
+
+        return result;
     }
 
     public void RemovePublicDice(List<DicePackage> dices)
@@ -183,9 +204,14 @@ public class TableSystem : BaseSystem
         foreach (var dice in dices) RemovePublicDice(dice);
     }
 
-    public void RemovePublicDice(DicePackage dices)
+    public void AddUsedDice(List<DicePackage> dices)
     {
-        PublicDiceCells.Remove(dices);
+        _usedDiceCells.AddRange(dices);
+    }
+
+    private void RemovePublicDice(DicePackage dices)
+    {
+        _publicDiceCells.Remove(dices);
     }
 
     protected override void EventListener()

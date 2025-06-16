@@ -142,8 +142,8 @@ public class DiceSystem : BaseSystem
         var playerDice = new List<DicePackage>();
         for (var i = 0; i < playerCount; i++)
         {
-            var dice = _tableSystem.PublicDiceCells.RandomList().FirstOrDefault();
-            playerDice.Add(dice);
+            var dice = _tableSystem.GetRandomDice();
+            playerDice.AddRange(dice);
             _tableSystem.RemovePublicDice(dice);
         }
 
@@ -151,8 +151,8 @@ public class DiceSystem : BaseSystem
         var npcDice = new List<DicePackage>();
         for (var i = 0; i < npcCount; i++)
         {
-            var dice = _tableSystem.PublicDiceCells.RandomList().FirstOrDefault();
-            npcDice.Add(dice);
+            var dice = _tableSystem.GetRandomDice();
+            npcDice.AddRange(dice);
             _tableSystem.RemovePublicDice(dice);
         }
 

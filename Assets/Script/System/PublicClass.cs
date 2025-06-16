@@ -193,6 +193,7 @@ public class DicePackage : BaseSystem
         for (var i = 0; i < sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
+            
         }
     }
 

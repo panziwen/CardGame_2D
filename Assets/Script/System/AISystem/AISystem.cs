@@ -61,9 +61,11 @@ public class AISystem : BaseSystem
             return;
         }
 
-        if (Use(self))
+        if (!Use(self)) return;
+        var dice = self.UseDice();
+        if (dice != null)
         {
-            self.UseDice();
+            _tableSystem.AddUsedDice(new List<DicePackage> { dice });
         }
     }
 

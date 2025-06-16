@@ -107,9 +107,13 @@ public class CharacterPackage : BaseSystem
 
     public DicePackage UseDice()
     {
+        //node 这里测试用AI系统
         var dice = dicePackger.RandomList().FirstOrDefault();
-        dicePackger.Remove(dice);
         Debug.Log($"{CharacterName}正在使用骰子");
+        if (dice == null) return null;
+        dicePackger.Remove(dice);
+        dice.InitDice();
         return dice;
+
     }
 }
