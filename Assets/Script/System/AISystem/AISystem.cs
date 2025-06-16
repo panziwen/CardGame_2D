@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using JetBrains.Annotations;
 using UnityEngine;
 
 //     NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
@@ -60,32 +61,14 @@ public class AISystem : BaseSystem
             return;
         }
 
-        // 简单AI逻辑：如果有骰子可用，则掷骰子
-        if (self.DiceCount > 0)
+        if (Use(self))
         {
-            Debug.Log($"{self.CharacterName} AI自动掷骰子。");
-            // 根据手牌强度决定是否使用骰子
-            var handStrength = EvaluateHandStrength(self);
-            // 例如：手牌强度小于0.5时尝试使用骰子
-            if (handStrength < 0.5f)
-            {
-                Debug.Log($"{self.CharacterName} 由于手牌较弱，AI决定使用骰子。");
-                // 这里可以添加骰子使用逻辑
-            }
-            else
-            {
-                Debug.Log($"{self.CharacterName} 牌力较强，AI选择不使用骰子。");
-                return;
-            }
+            self.UseDice();
         }
-        else
-        {
-            Debug.Log($"{self.CharacterName} 没有可用的骰子。");
-            return;
-        }
-
-        self.UseDice();
     }
+
+
+    #region 下注AI逻辑
 
     /// <summary>
     ///     处理对手已弃牌或全下的特殊情况
@@ -303,6 +286,36 @@ public class AISystem : BaseSystem
             _       => ActionType.AllIn
         };
     }
+
+    #endregion
+
+    #region 使用骰子AI逻辑
+
+    private bool Use(CharacterPackage self)
+    {
+        // 简单AI逻辑：如果有骰子可用，则掷骰子
+        if (self.DiceCount > 0)
+        {
+            Debug.Log($"{self.CharacterName} AI自动掷骰子。");
+            // 根据手牌强度决定是否使用骰子
+            var handStrength = EvaluateHandStrength(self);
+            // 例如：手牌强度小于0.5时尝试使用骰子
+            if (handStrength < 0.5f)
+            {
+                Debug.Log($"{self.CharacterName} 由于手牌较弱，AI决定使用骰子。");
+                // 这里可以添加骰子使用逻辑
+                return true;
+            }
+
+            Debug.Log($"{self.CharacterName} 牌力较强，AI选择不使用骰子。");
+            return false;
+        }
+
+        Debug.Log($"{self.CharacterName} 没有可用的骰子。");
+        return false;
+    }
+
+    #endregion
 
     protected override void EventListener()
     {
