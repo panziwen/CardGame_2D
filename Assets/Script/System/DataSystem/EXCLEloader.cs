@@ -98,6 +98,8 @@ namespace ExcleTool
             任务开始时间 = DateTime.Now;
             PokerData.Initialize__();
             CardPointData.Initialize__();
+            BuffData.Initialize__();
+            SkillData.Initialize__();
         }
 
         private static Task 异步加载全EXCLE()
@@ -110,7 +112,9 @@ namespace ExcleTool
             var initializationTasks = new List<Task>
             {
                 PokerData.Initialize__TASK(),
-                CardPointData.Initialize__TASK()
+                CardPointData.Initialize__TASK(),
+                BuffData.Initialize__TASK(),
+                SkillData.Initialize__TASK(),
             };
             Task result = null;
             try
@@ -252,9 +256,9 @@ namespace ExcleTool
                         // 属性名处理：如果是 "f_" 前缀，则匹配后续的字段名
                         var property = properties.FirstOrDefault(p =>
                                                                      p.Name.Equals(columnName,
-                                                                         StringComparison.OrdinalIgnoreCase)
+                                                                              StringComparison.OrdinalIgnoreCase)
                                                                      || p.Name.Equals("f_" + columnName,
-                                                                         StringComparison.OrdinalIgnoreCase));
+                                                                              StringComparison.OrdinalIgnoreCase));
 
                         if (property != null)
                         {
@@ -499,11 +503,11 @@ namespace ExcleTool
                             {
                                 var property = properties.FirstOrDefault(p =>
                                                                              p.Name.Equals(columnName,
-                                                                                 StringComparison
-                                                                                     .OrdinalIgnoreCase) ||
+                                                                                      StringComparison
+                                                                                          .OrdinalIgnoreCase) ||
                                                                              p.Name.Equals("f_" + columnName,
-                                                                                 StringComparison
-                                                                                     .OrdinalIgnoreCase));
+                                                                                      StringComparison
+                                                                                          .OrdinalIgnoreCase));
 
                                 if (property != null)
                                 {
@@ -604,9 +608,9 @@ namespace ExcleTool
                         {
                             var property = properties.FirstOrDefault(p =>
                                                                          p.Name.Equals(columnName,
-                                                                             StringComparison.OrdinalIgnoreCase) ||
+                                                                                  StringComparison.OrdinalIgnoreCase) ||
                                                                          p.Name.Equals("f_" + columnName,
-                                                                             StringComparison.OrdinalIgnoreCase));
+                                                                                  StringComparison.OrdinalIgnoreCase));
 
                             if (property != null)
                             {
@@ -733,9 +737,9 @@ namespace ExcleTool
                         {
                             var property = properties.FirstOrDefault(p =>
                                                                          p.Name.Equals(columnName,
-                                                                             StringComparison.OrdinalIgnoreCase) ||
+                                                                                  StringComparison.OrdinalIgnoreCase) ||
                                                                          p.Name.Equals("f_" + columnName,
-                                                                             StringComparison.OrdinalIgnoreCase));
+                                                                                  StringComparison.OrdinalIgnoreCase));
 
                             if (property != null)
                             {

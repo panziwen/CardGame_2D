@@ -223,4 +223,25 @@ namespace ExcleTool
             return _AllBuffData.Find(d => d.f_BuffName == __buff);
         }
     }
+
+    public class SkillData : BaseEntity<SkillData>
+    {
+        public static List<SkillData> _AllBuffData = new();
+        public        string          f_SkillName;
+
+        static SkillData()
+        {
+            附表生成Action = 附表生成;
+        }
+
+        public static void 附表生成()
+        {
+            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_SkillName))) _AllBuffData.Add(o);
+        }
+
+        public static SkillData GetData(string __skill)
+        {
+            return _AllBuffData.Find(d => d.f_SkillName == __skill);
+        }
+    }
 }
