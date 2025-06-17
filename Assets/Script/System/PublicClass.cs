@@ -136,36 +136,14 @@ public class CardPackage : BaseSystem
 public class DicePackage : BaseSystem
 {
     public List<DiceFace> DiceFaces = new();
+    public DiceType       DiceType;
+    public int            sides;
+    public bool           UnitsPlace;
 
-    public DiceType DiceType;
-    public int      sides;
-    public bool     UnitsPlace;
-
-    // public void PackageInit(DiceType __type, bool __unitsPlace)
-    // {
-    //     sides = __type switch
-    //     {
-    //         DiceType.D4   => 4,
-    //         DiceType.D6   => 6,
-    //         DiceType.D8   => 8,
-    //         DiceType.D10  => 10,
-    //         DiceType.D12  => 12,
-    //         DiceType.D20  => 20,
-    //         DiceType.D100 => 10,
-    //         _             => 4,
-    //     };
-    //     UnitsPlace = __unitsPlace;
-    //     DiceFaces.Clear();
-    //     for (int i = 1; i <= sides; i++)
-    //     {
-    //         DiceFaces.Add(new DiceFace(i));
-    //     }
-    // }
     public DiceFace GetValue()
     {
         return null;
     }
-
 
     public void SetNewDice(DiceRarity rarity)
     {
@@ -193,7 +171,6 @@ public class DicePackage : BaseSystem
         for (var i = 0; i < sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
-            
         }
     }
 

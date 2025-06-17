@@ -10,6 +10,7 @@ public class GameManager : CustomSingleton<GameManager>
     public CardRule            CardRule;
     public CardSystem          CardSystem;
     public DiceSystem          DiceSystem;
+    public DiceRule            DiceRule;
     public EventCenter         EventCenter;
     public GameFlowController  GameController;
     public SceneFlowController SceneFlowController;
@@ -41,7 +42,8 @@ public class GameManager : CustomSingleton<GameManager>
         AI                  = new AISystem(TableSystem, EventCenter);
         BettingRule         = new BettingRule();
         BettingSystem       = new BettingSystem(BettingRule, EventCenter, AI, TableSystem);
-        DiceSystem          = new DiceSystem(TableSystem, AI, EventCenter);
+        DiceRule            = new DiceRule();
+        DiceSystem          = new DiceSystem(TableSystem, AI, EventCenter, DiceRule);
         CardRule            = new CardRule(TableSystem);
         CardSystem          = new CardSystem(TableSystem, EventCenter);
         GameController = new GameFlowController

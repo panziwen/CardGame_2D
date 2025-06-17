@@ -4,9 +4,11 @@ using System.Linq;
 
 public class DiceSystem : BaseSystem
 {
-    private readonly AISystem _aiSystem;
-
+    private readonly AISystem    _aiSystem;
     private readonly EventCenter _eventCenter;
+    private readonly DiceRule    _diceRule;
+    private readonly TableSystem _tableSystem;
+
     /*
     骰子阶段限定（建议）
     骰子加阶段限定，例如：
@@ -37,14 +39,12 @@ public class DiceSystem : BaseSystem
     先用方案一的固定数量做基础测试，观察游戏节奏和玩家反馈，再考虑动态调整。
     初始大约10~12颗骰子，是个比较平衡的起点。
   */
-
-    private readonly TableSystem _tableSystem;
-
-    public DiceSystem(TableSystem tableSystem, AISystem aiSystem, EventCenter eventCenter)
+    public DiceSystem(TableSystem tableSystem, AISystem aiSystem, EventCenter eventCenter, DiceRule diceRule)
     {
         _tableSystem = tableSystem;
         _aiSystem    = aiSystem;
         _eventCenter = eventCenter;
+        _diceRule    = diceRule;
         EventListener();
     }
 
