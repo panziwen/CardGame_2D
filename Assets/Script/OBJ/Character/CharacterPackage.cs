@@ -114,6 +114,5 @@ public class CharacterPackage : BaseSystem
         dicePackger.Remove(dice);
         dice.InitDice();
         return dice;
-
     }
 }

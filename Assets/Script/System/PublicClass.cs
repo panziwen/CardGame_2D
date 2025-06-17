@@ -138,42 +138,30 @@ public class DicePackage : BaseSystem
     public DiceType       DiceType;
     public int            sides;
     public bool           UnitsPlace;
-
     public DiceFace GetValue()
     {
-        return null;
+        if (DiceFaces.Count == 0) return null;
+        return DiceFaces.RandomList().FirstOrDefault();
     }
-
-
+    public DiceFace GetValue(int value)
+    {
+        if (DiceFaces.Count == 0) return null;
+        return DiceFaces.FirstOrDefault(d => d.FaceValue == value);
+    }
     public void InitDice()
     {
         for (var i = 0; i < sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
+            var face = new DiceFace(i + 1);
+            DiceFaces.Add(face);
         }
     }
-
-
-    // 根据给定的权重随机返回一个DiceType
-    // public void SetNewDice(DiceRarity type)
-    // {
-    //     // 随机生成数值用来做权重随机
-    //     var rand = UnityEngine.Random.value;
-    //     DiceType = type switch
-    //     {
-    //         DiceRarity.Common =>
-    //             // D4概率高于D6，例如：D4（70%），D6（30%）
-    //             rand < 0.7f ? DiceType.D4 : DiceType.D6,
-    //         DiceRarity.Advanced =>
-    //             // D8概率高于D10，例如：D8（60%），D10（40%）
-    //             rand < 0.6f ? DiceType.D8 : DiceType.D10,
-    //         DiceRarity.Rare =>
-    //             // D12概率高于D20，例如：D12（65%），D20（35%）
-    //             rand < 0.65f ? DiceType.D12 : DiceType.D20,
-    //         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-    //     };
-    // }
-
+    public void Unload()
+    {
+        DiceFaces.Clear();
+        UnitsPlace = false;
+    }
     protected override void EventListener()
     {
     }
@@ -181,9 +169,15 @@ public class DicePackage : BaseSystem
 
 public class DiceFace : BaseSystem
 {
+    public DiceFace(int __faceValue)
+    { 
+        FaceValue     = __faceValue;
+        TriggerEvent = TriggerEvent.None;
+        TriggerTiming = TriggerTiming.None;
+    }
     public DiceFace(int __faceValue, TriggerTiming __triggerTiming = TriggerTiming.None)
     {
-        FaceValue     = __faceValue;
+        FaceValue = __faceValue;
         TriggerTiming = __triggerTiming;
     }
 

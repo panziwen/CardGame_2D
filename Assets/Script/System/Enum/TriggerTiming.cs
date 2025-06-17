@@ -5,4 +5,5 @@ public enum TriggerTiming
 
 public enum TriggerEvent
 {
+    None
 }

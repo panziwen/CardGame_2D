@@ -112,7 +112,6 @@ public class DiceRule : BaseSystem
     private int CalculateTotalDice(int playerCount, int minTotal = 10)
     {
         if (playerCount <= 0) return minTotal;
-
         var a     = 1.5;
         var b     = 2.0;
         var total = (int)(a * playerCount + b * Math.Sqrt(playerCount));
