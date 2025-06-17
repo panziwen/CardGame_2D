@@ -58,7 +58,7 @@ public class DiceSystem : BaseSystem
         // 构建公共骰池（基础骰子、特殊骰子、角色专属骰子）
         // 玩家轮流从公共骰池选取若干骰子放入个人骰子槽（建议2~3颗）
         // 发放每人2张底牌
-        CalculateDiceDistribution(CurGameData.CharacterCount, out var common, out var advanced, out var rare);
+        _diceRule.CalculateDiceDistribution(CurGameData.CharacterCount, out var common, out var advanced, out var rare);
         var commonDice   = GetDice(common,   DiceRarity.Common);
         var advancedDice = GetDice(advanced, DiceRarity.Advanced);
         var rareDice     = GetDice(rare,     DiceRarity.Rare);
@@ -68,13 +68,13 @@ public class DiceSystem : BaseSystem
         _tableSystem.SetAllDice(AllDiceCells);
     }
 
-    public List<DicePackage> GetDice(int count, DiceRarity type)
+    private List<DicePackage> GetDice(int count, DiceRarity type)
     {
         var result = new List<DicePackage>();
         for (var i = 0; i < count; i++)
         {
             var d = new DicePackage();
-            d.SetNewDice(type);
+            d.sides = _diceRule.SetNewDice(type);
             result.Add(d);
         }
 
@@ -105,57 +105,12 @@ public class DiceSystem : BaseSystem
     //                ? DiceType.D100
     //                : CSharpExpand.EnumToList<DiceType>().Where(o => o != DiceType.D100).ToList().RandomList().First();
     // }
-    private void CalculateDiceDistribution(
-        int     playerCount,
-        out int commonDice,
-        out int advancedDice,
-        out int rareDice,
-        float   r_common   = 0.6f,
-        float   r_advanced = 0.3f)
-    {
-        var total = CalculateTotalDice(playerCount);
-
-        // 为了防止浮点误差，最后一个用“总数减前两者”
-        commonDice   = (int)Math.Floor(total * r_common);
-        advancedDice = (int)Math.Floor(total * r_advanced);
-        rareDice     = total - commonDice - advancedDice;
-    }
-
-    private int CalculateTotalDice(int playerCount, int minTotal = 10)
-    {
-        if (playerCount <= 0) return minTotal;
-
-        var a     = 1.5;
-        var b     = 2.0;
-        var total = (int)(a * playerCount + b * Math.Sqrt(playerCount));
-        return Math.Max(total, minTotal);
-    }
 
     private void GetDiceToCharacter()
     {
         //NODE 这里的2和3后面需要提出来
         // 定义庄家/非庄家双方骰子数量
-        var playerCount = Player.IsDealer ? 3 : 2;
-        var npcCount    = Player.IsDealer ? 2 : 3;
-
-        // 分配玩家的骰子
-        var playerDice = new List<DicePackage>();
-        for (var i = 0; i < playerCount; i++)
-        {
-            var dice = _tableSystem.GetRandomDice();
-            playerDice.AddRange(dice);
-            _tableSystem.RemovePublicDice(dice);
-        }
-
-        // 分配NPC的骰子
-        var npcDice = new List<DicePackage>();
-        for (var i = 0; i < npcCount; i++)
-        {
-            var dice = _tableSystem.GetRandomDice();
-            npcDice.AddRange(dice);
-            _tableSystem.RemovePublicDice(dice);
-        }
-
+        _diceRule.GetDiceToCharacter(Player, out var playerDice, out var npcDice);
         Player.SetCurrentDice(playerDice);
         Npc.SetCurrentDice(npcDice);
     }

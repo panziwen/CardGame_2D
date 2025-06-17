@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using ExcleTool;
 using UnityEngine;
-using Random = UnityEngine.Random;
 
 public class CurGameData : BaseSystem
 {
@@ -145,26 +144,6 @@ public class DicePackage : BaseSystem
         return null;
     }
 
-    public void SetNewDice(DiceRarity rarity)
-    {
-        DiceType = rarity switch
-        {
-            DiceRarity.Common => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
-            {
-                { DiceType.D4, 0.7f }, { DiceType.D6, 0.3f } // D4概率70%，D6概率30%
-            }),
-            DiceRarity.Advanced => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
-            {
-                { DiceType.D8, 0.6f }, { DiceType.D10, 0.4f }
-            }),
-            DiceRarity.Rare => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
-            {
-                { DiceType.D12, 0.65f }, { DiceType.D20, 0.35f }
-            }),
-            _ => throw new ArgumentOutOfRangeException(nameof(rarity), rarity, null)
-        };
-        sides = Side();
-    }
 
     public void InitDice()
     {
@@ -174,38 +153,8 @@ public class DicePackage : BaseSystem
         }
     }
 
-    private int Side()
-    {
-        return DiceType switch
-        {
-            DiceType.D4   => 4,
-            DiceType.D6   => 6,
-            DiceType.D8   => 8,
-            DiceType.D10  => 10,
-            DiceType.D12  => 12,
-            DiceType.D20  => 20,
-            DiceType.D100 => 100,
-            _             => throw new ArgumentOutOfRangeException()
-        };
-    }
 
     // 根据给定的权重随机返回一个DiceType
-    private DiceType GetRandomDiceTypeByWeight(Dictionary<DiceType, float> diceWeight)
-    {
-        if (diceWeight == null || diceWeight.Count == 0)
-            throw new ArgumentException("类型和权重数组不可为空，且长度必须相等");
-        var rand       = Random.value;
-        var cumulative = 0f;
-        foreach (var o in diceWeight)
-        {
-            cumulative += o.Value;
-            if (rand < cumulative)
-                return o.Key;
-        }
-
-        // 防止因浮点数精度问题遗漏
-        return diceWeight.Last().Key;
-    }
     // public void SetNewDice(DiceRarity type)
     // {
     //     // 随机生成数值用来做权重随机
