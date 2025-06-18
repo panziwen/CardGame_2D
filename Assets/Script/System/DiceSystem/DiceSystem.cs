@@ -28,10 +28,7 @@ public class DiceSystem : BaseSystem
         var commonDice   = GetDice(common,   DiceRarity.Common);
         var advancedDice = GetDice(advanced, DiceRarity.Advanced);
         var rareDice     = GetDice(rare,     DiceRarity.Rare);
-        var AllDiceCells = new List<DicePackage>(commonDice);
-        AllDiceCells.AddRange(advancedDice);
-        AllDiceCells.AddRange(rareDice);
-        _tableSystem.SetAllDice(AllDiceCells);
+        CreateAllDicePackage(commonDice, advancedDice, rareDice);
     }
 
     private List<DicePackage> GetDice(int count, DiceRarity type)
@@ -59,6 +56,15 @@ public class DiceSystem : BaseSystem
         //node 临时用AI模拟操作流程.
         _aiSystem.AIDice(Player);
         _aiSystem.AIDice(Npc);
+    }
+
+    private void CreateAllDicePackage(List<DicePackage> commonDice, List<DicePackage> advancedDice,
+                                      List<DicePackage> rareDice)
+    {
+        var AllDiceCells = new List<DicePackage>(commonDice);
+        AllDiceCells.AddRange(advancedDice);
+        AllDiceCells.AddRange(rareDice);
+        _tableSystem.SetAllDice(AllDiceCells);
     }
 
     protected sealed override void EventListener()

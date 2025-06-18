@@ -3,7 +3,7 @@ using System.Reflection;
 using ExcleTool;
 using UnityEngine;
 
-public abstract partial class SkillLibrary
+internal abstract partial class SkillLibrary
 {
     private Skill GenSKillByCellName(string cellName)
     {

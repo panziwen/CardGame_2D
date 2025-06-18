@@ -176,7 +176,6 @@ namespace ExcleTool
         }
     }
 
-
     public class CardPointData : BaseEntity<CardPointData>
     {
         public static List<CardPointData> _AllPoints = new();
@@ -243,5 +242,13 @@ namespace ExcleTool
         {
             return _AllBuffData.Find(d => d.f_SkillName == __skill);
         }
+    }
+
+    public class MagicData : BaseEntity<MagicData>
+    {
+    }
+
+    public class CharacterData : BaseEntity<CharacterData>
+    {
     }
 }
