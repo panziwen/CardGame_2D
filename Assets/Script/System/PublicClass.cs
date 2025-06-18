@@ -138,16 +138,19 @@ public class DicePackage : BaseSystem
     public DiceType       DiceType;
     public int            sides;
     public bool           UnitsPlace;
+
     public DiceFace GetValue()
     {
         if (DiceFaces.Count == 0) return null;
         return DiceFaces.RandomList().FirstOrDefault();
     }
+
     public DiceFace GetValue(int value)
     {
         if (DiceFaces.Count == 0) return null;
         return DiceFaces.FirstOrDefault(d => d.FaceValue == value);
     }
+
     public void InitDice()
     {
         for (var i = 0; i < sides; i++)
@@ -157,11 +160,13 @@ public class DicePackage : BaseSystem
             DiceFaces.Add(face);
         }
     }
+
     public void Unload()
     {
         DiceFaces.Clear();
         UnitsPlace = false;
     }
+
     protected override void EventListener()
     {
     }
@@ -169,15 +174,22 @@ public class DicePackage : BaseSystem
 
 public class DiceFace : BaseSystem
 {
+    private Skill Skill;
+
+    public DiceFace()
+    {
+    }
+
     public DiceFace(int __faceValue)
-    { 
+    {
         FaceValue     = __faceValue;
-        TriggerEvent = TriggerEvent.None;
+        TriggerEvent  = TriggerEvent.None;
         TriggerTiming = TriggerTiming.None;
     }
+
     public DiceFace(int __faceValue, TriggerTiming __triggerTiming = TriggerTiming.None)
     {
-        FaceValue = __faceValue;
+        FaceValue     = __faceValue;
         TriggerTiming = __triggerTiming;
     }
 
@@ -188,6 +200,10 @@ public class DiceFace : BaseSystem
     public bool VerifyFaceValue(int sides)
     {
         return FaceValue > 0 && FaceValue <= sides;
+    }
+
+    public void SkillInit()
+    {
     }
 
     protected override void EventListener()

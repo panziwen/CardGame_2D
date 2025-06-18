@@ -107,7 +107,7 @@ public class CharacterPackage : BaseSystem
 
     public DicePackage UseDice()
     {
-        //node 这里测试用AI系统
+        //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
         var dice = dicePackger.RandomList().FirstOrDefault();
         Debug.Log($"{CharacterName}正在使用骰子");
         if (dice == null) return null;

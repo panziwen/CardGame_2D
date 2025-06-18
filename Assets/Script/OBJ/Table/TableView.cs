@@ -4,15 +4,17 @@ using UnityEngine;
 
 public class TableView : OBJ
 {
-    public  CardParent  playerCardBoxParent;
-    public  CardParent  publicCardBoxParent;
-    public  CardParent  npcCardBoxParent;
-    public  bool        isShow;
-    private TableSystem _tableSystem;
+    public  CardParent        playerCardBoxParent;
+    public  CardParent        publicCardBoxParent;
+    public  CardParent        npcCardBoxParent;
+    public  bool              isShow;
+    private TableSystem       _tableSystem;
+    private AllGameUseDataSet _allGameUseData;
 
-    public void Init(TableSystem tableSystem, Action onInitComplete = null)
+    public void Init(TableSystem tableSystem, AllGameUseDataSet allGameUseData, Action onInitComplete = null)
     {
-        _tableSystem = tableSystem;
+        _tableSystem    = tableSystem;
+        _allGameUseData = allGameUseData;
         CoroutineHost.I.Run(InitRoutine(onInitComplete));
     }
 
@@ -37,6 +39,12 @@ public class TableView : OBJ
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();
         publicCardBoxParent.DestroyAllCard();
+    }
+
+    public void CreateDice(DicePackage dicePackage)
+    {
+        var dice = Instantiate(_allGameUseData.Dice);
+        dice.Init(dicePackage);
     }
 
     public void ShowAll()

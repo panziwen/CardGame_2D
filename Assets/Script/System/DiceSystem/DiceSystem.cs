@@ -49,8 +49,6 @@ public class DiceSystem : BaseSystem
 
     private void GetDiceToCharacter()
     {
-        //NODE 这里的2和3后面需要提出来
-        // 定义庄家/非庄家双方骰子数量
         _diceRule.GetDiceToCharacter(Player, out var playerDice, out var npcDice);
         Player.SetCurrentDice(playerDice);
         Npc.SetCurrentDice(npcDice);

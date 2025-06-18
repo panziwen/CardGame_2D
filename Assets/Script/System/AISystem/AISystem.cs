@@ -66,6 +66,7 @@ public class AISystem : BaseSystem
         if (dice != null)
         {
             _tableSystem.AddUsedDice(new List<DicePackage> { dice });
+            _tableSystem.CreateDice(dice);
         }
     }
 

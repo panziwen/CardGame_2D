@@ -45,11 +45,19 @@ public class TableSystem : BaseSystem
         _bettingSystem = bettingSystem;
     }
 
+    public void CreateDice(DicePackage dicePackage)
+    {
+        if (Table != null)
+        {
+            Table.CreateDice(dicePackage);
+        }
+    }
+
     public void CreateTable()
     {
         Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (Table != null)
-            Table.Init(this, () =>
+            Table.Init(this, _allGameUseDataSet, () =>
             {
                 Table.Show();
                 _eventCenter.TableInit.Invoke();
@@ -174,8 +182,9 @@ public class TableSystem : BaseSystem
     {
         foreach (var o in dices.Where(o => _publicDiceCells.Contains(o) == false))
         {
-            var dice = Object.Instantiate(_allGameUseDataSet.Dice);
-            dice.Init(o);
+            //node 注册时先不生产骰子对象
+            // var dice = Object.Instantiate(_allGameUseDataSet.Dice);
+            // dice.Init(o);
             _publicDiceCells.Add(o);
         }
     }
