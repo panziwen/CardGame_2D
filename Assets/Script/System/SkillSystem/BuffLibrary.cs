@@ -1,4 +1,4 @@
-﻿internal partial class SkillLibrary
+﻿public partial class SkillLibrary
 {
     public class BaseBuff : Buff
     {

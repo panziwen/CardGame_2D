@@ -3,7 +3,7 @@ using System.Reflection;
 using ExcleTool;
 using UnityEngine;
 
-internal abstract partial class SkillLibrary
+public abstract partial class SkillLibrary
 {
     private Skill GenSKillByCellName(string cellName)
     {
@@ -24,6 +24,7 @@ internal abstract partial class SkillLibrary
         if (skillClass != null)
         {
             var skill = Activator.CreateInstance(skillClass) as Skill;
+            skill.SetEventCenter(GameManager.I.EventCenter);
             return skill;
         }
 

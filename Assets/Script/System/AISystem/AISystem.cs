@@ -66,7 +66,8 @@ public class AISystem : BaseSystem
         if (dice != null)
         {
             _tableSystem.AddUsedDice(new List<DicePackage> { dice });
-            _tableSystem.CreateDice(dice);
+            _tableSystem.CreateDiceOBJ(dice);
+            Debug.Log($"当前公共骰子剩余数量{_tableSystem.PublicDiceCells.Count}\n当前用过的骰子池数量{_tableSystem.UsedDiceCells.Count}");
         }
     }
 

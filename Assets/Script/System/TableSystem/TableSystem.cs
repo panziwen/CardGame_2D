@@ -45,7 +45,7 @@ public class TableSystem : BaseSystem
         _bettingSystem = bettingSystem;
     }
 
-    public void CreateDice(DicePackage dicePackage)
+    public void CreateDiceOBJ(DicePackage dicePackage)
     {
         if (Table != null)
         {

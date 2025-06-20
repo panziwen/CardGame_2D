@@ -174,6 +174,7 @@ public class DicePackage : BaseSystem
 
 public class DiceFace : BaseSystem
 {
+    //node 后续可能会引入幸运值之类的设定,当前阶段先随机
     private Skill Skill;
 
     public DiceFace()
@@ -197,13 +198,9 @@ public class DiceFace : BaseSystem
     public TriggerEvent  TriggerEvent  { get; private set; }
     public TriggerTiming TriggerTiming { get; private set; }
 
-    public bool VerifyFaceValue(int sides)
-    {
-        return FaceValue > 0 && FaceValue <= sides;
-    }
-
     public void SkillInit()
     {
+        Skill?.SkillInit();
     }
 
     protected override void EventListener()
