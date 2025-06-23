@@ -1,6 +1,6 @@
 ﻿using ExcleTool;
 
-public class GameManager : CustomSingleton<GameManager>, IEventCenterProvider
+public class GameManager : CustomSingleton<GameManager>
 {
     public AllGameUseDataSet   AllGameUseDataSet;
     public GameOperation       GameOperation;
@@ -59,8 +59,5 @@ public class GameManager : CustomSingleton<GameManager>, IEventCenterProvider
              AllGameUseDataSet,
              GameOperation
             );
-        _EventCenter = EventCenter;
     }
-
-    public EventCenter _EventCenter { get; set; }
 }

@@ -98,10 +98,9 @@ public class CardPackage : BaseSystem
 {
     private int       _numberInt = -1;
     private PokerData _pokerData;
-
-    private CardCell parent;
-    public  string   ID     => _pokerData.f_ID;
-    public  string   Number => NumberInt.ReversePokerNumber();
+    private CardCell  _parent;
+    public  string    ID     => _pokerData.f_ID;
+    public  string    Number => NumberInt.ReversePokerNumber();
 
     public int NumberInt
     {
@@ -114,7 +113,7 @@ public class CardPackage : BaseSystem
         set
         {
             _numberInt = value;
-            parent.CardFont.CardInit();
+            _parent.CardFont.CardInit();
         }
     }
 
@@ -123,7 +122,7 @@ public class CardPackage : BaseSystem
     public void SetData(PokerData __data, CardCell __card)
     {
         _pokerData = __data;
-        parent     = __card;
+        _parent    = __card;
     }
 
     protected override void EventListener()
@@ -134,10 +133,11 @@ public class CardPackage : BaseSystem
 
 public class DicePackage : BaseSystem
 {
-    public List<DiceFace> DiceFaces = new();
-    public DiceType       DiceType;
-    public int            sides;
-    public bool           UnitsPlace;
+    public  List<DiceFace> DiceFaces = new();
+    public  DiceType       DiceType;
+    public  int            Sides;
+    public  bool           UnitsPlace;
+    private DiceCell       _parent;
 
     public DiceFace GetValue()
     {
@@ -153,7 +153,7 @@ public class DicePackage : BaseSystem
 
     public void InitDice()
     {
-        for (var i = 0; i < sides; i++)
+        for (var i = 0; i < Sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
             var face = new DiceFace(i + 1);
