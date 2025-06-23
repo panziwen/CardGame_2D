@@ -4,11 +4,12 @@ using UnityEngine;
 
 public class CardCell : OBJ
 {
-    public Face        CardFont;
-    public Sprite      frontSprite;
-    public Sprite      backSprite;
-    public BelongTo    parent;
-    public CardPackage Package = new();
+    public  Face        CardFont;
+    public  Sprite      frontSprite;
+    public  Sprite      backSprite;
+    public  BelongTo    parent;
+    public  CardPackage Package = new();
+    private Skill       skill;
 
     public void CardInit(PokerData __pokerData, bool __flip, BelongTo __parent)
     {
@@ -17,7 +18,6 @@ public class CardCell : OBJ
         CardFont.CardInit();
         parent = __parent;
     }
-
 
     [Button]
     public void FlipCard()

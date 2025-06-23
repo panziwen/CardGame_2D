@@ -36,13 +36,18 @@ public class TableSystem : BaseSystem
     private List<DicePackage> _usedDiceCells   = new();
     public  CurGameData       CurGameData => _curGameData;
     private CurGameData       _curGameData = new();
+    private CardSystem        _cardSystem;
+    private DiceSystem        _diceSystem;
 
     public bool CanContinueThisGame => _curGameData.CanContinueThisGame;
 
-    public void Init(CharacterPackage player, CharacterPackage npc, BettingSystem bettingSystem)
+    public void Init(CharacterPackage player, CharacterPackage npc, BettingSystem bettingSystem, CardSystem cardSystem,
+                     DiceSystem       diceSystem)
     {
         _curGameData.Init(player, npc);
         _bettingSystem = bettingSystem;
+        _cardSystem    = cardSystem;
+        _diceSystem    = diceSystem;
     }
 
     public void CreateDiceOBJ(DicePackage dicePackage)
@@ -167,7 +172,10 @@ public class TableSystem : BaseSystem
     {
         //node 临时用
 
-        foreach (var card in _allCardCells.Where(card => card.CardFont._isFaceUp == false)) card.FlipCard();
+        foreach (var card in _allCardCells.Where(card => card.CardFont._isFaceUp == false))
+        {
+            _cardSystem.FlipCard(card);
+        }
     }
 
     public void ReTurn()

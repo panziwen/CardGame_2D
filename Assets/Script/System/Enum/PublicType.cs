@@ -1,3 +1,11 @@
+public enum CardType
+{
+    Poker,
+    Magic,
+    Joker,
+    None,
+}
+
 public enum Suits
 {
     Spade,   // 黑桃

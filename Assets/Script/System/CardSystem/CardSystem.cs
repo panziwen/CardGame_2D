@@ -74,6 +74,16 @@ public class CardSystem : BaseSystem
         _decksOfCards = 1;
     }
 
+    public void PushCard(CardCell cardCell)
+    {
+        cardCell.FlipCard();
+    }
+
+    public void FlipCard(CardCell cardCell)
+    {
+        cardCell.FlipCard();
+    }
+
     protected override void EventListener()
     {
         throw new NotImplementedException();

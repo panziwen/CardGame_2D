@@ -24,7 +24,7 @@ public abstract partial class SkillLibrary
         if (skillClass != null)
         {
             var skill = Activator.CreateInstance(skillClass) as Skill;
-            skill.SetEventCenter(GameManager.I.EventCenter);
+            skill.SetEventCenter(GameManager.I.EventCenter); //node 这个得调整 先放着
             return skill;
         }
 
