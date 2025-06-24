@@ -75,7 +75,7 @@ public class TableSystem : BaseSystem
         {
             var card = Object.Instantiate(_allGameUseDataSet.Card);
             var flip = CanFlip();
-            card.CardInit(data, flip, _next);
+            card.CardInit(data, _eventCenter, flip, _next);
             _allCardCells.Add(card);
 
             // 这里根据归属地，放到不同的区域

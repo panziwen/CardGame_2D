@@ -29,6 +29,8 @@ public class DiceCell : OBJ
     {
         _curFace = _dicePackage.GetValue();
         _curFace.SkillInit();
+        Debug.Log($"当前骰子为{_dicePackage.Sides}面骰子");
+        Debug.Log($"触发骰子第{_curFace.FaceValue}面");
     }
 
     protected override void FirstInit()
