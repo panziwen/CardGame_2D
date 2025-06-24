@@ -81,6 +81,11 @@ public class CardSystem : BaseSystem
 
     public void FlipCard(CardCell cardCell)
     {
+        if (cardCell.Skill != null)
+        {
+            cardCell.Skill.EventCenter.OnMagicCardPlayed.Invoke();
+        }
+
         cardCell.FlipCard();
     }
 

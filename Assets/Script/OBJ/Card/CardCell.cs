@@ -10,8 +10,9 @@ public class CardCell : OBJ
     public  Sprite      backSprite;
     public  BelongTo    parent;
     public  CardPackage Package = new();
-    private Skill       skill;
-    private CardType    cardType = CardType.Poker;
+    public  Skill       Skill => _skill;
+    private Skill       _skill;
+    private CardType    _cardType = CardType.Poker;
     private EventCenter _eventCenter;
 
     public void CardInit(PokerData __pokerData, EventCenter eventCenter, bool __flip, BelongTo __parent)
@@ -20,13 +21,13 @@ public class CardCell : OBJ
         CardFont.SetFace(__flip);
         CardFont.CardInit();
         parent       = __parent;
-        cardType     = CardType.Poker;
+        _cardType    = CardType.Poker;
         _eventCenter = eventCenter;
     }
 
     public void CardInit(MagicData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     {
-        cardType     = CardType.Magic;
+        _cardType    = CardType.Magic;
         _eventCenter = eventCenter;
     }
     //node joker
@@ -51,30 +52,6 @@ public class CardCell : OBJ
     [Button]
     public void PushCard()
     {
-        switch (cardType)
-        {
-            case CardType.Poker:
-                _eventCenter.OnPokerCardPlayed.Invoke();
-                break;
-            case CardType.Magic:
-                _eventCenter.OnMagicCardPlayed.Invoke();
-                break;
-            case CardType.Joker:
-                _eventCenter.OnJokerCardPlayed.Invoke();
-                break;
-            case CardType.None:
-                _eventCenter.OnNoneCardPlayed.Invoke();
-                break;
-            default:
-                throw new ArgumentOutOfRangeException();
-        }
-
-        _eventCenter.OnAnyCardPlayed.Invoke();
-
-        _eventCenter.OnPokerCardPlayedEnd.Invoke();
-        _eventCenter.OnPokerCardPlayedEnd.Invoke();
-        _eventCenter.OnPokerCardPlayedEnd.Invoke();
-        _eventCenter.OnPokerCardPlayedEnd.Invoke();
-        _eventCenter.OnAnyCardPlayedEnd.Invoke();
+        _skill?.EventCenter.OnMagicCardPlayed.Invoke();
     }
 }

@@ -1,6 +1,6 @@
 ﻿using ExcleTool;
 
-public class GameManager : CustomSingleton<GameManager>
+public class GameManager : CustomSingleton<GameManager> //NODE 后期需要调整
 {
     public AllGameUseDataSet   AllGameUseDataSet;
     public GameOperation       GameOperation;
