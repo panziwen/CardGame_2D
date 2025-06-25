@@ -7,17 +7,17 @@ using UnityEngine;
 //     NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
 public class AISystem : BaseSystem
 {
-    private readonly EventCenter   _eventCenter;
-    private readonly TableSystem   _tableSystem;
-    private          BettingSystem _bettingSystem;
+    private EventCenter   _eventCenter;
+    private TableSystem   _tableSystem;
+    private BettingSystem _bettingSystem;
 
-    public AISystem(TableSystem tableSystem, EventCenter eventCenter)
+    public void Init(TableSystem tableSystem, EventCenter eventCenter)
     {
         _tableSystem = tableSystem;
         _eventCenter = eventCenter;
     }
 
-    public void Init(BettingSystem bettingSystem)
+    public void Connect(BettingSystem bettingSystem)
     {
         _bettingSystem = bettingSystem;
     }

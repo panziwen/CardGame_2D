@@ -28,6 +28,10 @@ public class EventCenter : BaseSystem
 
     public CustomEvent C = new();
 
+    public void Init()
+    {
+    }
+
     protected override void EventListener()
     {
     }

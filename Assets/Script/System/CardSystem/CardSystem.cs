@@ -5,15 +5,15 @@ using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
-    private readonly EventCenter     _eventCenter;
-    private readonly TableSystem     _tableSystem;
-    private          List<PokerData> _deck = new();
+    private EventCenter     _eventCenter;
+    private TableSystem     _tableSystem;
+    private List<PokerData> _deck = new();
 
     // 标记当前已经发出的牌索引
     private int _deckIndex    = 1;
     public  int _decksOfCards = 1;
 
-    public CardSystem(TableSystem tableSystem, EventCenter eventCenter)
+    public void Init(TableSystem tableSystem, EventCenter eventCenter)
     {
         _tableSystem = tableSystem;
         _eventCenter = eventCenter;
@@ -21,10 +21,10 @@ public class CardSystem : BaseSystem
 
     public void ReTurn()
     {
-        Init();
+        NewGameInit();
     }
 
-    public void Init()
+    public void NewGameInit()
     {
         _deck.Clear();
         for (var i = 0; i < _decksOfCards; i++)
@@ -56,7 +56,7 @@ public class CardSystem : BaseSystem
         for (var i = 0; i < count; i++)
         {
             if (_deckIndex >= _deck.Count)
-                Init();
+                NewGameInit();
 
             result.Add(_deck[_deckIndex++]);
         }

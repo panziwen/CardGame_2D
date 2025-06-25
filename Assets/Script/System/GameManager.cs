@@ -1,6 +1,6 @@
 ﻿using ExcleTool;
 
-public class GameManager : CustomSingleton<GameManager> //NODE 后期需要调整
+public class GameManager : CustomSingleton<GameManager>
 {
     public AllGameUseDataSet   AllGameUseDataSet;
     public GameOperation       GameOperation;
@@ -25,6 +25,7 @@ public class GameManager : CustomSingleton<GameManager> //NODE 后期需要调�
     private void GameInit()
     {
         ExcelDataInit();
+        CreateSystem();
         SystemInit();
         SceneFlowController.LoadScene(AppScene.Title);
     }
@@ -34,30 +35,34 @@ public class GameManager : CustomSingleton<GameManager> //NODE 后期需要调�
         ExcleCenter.常规加载();
     }
 
-    private void SystemInit()
+    private void CreateSystem()
     {
         SceneFlowController = new SceneFlowController();
         EventCenter         = new EventCenter();
-        TableSystem         = new TableSystem(AllGameUseDataSet, EventCenter);
-        AI                  = new AISystem(TableSystem, EventCenter);
+        TableSystem         = new TableSystem();
+        AI                  = new AISystem();
         BettingRule         = new BettingRule();
-        BettingSystem       = new BettingSystem(BettingRule, EventCenter, AI, TableSystem);
-        DiceRule            = new DiceRule(TableSystem);
-        DiceSystem          = new DiceSystem(TableSystem, AI, EventCenter, DiceRule);
-        CardRule            = new CardRule(TableSystem);
-        CardSystem          = new CardSystem(TableSystem, EventCenter);
-        GameController = new GameFlowController
-            (
-             AI,
-             CardRule,
-             BettingRule,
-             DiceSystem,
-             CardSystem,
-             TableSystem,
-             BettingSystem,
-             EventCenter,
-             AllGameUseDataSet,
-             GameOperation
-            );
+        BettingSystem       = new BettingSystem();
+        DiceRule            = new DiceRule();
+        DiceSystem          = new DiceSystem();
+        CardRule            = new CardRule();
+        CardSystem          = new CardSystem();
+        GameController      = new GameFlowController();
+    }
+
+    private void SystemInit()
+    {
+        SceneFlowController.Init();
+        EventCenter.Init();
+        TableSystem.Init(AllGameUseDataSet, EventCenter);
+        AI.Init(TableSystem, EventCenter);
+        BettingRule.Init();
+        BettingSystem.Init(BettingRule, EventCenter, AI, TableSystem);
+        DiceRule.Init(TableSystem);
+        DiceSystem.Init(TableSystem, AI, EventCenter, DiceRule);
+        CardRule.Init(TableSystem);
+        CardSystem.Init(TableSystem, EventCenter);
+        GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem, EventCenter,
+                            AllGameUseDataSet, GameOperation);
     }
 }
