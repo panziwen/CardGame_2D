@@ -5,13 +5,16 @@ using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
-    private EventCenter     _eventCenter;
-    private TableSystem     _tableSystem;
+    private EventCenter _eventCenter;
+    private TableSystem _tableSystem;
     private List<PokerData> _deck = new();
 
+    private CharacterPackage player => _tableSystem.Player;
+    private CharacterPackage enemy => _tableSystem.Npc;
+
     // 标记当前已经发出的牌索引
-    private int _deckIndex    = 1;
-    public  int _decksOfCards = 1;
+    private int _deckIndex = 1;
+    public int _decksOfCards = 1;
 
     public void Init(TableSystem tableSystem, EventCenter eventCenter)
     {
@@ -89,6 +92,19 @@ public class CardSystem : BaseSystem
         cardCell.FlipCard();
     }
 
+    public void FlipAllCard(bool isPlayer)
+    {
+        var cur = isPlayer ? player : enemy;
+        if (cur == null) return;
+
+        foreach (var card in cur.HandCards)
+        {
+            if (card.Parent.CardFont._isFaceUp == false)
+            {
+                FlipCard(card.Parent);
+            }
+        }
+    }
     protected override void EventListener()
     {
         throw new NotImplementedException();
