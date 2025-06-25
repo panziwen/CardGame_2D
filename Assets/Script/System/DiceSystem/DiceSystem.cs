@@ -4,12 +4,12 @@ using System.Linq;
 
 public class DiceSystem : BaseSystem
 {
-    private readonly AISystem    _aiSystem;
-    private readonly EventCenter _eventCenter;
-    private readonly DiceRule    _diceRule;
-    private readonly TableSystem _tableSystem;
+    private AISystem    _aiSystem;
+    private EventCenter _eventCenter;
+    private DiceRule    _diceRule;
+    private TableSystem _tableSystem;
 
-    public DiceSystem(TableSystem tableSystem, AISystem aiSystem, EventCenter eventCenter, DiceRule diceRule)
+    public void Init(TableSystem tableSystem, AISystem aiSystem, EventCenter eventCenter, DiceRule diceRule)
     {
         _tableSystem = tableSystem;
         _aiSystem    = aiSystem;
@@ -22,7 +22,7 @@ public class DiceSystem : BaseSystem
     private CharacterPackage Player      => _tableSystem.CurGameData.Player;
     private CharacterPackage Npc         => _tableSystem.CurGameData.Npc;
 
-    public void Init()
+    public void NewGameInit()
     {
         _diceRule.CalculateDiceDistribution(CurGameData.CharacterCount, out var common, out var advanced, out var rare);
         var commonDice   = GetDice(common,   DiceRarity.Common);

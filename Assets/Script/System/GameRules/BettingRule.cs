@@ -10,7 +10,11 @@ public class BettingRule : BaseSystem
     private CharacterPackage _player => _bettingSystem.CurGameData.Player;
     private CharacterPackage _npc    => _bettingSystem.CurGameData.Npc;
 
-    public void Init(BettingSystem bettingSystem, EventCenter eventCenter)
+    public void Init()
+    {
+    }
+
+    public void Connect(BettingSystem bettingSystem, EventCenter eventCenter)
     {
         _bettingSystem = bettingSystem;
         _eventCenter   = eventCenter;

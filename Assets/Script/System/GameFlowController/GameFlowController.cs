@@ -2,26 +2,26 @@
 
 public class GameFlowController : BaseSystem
 {
-    private readonly AISystem          _aiSystem;
-    private readonly AllGameUseDataSet _allGameUseDataSet;
-    private readonly BettingRule       _bettingRule;
-    private readonly BettingSystem     _bettingSystem;
-    private readonly CardRule          _cardRule;
-    private readonly CardSystem        _cardSystem;
-    private readonly DiceSystem        _diceSystem;
-    private readonly EventCenter       _eventCenter;
-    private readonly GameOperation     _gameOperation;
-    private readonly TableSystem       _tableSystem;
-    private          CharacterPackage  _npc;
-    private          CharacterPackage  _player;
+    private AISystem          _aiSystem;
+    private AllGameUseDataSet _allGameUseDataSet;
+    private BettingRule       _bettingRule;
+    private BettingSystem     _bettingSystem;
+    private CardRule          _cardRule;
+    private CardSystem        _cardSystem;
+    private DiceSystem        _diceSystem;
+    private EventCenter       _eventCenter;
+    private GameOperation     _gameOperation;
+    private TableSystem       _tableSystem;
+    private CharacterPackage  _npc;
+    private CharacterPackage  _player;
 
     public GameState currentState = GameState.NotStarted;
 
 
-    public GameFlowController(AISystem aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
-                              CardSystem cardSystem,
-                              TableSystem tableSystem, BettingSystem bettingSystem, EventCenter eventCenter,
-                              AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
+    public void Init(AISystem          aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
+                     CardSystem        cardSystem,
+                     TableSystem       tableSystem,       BettingSystem bettingSystem, EventCenter eventCenter,
+                     AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
         _aiSystem          = aISystem;
         _cardRule          = cardRule;
@@ -49,8 +49,8 @@ public class GameFlowController : BaseSystem
         _npc    = new CharacterPackage(_aiSystem);
         _player.Init("player", 1000, _npc);
         _npc.Init("npc", 1000, _player);
-        _tableSystem.Init(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
-        _bettingSystem.Init();
+        _tableSystem.Connect(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
+        _bettingSystem.NewGameInit();
     }
 
     private void ResetActors()
@@ -255,8 +255,8 @@ public class GameFlowController : BaseSystem
     private void CardAndDiceInit()
     {
         _cardSystem.SetDeck();
-        _cardSystem.Init();
-        _diceSystem.Init();
+        _cardSystem.NewGameInit();
+        _diceSystem.NewGameInit();
     }
 
     private bool SetCard()

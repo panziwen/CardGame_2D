@@ -6,9 +6,9 @@ using UnityEngine;
 
 public class CardRule : BaseSystem
 {
-    private readonly TableSystem _tableSystem;
+    private TableSystem _tableSystem;
 
-    public CardRule(TableSystem tableSystem)
+    public void Init(TableSystem tableSystem)
     {
         _tableSystem = tableSystem;
     }

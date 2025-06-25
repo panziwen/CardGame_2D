@@ -8,8 +8,8 @@ using Object = UnityEngine.Object;
 public class TableSystem : BaseSystem
 {
     private readonly List<CardCell>    _allCardCells = new();
-    private readonly AllGameUseDataSet _allGameUseDataSet;
-    private readonly EventCenter       _eventCenter;
+    private          AllGameUseDataSet _allGameUseDataSet;
+    private          EventCenter       _eventCenter;
     private          BettingSystem     _bettingSystem;
     private          GameState         _currentState = GameState.NotStarted;
     private          List<PokerData>   _deck;
@@ -17,7 +17,7 @@ public class TableSystem : BaseSystem
     private          int               _publicCardCount;
 
 
-    public TableSystem(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
+    public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {
         _allGameUseDataSet = allGameUseDataSet;
         _eventCenter       = eventCenter;
@@ -41,8 +41,9 @@ public class TableSystem : BaseSystem
 
     public bool CanContinueThisGame => _curGameData.CanContinueThisGame;
 
-    public void Init(CharacterPackage player, CharacterPackage npc, BettingSystem bettingSystem, CardSystem cardSystem,
-                     DiceSystem       diceSystem)
+    public void Connect(CharacterPackage player, CharacterPackage npc, BettingSystem bettingSystem,
+                        CardSystem       cardSystem,
+                        DiceSystem       diceSystem)
     {
         _curGameData.Init(player, npc);
         _bettingSystem = bettingSystem;

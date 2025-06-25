@@ -5,9 +5,9 @@ using Random = UnityEngine.Random;
 
 public class DiceRule : BaseSystem
 {
-    private readonly TableSystem _tableSystem;
+    private TableSystem _tableSystem;
 
-    public DiceRule(TableSystem tableSystem)
+    public void Init(TableSystem tableSystem)
     {
         _tableSystem = tableSystem;
     }

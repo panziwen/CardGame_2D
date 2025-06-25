@@ -4,6 +4,10 @@ using UnityEngine.SceneManagement;
 
 public class SceneFlowController : BaseSystem
 {
+    public void Init()
+    {
+    }
+
     public AppScene CurrentScene { get; private set; }
 
     public void LoadScene(AppScene target)

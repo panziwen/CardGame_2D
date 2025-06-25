@@ -3,19 +3,19 @@ using UnityEngine;
 
 public class BettingSystem : BaseSystem
 {
-    private readonly AISystem    _aiSystem;
-    private readonly BettingRule _bettingRule;
-    private readonly EventCenter _eventCenter;
-    private readonly TableSystem _tableSystem;
+    private AISystem    _aiSystem;
+    private BettingRule _bettingRule;
+    private EventCenter _eventCenter;
+    private TableSystem _tableSystem;
 
-    public BettingSystem(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
+    public void Init(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
     {
         _bettingRule = bettingRule;
         _eventCenter = eventCenter;
         _aiSystem    = aiSystem;
         _tableSystem = tableSystem;
-        _bettingRule.Init(this, _eventCenter);
-        _aiSystem.Init(this);
+        _bettingRule.Connect(this, _eventCenter);
+        _aiSystem.Connect(this);
         EventListener();
     }
 
@@ -29,7 +29,7 @@ public class BettingSystem : BaseSystem
     public  int              MinRaise     => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
     public  int              CurrentBet   => _curGameData.CurrentBet;                        // 当前本轮最高下注
 
-    public void Init()
+    public void NewGameInit()
     {
         _curGameData.Player.ResetForNewGame();
         _curGameData.Npc.ResetForNewGame();
