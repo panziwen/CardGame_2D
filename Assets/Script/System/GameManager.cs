@@ -57,12 +57,13 @@ public class GameManager : CustomSingleton<GameManager>
         TableSystem.Init(AllGameUseDataSet, EventCenter);
         AI.Init(TableSystem, EventCenter);
         BettingRule.Init();
-        BettingSystem.Init(BettingRule, EventCenter, AI, TableSystem);
+        BettingSystem.Init(BettingRule, EventCenter, TableSystem);
         DiceRule.Init(TableSystem);
-        DiceSystem.Init(TableSystem, AI, EventCenter, DiceRule);
+        DiceSystem.Init(TableSystem, EventCenter, DiceRule);
         CardRule.Init(TableSystem);
         CardSystem.Init(TableSystem, EventCenter);
         GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem, EventCenter,
                             AllGameUseDataSet, GameOperation);
+        AI.Connect(BettingSystem);
     }
 }

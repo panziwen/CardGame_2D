@@ -51,24 +51,18 @@ public class AISystem : BaseSystem
             _eventCenter.RotateAction.Invoke();
     }
 
-    public void AIDice(CharacterPackage self)
+    public bool AIDice(CharacterPackage self)
     {
         //node 逻辑待完善 还没想好谁先用.
         //以及后续内容.
         if (self == null || self.HasUsedDice)
         {
             Debug.LogWarning("AI尝试掷骰子，但已掷过或角色无效。");
-            return;
+            return false;
         }
 
-        if (!Use(self)) return;
-        var dice = self.UseDice();
-        if (dice != null)
-        {
-            _tableSystem.AddUsedDice(new List<DicePackage> { dice });
-            _tableSystem.CreateDiceOBJ(dice);
-            Debug.Log($"当前公共骰子剩余数量{_tableSystem.PublicDiceCells.Count}\n当前用过的骰子池数量{_tableSystem.UsedDiceCells.Count}");
-        }
+        if (!Use(self)) return false;
+        return true;
     }
 
 
@@ -323,6 +317,5 @@ public class AISystem : BaseSystem
 
     protected override void EventListener()
     {
-        throw new NotImplementedException();
     }
 }

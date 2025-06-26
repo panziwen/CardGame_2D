@@ -3,19 +3,17 @@ using UnityEngine;
 
 public class BettingSystem : BaseSystem
 {
-    private AISystem    _aiSystem;
+    // private AISystem    _aiSystem;
     private BettingRule _bettingRule;
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    public void Init(BettingRule bettingRule, EventCenter eventCenter, AISystem aiSystem, TableSystem tableSystem)
+    public void Init(BettingRule bettingRule, EventCenter eventCenter, TableSystem tableSystem)
     {
         _bettingRule = bettingRule;
         _eventCenter = eventCenter;
-        _aiSystem    = aiSystem;
         _tableSystem = tableSystem;
         _bettingRule.Connect(this, _eventCenter);
-        _aiSystem.Connect(this);
         EventListener();
     }
 
@@ -150,7 +148,7 @@ public class BettingSystem : BaseSystem
 
     private void GetActionFor(CharacterPackage curCharacter)
     {
-        _aiSystem.AIBet(curCharacter);
+        curCharacter.Bet();
     }
 
     private void ChoseDealer()

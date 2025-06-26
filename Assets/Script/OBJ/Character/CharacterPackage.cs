@@ -53,6 +53,44 @@ public class CharacterPackage : BaseSystem
         if (cards != null) HandCards.AddRange(cards.Select(d => d.Package));
     }
 
+    public void Bet()
+    {
+        if (IsPlayer)
+        {
+            _aiSystem.AIBet(this);
+        }
+        else
+        {
+            _aiSystem.AIBet(this);
+        }
+    }
+
+    public DicePackage UseDice()
+    {
+        //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
+        var useDice = false;
+        if (IsPlayer)
+        {
+            useDice = _aiSystem.AIDice(this);
+        }
+        else
+        {
+            useDice = _aiSystem.AIDice(this);
+        }
+
+        if (useDice)
+        {
+            var dice = dicePackger.RandomList().FirstOrDefault();
+            Debug.Log($"{CharacterName}正在使用骰子");
+            if (dice == null) return null;
+            dicePackger.Remove(dice);
+            dice.InitDice();
+            return dice;
+        }
+
+        return null;
+    }
+
     // 修改筹码数（下注、结算等增减筹码时使用）
     // delta为变更值，可正可负，筹码不会低于0
     public void ModifyChips(int delta)
@@ -103,16 +141,5 @@ public class CharacterPackage : BaseSystem
     protected override void EventListener()
     {
         throw new NotImplementedException();
-    }
-
-    public DicePackage UseDice()
-    {
-        //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
-        var dice = dicePackger.RandomList().FirstOrDefault();
-        Debug.Log($"{CharacterName}正在使用骰子");
-        if (dice == null) return null;
-        dicePackger.Remove(dice);
-        dice.InitDice();
-        return dice;
     }
 }

@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.VisualScripting;
+using UnityEngine;
 
 public class DiceSystem : BaseSystem
 {
-    private AISystem    _aiSystem;
     private EventCenter _eventCenter;
     private DiceRule    _diceRule;
     private TableSystem _tableSystem;
 
-    public void Init(TableSystem tableSystem, AISystem aiSystem, EventCenter eventCenter, DiceRule diceRule)
+    public void Init(TableSystem tableSystem, EventCenter eventCenter, DiceRule diceRule)
     {
         _tableSystem = tableSystem;
-        _aiSystem    = aiSystem;
         _eventCenter = eventCenter;
         _diceRule    = diceRule;
         EventListener();
@@ -54,8 +54,21 @@ public class DiceSystem : BaseSystem
     private void CharacterUseDice()
     {
         //node 临时用AI模拟操作流程.
-        _aiSystem.AIDice(Player);
-        _aiSystem.AIDice(Npc);
+        var playerDice = Player.UseDice();
+        if (playerDice != null)
+        {
+            _tableSystem.AddUsedDice(new List<DicePackage> { playerDice });
+            _tableSystem.CreateDiceOBJ(playerDice);
+        }
+
+        var npcDice = Npc.UseDice();
+        if (npcDice != null)
+        {
+            _tableSystem.AddUsedDice(new List<DicePackage> { npcDice });
+            _tableSystem.CreateDiceOBJ(npcDice);
+        }
+
+        Debug.Log($"当前公共骰子剩余数量{_tableSystem.PublicDiceCells.Count}\n当前用过的骰子池数量{_tableSystem.UsedDiceCells.Count}");
     }
 
     private void CreateAllDicePackage(List<DicePackage> commonDice, List<DicePackage> advancedDice,
