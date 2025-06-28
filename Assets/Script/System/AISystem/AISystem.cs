@@ -189,9 +189,6 @@ public class AISystem : BaseSystem
     // 翻牌后评估（有公共牌时）
     private float EvaluatePostFlop(List<CardPackage> allCards)
     {
-        // 计算当前持有的牌型和潜在牌型
-        var handStrength = 0.5f; // 基础得分
-
         // 统计同花、顺子可能性
         var hasPair         = false;
         var hasTrips        = false;
