@@ -5,30 +5,29 @@ using UnityEngine;
 
 public class CardCell : OBJ
 {
-    public  Face        CardFont;
-    public  Sprite      frontSprite;
-    public  Sprite      backSprite;
-    public  BelongTo    parent;
-    public  CardPackage Package = new();
-    public  Skill       Skill => _skill;
-    private Skill       _skill;
-    private CardType    _cardType = CardType.Poker;
-    private EventCenter _eventCenter;
+    public Face CardFont;
+    public Sprite frontSprite;
+    public Sprite backSprite;
+    public BelongTo parent;
+    public CardPackage Package = new();
+    public Skill Skill => _skill;
+    private Skill _skill;
+    private CardType _cardType = CardType.Poker;
 
     public void CardInit(PokerData __pokerData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     {
+        Init(eventCenter);
         Package.SetData(__pokerData, this);
         CardFont.SetFace(__flip);
         CardFont.CardInit();
-        parent       = __parent;
-        _cardType    = CardType.Poker;
-        _eventCenter = eventCenter;
+        parent = __parent;
+        _cardType = CardType.Poker;
     }
 
     public void CardInit(MagicData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     {
-        _cardType    = CardType.Magic;
-        _eventCenter = eventCenter;
+        Init(eventCenter);
+        _cardType = CardType.Magic;
     }
     //node joker
     // public void CardInit(MagicData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
