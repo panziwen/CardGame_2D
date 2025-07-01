@@ -201,12 +201,22 @@ namespace ExcleTool
 
     public class SkillData : BaseEntity<SkillData>
     {
-        public static List<SkillData> _AllBuffData = new();
+        public static List<SkillData> AllSkillData           = new();
+        public static List<SkillData> AllPositiveSkillData   = new();
+        public static List<SkillData> AllNegativeSkillData   = new();
+        public static List<SkillData> AllNeutralSkillData    = new();
+        public static List<SkillData> AllMagicSkillSkillData = new();
+        public static List<SkillData> AllDiceSkillSkillData  = new();
         public        string          f_ID;
         public        string          f_SkillName;
         public        string          f_SkillType;
         public        string          f_EventType;
         public        string          f_SkillDis;
+        public        bool            PositiveSkill => f_EventType == "Positive";
+        public        bool            NegativeSkill => f_EventType == "Negative";
+        public        bool            NeutralSkill  => f_EventType == "Neutral";
+        public        bool            MagicSkill    => f_SkillType == "Magic";
+        public        bool            DiceSkill     => f_SkillType == "Dice";
 
         static SkillData()
         {
@@ -215,12 +225,44 @@ namespace ExcleTool
 
         public static void 附表生成()
         {
-            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_SkillName))) _AllBuffData.Add(o);
+            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_SkillName)))
+            {
+                AllSkillData.Add(o);
+                if (o.PositiveSkill)
+                {
+                    AllPositiveSkillData.Add(o);
+                }
+
+                if (o.NegativeSkill)
+                {
+                    AllNegativeSkillData.Add(o);
+                }
+
+                if (o.NeutralSkill)
+                {
+                    AllNeutralSkillData.Add(o);
+                }
+
+                if (o.NeutralSkill)
+                {
+                    AllNeutralSkillData.Add(o);
+                }
+
+                if (o.MagicSkill)
+                {
+                    AllMagicSkillSkillData.Add(o);
+                }
+
+                if (o.DiceSkill)
+                {
+                    AllDiceSkillSkillData.Add(o);
+                }
+            }
         }
 
         public static SkillData GetData(string __skill)
         {
-            return _AllBuffData.Find(d => d.f_SkillName == __skill);
+            return AllSkillData.Find(d => d.f_SkillName == __skill);
         }
     }
 
