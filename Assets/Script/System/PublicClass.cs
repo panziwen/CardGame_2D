@@ -139,6 +139,7 @@ public class DicePackage : BaseSystem
     public  int            Sides;
     public  bool           UnitsPlace;
     private DiceCell       _parent;
+    private float          _luckyValue = 0.5f;
 
     public DiceFace GetValue()
     {
@@ -152,20 +153,48 @@ public class DicePackage : BaseSystem
         return DiceFaces.FirstOrDefault(d => d.FaceValue == value);
     }
 
-    public void InitDice()
+    public void InitDice(float lucky = 0.5f)
     {
+        _luckyValue = lucky;
         for (var i = 0; i < Sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
             var face = new DiceFace(i + 1);
             DiceFaces.Add(face);
         }
+
+        GetFaceSkill();
     }
 
     public void Unload()
     {
         DiceFaces.Clear();
         UnitsPlace = false;
+    }
+
+    private void GetFaceSkill()
+    {
+        int faceCount = DiceFaces.Count;
+
+        // 计算好事件和坏事件面数
+        int goodFaceNum = (int)Math.Ceiling(_luckyValue        * faceCount);
+        int badFaceNum  = (int)Math.Ceiling((1f - _luckyValue) * faceCount);
+
+        // 如果分配后超出总数，则调整
+        if (goodFaceNum + badFaceNum > faceCount)
+        {
+            int exceed = goodFaceNum + badFaceNum - faceCount;
+            // 优先减少坏事件，若还超出再减少好事件
+            if (badFaceNum >= exceed)
+                badFaceNum -= exceed;
+            else
+            {
+                goodFaceNum -= (exceed - badFaceNum);
+                badFaceNum  =  0;
+            }
+        }
+
+        int neutralFaceNum = faceCount - goodFaceNum - badFaceNum;
     }
 
     protected override void EventListener()
@@ -176,7 +205,9 @@ public class DicePackage : BaseSystem
 public class DiceFace : BaseSystem
 {
     //node 后续可能会引入幸运值之类的设定,当前阶段先随机
-    private Skill Skill;
+    public  bool      hadInit;
+    private Skill     Skill;
+    private SkillData skillData;
 
     public DiceFace()
     {
@@ -187,21 +218,30 @@ public class DiceFace : BaseSystem
         FaceValue     = __faceValue;
         TriggerEvent  = TriggerEvent.None;
         TriggerTiming = TriggerTiming.None;
+        GetFaceSkill();
+        SkillInit();
     }
 
     public DiceFace(int __faceValue, TriggerTiming __triggerTiming = TriggerTiming.None)
     {
         FaceValue     = __faceValue;
         TriggerTiming = __triggerTiming;
+        GetFaceSkill();
+        SkillInit();
     }
 
     public int           FaceValue     { get; }
     public TriggerEvent  TriggerEvent  { get; private set; }
     public TriggerTiming TriggerTiming { get; private set; }
 
+    private void GetFaceSkill()
+    {
+    }
+
     public void SkillInit()
     {
         Skill?.SkillInit();
+        hadInit = true;
     }
 
     protected override void EventListener()

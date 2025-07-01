@@ -98,7 +98,7 @@ namespace ExcleTool
             任务开始时间 = DateTime.Now;
             PokerData.Initialize__();
             CardPointData.Initialize__();
-            BuffData.Initialize__();
+            CharacterData.Initialize__();
             SkillData.Initialize__();
         }
 
@@ -113,7 +113,7 @@ namespace ExcleTool
             {
                 PokerData.Initialize__TASK(),
                 CardPointData.Initialize__TASK(),
-                BuffData.Initialize__TASK(),
+                CharacterData.Initialize__TASK(),
                 SkillData.Initialize__TASK(),
             };
             Task result = null;

@@ -199,30 +199,6 @@ namespace ExcleTool
         }
     }
 
-    public class BuffData : BaseEntity<BuffData>
-    {
-        public static List<BuffData> _AllBuffData = new();
-        public        BuffEnum       f_BuffName;
-        public        TriggerTiming  f_Effect;
-        public        BuffType       f_Type;
-        public        TriggerTiming  f_Unlock;
-
-        static BuffData()
-        {
-            附表生成Action = 附表生成;
-        }
-
-        public static void 附表生成()
-        {
-            foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_BuffName.ToString()))) _AllBuffData.Add(o);
-        }
-
-        public static BuffData GetData(BuffEnum __buff)
-        {
-            return _AllBuffData.Find(d => d.f_BuffName == __buff);
-        }
-    }
-
     public class SkillData : BaseEntity<SkillData>
     {
         public static List<SkillData> _AllBuffData = new();
@@ -242,10 +218,6 @@ namespace ExcleTool
         {
             return _AllBuffData.Find(d => d.f_SkillName == __skill);
         }
-    }
-
-    public class MagicData : BaseEntity<MagicData>
-    {
     }
 
     public class CharacterData : BaseEntity<CharacterData>

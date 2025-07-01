@@ -103,11 +103,3 @@ public enum AppScene
     CharacterSelect,
     Game
 }
-
-public enum PlayerAction
-{
-    Fold,  // 弃牌
-    Call,  // 跟注（跟住）
-    Raise, // 加注
-    Check  // 过牌
-}

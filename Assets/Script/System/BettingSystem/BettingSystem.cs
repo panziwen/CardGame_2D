@@ -3,7 +3,6 @@ using UnityEngine;
 
 public class BettingSystem : BaseSystem
 {
-    // private AISystem    _aiSystem;
     private BettingRule _bettingRule;
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;

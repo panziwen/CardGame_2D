@@ -5,14 +5,14 @@ using UnityEngine;
 
 public class CardCell : OBJ
 {
-    public Face CardFont;
-    public Sprite frontSprite;
-    public Sprite backSprite;
-    public BelongTo parent;
-    public CardPackage Package = new();
-    public Skill Skill => _skill;
-    private Skill _skill;
-    private CardType _cardType = CardType.Poker;
+    public  Face        CardFont;
+    public  Sprite      frontSprite;
+    public  Sprite      backSprite;
+    public  BelongTo    parent;
+    public  CardPackage Package = new();
+    public  Skill       Skill => _skill;
+    private Skill       _skill;
+    private CardType    _cardType = CardType.Poker;
 
     public void CardInit(PokerData __pokerData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     {
@@ -20,11 +20,11 @@ public class CardCell : OBJ
         Package.SetData(__pokerData, this);
         CardFont.SetFace(__flip);
         CardFont.CardInit();
-        parent = __parent;
+        parent    = __parent;
         _cardType = CardType.Poker;
     }
 
-    public void CardInit(MagicData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
+    public void CardInit(SkillData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     {
         Init(eventCenter);
         _cardType = CardType.Magic;
