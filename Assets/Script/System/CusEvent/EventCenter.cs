@@ -26,6 +26,9 @@ public class EventCenter : BaseSystem
     public CustomEvent OnNoneCardPlayedEnd  = new();
     public CustomEvent OnAnyCardPlayedEnd   = new();
 
+    public CustomEvent OnDicePlayed    = new();
+    public CustomEvent OnDicePlayedEnd = new();
+
     public CustomEvent C = new();
 
     public void Init()

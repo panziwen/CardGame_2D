@@ -28,7 +28,7 @@ public class DiceCell : OBJ
     private void SetDiceVale()
     {
         _curFace = _dicePackage.GetValue();
-        _curFace.SkillInit();
+        _curFace.DiceRollEnd();
         Debug.Log($"当前骰子为{_dicePackage.Sides}面骰子");
         Debug.Log($"触发骰子第{_curFace.FaceValue}面");
     }

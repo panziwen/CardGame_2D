@@ -195,6 +195,20 @@ public class DicePackage : BaseSystem
         }
 
         int neutralFaceNum = faceCount - goodFaceNum - badFaceNum;
+        var g              = SkillData.AllPositiveSkillData.RandomList().Take_safe(goodFaceNum);
+        var b              = SkillData.AllPositiveSkillData.RandomList().Take_safe(badFaceNum);
+        var n              = SkillData.AllPositiveSkillData.RandomList().Take_safe(neutralFaceNum);
+        var allSkills      = new List<SkillData>();
+        allSkills.AddRange(g);
+        allSkills.AddRange(b);
+        allSkills.AddRange(n);
+
+        // 将 DiceFaces 打乱以实现随机分配
+        var shuffledDiceFaces = DiceFaces.OrderBy(_ => UnityEngine.Random.value).ToList();
+        for (int i = 0; i < faceCount; i++)
+        {
+            shuffledDiceFaces[i].InitData(allSkills[i]);
+        }
     }
 
     protected override void EventListener()
@@ -206,8 +220,8 @@ public class DiceFace : BaseSystem
 {
     //node 后续可能会引入幸运值之类的设定,当前阶段先随机
     public  bool      hadInit;
-    private Skill     Skill;
-    private SkillData skillData;
+    private Skill     _skill;
+    private SkillData _skillData;
 
     public DiceFace()
     {
@@ -218,7 +232,6 @@ public class DiceFace : BaseSystem
         FaceValue     = __faceValue;
         TriggerEvent  = TriggerEvent.None;
         TriggerTiming = TriggerTiming.None;
-        GetFaceSkill();
         SkillInit();
     }
 
@@ -226,7 +239,6 @@ public class DiceFace : BaseSystem
     {
         FaceValue     = __faceValue;
         TriggerTiming = __triggerTiming;
-        GetFaceSkill();
         SkillInit();
     }
 
@@ -234,14 +246,26 @@ public class DiceFace : BaseSystem
     public TriggerEvent  TriggerEvent  { get; private set; }
     public TriggerTiming TriggerTiming { get; private set; }
 
-    private void GetFaceSkill()
+    public void InitData(SkillData skillData)
     {
+        _skillData = skillData;
     }
 
     public void SkillInit()
     {
-        Skill?.SkillInit();
+        if (_skillData != null)
+        {
+            var curSkill = SkillLibrary.GenSKillByCellName(_skillData.f_SkillName);
+            _skill = curSkill;
+        }
+
+        _skill?.SkillInit();
         hadInit = true;
+    }
+
+    public void DiceRollEnd()
+    {
+        _skill?.EventCenter.OnDicePlayed.Invoke();
     }
 
     protected override void EventListener()

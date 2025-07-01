@@ -5,7 +5,7 @@ using UnityEngine;
 
 public abstract partial class SkillLibrary
 {
-    private Skill GenSKillByCellName(string cellName)
+    public static Skill GenSKillByCellName(string cellName)
     {
         var skillCellData = SkillData.GetData(cellName);
         if (skillCellData == null)
@@ -32,7 +32,27 @@ public abstract partial class SkillLibrary
         return null;
     }
 
-    public static Type GetSkillClassTypeByName(string skillName)
+    public static Skill GenSKillByCellName(SkillData skillData)
+    {
+        if (skillData == null)
+        {
+            // Debug.LogException(new Exception("找不到" + cellName + "表格"));
+            return null;
+        }
+
+        var skillClass = GetSkillClassTypeByName(skillData.f_SkillName);
+        if (skillClass != null)
+        {
+            var skill = Activator.CreateInstance(skillClass) as Skill;
+            skill.SetEventCenter(GameManager.I.EventCenter); //node 这个得调整 先放着
+            return skill;
+        }
+
+        Debug.LogError("找不到对应的Skill类:" + skillData.f_SkillName);
+        return null;
+    }
+
+    private static Type GetSkillClassTypeByName(string skillName)
     {
         if (string.IsNullOrEmpty(skillName))
         {

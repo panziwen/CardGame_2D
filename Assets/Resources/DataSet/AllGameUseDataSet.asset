@@ -15,7 +15,7 @@ MonoBehaviour:
   Card: {fileID: 3180493186004686784, guid: 15b54297a65553f49bd7e4df4224dc6b, type: 3}
   Dice: {fileID: 6867838012581758064, guid: d5fd7c226f320914497925767cc7bada, type: 3}
   Table: {fileID: 8561669182001648713, guid: 1bf84276161b64e47a69137cdb45341f, type: 3}
-  Spade: {fileID: 21300000, guid: 3420b28312be9b14f815d30d4b4b6e28, type: 3}
-  Heart: {fileID: 21300000, guid: e04f0a5227c986d44bef18f7bcf28f5f, type: 3}
-  Diamond: {fileID: 21300000, guid: b12078893b89fe04aa4015173ae9e820, type: 3}
-  Club: {fileID: 21300000, guid: 11d42a2d0ad17f941a3267930d2db996, type: 3}
+  Spade: {fileID: 21300000, guid: e386eff81e30a7443ba61de81473ed9b, type: 3}
+  Heart: {fileID: 21300000, guid: 6f1e150814a46834d8aec968e1aa816b, type: 3}
+  Diamond: {fileID: 21300000, guid: 805775708b0825340a0c588a533937f3, type: 3}
+  Club: {fileID: 21300000, guid: e78ddf5f95669c0408462b4b328b8a02, type: 3}

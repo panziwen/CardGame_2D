@@ -1,26 +1,25 @@
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class Face : Mono
 {
-    public SpriteRenderer spriteRenderer;
-    public CardCell       parent;
-    public TMP_Text       number;
-    public Image          suits;
-    public Image          cardIcon;
-    public Image          infoBG;
-    public TMP_Text       info;
-    public bool           _isFaceUp = true;
-    public GameObject     cardInformation;
-    public GameManager    GM => GameManager.I;
+    public Image       bg;
+    public CardCell    parent;
+    public TMP_Text    number;
+    public Image       suits;
+    public Image       cardIcon;
+    public Image       infoBG;
+    public TMP_Text    info;
+    public bool        _isFaceUp = true;
+    public GameObject  cardInformation;
+    public GameManager GM => GameManager.I;
 
     [Button]
     protected override void FirstInit()
     {
-        if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
-
         if (parent == null) parent = gameObject.transform.parent.GetComponent<CardCell>();
     }
 
@@ -58,12 +57,12 @@ public class Face : Mono
         if (_isFaceUp)
         {
             Show();
-            spriteRenderer.sprite = parent.frontSprite;
+            bg.sprite = parent.frontSprite;
         }
         else
         {
             Hide();
-            spriteRenderer.sprite = parent.backSprite;
+            bg.sprite = parent.backSprite;
         }
     }
 
@@ -73,12 +72,12 @@ public class Face : Mono
         if (_isFaceUp)
         {
             Show();
-            spriteRenderer.sprite = parent.frontSprite;
+            bg.sprite = parent.frontSprite;
         }
         else
         {
             Hide();
-            spriteRenderer.sprite = parent.backSprite;
+            bg.sprite = parent.backSprite;
         }
     }
 
