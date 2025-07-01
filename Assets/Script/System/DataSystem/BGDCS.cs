@@ -202,7 +202,11 @@ namespace ExcleTool
     public class SkillData : BaseEntity<SkillData>
     {
         public static List<SkillData> _AllBuffData = new();
+        public        string          f_ID;
         public        string          f_SkillName;
+        public        string          f_SkillType;
+        public        string          f_EventType;
+        public        string          f_SkillDis;
 
         static SkillData()
         {
@@ -222,5 +226,9 @@ namespace ExcleTool
 
     public class CharacterData : BaseEntity<CharacterData>
     {
+        public string f_ID;
+        public string f_CharacterName;
+        public string f_CharacterType;
+        public string f_Dis;
     }
 }
