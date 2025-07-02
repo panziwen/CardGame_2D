@@ -12,8 +12,8 @@ public class GameFlowController : BaseSystem
     private EventCenter       _eventCenter;
     private GameOperation     _gameOperation;
     private TableSystem       _tableSystem;
-    private CharacterPackage  _npc;
-    private CharacterPackage  _player;
+    private Character         _npc;
+    private Character         _player;
 
     public GameState currentState = GameState.NotStarted;
 
@@ -45,12 +45,19 @@ public class GameFlowController : BaseSystem
 
     public void CreateCharacter()
     {
-        _player = new CharacterPackage(_aiSystem);
-        _npc    = new CharacterPackage(_aiSystem);
-        _player.Init("CID_1", 1000, _npc);
-        _npc.Init("CID_13", 1000, _player);
-        _tableSystem.Connect(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
-        _bettingSystem.NewGameInit();
+        var playerobj = _allGameUseDataSet.Character.Find(d => d.Name == "CID_1");
+        var npcobj    = _allGameUseDataSet.Character.Find(d => d.Name == "CID_13");
+        if (playerobj != null && playerobj.Prefab != null)
+        {
+            _player = Object.Instantiate(playerobj.Prefab);
+            _player.CharacterInit(_aiSystem, _tableSystem);
+        }
+
+        if (npcobj != null && npcobj.Prefab != null)
+        {
+            _npc = Object.Instantiate(npcobj.Prefab);
+            _npc.CharacterInit(_aiSystem, _tableSystem);
+        }
     }
 
     private void ResetActors()
@@ -236,7 +243,7 @@ public class GameFlowController : BaseSystem
         if (_tableSystem.CanContinueThisGame == false)
         {
             Debug.Log("Chips is not enough,GameEnd");
-            Debug.Log($"Final Winner is {(_player.Chips > _npc.Chips ? _player.CharacterName : _npc.CharacterName)}");
+            Debug.Log($"Final Winner is {(_player.Attribute.Chips > _npc.Attribute.Chips ? _player.Attribute.CharacterName : _npc.Attribute.CharacterName)}");
             return;
         }
 
@@ -247,8 +254,8 @@ public class GameFlowController : BaseSystem
 
         void ClearCardsInHand()
         {
-            _player.HandCards.Clear();
-            _npc.HandCards.Clear();
+            _player.Attribute.HandCards.Clear();
+            _npc.Attribute.HandCards.Clear();
         }
     }
 
@@ -270,8 +277,8 @@ public class GameFlowController : BaseSystem
 
     private void CheckCard()
     {
-        FillHand(_player, BelongTo.Player, 2);
-        FillHand(_npc,    BelongTo.Npc,    2);
+        FillHand(_player.Attribute, BelongTo.Player, 2);
+        FillHand(_npc.Attribute,    BelongTo.Npc,    2);
         FillPublicCards(5);
 
         // 补手牌

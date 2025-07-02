@@ -1,6 +1,4 @@
-﻿using ExcleTool;
-
-public class GameManager : CustomSingleton<GameManager>
+﻿public class GameManager : CustomSingleton<GameManager>
 {
     public AllGameUseDataSet   AllGameUseDataSet;
     public GameOperation       GameOperation;

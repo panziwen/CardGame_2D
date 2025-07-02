@@ -1,6 +1,4 @@
-﻿using ExcleTool;
-
-public abstract class Skill
+﻿public abstract class Skill
 {
     private string           _skillName;
     private SkillData        _skillData;
