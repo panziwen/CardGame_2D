@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [Serializable]
@@ -16,6 +17,8 @@ public class AllGameUseDataSet : ScriptableObject
     public Sprite Diamond;
     public Sprite Club;
 
+    public List<CharacterPrefabData> Character = new List<CharacterPrefabData>();
+
     public static AllGameUseDataSet I
     {
         get
@@ -24,5 +27,12 @@ public class AllGameUseDataSet : ScriptableObject
 
             return Instance;
         }
+    }
+
+    [Serializable]
+    public class CharacterPrefabData
+    {
+        public string    Name;
+        public Character Prefab;
     }
 }

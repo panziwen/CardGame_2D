@@ -1,8 +1,10 @@
 ﻿public class Character : OBJ
 {
-    public CharacterType CType;
+    public CharacterPackage Attribute;
+    public CharacterType    CType;
 
     public virtual void CharacterInit()
     {
+        
     }
 }

@@ -257,6 +257,10 @@ public class DiceFace : BaseSystem
         {
             var curSkill = SkillLibrary.GenSKillByCellName(_skillData.f_SkillName);
             _skill = curSkill;
+            if (_skill != null)
+            {
+                //node 这里需要设置一下内容
+            }
         }
 
         _skill?.SkillInit();

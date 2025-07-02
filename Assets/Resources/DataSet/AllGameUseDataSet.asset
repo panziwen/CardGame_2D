@@ -19,3 +19,80 @@ MonoBehaviour:
   Heart: {fileID: 21300000, guid: 6f1e150814a46834d8aec968e1aa816b, type: 3}
   Diamond: {fileID: 21300000, guid: 805775708b0825340a0c588a533937f3, type: 3}
   Club: {fileID: 21300000, guid: e78ddf5f95669c0408462b4b328b8a02, type: 3}
+  Character:
+  - Name: CID_1
+    Prefab: {fileID: -2410353411162175921, guid: b95a7a3e0cd64544890b0f2c50529a4e, type: 3}
+  - Name: CID_2
+    Prefab: {fileID: -2410353411162175921, guid: 52e2114975c89694cac7842d6af0a451, type: 3}
+  - Name: CID_3
+    Prefab: {fileID: -2410353411162175921, guid: e49a85167c9711b46b25e87ed17b80a4, type: 3}
+  - Name: CID_4
+    Prefab: {fileID: -2410353411162175921, guid: cac693b7ebc0af94691152ddb0b01b1f, type: 3}
+  - Name: CID_5
+    Prefab: {fileID: -2410353411162175921, guid: 2c606dba280a7d346bcf82bc4a7b0a9c, type: 3}
+  - Name: CID_6
+    Prefab: {fileID: -2410353411162175921, guid: ab6cb36058582964aa012287b0c7a4d9, type: 3}
+  - Name: CID_7
+    Prefab: {fileID: -2410353411162175921, guid: 072f915985622944ab4f7ae7c23939d4, type: 3}
+  - Name: CID_8
+    Prefab: {fileID: -2410353411162175921, guid: beb39a391a88e524b8ed79d39f45dcb8, type: 3}
+  - Name: CID_9
+    Prefab: {fileID: -2410353411162175921, guid: 3cfc3d72d1552f84ebfb06cb1210dc96, type: 3}
+  - Name: CID_10
+    Prefab: {fileID: -2410353411162175921, guid: 6e815ad2fd7fefc4ebcbfc52d8d6f21f, type: 3}
+  - Name: CID_11
+    Prefab: {fileID: -2410353411162175921, guid: 48daf9f9e70cc7a4db1aab4e36d2117e, type: 3}
+  - Name: CID_12
+    Prefab: {fileID: -2410353411162175921, guid: 4214fb09792ee6e448f46b3db58ff5f4, type: 3}
+  - Name: CID_13
+    Prefab: {fileID: -2410353411162175921, guid: e7564c2685f0cc745b5c8a022b6f2fce, type: 3}
+  - Name: CID_14
+    Prefab: {fileID: -2410353411162175921, guid: 20bf7eb086e57654598eb7512fd5645b, type: 3}
+  - Name: CID_15
+    Prefab: {fileID: -2410353411162175921, guid: 4327e9e00288d174584db83bb98ddf2f, type: 3}
+  - Name: CID_16
+    Prefab: {fileID: -2410353411162175921, guid: 38c0fc243948bb14a9e6a5772c3c2cbf, type: 3}
+  - Name: CID_17
+    Prefab: {fileID: -2410353411162175921, guid: 90372b7d32aa71e4fb901231cec988e7, type: 3}
+  - Name: CID_18
+    Prefab: {fileID: -2410353411162175921, guid: 97269b688b824614d8428d62cc1f00bb, type: 3}
+  - Name: CID_19
+    Prefab: {fileID: -2410353411162175921, guid: efa20cec875b9b747849afd02e0fb50e, type: 3}
+  - Name: CID_20
+    Prefab: {fileID: -2410353411162175921, guid: 165cb586a459ee5459598f0948cc8ec0, type: 3}
+  - Name: CID_21
+    Prefab: {fileID: -2410353411162175921, guid: e062ba5c6eae3d047ab19e63f31ecf3e, type: 3}
+  - Name: CID_22
+    Prefab: {fileID: -2410353411162175921, guid: e3d59f66825dab342bb61ebefbe7ef28, type: 3}
+  - Name: CID_23
+    Prefab: {fileID: -2410353411162175921, guid: 42d8a25b45d795f458c67586d22fff58, type: 3}
+  - Name: CID_24
+    Prefab: {fileID: -2410353411162175921, guid: 80f04637b0d9b6140808778c81a5d922, type: 3}
+  - Name: CID_25
+    Prefab: {fileID: -2410353411162175921, guid: 228cb63d177c30141abfdd7f021962de, type: 3}
+  - Name: CID_26
+    Prefab: {fileID: -2410353411162175921, guid: 090ca605c98b9d940930775bed4e37fd, type: 3}
+  - Name: CID_27
+    Prefab: {fileID: -2410353411162175921, guid: 0a3b05e734cd8464cacd8b8c50c75a9d, type: 3}
+  - Name: CID_28
+    Prefab: {fileID: -2410353411162175921, guid: d81c673fb9ab7ed42b3e275e2b72ae24, type: 3}
+  - Name: CID_29
+    Prefab: {fileID: -2410353411162175921, guid: 6c6ed668d70f3ed4293d59a610963cc5, type: 3}
+  - Name: CID_30
+    Prefab: {fileID: -2410353411162175921, guid: 59445bf210d5cfa4890afb19c933b260, type: 3}
+  - Name: CID_31
+    Prefab: {fileID: -2410353411162175921, guid: 3da15477b0ba1fe449fd8c0775011f7b, type: 3}
+  - Name: CID_32
+    Prefab: {fileID: -2410353411162175921, guid: 96a5ca1f5b8ade2499d7c6834f495675, type: 3}
+  - Name: CID_33
+    Prefab: {fileID: -2410353411162175921, guid: 4065a94b9b58d0543b2baa5a42531cd5, type: 3}
+  - Name: CID_34
+    Prefab: {fileID: -2410353411162175921, guid: 383c89d303021754085d36e9b5651625, type: 3}
+  - Name: CID_35
+    Prefab: {fileID: -2410353411162175921, guid: b5e809c45f9212447b4cadea2e5e793b, type: 3}
+  - Name: CID_36
+    Prefab: {fileID: -2410353411162175921, guid: e32c7f9ff52891d44a23f0ef525eb6e3, type: 3}
+  - Name: CID_37
+    Prefab: {fileID: -2410353411162175921, guid: 75b69a1b664533b46a43131669fc289a, type: 3}
+  - Name: CID_38
+    Prefab: {fileID: -2410353411162175921, guid: fe4679a62a6a5be489cb358d386c4d43, type: 3}

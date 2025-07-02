@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEditor.U2D.Animation;
 using UnityEngine;
 
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterPackage : BaseSystem
 {
+    private CharacterData     characterData;
     private AISystem          _aiSystem;
     public  string            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
     public  List<DicePackage> dicePackger = new(); // 骰子
