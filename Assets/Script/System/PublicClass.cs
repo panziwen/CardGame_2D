@@ -141,7 +141,7 @@ public class DicePackage : BaseSystem
     private          DiceCell       _parent;
     private          float          _luckyValue = 0.5f;
     private          Character      _owner;
-    public           Character      Owner;
+    public           Character      Owner => _owner;
 
     public DicePackage(EventCenter eventCenter)
     {
