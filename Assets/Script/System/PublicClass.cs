@@ -5,17 +5,17 @@ using UnityEngine;
 
 public class CurGameData : BaseSystem
 {
-    public int                               BigBlind;   // 大盲注金额
-    public int                               CurrentBet; // 当前本轮最高下注
-    public int                               LastBet;    //上一次下注
-    public int                               MainPot;    // 主池总额
-    public CharacterPackage                  NpcAtt;
-    public CharacterPackage                  PlayerAtt;
+    public int BigBlind; // 大盲注金额
+    public int CurrentBet; // 当前本轮最高下注
+    public int LastBet; //上一次下注
+    public int MainPot; // 主池总额
+    public CharacterPackage NpcAtt;
+    public CharacterPackage PlayerAtt;
     public Dictionary<CharacterPackage, int> SidePot = new(); // 边池总额
-    public int                               SmallBlind;      // 小盲注金额
-    public bool                              CanContinueThisGame => PlayerAtt.Chips >= BigBlind && NpcAtt.Chips >= BigBlind;
-    public bool                              NextState           => PlayerAtt.HasActed          && NpcAtt.HasActed;
-    public int                               CharacterCount      => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
+    public int SmallBlind; // 小盲注金额
+    public bool CanContinueThisGame => PlayerAtt.Chips >= BigBlind && NpcAtt.Chips >= BigBlind;
+    public bool NextState => PlayerAtt.HasActed && NpcAtt.HasActed;
+    public int CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
 
     public void Init(Character player, Character npc)
     {
@@ -83,7 +83,7 @@ public class CurGameData : BaseSystem
             Debug.Log("平局");
         }
 
-        MainPot         = 0;
+        MainPot            = 0;
         SidePot[PlayerAtt] = 0;
         SidePot[NpcAtt]    = 0;
     }
@@ -194,9 +194,9 @@ public class DicePackage : BaseSystem
         }
 
         int neutralFaceNum = faceCount - goodFaceNum - badFaceNum;
-        var g              = SkillData.AllPositiveSkillData.RandomList().Take_safe(goodFaceNum);
-        var b              = SkillData.AllPositiveSkillData.RandomList().Take_safe(badFaceNum);
-        var n              = SkillData.AllPositiveSkillData.RandomList().Take_safe(neutralFaceNum);
+        var g              = SkillData.GetRandomPositiveSkillData(goodFaceNum);
+        var b              = SkillData.GetRandomNegativeSkillData(badFaceNum);
+        var n              = SkillData.GetRandomNeutralSkillData(neutralFaceNum);
         var allSkills      = new List<SkillData>();
         allSkills.AddRange(g);
         allSkills.AddRange(b);

@@ -262,6 +262,39 @@ public class SkillData : BaseEntity<SkillData>
     {
         return AllSkillData.Find(d => d.f_SkillName == __skill);
     }
+
+    public static List<SkillData> GetRandomPositiveSkillData(int count)
+    {
+        var result = new List<SkillData>();
+        for (int i = 0; i < count; i++)
+        {
+            result.Add(AllPositiveSkillData.RandomList().FirstOrDefault());
+        }
+
+        return result;
+    }
+
+    public static List<SkillData> GetRandomNegativeSkillData(int count)
+    {
+        var result = new List<SkillData>();
+        for (int i = 0; i < count; i++)
+        {
+            result.Add(AllNegativeSkillData.RandomList().FirstOrDefault());
+        }
+
+        return result;
+    }
+
+    public static List<SkillData> GetRandomNeutralSkillData(int count)
+    {
+        var result = new List<SkillData>();
+        for (int i = 0; i < count; i++)
+        {
+            result.Add(AllNeutralSkillData.RandomList().FirstOrDefault());
+        }
+
+        return result;
+    }
 }
 
 public class CharacterData : BaseEntity<CharacterData>
