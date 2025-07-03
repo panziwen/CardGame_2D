@@ -76,27 +76,6 @@ public abstract class BaseEntity<T> where T : BaseEntity<T>, new()
     {
         return _entities.FindAll(o => o != null);
     }
-
-    public static void ForEach(Action<T> action) //需要测试 TODO
-    {
-        _entities.ForEach(action.Invoke);
-    }
-
-    public void Delete()
-    {
-        //没写 TODO
-    }
-
-    /// <summary>
-    ///     创建一个新的实体对象并添加到实体列表中
-    /// </summary>
-    /// <returns>返回新创建的实体对象</returns>
-    public static T NewEntity()
-    {
-        var entity = new T();
-        _entities.Add(entity);
-        return entity;
-    }
 }
 
 public class PokerData : BaseEntity<PokerData>
