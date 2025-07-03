@@ -4,23 +4,23 @@ using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
-    private EventCenter     _eventCenter;
-    private TableSystem     _tableSystem;
-    private CardRule        _cardRule;
+    private EventCenter _eventCenter;
+    private TableSystem _tableSystem;
+    private CardRule _cardRule;
     private List<PokerData> _deck = new();
 
     private CharacterPackage player => _tableSystem.PlayerAtt;
-    private CharacterPackage enemy  => _tableSystem.NpcAtt;
+    private CharacterPackage enemy => _tableSystem.NpcAtt;
 
     // 标记当前已经发出的牌索引
-    private int _deckIndex    = 1;
-    public  int _decksOfCards = 1;
+    private int _deckIndex = 1;
+    public int _decksOfCards = 1;
 
     public void Init(TableSystem tableSystem, EventCenter eventCenter, CardRule cardRule)
     {
         _tableSystem = tableSystem;
         _eventCenter = eventCenter;
-        _cardRule    = cardRule;
+        _cardRule = cardRule;
     }
 
     public void ReTurn()
