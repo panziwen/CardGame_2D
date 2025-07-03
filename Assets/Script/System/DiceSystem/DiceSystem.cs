@@ -19,8 +19,8 @@ public class DiceSystem : BaseSystem
     }
 
     private CurGameData      CurGameData => _tableSystem.CurGameData;
-    private CharacterPackage PlayerAtt      => _tableSystem.CurGameData.PlayerAtt;
-    private CharacterPackage NpcAtt         => _tableSystem.CurGameData.NpcAtt;
+    private CharacterPackage PlayerAtt   => _tableSystem.CurGameData.PlayerAtt;
+    private CharacterPackage NpcAtt      => _tableSystem.CurGameData.NpcAtt;
 
     public void NewGameInit()
     {
