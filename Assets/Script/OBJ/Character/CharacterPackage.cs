@@ -7,7 +7,8 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterPackage : BaseSystem
 {
-    private CharacterData     characterData;
+    private Character         _self;
+    private CharacterData     _characterData;
     private AISystem          _aiSystem;
     public  string            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
     public  List<DicePackage> dicePackger = new(); // 骰子
@@ -34,13 +35,23 @@ public class CharacterPackage : BaseSystem
     public int DiceCount => dicePackger.Count; // 当前积分（用于累计得分或升级）
 
     // 初始化角色属性（创建角色或新游戏开始时调用）
-    public void Init(string name, int initialChips, CharacterPackage enemy)
+    public void Init(CharacterData characterData, Character self)
     {
-        CharacterName = name;
-        Chips         = initialChips;
-        Enemy         = enemy;
+        _self          = self;
+        _characterData = characterData;
+        CharacterName  = _characterData.f_CharacterName;
+        Chips          = _characterData.f_Chips;
         HandCards.Clear();
         Score = 0;
+        Debug.Log($"{_self.CType.ToString()},角色属性初始化完毕");
+        Debug.Log($"角色名字:{characterData.f_CharacterName}");
+        Debug.Log($"角色资产:{characterData.f_Chips}");
+        Debug.Log($"角色能力:{characterData.f_Dis}");
+    }
+
+    public void SetEnemy(CharacterPackage enemy)
+    {
+        Enemy = enemy;
     }
 
     // 添加单张手牌

@@ -267,7 +267,14 @@ public class SkillData : BaseEntity<SkillData>
 public class CharacterData : BaseEntity<CharacterData>
 {
     public string f_ID;
+    public string f_CID;
     public string f_CharacterName;
+    public int    f_Chips;
     public string f_CharacterType;
     public string f_Dis;
+
+    public static CharacterData GetData(string cid)
+    {
+        return _entities.Find(d => d.f_CID == cid);
+    }
 }

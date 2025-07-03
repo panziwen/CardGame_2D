@@ -91,6 +91,7 @@ public enum ActionType
 
 public enum CharacterType
 {
+    None,
     Player,
     Npc,
     Boss

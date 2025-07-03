@@ -1,14 +1,51 @@
-﻿public class Character : OBJ
-{
-    public CharacterData    CharacterData;
-    public CharacterPackage Attribute;
-    public CharacterType    CType;
+﻿using System;
+using System.Linq;
+using UnityEditor.Localization.Plugins.XLIFF.V20;
+using UnityEngine;
 
-    public virtual void CharacterInit(AISystem _aiSystem, TableSystem _tableSystem)
+public class Character : OBJ
+{
+    public CharacterData    Data;
+    public Character        Enemy;
+    public CharacterPackage Attribute;
+
+    private CharacterType _type = CharacterType.None;
+
+    public CharacterType CType
     {
-        Attribute = new CharacterPackage(_aiSystem);
-        Attribute.Init("CID_1", 1000, _npc); //node 这里完善
-        _tableSystem.Connect(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
-        _bettingSystem.NewGameInit();
+        get
+        {
+            if (_type == CharacterType.None)
+            {
+                var data = CSharpExpand.EnumToList<CharacterType>();
+                foreach (var o in data.Where(o => o.ToString() == Data.f_CharacterType))
+                {
+                    _type = o;
+                    if (o == CharacterType.None)
+                    {
+                        Debug.LogException(new Exception("当前角色数据出问题了,请检查表格"));
+                    }
+
+                    return _type;
+                }
+            }
+
+            return _type;
+        }
+    }
+
+    public virtual void CharacterInit(string CharacterName, AISystem _aiSystem, TableSystem _tableSystem)
+    {
+        Data      ??= CharacterData.GetData(CharacterName);
+        //node 
+        Debug.Log($"{CType.ToString()},角色初始化");
+        Attribute =   new CharacterPackage(_aiSystem);
+        Attribute.Init(Data, this); //node 这里完善
+    }
+
+    public virtual void ConnectEnemy(Character enemy)
+    {
+        Enemy = enemy;
+        Attribute.SetEnemy(Enemy.Attribute);
     }
 }

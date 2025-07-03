@@ -16,8 +16,8 @@ public class BettingSystem : BaseSystem
         EventListener();
     }
 
-    private CharacterPackage _player      => _curGameData.Player;
-    private CharacterPackage _npc         => _curGameData.Npc;
+    private CharacterPackage PlayerAtt      => _curGameData.PlayerAtt;
+    private CharacterPackage NpcAtt         => _curGameData.NpcAtt;
     private CurGameData      _curGameData => _tableSystem.CurGameData;
     public  CurGameData      CurGameData  => _curGameData;
     public  int              BigBlind     => _curGameData.BigBlind;
@@ -28,15 +28,15 @@ public class BettingSystem : BaseSystem
 
     public void NewGameInit()
     {
-        _curGameData.Player.ResetForNewGame();
-        _curGameData.Npc.ResetForNewGame();
+        _curGameData.PlayerAtt.ResetForNewGame();
+        _curGameData.NpcAtt.ResetForNewGame();
         _eventCenter.RefreshCharacter.Invoke();
     }
 
     public void SetDealer(bool isPlayer)
     {
-        _player.IsDealer = isPlayer;
-        _npc.IsDealer    = !isPlayer;
+        PlayerAtt.IsDealer = isPlayer;
+        NpcAtt.IsDealer    = !isPlayer;
     }
 
     public void SetBlinds(int bb, int sb)
@@ -120,8 +120,8 @@ public class BettingSystem : BaseSystem
     private void StartBettingRound(bool isPreFlop)
     {
         // 重置当前下注
-        _player.ResetForNewRound();
-        _npc.ResetForNewRound();
+        PlayerAtt.ResetForNewRound();
+        NpcAtt.ResetForNewRound();
 
         // 正常下注
         BettingTurn();
@@ -130,7 +130,7 @@ public class BettingSystem : BaseSystem
     /// 单人决策流程
     private void BettingTurn()
     {
-        if (_player == null || _npc == null) return;
+        if (PlayerAtt == null || NpcAtt == null) return;
         //获得当前下注的人
         var curCharacter = GetCurBetCharacter();
         if (curCharacter == null)

@@ -7,8 +7,8 @@ public class BettingRule : BaseSystem
     private BettingSystem    _bettingSystem;
     private EventCenter      _eventCenter;
     private bool             _thisGameFirst = true;
-    private CharacterPackage _player => _bettingSystem.CurGameData.Player;
-    private CharacterPackage _npc    => _bettingSystem.CurGameData.Npc;
+    private CharacterPackage PlayerAtt => _bettingSystem.CurGameData.PlayerAtt;
+    private CharacterPackage NpcAtt    => _bettingSystem.CurGameData.NpcAtt;
 
     public void Init()
     {
@@ -27,7 +27,7 @@ public class BettingRule : BaseSystem
     public void ChoseDealer()
     {
         // 校验玩家对象是否有效
-        if (_player == null || _npc == null)
+        if (PlayerAtt == null || NpcAtt == null)
         {
             Debug.LogError("ChoseDealer 失败：_player 或 _npc 未初始化。");
             return;
@@ -42,7 +42,7 @@ public class BettingRule : BaseSystem
     private void Dealer()
     {
         // 使用 Unity 的随机系统在 [0, 1] 中随机选择一个庄家
-        if (_player.IsDealer == false && _npc.IsDealer == false)
+        if (PlayerAtt.IsDealer == false && NpcAtt.IsDealer == false)
         {
             var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
             _bettingSystem.SetDealer(isPlayerDealer);
@@ -50,14 +50,14 @@ public class BettingRule : BaseSystem
         }
         else
         {
-            _bettingSystem.SetDealer(!_player.IsDealer);
+            _bettingSystem.SetDealer(!PlayerAtt.IsDealer);
         }
     }
 
     private void SetBlinds()
     {
         // 校验必需的依赖
-        if (_bettingSystem == null || _player == null || _npc == null)
+        if (_bettingSystem == null || PlayerAtt == null || NpcAtt == null)
         {
             Debug.LogError("SetBlinds 失败：_bettingSystem、_player 或 _npc 未初始化。");
             return;
@@ -66,16 +66,16 @@ public class BettingRule : BaseSystem
 
         // 小盲和大盲注分配
         CharacterPackage smallBlindPlayer, bigBlindPlayer;
-        if (_player.IsDealer)
+        if (PlayerAtt.IsDealer)
         {
             // 庄家给小盲（德州扑克反之，可以按规则调整）
-            smallBlindPlayer = _npc;
-            bigBlindPlayer   = _player;
+            smallBlindPlayer = NpcAtt;
+            bigBlindPlayer   = PlayerAtt;
         }
         else
         {
-            smallBlindPlayer = _player;
-            bigBlindPlayer   = _npc;
+            smallBlindPlayer = PlayerAtt;
+            bigBlindPlayer   = NpcAtt;
         }
 
         var bigBlind   = 0; // 默认大盲注
@@ -110,13 +110,13 @@ public class BettingRule : BaseSystem
 
     public CharacterPackage GetCurBetCharacter()
     {
-        if (_player == null || _npc == null)
+        if (PlayerAtt == null || NpcAtt == null)
         {
             Debug.LogError("GetCurBetCharacter 失败：玩家对象未初始化");
             return null;
         }
 
-        if (_player.HasFolded || _npc.HasFolded)
+        if (PlayerAtt.HasFolded || NpcAtt.HasFolded)
         {
             Debug.Log("GetCurBetCharacter 有人弃牌,直接开牌");
             return null;
@@ -124,15 +124,15 @@ public class BettingRule : BaseSystem
 
         //bug 这里逻辑不完全
         CharacterPackage curAction;
-        if (_player.IsDealer)
+        if (PlayerAtt.IsDealer)
         {
-            curAction = _npc;
-            if (_npc.HasActed && _player.HasActed == false) curAction = _player;
+            curAction = NpcAtt;
+            if (NpcAtt.HasActed && PlayerAtt.HasActed == false) curAction = PlayerAtt;
         }
         else
         {
-            curAction = _player;
-            if (_npc.HasActed == false && _player.HasActed) curAction = _npc;
+            curAction = PlayerAtt;
+            if (NpcAtt.HasActed == false && PlayerAtt.HasActed) curAction = NpcAtt;
         }
 
         return curAction;

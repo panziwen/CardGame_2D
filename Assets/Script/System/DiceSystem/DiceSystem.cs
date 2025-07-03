@@ -19,8 +19,8 @@ public class DiceSystem : BaseSystem
     }
 
     private CurGameData      CurGameData => _tableSystem.CurGameData;
-    private CharacterPackage Player      => _tableSystem.CurGameData.Player;
-    private CharacterPackage Npc         => _tableSystem.CurGameData.Npc;
+    private CharacterPackage PlayerAtt      => _tableSystem.CurGameData.PlayerAtt;
+    private CharacterPackage NpcAtt         => _tableSystem.CurGameData.NpcAtt;
 
     public void NewGameInit()
     {
@@ -46,22 +46,22 @@ public class DiceSystem : BaseSystem
 
     private void GetDiceToCharacter()
     {
-        _diceRule.GetDiceToCharacter(Player, out var playerDice, out var npcDice);
-        Player.SetCurrentDice(playerDice);
-        Npc.SetCurrentDice(npcDice);
+        _diceRule.GetDiceToCharacter(PlayerAtt, out var playerDice, out var npcDice);
+        PlayerAtt.SetCurrentDice(playerDice);
+        NpcAtt.SetCurrentDice(npcDice);
     }
 
     private void CharacterUseDice()
     {
         //node 临时用AI模拟操作流程.
-        var playerDice = Player.UseDice();
+        var playerDice = PlayerAtt.UseDice();
         if (playerDice != null)
         {
             _tableSystem.AddUsedDice(new List<DicePackage> { playerDice });
             _tableSystem.CreateDiceOBJ(playerDice);
         }
 
-        var npcDice = Npc.UseDice();
+        var npcDice = NpcAtt.UseDice();
         if (npcDice != null)
         {
             _tableSystem.AddUsedDice(new List<DicePackage> { npcDice });

@@ -8,8 +8,8 @@ public class CardSystem : BaseSystem
     private TableSystem     _tableSystem;
     private List<PokerData> _deck = new();
 
-    private CharacterPackage player => _tableSystem.Player;
-    private CharacterPackage enemy  => _tableSystem.Npc;
+    private CharacterPackage player => _tableSystem.PlayerAtt;
+    private CharacterPackage enemy  => _tableSystem.NpcAtt;
 
     // 标记当前已经发出的牌索引
     private int _deckIndex    = 1;

@@ -50,14 +50,19 @@ public class GameFlowController : BaseSystem
         if (playerobj != null && playerobj.Prefab != null)
         {
             _player = Object.Instantiate(playerobj.Prefab);
-            _player.CharacterInit(_aiSystem, _tableSystem);
+            _player.CharacterInit("CID_1", _aiSystem, _tableSystem);
         }
 
         if (npcobj != null && npcobj.Prefab != null)
         {
             _npc = Object.Instantiate(npcobj.Prefab);
-            _npc.CharacterInit(_aiSystem, _tableSystem);
+            _npc.CharacterInit("CID_13", _aiSystem, _tableSystem);
         }
+
+        _player?.ConnectEnemy(_npc);
+        _npc?.ConnectEnemy(_player);
+        _tableSystem.Connect(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
+        _bettingSystem.NewGameInit();
     }
 
     private void ResetActors()

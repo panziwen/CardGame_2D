@@ -22,10 +22,10 @@ public class TableSystem : BaseSystem
         _eventCenter       = eventCenter;
     }
 
-    private int              PlayerCardCount => _curGameData.Player.HandCards.Count;
-    private int              NpcCardCount    => _curGameData.Npc.HandCards.Count;
-    public  CharacterPackage Player          => _curGameData.Player;
-    public  CharacterPackage Npc             => _curGameData.Npc;
+    private int              PlayerCardCount => _curGameData.PlayerAtt.HandCards.Count;
+    private int              NpcCardCount    => _curGameData.NpcAtt.HandCards.Count;
+    public  CharacterPackage PlayerAtt          => _curGameData.PlayerAtt;
+    public  CharacterPackage NpcAtt             => _curGameData.NpcAtt;
 
     public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
@@ -41,7 +41,7 @@ public class TableSystem : BaseSystem
 
     public bool CanContinueThisGame => _curGameData.CanContinueThisGame;
 
-    public void Connect(CharacterPackage player, CharacterPackage npc, BettingSystem bettingSystem,
+    public void Connect(Character player, Character npc, BettingSystem bettingSystem,
                         CardSystem       cardSystem,
                         DiceSystem       diceSystem)
     {
@@ -84,11 +84,11 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     Table.playerCardBoxParent.SetCell(card);
-                    Player.HandCards.Add(card.Package);
+                    PlayerAtt.HandCards.Add(card.Package);
                     break;
                 case BelongTo.Npc:
                     Table.npcCardBoxParent.SetCell(card);
-                    Npc.HandCards.Add(card.Package);
+                    NpcAtt.HandCards.Add(card.Package);
                     break;
                 case BelongTo.Public:
                     Table.publicCardBoxParent.SetCell(card);
@@ -126,7 +126,7 @@ public class TableSystem : BaseSystem
             }
 
             // 首次决定谁先发
-            if (_next == BelongTo.No) _next = Player.IsDealer ? BelongTo.Npc : BelongTo.Player;
+            if (_next == BelongTo.No) _next = PlayerAtt.IsDealer ? BelongTo.Npc : BelongTo.Player;
 
             var current = _next;
 

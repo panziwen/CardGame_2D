@@ -9,27 +9,27 @@ public class CurGameData : BaseSystem
     public int                               CurrentBet; // 当前本轮最高下注
     public int                               LastBet;    //上一次下注
     public int                               MainPot;    // 主池总额
-    public CharacterPackage                  Npc;
-    public CharacterPackage                  Player;
+    public CharacterPackage                  NpcAtt;
+    public CharacterPackage                  PlayerAtt;
     public Dictionary<CharacterPackage, int> SidePot = new(); // 边池总额
     public int                               SmallBlind;      // 小盲注金额
-    public bool                              CanContinueThisGame => Player.Chips >= BigBlind && Npc.Chips >= BigBlind;
-    public bool                              NextState           => Player.HasActed          && Npc.HasActed;
-    public int                               CharacterCount      => (Player != null ? 1 : 0) + (Npc != null ? 1 : 0);
+    public bool                              CanContinueThisGame => PlayerAtt.Chips >= BigBlind && NpcAtt.Chips >= BigBlind;
+    public bool                              NextState           => PlayerAtt.HasActed          && NpcAtt.HasActed;
+    public int                               CharacterCount      => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
 
-    public void Init(CharacterPackage player, CharacterPackage npc)
+    public void Init(Character player, Character npc)
     {
-        Player = player;
-        Npc    = npc;
-        Player.ResetForNewGame();
-        Npc.ResetForNewGame();
+        PlayerAtt = player.Attribute;
+        NpcAtt    = npc.Attribute;
+        PlayerAtt.ResetForNewGame();
+        NpcAtt.ResetForNewGame();
         SmallBlind = 0;
         BigBlind   = 0;
         LastBet    = 0;
         CurrentBet = 0;
         MainPot    = 0;
-        SidePot.Add(Player, 0);
-        SidePot.Add(Npc,    0);
+        SidePot.Add(PlayerAtt, 0);
+        SidePot.Add(NpcAtt,    0);
     }
 
     public void SetBlinds(int bb, int sb)
@@ -52,40 +52,40 @@ public class CurGameData : BaseSystem
         Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
         if (playerScore > npcScore)
         {
-            Player.AddChips(MainPot);
-            Player.AddChips(SidePot[Player]);
+            PlayerAtt.AddChips(MainPot);
+            PlayerAtt.AddChips(SidePot[PlayerAtt]);
             Debug.Log("玩家胜利！");
         }
         else if (playerScore < npcScore)
         {
-            Npc.AddChips(MainPot);
-            Npc.AddChips(SidePot[Player]);
+            NpcAtt.AddChips(MainPot);
+            NpcAtt.AddChips(SidePot[PlayerAtt]);
             Debug.Log("对家胜利！");
         }
         else
         {
             var splitAmount = MainPot / 2;
             var remainder   = MainPot % 2;
-            Player.ModifyChips(splitAmount);
-            Player.AddChips(SidePot[Player]);
-            Npc.ModifyChips(splitAmount);
-            Npc.AddChips(SidePot[Npc]);
-            if (Player.IsDealer)
+            PlayerAtt.ModifyChips(splitAmount);
+            PlayerAtt.AddChips(SidePot[PlayerAtt]);
+            NpcAtt.ModifyChips(splitAmount);
+            NpcAtt.AddChips(SidePot[NpcAtt]);
+            if (PlayerAtt.IsDealer)
             {
-                Npc.AddChips(remainder);
+                NpcAtt.AddChips(remainder);
             }
             else
             {
-                Npc.AddChips(splitAmount);
-                Player.AddChips(remainder);
+                NpcAtt.AddChips(splitAmount);
+                PlayerAtt.AddChips(remainder);
             }
 
             Debug.Log("平局");
         }
 
         MainPot         = 0;
-        SidePot[Player] = 0;
-        SidePot[Npc]    = 0;
+        SidePot[PlayerAtt] = 0;
+        SidePot[NpcAtt]    = 0;
     }
 
     protected override void EventListener()
