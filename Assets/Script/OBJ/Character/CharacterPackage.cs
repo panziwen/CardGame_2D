@@ -97,7 +97,7 @@ public class CharacterPackage : BaseSystem
             Debug.Log($"{CharacterName}正在使用骰子");
             if (dice == null) return null;
             dicePackger.Remove(dice);
-            dice.InitDice();
+            dice.InitDice(_self);
             return dice;
         }
 

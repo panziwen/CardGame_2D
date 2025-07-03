@@ -140,6 +140,8 @@ public class DicePackage : BaseSystem
     public           bool           UnitsPlace;
     private          DiceCell       _parent;
     private          float          _luckyValue = 0.5f;
+    private          Character      _owner;
+    public           Character      Owner;
 
     public DicePackage(EventCenter eventCenter)
     {
@@ -158,7 +160,7 @@ public class DicePackage : BaseSystem
         return DiceFaces.FirstOrDefault(d => d.FaceValue == value);
     }
 
-    public void InitDice(float lucky = 0.5f)
+    public void InitDice(Character owner, float lucky = 0.5f)
     {
         _luckyValue = lucky;
         for (var i = 0; i < Sides; i++)
@@ -168,6 +170,7 @@ public class DicePackage : BaseSystem
             DiceFaces.Add(face);
         }
 
+        _owner = owner;
         GetFaceSkill();
     }
 
@@ -239,7 +242,6 @@ public class DiceFace : BaseSystem
         FaceValue     = __faceValue;
         TriggerEvent  = TriggerEvent.None;
         TriggerTiming = TriggerTiming.None;
-        SkillInit();
     }
 
     public DiceFace(int __faceValue, EventCenter eventCenter, TriggerTiming __triggerTiming = TriggerTiming.None)
@@ -247,7 +249,6 @@ public class DiceFace : BaseSystem
         _eventCenter  = eventCenter;
         FaceValue     = __faceValue;
         TriggerTiming = __triggerTiming;
-        SkillInit();
     }
 
     public int           FaceValue     { get; }
@@ -257,6 +258,7 @@ public class DiceFace : BaseSystem
     public void InitData(SkillData skillData)
     {
         _skillData = skillData;
+        SkillInit();
     }
 
     public void SkillInit()
@@ -265,10 +267,11 @@ public class DiceFace : BaseSystem
         {
             var curSkill = SkillLibrary.GenSKillByCellName(_skillData.f_SkillName);
             _skill = curSkill;
-            if (_skill != null)
+            if (_skill != null && _skill is DiceSkill diceSkill)
             {
                 //node 这里需要设置一下内容
-                _skill.SetEventCenter(_eventCenter);
+                diceSkill.SetEventCenter(_eventCenter);
+                diceSkill.owner = parent.Owner;
             }
         }
 
