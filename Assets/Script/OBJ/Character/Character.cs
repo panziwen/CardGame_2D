@@ -5,11 +5,11 @@ using UnityEngine;
 
 public class Character : OBJ
 {
-    public CharacterData    Data;
-    public Character        Enemy;
-    public CharacterPackage Attribute;
-
-    private CharacterType _type = CharacterType.None;
+    public    CharacterData    Data;
+    public    Character        Enemy;
+    public    CharacterPackage Attribute;
+    protected TableSystem      tableSystem;
+    private   CharacterType    _type = CharacterType.None;
 
     public CharacterType CType
     {
@@ -36,16 +36,21 @@ public class Character : OBJ
 
     public virtual void CharacterInit(string CharacterName, AISystem _aiSystem, TableSystem _tableSystem)
     {
-        Data      ??= CharacterData.GetData(CharacterName);
+        tableSystem =   _tableSystem;
+        Data        ??= CharacterData.GetData(CharacterName);
         //node 
         Debug.Log($"{CType.ToString()},角色初始化");
-        Attribute =   new CharacterPackage(_aiSystem);
-        Attribute.Init(Data, this); //node 这里完善
+        Attribute = new CharacterPackage(_aiSystem);
+        Attribute.Init(Data, this);
     }
 
     public virtual void ConnectEnemy(Character enemy)
     {
         Enemy = enemy;
         Attribute.SetEnemy(Enemy.Attribute);
+    }
+
+    public void GetACard()
+    {
     }
 }

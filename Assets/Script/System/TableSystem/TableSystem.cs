@@ -24,8 +24,8 @@ public class TableSystem : BaseSystem
 
     private int              PlayerCardCount => _curGameData.PlayerAtt.HandCards.Count;
     private int              NpcCardCount    => _curGameData.NpcAtt.HandCards.Count;
-    public  CharacterPackage PlayerAtt          => _curGameData.PlayerAtt;
-    public  CharacterPackage NpcAtt             => _curGameData.NpcAtt;
+    public  CharacterPackage PlayerAtt       => _curGameData.PlayerAtt;
+    public  CharacterPackage NpcAtt          => _curGameData.NpcAtt;
 
     public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
@@ -41,9 +41,9 @@ public class TableSystem : BaseSystem
 
     public bool CanContinueThisGame => _curGameData.CanContinueThisGame;
 
-    public void Connect(Character player, Character npc, BettingSystem bettingSystem,
-                        CardSystem       cardSystem,
-                        DiceSystem       diceSystem)
+    public void Connect(Character  player, Character npc, BettingSystem bettingSystem,
+                        CardSystem cardSystem,
+                        DiceSystem diceSystem)
     {
         _curGameData.Init(player, npc);
         _bettingSystem = bettingSystem;
