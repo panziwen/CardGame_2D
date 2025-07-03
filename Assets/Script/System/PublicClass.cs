@@ -215,7 +215,7 @@ public class DicePackage : BaseSystem
         var shuffledDiceFaces = DiceFaces.OrderBy(_ => UnityEngine.Random.value).ToList();
         for (int i = 0; i < faceCount; i++)
         {
-            shuffledDiceFaces[i].InitData(allSkills[i]);
+            shuffledDiceFaces[i].InitData(allSkills[i], this);
         }
     }
 
@@ -255,9 +255,14 @@ public class DiceFace : BaseSystem
     public TriggerEvent  TriggerEvent  { get; private set; }
     public TriggerTiming TriggerTiming { get; private set; }
 
-    public void InitData(SkillData skillData)
+    public void InitData(SkillData skillData, DicePackage p)
     {
         _skillData = skillData;
+        if (parent == null || parent != p)
+        {
+            parent = p;
+        }
+
         SkillInit();
     }
 
@@ -267,11 +272,12 @@ public class DiceFace : BaseSystem
         {
             var curSkill = SkillLibrary.GenSKillByCellName(_skillData.f_SkillName);
             _skill = curSkill;
-            if (_skill != null && _skill is DiceSkill diceSkill)
+            if (_skill is DiceSkill diceSkill)
             {
                 //node 这里需要设置一下内容
                 diceSkill.SetEventCenter(_eventCenter);
-                diceSkill.owner = parent.Owner;
+                diceSkill.Owner     = parent.Owner;
+                diceSkill.SkillData = _skillData;
             }
         }
 

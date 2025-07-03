@@ -2,8 +2,6 @@
 
 public class DiceSkill : Skill
 {
-    public Character owner;
-
     protected override void Init()
     {
         base.Init();
@@ -34,6 +32,7 @@ public class DiceSkill : Skill
     protected virtual void DiceEffect()
     {
         Debug.Log("骰子技能触发");
+        Debug.Log($"{Owner.Attribute.CharacterName}触发骰子技能{SkillName}");
     }
 
     protected virtual void DiceUnload()

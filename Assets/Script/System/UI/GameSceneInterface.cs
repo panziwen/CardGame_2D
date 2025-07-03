@@ -12,6 +12,7 @@
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        GameFlow.CreateCharacter();
         DrawCard.self.onClick.AddListener(DrawCardEvent);
         RollDice.self.onClick.AddListener(RollDiceEvent);
         GameFlow.StartGame();
