@@ -36,7 +36,7 @@ public class DiceSystem : BaseSystem
         var result = new List<DicePackage>();
         for (var i = 0; i < count; i++)
         {
-            var d = new DicePackage();
+            var d = new DicePackage(_eventCenter);
             d.Sides = _diceRule.SetNewDice(type);
             result.Add(d);
         }

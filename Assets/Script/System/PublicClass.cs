@@ -133,12 +133,18 @@ public class CardPackage : BaseSystem
 
 public class DicePackage : BaseSystem
 {
-    public  List<DiceFace> DiceFaces = new();
-    public  DiceType       DiceType;
-    public  int            Sides;
-    public  bool           UnitsPlace;
-    private DiceCell       _parent;
-    private float          _luckyValue = 0.5f;
+    private readonly EventCenter    _eventCenter;
+    public           List<DiceFace> DiceFaces = new();
+    public           DiceType       DiceType;
+    public           int            Sides;
+    public           bool           UnitsPlace;
+    private          DiceCell       _parent;
+    private          float          _luckyValue = 0.5f;
+
+    public DicePackage(EventCenter eventCenter)
+    {
+        _eventCenter = eventCenter;
+    }
 
     public DiceFace GetValue()
     {
@@ -158,7 +164,7 @@ public class DicePackage : BaseSystem
         for (var i = 0; i < Sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
-            var face = new DiceFace(i + 1);
+            var face = new DiceFace(i + 1, _eventCenter);
             DiceFaces.Add(face);
         }
 
@@ -218,9 +224,11 @@ public class DicePackage : BaseSystem
 public class DiceFace : BaseSystem
 {
     //node 后续可能会引入幸运值之类的设定,当前阶段先随机
-    public  bool      hadInit;
-    private Skill     _skill;
-    private SkillData _skillData;
+    public           bool        hadInit;
+    private          Skill       _skill;
+    private          SkillData   _skillData;
+    private          DicePackage parent;
+    private readonly EventCenter _eventCenter;
 
     public DiceFace()
     {
@@ -234,8 +242,9 @@ public class DiceFace : BaseSystem
         SkillInit();
     }
 
-    public DiceFace(int __faceValue, TriggerTiming __triggerTiming = TriggerTiming.None)
+    public DiceFace(int __faceValue, EventCenter eventCenter, TriggerTiming __triggerTiming = TriggerTiming.None)
     {
+        _eventCenter  = eventCenter;
         FaceValue     = __faceValue;
         TriggerTiming = __triggerTiming;
         SkillInit();
@@ -259,6 +268,7 @@ public class DiceFace : BaseSystem
             if (_skill != null)
             {
                 //node 这里需要设置一下内容
+                _skill.SetEventCenter(_eventCenter);
             }
         }
 
