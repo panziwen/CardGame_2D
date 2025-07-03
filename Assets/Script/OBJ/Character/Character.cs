@@ -50,7 +50,8 @@ public class Character : OBJ
         Attribute.SetEnemy(Enemy.Attribute);
     }
 
-    public void GetACard()
+    public void GetACard(CardType type = CardType.Poker)
     {
+        // tableSystem.SetCards();
     }
 }

@@ -172,7 +172,6 @@ public class TableSystem : BaseSystem
     public void FlipCard()
     {
         //node 临时用
-
         foreach (var card in _allCardCells.Where(card => card.CardFont._isFaceUp == false))
         {
             _cardSystem.FlipCard(card);

@@ -57,9 +57,9 @@
         BettingRule.Init();
         BettingSystem.Init(BettingRule, EventCenter, TableSystem);
         DiceRule.Init(TableSystem);
-        DiceSystem.Init(TableSystem, EventCenter, DiceRule);
         CardRule.Init(TableSystem);
-        CardSystem.Init(TableSystem, EventCenter);
+        DiceSystem.Init(TableSystem, EventCenter, DiceRule);
+        CardSystem.Init(TableSystem, EventCenter, CardRule);
         GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem, EventCenter,
                             AllGameUseDataSet, GameOperation);
         AI.Connect(BettingSystem);

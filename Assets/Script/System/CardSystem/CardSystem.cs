@@ -6,6 +6,7 @@ public class CardSystem : BaseSystem
 {
     private EventCenter     _eventCenter;
     private TableSystem     _tableSystem;
+    private CardRule        _cardRule;
     private List<PokerData> _deck = new();
 
     private CharacterPackage player => _tableSystem.PlayerAtt;
@@ -15,10 +16,11 @@ public class CardSystem : BaseSystem
     private int _deckIndex    = 1;
     public  int _decksOfCards = 1;
 
-    public void Init(TableSystem tableSystem, EventCenter eventCenter)
+    public void Init(TableSystem tableSystem, EventCenter eventCenter, CardRule cardRule)
     {
         _tableSystem = tableSystem;
         _eventCenter = eventCenter;
+        _cardRule    = cardRule;
     }
 
     public void ReTurn()
