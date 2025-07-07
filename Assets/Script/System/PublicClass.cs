@@ -117,7 +117,7 @@ public class CardPackage : BaseSystem
         }
     }
 
-    public Suits Suit => _pokerData.f_Suits;
+    public Suits Suit => _pokerData.Suits;
 
     public void SetData(PokerData __data, CardCell __card)
     {

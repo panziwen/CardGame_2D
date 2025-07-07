@@ -89,7 +89,22 @@ public class PokerData : BaseEntity<PokerData>
     public static List<PokerData> _Joker          = new();
     public        string          f_ID;
     public        int             f_Number;
-    public        Suits           f_Suits;
+    public        string          f_Suits;
+
+    public Suits Suits
+    {
+        get
+        {
+            var list = CSharpExpand.EnumToList<Suits>();
+
+            foreach (var o in list.Where(o => o.ToString() == f_Suits))
+            {
+                return o;
+            }
+
+            return Suits.None;
+        }
+    }
 
     static PokerData()
     {
@@ -101,9 +116,9 @@ public class PokerData : BaseEntity<PokerData>
         foreach (var o in _entities.Where(o => !string.IsNullOrEmpty(o.f_ID)))
         {
             _AllCard.Add(o);
-            if (o.f_Suits != Suits.None) _AllCardNoJoker.Add(o);
+            if (o.Suits != Suits.None) _AllCardNoJoker.Add(o);
 
-            switch (o.f_Suits)
+            switch (o.Suits)
             {
                 case Suits.Spade:
                     _SpadesCard.Add(o);
