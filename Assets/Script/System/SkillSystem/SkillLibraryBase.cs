@@ -6,7 +6,7 @@ public abstract partial class SkillLibrary
 {
     public static Skill GenSKillByCellName(string cellName)
     {
-        var skillCellData = SkillData.GetData(cellName);
+        var skillCellData = DBTool.GetSkillData(cellName);
         if (skillCellData == null)
         {
             // Debug.LogException(new Exception("找不到" + cellName + "表格"));

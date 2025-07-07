@@ -33,9 +33,9 @@ public class CardSystem : BaseSystem
         _deck.Clear();
         for (var i = 0; i < _decksOfCards; i++)
             if (_deck.Count == 0)
-                _deck = new List<PokerData>(PokerData._AllCardNoJoker);
+                _deck = new List<PokerData>(DBTool.AllCardNoJoker);
             else
-                _deck.AddRange(new List<PokerData>(PokerData._AllCardNoJoker));
+                _deck.AddRange(new List<PokerData>(DBTool.AllCardNoJoker));
 
         Shuffle();
     }

@@ -34,10 +34,10 @@ public class Character : OBJ
         }
     }
 
-    public virtual void CharacterInit(string CharacterName, AISystem _aiSystem, TableSystem _tableSystem)
+    public virtual void CharacterInit(string CID, AISystem _aiSystem, TableSystem _tableSystem)
     {
         tableSystem =   _tableSystem;
-        Data        ??= CharacterData.GetData(CharacterName);
+        Data        ??= DBTool.GetCharacterData(CID);
         //node 
         Debug.Log($"{CType.ToString()},角色初始化");
         Attribute = new CharacterPackage(_aiSystem);

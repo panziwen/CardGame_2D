@@ -12,16 +12,16 @@ public class CardRule : BaseSystem
         _tableSystem = tableSystem;
     }
 
-    private int RoyalFlush    => CardPointData.GetData(CardPoints.RoyalFlush).f_Point;
-    private int StraightFlush => CardPointData.GetData(CardPoints.StraightFlush).f_Point;
-    private int FourOfAKind   => CardPointData.GetData(CardPoints.FourOfAKind).f_Point;
-    private int FullHouse     => CardPointData.GetData(CardPoints.FullHouse).f_Point;
-    private int Flush         => CardPointData.GetData(CardPoints.Flush).f_Point;
-    private int Straight      => CardPointData.GetData(CardPoints.Straight).f_Point;
-    private int ThreeOfAKind  => CardPointData.GetData(CardPoints.ThreeOfAKind).f_Point;
-    private int TwoPair       => CardPointData.GetData(CardPoints.TwoPair).f_Point;
-    private int Pair          => CardPointData.GetData(CardPoints.Pair).f_Point;
-    private int HighCard      => CardPointData.GetData(CardPoints.HighCard).f_Point;
+    private int RoyalFlush    => DBTool.GetCardPointData(CardPoints.RoyalFlush).f_Point;
+    private int StraightFlush => DBTool.GetCardPointData(CardPoints.StraightFlush).f_Point;
+    private int FourOfAKind   => DBTool.GetCardPointData(CardPoints.FourOfAKind).f_Point;
+    private int FullHouse     => DBTool.GetCardPointData(CardPoints.FullHouse).f_Point;
+    private int Flush         => DBTool.GetCardPointData(CardPoints.Flush).f_Point;
+    private int Straight      => DBTool.GetCardPointData(CardPoints.Straight).f_Point;
+    private int ThreeOfAKind  => DBTool.GetCardPointData(CardPoints.ThreeOfAKind).f_Point;
+    private int TwoPair       => DBTool.GetCardPointData(CardPoints.TwoPair).f_Point;
+    private int Pair          => DBTool.GetCardPointData(CardPoints.Pair).f_Point;
+    private int HighCard      => DBTool.GetCardPointData(CardPoints.HighCard).f_Point;
 
     public void EndRound()
     {

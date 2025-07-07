@@ -22,15 +22,9 @@
 
     private void GameInit()
     {
-        ExcelDataInit();
         CreateSystem();
         SystemInit();
         SceneFlowController.LoadScene(AppScene.Title);
-    }
-
-    private void ExcelDataInit()
-    {
-        ExcleCenter.常规加载();
     }
 
     private void CreateSystem()

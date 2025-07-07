@@ -117,7 +117,7 @@ public class CardPackage : BaseSystem
         }
     }
 
-    public Suits Suit => _pokerData.Suits;
+    public Suits Suit => _pokerData.GetSuits();
 
     public void SetData(PokerData __data, CardCell __card)
     {
@@ -203,9 +203,9 @@ public class DicePackage : BaseSystem
         }
 
         int neutralFaceNum = faceCount - goodFaceNum - badFaceNum;
-        var g              = SkillData.GetRandomPositiveSkillData(goodFaceNum);
-        var b              = SkillData.GetRandomNegativeSkillData(badFaceNum);
-        var n              = SkillData.GetRandomNeutralSkillData(neutralFaceNum);
+        var g              = DBTool.GetRandomPositiveSkillData(goodFaceNum);
+        var b              = DBTool.GetRandomNegativeSkillData(badFaceNum);
+        var n              = DBTool.GetRandomNeutralSkillData(neutralFaceNum);
         var allSkills      = new List<SkillData>();
         allSkills.AddRange(g);
         allSkills.AddRange(b);
