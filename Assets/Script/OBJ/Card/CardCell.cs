@@ -28,13 +28,13 @@ public class CardCell : OBJ
         Init(eventCenter);
         _cardType = CardType.Magic;
     }
-    //node joker
+
+    //bug
     // public void CardInit(MagicData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     // {
     //     cardType     = CardType.Magic;
     //     _eventCenter = eventCenter;
     // }
-    //node none
     // public void CardInit(MagicData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     // {
     //     cardType     = CardType.Magic;
