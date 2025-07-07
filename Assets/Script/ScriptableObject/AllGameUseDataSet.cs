@@ -6,18 +6,15 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "AllGameUseDataSet", menuName = "DataAssetGeneration/AllGameUseDataSet", order = 0)]
 public class AllGameUseDataSet : ScriptableObject
 {
-    private static AllGameUseDataSet Instance;
-
-    public CardCell  Card;
-    public DiceCell  Dice;
-    public TableView Table;
-
-    public Sprite Spade;
-    public Sprite Heart;
-    public Sprite Diamond;
-    public Sprite Club;
-
-    public List<CharacterPrefabData> Character = new List<CharacterPrefabData>();
+    private static AllGameUseDataSet         Instance;
+    public         CardCell                  Card;
+    public         DiceCell                  Dice;
+    public         TableView                 Table;
+    public         Sprite                    Spade;
+    public         Sprite                    Heart;
+    public         Sprite                    Diamond;
+    public         Sprite                    Club;
+    public         List<CharacterPrefabData> Character = new List<CharacterPrefabData>();
 
     public static AllGameUseDataSet I
     {
