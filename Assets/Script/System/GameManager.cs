@@ -22,9 +22,15 @@
 
     private void GameInit()
     {
+        ExcelDataInit();
         CreateSystem();
         SystemInit();
         SceneFlowController.LoadScene(AppScene.Title);
+    }
+
+    private void ExcelDataInit()
+    {
+        DBTool.GetAllData();
     }
 
     private void CreateSystem()
