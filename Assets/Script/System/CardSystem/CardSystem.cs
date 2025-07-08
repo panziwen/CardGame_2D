@@ -1,26 +1,32 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
+using Object = System.Object;
 using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
-    private EventCenter     _eventCenter;
-    private TableSystem     _tableSystem;
-    private CardRule        _cardRule;
-    private List<PokerData> _deck = new();
+    private EventCenter       _eventCenter;
+    private TableSystem       _tableSystem;
+    private AllGameUseDataSet _allGameUseDataSet;
+    private CardRule          _cardRule;
+    private List<PokerData>   _deck = new();
 
-    private CharacterPackage player => _tableSystem.PlayerAtt;
-    private CharacterPackage enemy  => _tableSystem.NpcAtt;
+    private CharacterPackage player       => _tableSystem.PlayerAtt;
+    private CharacterPackage enemy        => _tableSystem.NpcAtt;
+    private GameState        CurrentState => _tableSystem.CurrentState;
 
     // 标记当前已经发出的牌索引
     private int _deckIndex    = 1;
     public  int _decksOfCards = 1;
 
-    public void Init(TableSystem tableSystem, EventCenter eventCenter, CardRule cardRule)
+    public void Init(TableSystem       tableSystem, EventCenter eventCenter, CardRule cardRule,
+                     AllGameUseDataSet allGameUseDataSet)
     {
-        _tableSystem = tableSystem;
-        _eventCenter = eventCenter;
-        _cardRule    = cardRule;
+        _tableSystem       = tableSystem;
+        _eventCenter       = eventCenter;
+        _cardRule          = cardRule;
+        _allGameUseDataSet = allGameUseDataSet;
     }
 
     public void ReTurn()
@@ -51,21 +57,41 @@ public class CardSystem : BaseSystem
 
         // 重置发牌索引
         _deckIndex = 0;
-        _tableSystem.SetCardData(_deck);
     }
 
-    public List<PokerData> DrawCards(int count)
+    public List<CardCell> DrawCards(int count)
     {
-        var result = new List<PokerData>();
+        var result = new List<CardCell>();
         for (var i = 0; i < count; i++)
         {
             if (_deckIndex >= _deck.Count)
                 NewGameInit();
-
-            result.Add(_deck[_deckIndex++]);
+            var data = _deck[_deckIndex++];
+            var card = CreateCard(data);
+            if (card != null)
+            {
+                result.Add(card);
+            }
         }
 
         return result;
+    }
+
+    private CardCell CreateCard(PokerData pokerData)
+    {
+        var card = GameObject.Instantiate(_allGameUseDataSet.Card);
+        var flip = CanFlip();
+        card.CardInit(pokerData, _eventCenter, flip, _tableSystem.Belong);
+        return card;
+    }
+
+    private bool CanFlip()
+    {
+        if (CurrentState == GameState.DealHoleCards) return false;
+
+        if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver) return true;
+
+        return false;
     }
 
     public void SetDeck(int __deck = 1)

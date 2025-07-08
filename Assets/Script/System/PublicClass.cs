@@ -96,6 +96,7 @@ public class CurGameData : BaseSystem
 public class CardPackage : BaseSystem
 {
     private int       _numberInt = -1;
+    public  PokerData PokerData => _pokerData;
     private PokerData _pokerData;
     public  CardCell  Parent => _parent;
     private CardCell  _parent;

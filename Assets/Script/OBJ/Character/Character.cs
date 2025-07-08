@@ -8,8 +8,13 @@ public class Character : OBJ
     public    CharacterData    Data;
     public    Character        Enemy;
     public    CharacterPackage Attribute;
-    protected TableSystem      tableSystem;
+    protected TableSystem      TableSystem;
+    protected CardSystem       CardSystem;
+    protected DiceSystem       DiceSystem;
     private   CharacterType    _type = CharacterType.None;
+    public    bool             IsPlayer => _type == CharacterType.Player;
+    public    bool             IsNpc    => _type == CharacterType.Npc;
+    public    bool             IsBoss   => _type == CharacterType.Boss;
 
     public CharacterType CType
     {
@@ -34,13 +39,17 @@ public class Character : OBJ
         }
     }
 
-    public virtual void CharacterInit(string CID, AISystem _aiSystem, TableSystem _tableSystem)
+    public virtual void CharacterInit(string     CID,        AISystem   aiSystem,   TableSystem tableSystem,
+                                      CardSystem cardSystem, DiceSystem diceSystem, EventCenter globalEventCenter)
     {
-        tableSystem =   _tableSystem;
+        Init(globalEventCenter);
+        TableSystem =   tableSystem;
+        CardSystem  =   cardSystem;
+        DiceSystem  =   diceSystem;
         Data        ??= DBTool.GetCharacterData(CID);
         //node 
         Debug.Log($"{CType.ToString()},角色初始化");
-        Attribute = new CharacterPackage(_aiSystem);
+        Attribute = new CharacterPackage(aiSystem);
         Attribute.Init(Data, this);
     }
 
@@ -51,14 +60,41 @@ public class Character : OBJ
     }
 
     //node 重写抽卡和打卡逻辑
-    // public void DrawCard(CardType type = CardType.Poker)
-    // {
-    //     tableSystem.CardSystem.DrawCard(this, type);
-    // }
-    // public void PushCard(CardType type = CardType.Poker)
-    // {
-    //     // tableSystem.SetCards();
-    //     tableSystem.CardSystem.PushCard(this, type);
-    //
-    // }
+    public void DrawCard(int number = 1, CardType type = CardType.Poker)
+    {
+        if (type == CardType.Poker)
+        {
+            var card = CardSystem.DrawCards(number);
+            if (card is { Count: > 0 })
+            {
+                Attribute.AddCardsToHand(card);
+                var b = BelongTo.No;
+                if (IsPlayer)
+                {
+                    b = BelongTo.Player;
+                }
+                else if (IsNpc || IsBoss)
+                {
+                    b = BelongTo.Npc;
+                }
+
+                TableSystem.SetCards(card, b);
+                if (IsPlayer)
+                {
+                    _GlobalEventCenter.PlayerDrawCard.Invoke();
+                }
+
+                if (IsNpc)
+                {
+                    _GlobalEventCenter.NpcDrawCard.Invoke();
+                }
+            }
+        }
+    }
+
+    public void PushCard(int number = 1, CardType type = CardType.Poker)
+    {
+        // tableSystem.SetCards();
+        // tableSystem.CardSystem.PushCard(this, type);
+    }
 }

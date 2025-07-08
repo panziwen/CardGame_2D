@@ -15,6 +15,9 @@ public class EventCenter : BaseSystem
 
     public CustomEvent<bool> PlaceBet = new();
 
+    public CustomEvent PlayerDrawCard = new();
+    public CustomEvent NpcDrawCard    = new();
+
     public CustomEvent OnPokerCardPlayed    = new();
     public CustomEvent OnMagicCardPlayed    = new();
     public CustomEvent OnJokerCardPlayed    = new();

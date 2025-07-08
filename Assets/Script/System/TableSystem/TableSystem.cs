@@ -11,8 +11,9 @@ public class TableSystem : BaseSystem
     private          EventCenter       _eventCenter;
     private          BettingSystem     _bettingSystem;
     private          GameState         _currentState = GameState.NotStarted;
-    private          List<PokerData>   _deck;
+    public           GameState         CurrentState => _currentState;
     private          BelongTo          _next;
+    public           BelongTo          Belong => _next;
     private          int               _publicCardCount;
 
 
@@ -71,29 +72,23 @@ public class TableSystem : BaseSystem
             });
     }
 
-    public void SetCards(List<PokerData> cards)
+
+    public void SetCards(List<CardCell> cards, BelongTo belong)
     {
         foreach (var data in cards)
         {
-            var card = Object.Instantiate(_allGameUseDataSet.Card);
-            var flip = CanFlip();
-            card.CardInit(data, _eventCenter, flip, _next);
-            _allCardCells.Add(card);
-
-            // 这里根据归属地，放到不同的区域
-            switch (_next)
+            _allCardCells.Add(data);
+            switch (belong)
             {
                 case BelongTo.Player:
-                    Table.playerCardBoxParent.SetCell(card);
-                    PlayerAtt.HandCards.Add(card.Package);
+                    Table.playerCardBoxParent.SetCell(data);
                     break;
                 case BelongTo.Npc:
-                    Table.npcCardBoxParent.SetCell(card);
-                    NpcAtt.HandCards.Add(card.Package);
+                    Table.npcCardBoxParent.SetCell(data);
                     break;
                 case BelongTo.Public:
-                    Table.publicCardBoxParent.SetCell(card);
-                    PublicCardCells.Add(card.Package);
+                    Table.publicCardBoxParent.SetCell(data);
+                    PublicCardCells.Add(data.Package);
                     break;
             }
         }
@@ -106,11 +101,6 @@ public class TableSystem : BaseSystem
 
             return false;
         }
-    }
-
-    public void SetCardData(List<PokerData> pokerData)
-    {
-        _deck = pokerData;
     }
 
     public BelongTo SetBelongTo(GameState curState)

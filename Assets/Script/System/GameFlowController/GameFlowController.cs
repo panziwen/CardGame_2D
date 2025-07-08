@@ -50,13 +50,13 @@ public class GameFlowController : BaseSystem
         if (playerobj != null && playerobj.Prefab != null)
         {
             _player = Object.Instantiate(playerobj.Prefab);
-            _player.CharacterInit("CID_1", _aiSystem, _tableSystem);
+            _player.CharacterInit("CID_1", _aiSystem, _tableSystem, _cardSystem, _diceSystem, _eventCenter);
         }
 
         if (npcobj != null && npcobj.Prefab != null)
         {
             _npc = Object.Instantiate(npcobj.Prefab);
-            _npc.CharacterInit("CID_13", _aiSystem, _tableSystem);
+            _npc.CharacterInit("CID_13", _aiSystem, _tableSystem, _cardSystem, _diceSystem, _eventCenter);
         }
 
         _player?.ConnectEnemy(_npc);
@@ -263,30 +263,46 @@ public class GameFlowController : BaseSystem
         _diceSystem.NewGameInit();
     }
 
+    //node
     private bool SetCard()
     {
         var next = _tableSystem.SetBelongTo(currentState);
         if (next == BelongTo.No) return true;
-        var card = _cardSystem.DrawCards(1);
-        _tableSystem.SetCards(card);
+        if (next == BelongTo.Player)
+        {
+            _player.DrawCard();
+            return false;
+        }
+
+        if (next == BelongTo.Npc)
+        {
+            _npc.DrawCard();
+            return false;
+        }
+
+        if (next == BelongTo.Public)
+        {
+            var card = _cardSystem.DrawCards(1);
+            _tableSystem.SetCards(card, BelongTo.Public);
+        }
+
         return false;
     }
 
     private void CheckCard()
     {
-        FillHand(_player.Attribute, BelongTo.Player, 2);
-        FillHand(_npc.Attribute,    BelongTo.Npc,    2);
+        FillHand(_player, BelongTo.Player, 2);
+        FillHand(_npc,    BelongTo.Npc,    2);
         FillPublicCards(5);
 
         // 补手牌
-        void FillHand(CharacterPackage character, BelongTo belongTo, int targetCount)
+        void FillHand(Character character, BelongTo belongTo, int targetCount)
         {
-            var need = targetCount - character.HandCards.Count;
+            var need = targetCount - character.Attribute.HandCards.Count;
             for (var i = 0; i < need; i++)
             {
-                var card = _cardSystem.DrawCards(1);
+                character.DrawCard();
                 _tableSystem.SetBelongToNext(belongTo);
-                _tableSystem.SetCards(card);
             }
         }
 
@@ -298,7 +314,7 @@ public class GameFlowController : BaseSystem
             {
                 var card = _cardSystem.DrawCards(1);
                 _tableSystem.SetBelongToNext(BelongTo.Public);
-                _tableSystem.SetCards(card);
+                _tableSystem.SetCards(card, BelongTo.Public);
             }
         }
     }

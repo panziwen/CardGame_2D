@@ -14,14 +14,14 @@ public class CharacterPackage : BaseSystem
     public  List<DicePackage> dicePackger = new(); // 骰子
     public  CharacterPackage  Enemy;               // 当前正在下注筹码数
     public  EventCenter       EventCenter = new();
-    public  List<CardPackage> HandCards   = new(); // 当前手牌列表
-    public  bool              HasActed;            // 当前回合是否已行动
-    public  bool              HasFolded;           // 是否已弃牌
-    public  bool              HasUsedDice;         // 
-    public  bool              IsAllIn;             // 
-    public  bool              IsDealer;            // 是否担任庄家
-    public  bool              IsPlayer;            // 是否是玩家本身
-    public  int               Score;               // 当前积分（用于累计得分或升级）
+    public  List<CardPackage> HandCards   = new();        // 当前手牌列表
+    public  bool              HasActed;                   // 当前回合是否已行动
+    public  bool              HasFolded;                  // 是否已弃牌
+    public  bool              HasUsedDice;                // 
+    public  bool              IsAllIn;                    // 
+    public  bool              IsDealer;                   // 是否担任庄家
+    public  bool              IsPlayer => _self.IsPlayer; // 是否是玩家本身
+    public  int               Score;                      // 当前积分（用于累计得分或升级）
 
     public CharacterPackage(AISystem aiSystem)
     {
