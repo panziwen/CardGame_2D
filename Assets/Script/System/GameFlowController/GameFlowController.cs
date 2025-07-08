@@ -45,17 +45,17 @@ public class GameFlowController : BaseSystem
 
     public void CreateCharacter()
     {
-        var playerobj = _allGameUseDataSet.Character.Find(d => d.Name == "CID_1");
-        var npcobj    = _allGameUseDataSet.Character.Find(d => d.Name == "CID_13");
-        if (playerobj != null && playerobj.Prefab != null)
+        var player = _allGameUseDataSet.Character.Find(d => d.Name == "CID_1");
+        var npc    = _allGameUseDataSet.Character.Find(d => d.Name == "CID_13");
+        if (player != null && player.Prefab != null)
         {
-            _player = Object.Instantiate(playerobj.Prefab);
+            _player = Object.Instantiate(player.Prefab);
             _player.CharacterInit("CID_1", _aiSystem, _tableSystem, _cardSystem, _diceSystem, _eventCenter);
         }
 
-        if (npcobj != null && npcobj.Prefab != null)
+        if (npc != null && npc.Prefab != null)
         {
-            _npc = Object.Instantiate(npcobj.Prefab);
+            _npc = Object.Instantiate(npc.Prefab);
             _npc.CharacterInit("CID_13", _aiSystem, _tableSystem, _cardSystem, _diceSystem, _eventCenter);
         }
 

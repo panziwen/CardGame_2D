@@ -50,6 +50,12 @@ public class CardCell : OBJ
     [Button]
     public void PushCard()
     {
-        _skill?.EventCenter.OnMagicCardPlayed.Invoke();
+        _skill?.GlobalEventCenter.OnAnyCardPlayed.Invoke();
+        if (_cardType == CardType.Magic)
+        {
+            _skill?.EventCenter.OnMagicCardPlayed.Invoke();
+        }
+
+        _skill?.GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
     }
 }
