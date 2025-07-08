@@ -5,11 +5,13 @@ using Random = UnityEngine.Random;
 
 public class DiceRule : BaseSystem
 {
-    private TableSystem _tableSystem;
+    private TableSystem   _tableSystem;
+    private GameOperation _gameOperation;
 
-    public void Init(TableSystem tableSystem)
+    public void Init(TableSystem tableSystem, GameOperation gameOperation)
     {
-        _tableSystem = tableSystem;
+        _tableSystem   = tableSystem;
+        _gameOperation = gameOperation;
     }
 
     public void CalculateDiceDistribution(
@@ -52,10 +54,8 @@ public class DiceRule : BaseSystem
     public void GetDiceToCharacter(CharacterPackage      player, out List<DicePackage> playerDice,
                                    out List<DicePackage> npcDice)
     {
-        //NODE 这里的2和3后面需要提出来
-        // 定义庄家/非庄家双方骰子数量
-        var playerCount = player.IsDealer ? 3 : 2;
-        var npcCount    = player.IsDealer ? 2 : 3;
+        var playerCount = player.IsDealer ? _gameOperation.DiceInitCount : _gameOperation.DiceInitCount - 1;
+        var npcCount    = player.IsDealer ? _gameOperation.DiceInitCount - 1 : _gameOperation.DiceInitCount;
 
         // 分配玩家的骰子
         var selfDice = new List<DicePackage>();

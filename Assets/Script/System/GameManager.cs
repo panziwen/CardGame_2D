@@ -52,11 +52,11 @@
     {
         SceneFlowController.Init();
         EventCenter.Init();
-        TableSystem.Init(AllGameUseDataSet, EventCenter);
+        TableSystem.Init(AllGameUseDataSet, EventCenter, GameOperation);
         AI.Init(TableSystem, EventCenter);
         BettingRule.Init();
         BettingSystem.Init(BettingRule, EventCenter, TableSystem);
-        DiceRule.Init(TableSystem);
+        DiceRule.Init(TableSystem, GameOperation);
         CardRule.Init(TableSystem);
         DiceSystem.Init(TableSystem, EventCenter, DiceRule);
         CardSystem.Init(TableSystem, EventCenter, CardRule, AllGameUseDataSet);

@@ -263,7 +263,6 @@ public class GameFlowController : BaseSystem
         _diceSystem.NewGameInit();
     }
 
-    //node
     private bool SetCard()
     {
         var next = _tableSystem.SetBelongTo(_currentState);

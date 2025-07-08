@@ -10,6 +10,7 @@ public class TableSystem : BaseSystem
     private          AllGameUseDataSet _allGameUseDataSet;
     private          EventCenter       _eventCenter;
     private          BettingSystem     _bettingSystem;
+    private          GameOperation     _gameOperation;
     private          GameState         _currentState = GameState.NotStarted;
     public           GameState         CurrentState => _currentState;
     private          BelongTo          _next;
@@ -17,10 +18,11 @@ public class TableSystem : BaseSystem
     private          int               _publicCardCount;
 
 
-    public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
+    public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, GameOperation gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
         _eventCenter       = eventCenter;
+        _gameOperation     = gameOperation;
     }
 
     private int              PlayerCardCount => _curGameData.PlayerAtt.HandCards.Count;
@@ -190,7 +192,7 @@ public class TableSystem : BaseSystem
         var result = new List<DicePackage>();
 
         //node 这里的3到时候提取出
-        if (_publicDiceCells.Count <= 3 && _usedDiceCells.Any())
+        if (_publicDiceCells.Count <= _gameOperation.PublicPoolDiceMinCount && _usedDiceCells.Any())
         {
             _publicDiceCells.AddRange(_usedDiceCells);
             _usedDiceCells.Clear();

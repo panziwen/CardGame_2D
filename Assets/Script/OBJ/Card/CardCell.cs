@@ -29,18 +29,6 @@ public class CardCell : OBJ
         _cardType = CardType.Magic;
     }
 
-    //bug
-    // public void CardInit(MagicData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
-    // {
-    //     cardType     = CardType.Magic;
-    //     _eventCenter = eventCenter;
-    // }
-    // public void CardInit(MagicData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
-    // {
-    //     cardType     = CardType.Magic;
-    //     _eventCenter = eventCenter;
-    // }
-
     [Button]
     public void FlipCard()
     {

@@ -7,7 +7,9 @@ public class GameOperation : ScriptableObject
 {
     private static GameOperation _instance;
 
-    public int Operations = 5;
+    public int Operations    = 5;
+    public int DiceInitCount = 3;
+    public int PublicPoolDiceMinCount = 3;
 
     public static GameOperation I
     {
