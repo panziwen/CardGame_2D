@@ -65,12 +65,6 @@ public class GameFlowController : BaseSystem
         _bettingSystem.NewGameInit();
     }
 
-    private void ResetActors()
-    {
-        //bug 这里不知道是干啥的
-        // aiSystem.Reset();
-    }
-
     protected sealed override void EventListener()
     {
         ChangeGameState.AddListener(ChangeNextSteep);
@@ -144,8 +138,6 @@ public class GameFlowController : BaseSystem
             case GameState.Showdown:       Showdown(); break;
             case GameState.EndRound:       EndRound(); break;
         }
-
-        ResetActors();
     }
 
     private void InitThisGame()

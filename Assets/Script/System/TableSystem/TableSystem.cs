@@ -6,50 +6,50 @@ using Object = UnityEngine.Object;
 
 public class TableSystem : BaseSystem
 {
-    private readonly List<CardCell> _allCardCells = new();
-    private AllGameUseDataSet _allGameUseDataSet;
-    private EventCenter _eventCenter;
-    private BettingSystem _bettingSystem;
-    private GameState _currentState = GameState.NotStarted;
-    private List<PokerData> _deck;
-    private BelongTo _next;
-    private int _publicCardCount;
+    private readonly List<CardCell>    _allCardCells = new();
+    private          AllGameUseDataSet _allGameUseDataSet;
+    private          EventCenter       _eventCenter;
+    private          BettingSystem     _bettingSystem;
+    private          GameState         _currentState = GameState.NotStarted;
+    private          List<PokerData>   _deck;
+    private          BelongTo          _next;
+    private          int               _publicCardCount;
 
 
     public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter)
     {
         _allGameUseDataSet = allGameUseDataSet;
-        _eventCenter = eventCenter;
+        _eventCenter       = eventCenter;
     }
 
-    private int PlayerCardCount => _curGameData.PlayerAtt.HandCards.Count;
-    private int NpcCardCount => _curGameData.NpcAtt.HandCards.Count;
-    public CharacterPackage PlayerAtt => _curGameData.PlayerAtt;
-    public CharacterPackage NpcAtt => _curGameData.NpcAtt;
+    private int              PlayerCardCount => _curGameData.PlayerAtt.HandCards.Count;
+    private int              NpcCardCount    => _curGameData.NpcAtt.HandCards.Count;
+    public  CharacterPackage PlayerAtt       => _curGameData.PlayerAtt;
+    public  CharacterPackage NpcAtt          => _curGameData.NpcAtt;
 
-    public TableView Table { get; private set; }
+    public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
     public List<DicePackage> PublicDiceCells => _publicDiceCells;
-    public List<DicePackage> UsedDiceCells => _usedDiceCells;
+    public List<DicePackage> UsedDiceCells   => _usedDiceCells;
 
     private List<DicePackage> _publicDiceCells = new();
-    private List<DicePackage> _usedDiceCells = new();
-    public CurGameData CurGameData => _curGameData;
-    private CurGameData _curGameData = new();
-    private CardSystem _cardSystem;
-    private DiceSystem _diceSystem;
-    public CardSystem CardSystem => _cardSystem;
-    public DiceSystem DiceSystem => _diceSystem;
-    public bool CanContinueThisGame => _curGameData.CanContinueThisGame;
+    private List<DicePackage> _usedDiceCells   = new();
+    public  CurGameData       CurGameData => _curGameData;
+    private CurGameData       _curGameData = new();
+    private CardSystem        _cardSystem;
+    private DiceSystem        _diceSystem;
+    public  CardSystem        CardSystem          => _cardSystem;
+    public  DiceSystem        DiceSystem          => _diceSystem;
+    public  bool              CanContinueThisGame => _curGameData.CanContinueThisGame;
 
-    public void Connect(Character player, Character npc, BettingSystem bettingSystem,
+    public void Connect(Character  player, Character npc, BettingSystem bettingSystem,
                         CardSystem cardSystem,
                         DiceSystem diceSystem)
     {
         _curGameData.Init(player, npc);
         _bettingSystem = bettingSystem;
-        _cardSystem = cardSystem;
-        _diceSystem = diceSystem;
+        _cardSystem    = cardSystem;
+        _diceSystem    = diceSystem;
     }
 
     public void CreateDiceOBJ(DicePackage dicePackage)
@@ -148,12 +148,12 @@ public class TableSystem : BaseSystem
             if (_publicCardCount >= limit)
             {
                 _publicCardCount = 0;
-                _next = BelongTo.No;
+                _next            = BelongTo.No;
                 return _next;
             }
 
             _publicCardCount += 1;
-            _next = BelongTo.Public;
+            _next            =  BelongTo.Public;
             return _next;
         }
 
@@ -184,7 +184,7 @@ public class TableSystem : BaseSystem
         Table.DestroyAllCard();
         PublicCardCells.Clear();
         _publicCardCount = 0;
-        _next = BelongTo.No;
+        _next            = BelongTo.No;
     }
 
     public void SetAllDice(List<DicePackage> dices)
