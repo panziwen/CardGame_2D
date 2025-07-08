@@ -6,7 +6,7 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "AllGameUseDataSet", menuName = "DataAssetGeneration/AllGameUseDataSet", order = 0)]
 public class AllGameUseDataSet : ScriptableObject
 {
-    private static AllGameUseDataSet         Instance;
+    private static AllGameUseDataSet         _instance;
     public         CardCell                  Card;
     public         DiceCell                  Dice;
     public         TableView                 Table;
@@ -20,9 +20,9 @@ public class AllGameUseDataSet : ScriptableObject
     {
         get
         {
-            if (Instance == null) Instance = Resources.Load<AllGameUseDataSet>("DataSet/AllGameUseDataSet");
+            if (_instance == null) _instance = Resources.Load<AllGameUseDataSet>("DataSet/AllGameUseDataSet");
 
-            return Instance;
+            return _instance;
         }
     }
 
