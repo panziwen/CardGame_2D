@@ -191,9 +191,6 @@ public class TableSystem : BaseSystem
     {
         foreach (var o in dices.Where(o => _publicDiceCells.Contains(o) == false))
         {
-            //node 注册时先不生产骰子对象
-            // var dice = Object.Instantiate(_allGameUseDataSet.Dice);
-            // dice.Init(o);
             _publicDiceCells.Add(o);
         }
     }
