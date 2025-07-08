@@ -99,6 +99,11 @@ public class CardSystem : BaseSystem
         _decksOfCards = __deck;
     }
 
+    public void EndRound()
+    {
+        _cardRule.EndRound();
+    }
+
     public void ClearDeck()
     {
         _decksOfCards = 1;

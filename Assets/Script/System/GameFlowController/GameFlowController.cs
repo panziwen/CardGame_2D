@@ -4,18 +4,18 @@ public class GameFlowController : BaseSystem
 {
     private AISystem          _aiSystem;
     private AllGameUseDataSet _allGameUseDataSet;
-    private BettingRule       _bettingRule;
     private BettingSystem     _bettingSystem;
-    private CardRule          _cardRule;
     private CardSystem        _cardSystem;
     private DiceSystem        _diceSystem;
     private EventCenter       _eventCenter;
-    private GameOperation     _gameOperation;
     private TableSystem       _tableSystem;
-    private Character         _npc;
-    private Character         _player;
+    private CardRule          _cardRule;
+    private BettingRule       _bettingRule;
+    private GameOperation     _gameOperation;
 
-    public GameState currentState = GameState.NotStarted;
+    private Character _npc;
+    private Character _player;
+    private GameState _currentState = GameState.NotStarted;
 
 
     public void Init(AISystem          aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
@@ -76,46 +76,46 @@ public class GameFlowController : BaseSystem
     {
         // 玩家或NPC选择All-In，将自己的所有筹码推入底池
         // 确认当前为可下注阶段
-        if (currentState != GameState.PreFlopBetting &&
-            currentState != GameState.FlopBetting    &&
-            currentState != GameState.TurnBetting    &&
-            currentState != GameState.RiverBetting)
+        if (_currentState != GameState.PreFlopBetting &&
+            _currentState != GameState.FlopBetting    &&
+            _currentState != GameState.TurnBetting    &&
+            _currentState != GameState.RiverBetting)
             return;
 
-        currentState = GameState.SomeOneAllIn;
+        _currentState = GameState.SomeOneAllIn;
     }
 
     private void FoldEvent()
     {
         // 玩家弃牌后，直接进入本轮结算
-        currentState = GameState.SomeOneAllIn;
+        _currentState = GameState.SomeOneAllIn;
     }
 
     #region GameFlow
 
     public void StartGame()
     {
-        currentState = GameState.NotStarted;
+        _currentState = GameState.NotStarted;
         OnPhaseStart();
     }
 
     private void ChangeNextSteep()
     {
-        switch (currentState)
+        switch (_currentState)
         {
-            case GameState.NotStarted:     currentState = GameState.StartRound; break;
-            case GameState.StartRound:     currentState = GameState.DealHoleCards; break;
-            case GameState.DealHoleCards:  currentState = GameState.PreFlopBetting; break;
-            case GameState.PreFlopBetting: currentState = GameState.DealFlop; break;
-            case GameState.DealFlop:       currentState = GameState.FlopBetting; break;
-            case GameState.FlopBetting:    currentState = GameState.DealTurn; break;
-            case GameState.DealTurn:       currentState = GameState.TurnBetting; break;
-            case GameState.TurnBetting:    currentState = GameState.DealRiver; break;
-            case GameState.DealRiver:      currentState = GameState.RiverBetting; break;
-            case GameState.RiverBetting:   currentState = GameState.Showdown; break;
-            case GameState.Showdown:       currentState = GameState.EndRound; break;
-            case GameState.EndRound:       currentState = GameState.StartRound; break;
-            case GameState.SomeOneAllIn:   currentState = GameState.Showdown; break;
+            case GameState.NotStarted:     _currentState = GameState.StartRound; break;
+            case GameState.StartRound:     _currentState = GameState.DealHoleCards; break;
+            case GameState.DealHoleCards:  _currentState = GameState.PreFlopBetting; break;
+            case GameState.PreFlopBetting: _currentState = GameState.DealFlop; break;
+            case GameState.DealFlop:       _currentState = GameState.FlopBetting; break;
+            case GameState.FlopBetting:    _currentState = GameState.DealTurn; break;
+            case GameState.DealTurn:       _currentState = GameState.TurnBetting; break;
+            case GameState.TurnBetting:    _currentState = GameState.DealRiver; break;
+            case GameState.DealRiver:      _currentState = GameState.RiverBetting; break;
+            case GameState.RiverBetting:   _currentState = GameState.Showdown; break;
+            case GameState.Showdown:       _currentState = GameState.EndRound; break;
+            case GameState.EndRound:       _currentState = GameState.StartRound; break;
+            case GameState.SomeOneAllIn:   _currentState = GameState.Showdown; break;
         }
 
         OnPhaseStart();
@@ -123,7 +123,7 @@ public class GameFlowController : BaseSystem
 
     private void OnPhaseStart()
     {
-        switch (currentState)
+        switch (_currentState)
         {
             case GameState.NotStarted:     InitThisGame(); break;
             case GameState.StartRound:     StartRound(); break;
@@ -228,10 +228,10 @@ public class GameFlowController : BaseSystem
     private void Showdown()
     {
         UseDice.Invoke(); //node 初步设计非强制
-        currentState = GameState.Showdown;
+        _currentState = GameState.Showdown;
         CheckCard();
         _tableSystem.FlipCard();
-        _cardRule.EndRound();
+        _cardSystem.EndRound();
         CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
     }
 
@@ -266,7 +266,7 @@ public class GameFlowController : BaseSystem
     //node
     private bool SetCard()
     {
-        var next = _tableSystem.SetBelongTo(currentState);
+        var next = _tableSystem.SetBelongTo(_currentState);
         if (next == BelongTo.No) return true;
         if (next == BelongTo.Player)
         {
