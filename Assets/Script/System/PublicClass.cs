@@ -275,7 +275,6 @@ public class DiceFace : BaseSystem
             _skill = curSkill;
             if (_skill is DiceSkill diceSkill)
             {
-                //node 这里需要设置一下内容
                 diceSkill.SetEventCenter(_eventCenter);
                 diceSkill.Owner     = parent.Owner;
                 diceSkill.SkillData = _skillData;
