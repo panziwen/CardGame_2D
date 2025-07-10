@@ -55,15 +55,4 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         // 隐藏过渡面板
         // transition.HideInstant();
     }
-
-    public IEnumerator TransitionTo(AppScene scene)
-    {
-        // 播放渐隐
-        // yield return transition.FadeOut();
-        // // 切场景面板 
-        // ShowOnly(scene);
-        // // 播放渐显
-        // yield return transition.FadeIn();
-        yield return null;
-    }
 }
