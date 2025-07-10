@@ -1,20 +1,22 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor.Localization.Plugins.XLIFF.V20;
 using UnityEngine;
 
 public class Character : OBJ
 {
-    public    CharacterData    Data;
-    public    Character        Enemy;
-    public    CharacterPackage Attribute;
-    protected TableSystem      TableSystem;
-    protected CardSystem       CardSystem;
-    protected DiceSystem       DiceSystem;
-    private   CharacterType    _type = CharacterType.None;
-    public    bool             IsPlayer => _type == CharacterType.Player;
-    public    bool             IsNpc    => _type == CharacterType.Npc;
-    public    bool             IsBoss   => _type == CharacterType.Boss;
+    public    CharacterData     Data;
+    public    Character         Enemy;
+    public    CharacterPackage  Attribute;
+    public    List<CardPackage> AllPokers => Attribute.HandCards;
+    protected TableSystem       TableSystem;
+    protected CardSystem        CardSystem;
+    protected DiceSystem        DiceSystem;
+    private   CharacterType     _type = CharacterType.None;
+    public    bool              IsPlayer => _type == CharacterType.Player;
+    public    bool              IsNpc    => _type == CharacterType.Npc;
+    public    bool              IsBoss   => _type == CharacterType.Boss;
 
     public CharacterType CType
     {
@@ -92,9 +94,19 @@ public class Character : OBJ
         }
     }
 
-    public void PushCard(int number = 1, CardType type = CardType.Poker)
+    public void PushAllPoker()
     {
-        // tableSystem.SetCards();
-        // tableSystem.CardSystem.PushCard(this, type);
+        foreach (var o in AllPokers.Where(d => d.Parent.CardFont._isFaceUp == false))
+        {
+            CardSystem.PushCard(o);
+        }
+    }
+
+    public void PushCard(CardCell card)
+    {
+        if (card != null)
+        {
+            CardSystem.PushCard(card);
+        }
     }
 }

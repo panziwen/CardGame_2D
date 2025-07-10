@@ -7,21 +7,21 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterPackage : BaseSystem
 {
-    private Character         _self;
+    public  Character         Self;
     private CharacterData     _characterData;
     private AISystem          _aiSystem;
     public  string            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
     public  List<DicePackage> dicePackger = new(); // 骰子
     public  CharacterPackage  Enemy;               // 当前正在下注筹码数
     public  EventCenter       EventCenter = new();
-    public  List<CardPackage> HandCards   = new();        // 当前手牌列表
-    public  bool              HasActed;                   // 当前回合是否已行动
-    public  bool              HasFolded;                  // 是否已弃牌
-    public  bool              HasUsedDice;                // 
-    public  bool              IsAllIn;                    // 
-    public  bool              IsDealer;                   // 是否担任庄家
-    public  bool              IsPlayer => _self.IsPlayer; // 是否是玩家本身
-    public  int               Score;                      // 当前积分（用于累计得分或升级）
+    public  List<CardPackage> HandCards   = new();       // 当前手牌列表
+    public  bool              HasActed;                  // 当前回合是否已行动
+    public  bool              HasFolded;                 // 是否已弃牌
+    public  bool              HasUsedDice;               // 
+    public  bool              IsAllIn;                   // 
+    public  bool              IsDealer;                  // 是否担任庄家
+    public  bool              IsPlayer => Self.IsPlayer; // 是否是玩家本身
+    public  int               Score;                     // 当前积分（用于累计得分或升级）
 
     public CharacterPackage(AISystem aiSystem)
     {
@@ -37,13 +37,13 @@ public class CharacterPackage : BaseSystem
     // 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self)
     {
-        _self          = self;
+        Self           = self;
         _characterData = characterData;
         CharacterName  = _characterData.f_CharacterName;
         Chips          = _characterData.f_Chips;
         HandCards.Clear();
         Score = 0;
-        Debug.Log($"{_self.CType.ToString()},角色属性初始化完毕");
+        Debug.Log($"{Self.CType.ToString()},角色属性初始化完毕");
         Debug.Log($"角色名字:{characterData.f_CharacterName}");
         Debug.Log($"角色资产:{characterData.f_Chips}");
         Debug.Log($"角色能力:{characterData.f_Dis}");
@@ -97,7 +97,7 @@ public class CharacterPackage : BaseSystem
             Debug.Log($"{CharacterName}正在使用骰子");
             if (dice == null) return null;
             dicePackger.Remove(dice);
-            dice.InitDice(_self);
+            dice.InitDice(Self);
             return dice;
         }
 

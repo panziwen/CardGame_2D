@@ -109,33 +109,16 @@ public class CardSystem : BaseSystem
         _decksOfCards = 1;
     }
 
+    public void PushCard(CardPackage cardCell)
+    {
+        if (cardCell == null) return;
+        PushCard(cardCell.Parent);
+    }
+
     public void PushCard(CardCell cardCell)
     {
-        cardCell.FlipCard();
-    }
-
-    public void FlipCard(CardCell cardCell)
-    {
-        if (cardCell.Skill != null)
-        {
-            cardCell.Skill.EventCenter.OnMagicCardPlayed.Invoke();
-        }
-
-        cardCell.FlipCard();
-    }
-
-    public void FlipAllCard(bool isPlayer)
-    {
-        var cur = isPlayer ? player : enemy;
-        if (cur == null) return;
-
-        foreach (var card in cur.HandCards)
-        {
-            if (card.Parent.CardFont._isFaceUp == false)
-            {
-                FlipCard(card.Parent);
-            }
-        }
+        if (cardCell == null) return;
+        cardCell.PushCard();
     }
 
     protected override void EventListener()

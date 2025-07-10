@@ -165,9 +165,11 @@ public class TableSystem : BaseSystem
     public void FlipCard()
     {
         //node 临时用
-        foreach (var card in _allCardCells.Where(card => card.CardFont._isFaceUp == false))
+        PlayerAtt.Self.PushAllPoker();
+        NpcAtt.Self.PushAllPoker();
+        foreach (var card in PublicCardCells.Where(card => card.Parent.CardFont._isFaceUp == false))
         {
-            _cardSystem.FlipCard(card);
+            _cardSystem.PushCard(card);
         }
     }
 
@@ -190,8 +192,6 @@ public class TableSystem : BaseSystem
     public List<DicePackage> GetRandomDice(int count = 1)
     {
         var result = new List<DicePackage>();
-
-        //node 这里的3到时候提取出
         if (_publicDiceCells.Count <= _gameOperation.PublicPoolDiceMinCount && _usedDiceCells.Any())
         {
             _publicDiceCells.AddRange(_usedDiceCells);
