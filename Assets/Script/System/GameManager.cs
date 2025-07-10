@@ -1,23 +1,26 @@
 ﻿public class GameManager : CustomSingleton<GameManager>
 {
-    public AllGameUseDataSet   AllGameUseDataSet;
-    public GameOperation       GameOperation;
-    public AISystem            AI;
-    public BettingRule         BettingRule;
-    public BettingSystem       BettingSystem;
-    public CardRule            CardRule;
-    public CardSystem          CardSystem;
-    public DiceSystem          DiceSystem;
-    public DiceRule            DiceRule;
-    public EventCenter         EventCenter;
-    public GameFlowController  GameController;
-    public SceneFlowController SceneFlowController;
-    public TableSystem         TableSystem;
+    private bool                _hadInit = false;
+    public  AllGameUseDataSet   AllGameUseDataSet;
+    public  GameOperation       GameOperation;
+    public  AISystem            AI;
+    public  BettingRule         BettingRule;
+    public  BettingSystem       BettingSystem;
+    public  CardRule            CardRule;
+    public  CardSystem          CardSystem;
+    public  DiceSystem          DiceSystem;
+    public  DiceRule            DiceRule;
+    public  EventCenter         EventCenter;
+    public  GameFlowController  GameController;
+    public  SceneFlowController SceneFlowController;
+    public  TableSystem         TableSystem;
 
     private void Awake()
     {
-        DontDestroyOnLoad(gameObject);
-        GameInit();
+        if (_hadInit == false)
+        {
+            GameInit();
+        }
     }
 
     private void GameInit()
@@ -25,7 +28,7 @@
         ExcelDataInit();
         CreateSystem();
         SystemInit();
-        SceneFlowController.LoadScene(AppScene.Title);
+        _hadInit = true;
     }
 
     private void ExcelDataInit()
@@ -50,7 +53,6 @@
 
     private void SystemInit()
     {
-        SceneFlowController.Init();
         GlobalUIManager.I.Init(SceneFlowController);
         EventCenter.Init();
         TableSystem.Init(AllGameUseDataSet, EventCenter, GameOperation);
@@ -64,5 +66,6 @@
         AI.Connect(BettingSystem);
         GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem, EventCenter,
                             AllGameUseDataSet, GameOperation);
+        SceneFlowController.Init();
     }
 }

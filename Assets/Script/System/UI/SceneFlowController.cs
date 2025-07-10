@@ -8,14 +8,19 @@ public class SceneFlowController : BaseSystem
 {
     public void Init()
     {
+        CurrentScene = AppScene.Title;
+        GlobalUIManager.I.transition.FadeOut(null);
     }
 
     public AppScene CurrentScene { get; private set; }
+    public AppScene NextScene    { get; private set; }
 
     public void LoadScene(AppScene target)
     {
+        NextScene = target;
+        if (NextScene == CurrentScene) return;
         GlobalUIManager.I.HideAll();
-        CoroutineHost.I.Run(DoLoad2(target));
+        GlobalUIManager.I.transition.FadeIn();
     }
 
     // private IEnumerator DoLoad(AppScene target)
@@ -45,17 +50,13 @@ public class SceneFlowController : BaseSystem
     //     NotifySceneReady(target);
     // }
 
-    private IEnumerator DoLoad2(AppScene target)
+    public IEnumerator DoLoad()
     {
-        // 1. 黑幕遮罩淡入
-        yield return GlobalUIManager.I.transition.FadeIn();
-
-        // 2. 加载目标场景
-        var            scene = GetSceneName(target);
-        AsyncOperation op;
-        op = SceneManager.LoadSceneAsync(scene);
+        var            scene = GetSceneName(NextScene);
+        AsyncOperation op    = null;
         if (scene != SceneManager.GetActiveScene().name)
         {
+            op                      = SceneManager.LoadSceneAsync(scene);
             op.allowSceneActivation = false;
             // while (!op.isDone)
             //     yield return null;
@@ -63,7 +64,7 @@ public class SceneFlowController : BaseSystem
                 yield return null;
         }
 
-        CurrentScene = target;
+        CurrentScene = NextScene;
 
         // 5. 黑幕遮罩淡出（完全看见新场景！玩家仍然无法操作/界面仍锁定）
         yield return GlobalUIManager.I.transition.FadeOut(op);

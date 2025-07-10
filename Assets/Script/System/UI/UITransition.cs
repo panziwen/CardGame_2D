@@ -53,11 +53,21 @@ public class UITransition : BaseUI
             if (_curOP != null)
             {
                 _curOP.allowSceneActivation = true;
-                _curOP                      = null;
-                GlobalUIManager.I.SceneFlow.NotifySceneReady();
             }
 
             gameObject.SetActive(false);
+            if (_curOP != null)
+            {
+                while (!_curOP.isDone)
+                    yield return null;
+            }
+
+            GlobalUIManager.I.SceneFlow.NotifySceneReady();
+            _curOP = null;
+        }
+        else if (Mathf.Approximately(to, 1f))
+        {
+            CoroutineHost.I.Run(GlobalUIManager.I.SceneFlow.DoLoad());
         }
     }
 }

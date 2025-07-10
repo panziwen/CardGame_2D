@@ -94,15 +94,6 @@ public class TableSystem : BaseSystem
                     break;
             }
         }
-
-        bool CanFlip()
-        {
-            if (_currentState == GameState.DealHoleCards) return false;
-
-            if (_currentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver) return true;
-
-            return false;
-        }
     }
 
     public BelongTo SetBelongTo(GameState curState)

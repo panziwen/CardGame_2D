@@ -10,8 +10,6 @@ public class StartSceneInterface : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
-
-
         // 绑定按钮事件
         btnContinue.self.onClick.AddListener(OnContinueClicked);
         btnNewGame.self.onClick.AddListener(OnNewGameClicked);
