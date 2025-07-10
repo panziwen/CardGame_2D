@@ -8,7 +8,7 @@ public class TitleSceneInterface : BaseUI
     private Image logoImage;
 
     [SerializeField] private float blinkInterval = 3f; // 每次闪烁间隔
-    [SerializeField] private int   blinkCount    = 1;    // 闪烁次数
+    [SerializeField] private int   blinkCount    = 1;  // 闪烁次数
 
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
