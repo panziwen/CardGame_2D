@@ -19,7 +19,7 @@ public class SceneFlowController : BaseSystem
     {
         NextScene = target;
         if (NextScene == CurrentScene) return;
-        GlobalUIManager.I.HideAll();
+        GlobalUIManager.I.HideAllPanel();
         GlobalUIManager.I.transition.FadeIn();
     }
 
@@ -81,15 +81,19 @@ public class SceneFlowController : BaseSystem
         switch (CurrentScene)
         {
             case AppScene.Title:
+                GlobalUIManager.I.ShowBG();
                 GlobalUIManager.I.titlePanel.OnSceneEnter(this);
                 break;
             case AppScene.Start:
+                GlobalUIManager.I.HideBG();
                 GlobalUIManager.I.startPanel.OnSceneEnter(this);
                 break;
             case AppScene.CharacterSelect:
+                GlobalUIManager.I.HideBG();
                 GlobalUIManager.I.characterSelectPanel.OnSceneEnter(this);
                 break;
             case AppScene.Game:
+                GlobalUIManager.I.HideBG();
                 GlobalUIManager.I.gamePanel.OnSceneEnter(this);
                 break;
         }

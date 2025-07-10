@@ -1,14 +1,16 @@
 ﻿using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 {
-    [SerializeField] public TitleSceneInterface      titlePanel;
-    [SerializeField] public StartSceneInterface      startPanel;
-    [SerializeField] public CharacterSelectInterface characterSelectPanel;
-    [SerializeField] public GameSceneInterface       gamePanel;
-    [SerializeField] public UITransition             transition; // 对应 UITransitionPanel
-    public                  SceneFlowController      SceneFlow;
+    [SerializeField] private Image                    BG;
+    [SerializeField] public  TitleSceneInterface      titlePanel;
+    [SerializeField] public  StartSceneInterface      startPanel;
+    [SerializeField] public  CharacterSelectInterface characterSelectPanel;
+    [SerializeField] public  GameSceneInterface       gamePanel;
+    [SerializeField] public  UITransition             transition; // 对应 UITransitionPanel
+    public                   SceneFlowController      SceneFlow;
 
     public void Init(SceneFlowController sceneFlow)
     {
@@ -18,7 +20,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     /// <summary>
     ///     直接隐藏所有 UI（可在切出后用）
     /// </summary>
-    public void HideAll()
+    public void HideAllPanel()
     {
         titlePanel.Hide();
         startPanel.Hide();
@@ -26,10 +28,20 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         gamePanel.Hide();
     }
 
+    public void HideBG()
+    {
+        BG.gameObject.SetActive(false);
+    }
+
+    public void ShowBG()
+    {
+        BG.gameObject.SetActive(true);
+    }
+
     public void ShowOnly(AppScene scene)
     {
         // 隐藏所有场景Panel
-        HideAll();
+        HideAllPanel();
 
         // 显示对应场景Panel
         switch (scene)

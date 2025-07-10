@@ -31,10 +31,10 @@ public class TitleSceneInterface : BaseUI
         for (int i = 0; i < blinkCount; i++)
         {
             // 淡出
-            yield return FadeLogo(1f, 0f, blinkInterval * 0.5f);
+            yield return FadeLogo(0f, 1f, blinkInterval * 0.5f);
 
             // 淡入
-            yield return FadeLogo(0f, 1f, blinkInterval * 0.5f);
+            yield return FadeLogo(1f, 0f, blinkInterval * 0.5f);
         }
 
         OnSceneExit();
