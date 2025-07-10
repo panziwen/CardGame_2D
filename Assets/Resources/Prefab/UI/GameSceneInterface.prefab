@@ -1997,7 +1997,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   IsOpen: 0
   logoImage: {fileID: 8554280693317266251}
-  blinkInterval: 2
+  blinkInterval: 3
   blinkCount: 1
 --- !u!1 &6536047345562604345
 GameObject:

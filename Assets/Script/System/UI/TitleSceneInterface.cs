@@ -7,7 +7,7 @@ public class TitleSceneInterface : BaseUI
     [Header("Logo & 闪烁设置")] [SerializeField]
     private Image logoImage;
 
-    [SerializeField] private float blinkInterval = 2f; // 每次闪烁间隔
+    [SerializeField] private float blinkInterval = 3f; // 每次闪烁间隔
     [SerializeField] private int   blinkCount    = 1;    // 闪烁次数
 
 
