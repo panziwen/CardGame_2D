@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.ComponentModel;
 using UnityEngine.SceneManagement;
+using AsyncOperation = UnityEngine.AsyncOperation;
 
 public class SceneFlowController : BaseSystem
 {
@@ -13,39 +15,69 @@ public class SceneFlowController : BaseSystem
     public void LoadScene(AppScene target)
     {
         GlobalUIManager.I.HideAll();
-        CoroutineHost.I.Run(DoLoad(target));
+        CoroutineHost.I.Run(DoLoad2(target));
     }
 
-    private IEnumerator DoLoad(AppScene target)
-    {
-        // 1. 淡出
-        yield return GlobalUIManager.I.TransitionTo(target); // 这里你只依赖接口行为
+    // private IEnumerator DoLoad(AppScene target)
+    // {
+    //     // 1. 淡出
+    //     yield return GlobalUIManager.I.TransitionTo(target); // 这里你只依赖接口行为
+    //
+    //     // 2. 物理加载 Unity 场景（假设场景名和枚举名称一致）
+    //     var scene = GetSceneName(target);
+    //     if (scene != SceneManager.GetActiveScene().name)
+    //     {
+    //         var op = SceneManager.LoadSceneAsync(scene);
+    //         op.allowSceneActivation = true;
+    //         while (!op.isDone)
+    //             yield return null;
+    //     }
+    //
+    //     // 3. UI 面板切换
+    //     GlobalUIManager.I.ShowOnly(target);
+    //
+    //     // 4. 更新内部状态
+    //     CurrentScene = target;
+    //     // 2. 更新状态
+    //     CurrentScene = target;
+    //
+    //     // 3. 通知场景进入
+    //     NotifySceneReady(target);
+    // }
 
-        // 2. 物理加载 Unity 场景（假设场景名和枚举名称一致）
-        var scene = GetSceneName(target);
+    private IEnumerator DoLoad2(AppScene target)
+    {
+        // 1. 黑幕遮罩淡入
+        yield return GlobalUIManager.I.transition.FadeIn();
+
+        // 2. 加载目标场景
+        var            scene = GetSceneName(target);
+        AsyncOperation op;
+        op = SceneManager.LoadSceneAsync(scene);
         if (scene != SceneManager.GetActiveScene().name)
         {
-            var op = SceneManager.LoadSceneAsync(scene);
-            op.allowSceneActivation = true;
-            while (!op.isDone)
+            op.allowSceneActivation = false;
+            // while (!op.isDone)
+            //     yield return null;
+            while (op.progress < 0.9f)
                 yield return null;
         }
 
-        // 3. UI 面板切换
-        GlobalUIManager.I.ShowOnly(target);
-
-        // 4. 更新内部状态
-        CurrentScene = target;
-        // 2. 更新状态
         CurrentScene = target;
 
-        // 3. 通知场景进入
-        NotifySceneReady(target);
+        // 5. 黑幕遮罩淡出（完全看见新场景！玩家仍然无法操作/界面仍锁定）
+        yield return GlobalUIManager.I.transition.FadeOut(op);
+
+        // 6. 场景真正进入&解锁，通知游戏业务/外部
     }
 
-    private void NotifySceneReady(AppScene scene)
+    public void NotifySceneReady()
     {
-        switch (scene)
+        // 3. UI 面板切换（通常是让新场景的UI生效）
+        GlobalUIManager.I.ShowOnly(CurrentScene);
+
+        // 4. 内部状态更新
+        switch (CurrentScene)
         {
             case AppScene.Title:
                 GlobalUIManager.I.titlePanel.OnSceneEnter(this);

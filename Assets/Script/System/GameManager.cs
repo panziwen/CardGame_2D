@@ -51,6 +51,7 @@
     private void SystemInit()
     {
         SceneFlowController.Init();
+        GlobalUIManager.I.Init(SceneFlowController);
         EventCenter.Init();
         TableSystem.Init(AllGameUseDataSet, EventCenter, GameOperation);
         AI.Init(TableSystem, EventCenter);

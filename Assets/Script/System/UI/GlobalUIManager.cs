@@ -8,6 +8,12 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField] public CharacterSelectInterface characterSelectPanel;
     [SerializeField] public GameSceneInterface       gamePanel;
     [SerializeField] public UITransition             transition; // 对应 UITransitionPanel
+    public                  SceneFlowController      SceneFlow;
+
+    public void Init(SceneFlowController sceneFlow)
+    {
+        SceneFlow = sceneFlow;
+    }
 
     /// <summary>
     ///     直接隐藏所有 UI（可在切出后用）
