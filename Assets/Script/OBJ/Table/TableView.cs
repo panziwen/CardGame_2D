@@ -1,15 +1,17 @@
 ﻿using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class TableView : OBJ
 {
-    public  CardParent        playerCardBoxParent;
-    public  CardParent        publicCardBoxParent;
-    public  CardParent        npcCardBoxParent;
-    public  bool              isShow;
-    private TableSystem       _tableSystem;
-    private AllGameUseDataSet _allGameUseData;
+    public  CardParent         playerCardBoxParent;
+    public  CardParent         publicCardBoxParent;
+    public  CardParent         npcCardBoxParent;
+    public  bool               isShow;
+    private TableSystem        _tableSystem;
+    private AllGameUseDataSet  _allGameUseData;
+    public  HandCardFanDisplay handCardFanDisplay;
 
     public void Init(TableSystem tableSystem, AllGameUseDataSet allGameUseData, Action onInitComplete = null)
     {
@@ -39,6 +41,7 @@ public class TableView : OBJ
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();
         publicCardBoxParent.DestroyAllCard();
+        handCardFanDisplay.ClearHand();
     }
 
     public void CreateDice(DicePackage dicePackage)

@@ -6,17 +6,20 @@ using UnityEngine;
 
 public class Character : OBJ
 {
-    public    CharacterData     Data;
-    public    Character         Enemy;
-    public    CharacterPackage  Attribute;
-    public    List<CardPackage> AllPokers => Attribute.HandCards;
-    protected TableSystem       TableSystem;
-    protected CardSystem        CardSystem;
-    protected DiceSystem        DiceSystem;
-    private   CharacterType     _type = CharacterType.None;
-    public    bool              IsPlayer => _type == CharacterType.Player;
-    public    bool              IsNpc    => _type == CharacterType.Npc;
-    public    bool              IsBoss   => _type == CharacterType.Boss;
+    public CharacterData     Data;
+    public Character         Enemy;
+    public CharacterPackage  Attribute;
+    public List<CardPackage> AllPokers => Attribute.HandCards;
+
+    protected TableSystem TableSystem;
+
+    // protected TableView         Table      => TableSystem.Table;//node 如果有用再开
+    protected CardSystem    CardSystem => TableSystem.CardSystem;
+    protected DiceSystem    DiceSystem => TableSystem.DiceSystem;
+    private   CharacterType _type = CharacterType.None;
+    public    bool          IsPlayer => _type == CharacterType.Player;
+    public    bool          IsNpc    => _type == CharacterType.Npc;
+    public    bool          IsBoss   => _type == CharacterType.Boss;
 
     public CharacterType CType
     {
@@ -41,13 +44,11 @@ public class Character : OBJ
         }
     }
 
-    public virtual void CharacterInit(string     CID,        AISystem   aiSystem,   TableSystem tableSystem,
-                                      CardSystem cardSystem, DiceSystem diceSystem, EventCenter globalEventCenter)
+    public virtual void CharacterInit(string      CID, AISystem aiSystem, TableSystem tableSystem,
+                                      EventCenter globalEventCenter)
     {
         Init(globalEventCenter);
         TableSystem =   tableSystem;
-        CardSystem  =   cardSystem;
-        DiceSystem  =   diceSystem;
         Data        ??= DBTool.GetCharacterData(CID);
         //node 
         Debug.Log($"{CType.ToString()},角色初始化");

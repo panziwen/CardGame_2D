@@ -84,6 +84,7 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     Table.playerCardBoxParent.SetCell(data);
+                    Table.handCardFanDisplay.ArrangeCards();
                     break;
                 case BelongTo.Npc:
                     Table.npcCardBoxParent.SetCell(data);

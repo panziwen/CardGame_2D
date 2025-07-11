@@ -50,13 +50,13 @@ public class GameFlowController : BaseSystem
         if (player != null && player.Prefab != null)
         {
             _player = Object.Instantiate(player.Prefab);
-            _player.CharacterInit("CID_1", _aiSystem, _tableSystem, _cardSystem, _diceSystem, _eventCenter);
+            _player.CharacterInit("CID_1", _aiSystem, _tableSystem, _eventCenter);
         }
 
         if (npc != null && npc.Prefab != null)
         {
             _npc = Object.Instantiate(npc.Prefab);
-            _npc.CharacterInit("CID_13", _aiSystem, _tableSystem, _cardSystem, _diceSystem, _eventCenter);
+            _npc.CharacterInit("CID_13", _aiSystem, _tableSystem, _eventCenter);
         }
 
         _player?.ConnectEnemy(_npc);
