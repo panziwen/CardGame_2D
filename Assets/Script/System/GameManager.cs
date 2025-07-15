@@ -14,6 +14,7 @@
     public  GameFlowController  GameController;
     public  SceneFlowController SceneFlowController;
     public  TableSystem         TableSystem;
+    public  AnimationDisplay    AnimationDisplay;
 
     private void Awake()
     {
@@ -48,6 +49,7 @@
         DiceSystem          = new DiceSystem();
         CardRule            = new CardRule();
         CardSystem          = new CardSystem();
+        AnimationDisplay    = new AnimationDisplay();
         GameController      = new GameFlowController();
     }
 
@@ -55,7 +57,9 @@
     {
         GlobalUIManager.I.Init(SceneFlowController);
         EventCenter.Init();
-        TableSystem.Init(AllGameUseDataSet, EventCenter, GameOperation);
+        AnimationDisplay.Init(GameOperation);
+        SceneFlowController.Init();
+        TableSystem.Init(AllGameUseDataSet, EventCenter, AnimationDisplay, GameOperation);
         AI.Init(TableSystem, EventCenter);
         BettingRule.Init();
         BettingSystem.Init(BettingRule, EventCenter, TableSystem);
@@ -65,7 +69,6 @@
         CardSystem.Init(TableSystem, EventCenter, CardRule, AllGameUseDataSet);
         AI.Connect(BettingSystem);
         GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem, EventCenter,
-                            AllGameUseDataSet, GameOperation);
-        SceneFlowController.Init();
+                            AllGameUseDataSet, GameOperation, AnimationDisplay);
     }
 }

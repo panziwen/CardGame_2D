@@ -5,18 +5,20 @@ using UnityEngine.Serialization;
 
 public class TableView : OBJ
 {
-    public  CardParent         playerCardBoxParent;
-    public  CardParent         publicCardBoxParent;
-    public  CardParent         npcCardBoxParent;
-    public  bool               isShow;
-    private TableSystem        _tableSystem;
-    private AllGameUseDataSet  _allGameUseData;
-    public  HandCardFanDisplay handCardFanDisplay;
+    public  CardParent        playerCardBoxParent;
+    public  CardParent        publicCardBoxParent;
+    public  CardParent        npcCardBoxParent;
+    public  bool              isShow;
+    private TableSystem       _tableSystem;
+    private AllGameUseDataSet _allGameUseData;
+    private AnimationDisplay  _animationDisplay;
 
-    public void Init(TableSystem tableSystem, AllGameUseDataSet allGameUseData, Action onInitComplete = null)
+    public void Init(TableSystem tableSystem, AnimationDisplay animationDisplay, AllGameUseDataSet allGameUseData,
+                     Action      onInitComplete = null)
     {
-        _tableSystem    = tableSystem;
-        _allGameUseData = allGameUseData;
+        _tableSystem      = tableSystem;
+        _allGameUseData   = allGameUseData;
+        _animationDisplay = animationDisplay;
         CoroutineHost.I.Run(InitRoutine(onInitComplete));
     }
 
@@ -41,7 +43,7 @@ public class TableView : OBJ
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();
         publicCardBoxParent.DestroyAllCard();
-        handCardFanDisplay.ClearHand();
+        _animationDisplay.ClearHand();
     }
 
     public void CreateDice(DicePackage dicePackage)

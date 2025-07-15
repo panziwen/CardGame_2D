@@ -11,6 +11,7 @@ public class TableSystem : BaseSystem
     private          EventCenter       _eventCenter;
     private          BettingSystem     _bettingSystem;
     private          GameOperation     _gameOperation;
+    private          AnimationDisplay  _animationDisplay;
     private          GameState         _currentState = GameState.NotStarted;
     public           GameState         CurrentState => _currentState;
     private          BelongTo          _next;
@@ -18,11 +19,13 @@ public class TableSystem : BaseSystem
     private          int               _publicCardCount;
 
 
-    public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, GameOperation gameOperation)
+    public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, AnimationDisplay animationDisplay,
+                     GameOperation     gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
         _eventCenter       = eventCenter;
         _gameOperation     = gameOperation;
+        _animationDisplay  = animationDisplay;
     }
 
     private int              PlayerCardCount => _curGameData.PlayerAtt.HandCards.Count;
@@ -67,7 +70,7 @@ public class TableSystem : BaseSystem
     {
         Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (Table != null)
-            Table.Init(this, _allGameUseDataSet, () =>
+            Table.Init(this, _animationDisplay, _allGameUseDataSet, () =>
             {
                 Table.Show();
                 _eventCenter.TableInit.Invoke();
@@ -84,7 +87,7 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     Table.playerCardBoxParent.SetCell(data);
-                    Table.handCardFanDisplay.ArrangeCards();
+                    _animationDisplay.AddCard(data);
                     break;
                 case BelongTo.Npc:
                     Table.npcCardBoxParent.SetCell(data);
@@ -104,7 +107,7 @@ public class TableSystem : BaseSystem
         if (_currentState == GameState.DealHoleCards)
         {
             // 若发牌结束直接重置并返回 No
-            if (PlayerCardCount >= 2 && NpcCardCount >= 2)
+            if (PlayerCardCount >= _gameOperation.PlayerPokerCount && NpcCardCount >= _gameOperation.NpcPokerCount)
             {
                 _next = BelongTo.No;
                 return _next;
@@ -128,7 +131,9 @@ public class TableSystem : BaseSystem
 
         if (_currentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
         {
-            var limit = _currentState is GameState.DealFlop ? 3 : 1;
+            var limit = _currentState is GameState.DealFlop
+                            ? _gameOperation.DealFlopPublicPokerLimit
+                            : _gameOperation.OtherPublicPokerLimit;
             if (_publicCardCount >= limit)
             {
                 _publicCardCount = 0;

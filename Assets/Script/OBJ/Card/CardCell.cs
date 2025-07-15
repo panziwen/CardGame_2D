@@ -6,6 +6,7 @@ using UnityEngine.Serialization;
 
 public class CardCell : OBJ
 {
+    public  CardBox     box;
     public  Face        CardFont;
     public  Sprite      frontSprite;
     public  Sprite      backSprite;
@@ -107,6 +108,11 @@ public class CardCell : OBJ
 
         SelfEventCenter.OnNoneCardPlayed.AddListener(NoneCardEvent);
         SelfEventCenter.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
+    }
+
+    public virtual void ChangePos()
+    {
+        transform.localPosition = new Vector3(transform.position.x, 161, transform.position.z);
     }
 
     //node 补全

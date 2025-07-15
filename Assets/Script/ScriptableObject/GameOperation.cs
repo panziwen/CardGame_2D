@@ -1,17 +1,22 @@
 ﻿using System;
+using Sirenix.OdinInspector;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [Serializable]
 [CreateAssetMenu(fileName = "GameOperation", menuName = "DataAssetGeneration/GameOperation", order = 0)]
 public class GameOperation : ScriptableObject
 {
-    private static GameOperation _instance;
-    public         int           Operations             = 5;
-    public         int           PlayerPokerCount       = 2;
-    public         int           NpcPokerCount          = 2;
-    public         int           PublicPokerCount       = 5;
-    public         int           DiceInitCount          = 3;
-    public         int           PublicPoolDiceMinCount = 3;
+    private static                GameOperation _instance;
+    public                        int           Operations               = 5;
+    [BoxGroup("CardCell")] public int           PlayerPokerCount         = 2;
+    [BoxGroup("CardCell")] public int           NpcPokerCount            = 2;
+    [BoxGroup("CardCell")] public int           DealFlopPublicPokerLimit = 3;
+    [BoxGroup("CardCell")] public int           OtherPublicPokerLimit    = 1;
+    [BoxGroup("DiceCell")] public int           DiceInitCount            = 3;
+    [BoxGroup("DiceCell")] public int           PublicPoolDiceMinCount   = 3;
+    [BoxGroup("CardCell")] public float         maxAngle                 = 60f; // 左右卡牌的最大角度（总共是 maxAngle * 2）
+    [BoxGroup("CardCell")] public float         CardDuration             = 0.3f;
 
     public static GameOperation I
     {

@@ -59,6 +59,7 @@ public class CardParent : OBJ
     public void SetCell(CardCell __cell)
     {
         var curBox = Show(CurIndex);
+        __cell.box = curBox;
         curBox.SetCell(__cell);
         allCards.Add((__cell.Package.Suit, __cell.Package.NumberInt));
     }
