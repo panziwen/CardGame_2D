@@ -64,6 +64,10 @@ public class CharacterPackage : BaseSystem
     public void AddCardsToHand(List<CardCell> cards)
     {
         if (cards != null) HandCards.AddRange(cards.Select(d => d.Package));
+        foreach (var cardCell in cards)
+        {
+            cardCell.parent = IsPlayer ? BelongTo.Player : BelongTo.Npc;
+        }
     }
 
     public void Bet()

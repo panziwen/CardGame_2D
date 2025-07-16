@@ -21,7 +21,7 @@ public class AnimationDisplay : BaseSystem
         float angleStep  = (count > 1) ? _gameOperation.maxAngle / (count - 1) : 0f;
         float startAngle = -_gameOperation.maxAngle / 2f;
 
-        for (int i = 0; i < count; i++)
+        for (int i = count - 1; i >= 0; i--)
         {
             float angle = startAngle + i * angleStep;
 
@@ -30,10 +30,10 @@ public class AnimationDisplay : BaseSystem
             cardRT.pivot = new Vector2(0.5f, 0f); // 底部中心
 
             // 最左的牌 siblingIndex = 0，最右的 siblingIndex = count-1
-            cardRT.SetSiblingIndex(i);
+            cardRT.SetSiblingIndex(count - i);
 
             // 堆叠展开：层级和顺序一致，弧形分布
-            var a = cardRT.DOAnchorPos(Vector2.zero, _gameOperation.CardDuration).SetEase(Ease.OutQuad);
+            cardRT.DOAnchorPos(Vector2.zero, _gameOperation.CardDuration).SetEase(Ease.OutQuad);
             var b = cardRT.DOLocalRotate(new Vector3(0, 0, angle), _gameOperation.CardDuration)
                           .SetEase(Ease.OutQuad);
             b.onComplete += () => { cardCell.ChangePos(); };

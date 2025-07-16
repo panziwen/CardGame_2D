@@ -510,6 +510,7 @@ GameObject:
   - component: {fileID: 7363501232897464380}
   - component: {fileID: 3180493186004686784}
   - component: {fileID: 8039088788963692055}
+  - component: {fileID: 582998755883751059}
   m_Layer: 0
   m_Name: BaseCard
   m_TagString: Untagged
@@ -566,6 +567,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0c85738029354f87aa6708ebbec9f9b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  box: {fileID: 0}
   CardFont: {fileID: 8039088788963692055}
   frontSprite: {fileID: 21300000, guid: 4bec5be1848efdc4e8161bbf84753066, type: 3}
   backSprite: {fileID: 21300000, guid: 4bec5be1848efdc4e8161bbf84753066, type: 3}
@@ -591,6 +593,51 @@ MonoBehaviour:
   info: {fileID: 3879645036304119750}
   _isFaceUp: 1
   cardInformation: {fileID: 5726606904030141224}
+--- !u!61 &582998755883751059
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4706432183333778259}
+  m_Enabled: 1
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 1
+  m_UsedByEffector: 0
+  m_UsedByComposite: 0
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0, y: 0}
+    oldSize: {x: 0, y: 0}
+    newSize: {x: 0, y: 0}
+    adaptiveTilingThreshold: 0
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  serializedVersion: 2
+  m_Size: {x: 1, y: 1}
+  m_EdgeRadius: 0
 --- !u!1 &5525304165013839917
 GameObject:
   m_ObjectHideFlags: 0
