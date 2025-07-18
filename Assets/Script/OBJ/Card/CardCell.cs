@@ -250,11 +250,9 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     {
         if (parent == BelongTo.Player && eventData.button == PointerEventData.InputButton.Left)
         {
-            //node 测试拖拽
-            Vector2 globalMousePos;
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(box.transform.parent as RectTransform,
                                                                         eventData.position, eventData.pressEventCamera,
-                                                                        out globalMousePos))
+                                                                        out var globalMousePos))
             {
                 ((RectTransform)box.transform).anchoredPosition = globalMousePos;
             }
