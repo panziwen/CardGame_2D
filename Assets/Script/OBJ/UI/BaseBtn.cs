@@ -1,10 +1,12 @@
 using Sirenix.OdinInspector;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class BaseBtn : BaseUI, ICusBtnHandler
 {
-    public Button self;
+    public Button   self;
+    public TMP_Text Text;
 
     public void OnPointerClick(PointerEventData eventData)
     {
@@ -22,5 +24,6 @@ public class BaseBtn : BaseUI, ICusBtnHandler
     protected override void FirstInit()
     {
         if (self == null) self = GetComponent<Button>();
+        if (Text == null) Text = GetComponentInChildren<TMP_Text>();
     }
 }

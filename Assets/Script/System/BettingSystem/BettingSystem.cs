@@ -16,8 +16,8 @@ public class BettingSystem : BaseSystem
         EventListener();
     }
 
-    private CharacterPackage PlayerAtt      => _curGameData.PlayerAtt;
-    private CharacterPackage NpcAtt         => _curGameData.NpcAtt;
+    private CharacterPackage PlayerAtt    => _curGameData.PlayerAtt;
+    private CharacterPackage NpcAtt       => _curGameData.NpcAtt;
     private CurGameData      _curGameData => _tableSystem.CurGameData;
     public  CurGameData      CurGameData  => _curGameData;
     public  int              BigBlind     => _curGameData.BigBlind;
