@@ -3,7 +3,7 @@ public enum CardType
     Poker,
     Magic,
     Joker,
-    None,
+    None
 }
 
 public enum Suits
@@ -103,4 +103,9 @@ public enum AppScene
     Start,
     CharacterSelect,
     Game
+}
+
+public enum SceneInterfacePanel
+{
+    BettingPanel
 }

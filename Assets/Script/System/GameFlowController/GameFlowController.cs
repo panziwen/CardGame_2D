@@ -4,19 +4,26 @@ public class GameFlowController : BaseSystem
 {
     private AISystem          _aiSystem;
     private AllGameUseDataSet _allGameUseDataSet;
+    private AnimationDisplay  _animationDisplay;
+    private BettingRule       _bettingRule;
     private BettingSystem     _bettingSystem;
+    private CardRule          _cardRule;
     private CardSystem        _cardSystem;
+    private GameState         _currentState = GameState.NotStarted;
     private DiceSystem        _diceSystem;
     private EventCenter       _eventCenter;
-    private TableSystem       _tableSystem;
-    private CardRule          _cardRule;
-    private BettingRule       _bettingRule;
     private GameOperation     _gameOperation;
-    private AnimationDisplay  _animationDisplay;
 
-    private Character _npc;
-    private Character _player;
-    private GameState _currentState = GameState.NotStarted;
+    private Character   _npc;
+    private Character   _player;
+    private TableSystem _tableSystem;
+
+    private CustomEvent ChangeGameState    => _eventCenter.ChangeGameState;
+    private CustomEvent ChoseDealer        => _eventCenter.ChoseDealer;
+    private CustomEvent UseDice            => _eventCenter.UseDice;
+    private CustomEvent GetDiceToCharacter => _eventCenter.GetDiceToCharacter;
+    private CustomEvent AllIn              => _eventCenter.AllIn;
+    private CustomEvent Fold               => _eventCenter.Fold;
 
 
     public void Init(AISystem          aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
@@ -38,13 +45,6 @@ public class GameFlowController : BaseSystem
         _animationDisplay  = animationDisplay;
         EventListener();
     }
-
-    private CustomEvent ChangeGameState    => _eventCenter.ChangeGameState;
-    private CustomEvent ChoseDealer        => _eventCenter.ChoseDealer;
-    private CustomEvent UseDice            => _eventCenter.UseDice;
-    private CustomEvent GetDiceToCharacter => _eventCenter.GetDiceToCharacter;
-    private CustomEvent AllIn              => _eventCenter.AllIn;
-    private CustomEvent Fold               => _eventCenter.Fold;
 
     public void CreateCharacter()
     {

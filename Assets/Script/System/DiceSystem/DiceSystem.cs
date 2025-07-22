@@ -1,14 +1,15 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class DiceSystem : BaseSystem
 {
-    private EventCenter _eventCenter;
     private DiceRule    _diceRule;
+    private EventCenter _eventCenter;
     private TableSystem _tableSystem;
+
+    private CurGameData      CurGameData => _tableSystem.CurGameData;
+    private CharacterPackage PlayerAtt   => _tableSystem.CurGameData.PlayerAtt;
+    private CharacterPackage NpcAtt      => _tableSystem.CurGameData.NpcAtt;
 
     public void Init(TableSystem tableSystem, EventCenter eventCenter, DiceRule diceRule)
     {
@@ -17,10 +18,6 @@ public class DiceSystem : BaseSystem
         _diceRule    = diceRule;
         EventListener();
     }
-
-    private CurGameData      CurGameData => _tableSystem.CurGameData;
-    private CharacterPackage PlayerAtt   => _tableSystem.CurGameData.PlayerAtt;
-    private CharacterPackage NpcAtt      => _tableSystem.CurGameData.NpcAtt;
 
     public void NewGameInit()
     {

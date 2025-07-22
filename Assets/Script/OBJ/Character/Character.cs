@@ -1,25 +1,24 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor.Localization.Plugins.XLIFF.V20;
 using UnityEngine;
 
 public class Character : OBJ
 {
-    public CharacterData     Data;
-    public Character         Enemy;
-    public CharacterPackage  Attribute;
-    public List<CardPackage> AllPokers => Attribute.HandCards;
+    public  Character        Enemy;
+    private CharacterType    _type = CharacterType.None;
+    public  CharacterPackage Attribute;
+    public  CharacterData    Data;
 
-    protected TableSystem TableSystem;
+    protected TableSystem       TableSystem;
+    public    List<CardPackage> AllPokers => Attribute.HandCards;
 
     // protected TableView         Table      => TableSystem.Table;//node 如果有用再开
-    protected CardSystem    CardSystem => TableSystem.CardSystem;
-    protected DiceSystem    DiceSystem => TableSystem.DiceSystem;
-    private   CharacterType _type = CharacterType.None;
-    public    bool          IsPlayer => _type == CharacterType.Player;
-    public    bool          IsNpc    => _type == CharacterType.Npc;
-    public    bool          IsBoss   => _type == CharacterType.Boss;
+    protected CardSystem CardSystem => TableSystem.CardSystem;
+    protected DiceSystem DiceSystem => TableSystem.DiceSystem;
+    public    bool       IsPlayer   => _type == CharacterType.Player;
+    public    bool       IsNpc      => _type == CharacterType.Npc;
+    public    bool       IsBoss     => _type == CharacterType.Boss;
 
     public CharacterType CType
     {
@@ -31,10 +30,7 @@ public class Character : OBJ
                 foreach (var o in data.Where(o => o.ToString() == Data.f_CharacterType))
                 {
                     _type = o;
-                    if (o == CharacterType.None)
-                    {
-                        Debug.LogException(new Exception("当前角色数据出问题了,请检查表格"));
-                    }
+                    if (o == CharacterType.None) Debug.LogException(new Exception("当前角色数据出问题了,请检查表格"));
 
                     return _type;
                 }
@@ -73,41 +69,24 @@ public class Character : OBJ
                 Attribute.AddCardsToHand(card);
                 var b = BelongTo.No;
                 if (IsPlayer)
-                {
-                    b = BelongTo.Player;
-                }
-                else if (IsNpc || IsBoss)
-                {
-                    b = BelongTo.Npc;
-                }
+                    b                       = BelongTo.Player;
+                else if (IsNpc || IsBoss) b = BelongTo.Npc;
 
                 TableSystem.SetCards(card, b);
-                if (IsPlayer)
-                {
-                    _GlobalEventCenter.PlayerDrawCard.Invoke();
-                }
+                if (IsPlayer) _GlobalEventCenter.PlayerDrawCard.Invoke();
 
-                if (IsNpc)
-                {
-                    _GlobalEventCenter.NpcDrawCard.Invoke();
-                }
+                if (IsNpc) _GlobalEventCenter.NpcDrawCard.Invoke();
             }
         }
     }
 
     public void PushAllPoker()
     {
-        foreach (var o in AllPokers.Where(d => d.Parent.CardFont._isFaceUp == false))
-        {
-            CardSystem.PushCard(o);
-        }
+        foreach (var o in AllPokers.Where(d => d.Parent.CardFont._isFaceUp == false)) CardSystem.PushCard(o);
     }
 
     public void PushCard(CardCell card)
     {
-        if (card != null)
-        {
-            CardSystem.PushCard(card);
-        }
+        if (card != null) CardSystem.PushCard(card);
     }
 }

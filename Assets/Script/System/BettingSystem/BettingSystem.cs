@@ -7,15 +7,6 @@ public class BettingSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    public void Init(BettingRule bettingRule, EventCenter eventCenter, TableSystem tableSystem)
-    {
-        _bettingRule = bettingRule;
-        _eventCenter = eventCenter;
-        _tableSystem = tableSystem;
-        _bettingRule.Connect(this, _eventCenter);
-        EventListener();
-    }
-
     private CharacterPackage PlayerAtt    => _curGameData.PlayerAtt;
     private CharacterPackage NpcAtt       => _curGameData.NpcAtt;
     private CurGameData      _curGameData => _tableSystem.CurGameData;
@@ -25,6 +16,15 @@ public class BettingSystem : BaseSystem
     public  int              MinBet       => _curGameData.LastBet;
     public  int              MinRaise     => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
     public  int              CurrentBet   => _curGameData.CurrentBet;                        // 当前本轮最高下注
+
+    public void Init(BettingRule bettingRule, EventCenter eventCenter, TableSystem tableSystem)
+    {
+        _bettingRule = bettingRule;
+        _eventCenter = eventCenter;
+        _tableSystem = tableSystem;
+        _bettingRule.Connect(this, _eventCenter);
+        EventListener();
+    }
 
     public void NewGameInit()
     {

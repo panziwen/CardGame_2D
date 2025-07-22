@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 public class TableView : OBJ
 {
@@ -9,9 +8,9 @@ public class TableView : OBJ
     public  CardParent        publicCardBoxParent;
     public  CardParent        npcCardBoxParent;
     public  bool              isShow;
-    private TableSystem       _tableSystem;
     private AllGameUseDataSet _allGameUseData;
     private AnimationDisplay  _animationDisplay;
+    private TableSystem       _tableSystem;
 
     public void Init(TableSystem tableSystem, AnimationDisplay animationDisplay, AllGameUseDataSet allGameUseData,
                      Action      onInitComplete = null)

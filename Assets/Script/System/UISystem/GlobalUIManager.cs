@@ -1,4 +1,4 @@
-﻿using System.Collections;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,6 +9,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField] public  StartSceneInterface      startPanel;
     [SerializeField] public  CharacterSelectInterface characterSelectPanel;
     [SerializeField] public  GameSceneInterface       gamePanel;
+    [SerializeField] public  BettingPanel             bettingPanel;
     [SerializeField] public  UITransition             transition; // 对应 UITransitionPanel
     public                   SceneFlowController      SceneFlow;
 
@@ -26,6 +27,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         startPanel.Hide();
         characterSelectPanel.Hide();
         gamePanel.Hide();
+        bettingPanel.Hide();
     }
 
     public void HideBG()
@@ -54,5 +56,27 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 
         // 隐藏过渡面板
         // transition.HideInstant();
+    }
+
+    public void ShowOnly(SceneInterfacePanel panel)
+    {
+        switch (panel)
+        {
+            case SceneInterfacePanel.BettingPanel:
+                ShowAndHide(bettingPanel);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
+        }
+
+        return;
+
+        void ShowAndHide(BaseUI uiPanel)
+        {
+            if (uiPanel.gameObject.activeSelf)
+                uiPanel.Hide();
+            else
+                uiPanel.Show();
+        }
     }
 }

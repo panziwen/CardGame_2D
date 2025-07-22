@@ -20,21 +20,31 @@ public class BettingPanel : BaseUI
 
     private void CheckEvent()
     {
+        ClosePanel();
     }
 
     private void CallEvent()
     {
+        ClosePanel();
     }
 
     private void RaiseEvent()
     {
+        ClosePanel();
     }
 
     private void FoldEvent()
     {
+        ClosePanel();
     }
 
     private void AllInEvent()
     {
+        ClosePanel();
+    }
+
+    private void ClosePanel()
+    {
+        GlobalUIManager.I.ShowOnly(SceneInterfacePanel.BettingPanel);
     }
 }

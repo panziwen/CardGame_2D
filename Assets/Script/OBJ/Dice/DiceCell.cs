@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class DiceCell : OBJ
@@ -8,8 +7,8 @@ public class DiceCell : OBJ
     public  SpriteRenderer spriteRenderer;
     public  Image          valueBg;
     public  TMP_Text       value;
+    private DiceFace       _curFace = new();
     private DicePackage    _dicePackage;
-    private DiceFace       _curFace = new DiceFace();
 
     public void Init(DicePackage package)
     {

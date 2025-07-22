@@ -20,13 +20,13 @@ public class BaseUI : Mono, ISceneInterface
         Hide();
     }
 
-    public void Show()
+    public virtual void Show()
     {
         IsOpen = true;
         gameObject.SetActive(true);
     }
 
-    public void Hide()
+    public virtual void Hide()
     {
         IsOpen = false;
         gameObject.SetActive(false);

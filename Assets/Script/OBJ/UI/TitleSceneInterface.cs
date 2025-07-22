@@ -28,7 +28,7 @@ public class TitleSceneInterface : BaseUI
     {
         logoImage.enabled = true;
 
-        for (int i = 0; i < blinkCount; i++)
+        for (var i = 0; i < blinkCount; i++)
         {
             // 淡出
             yield return FadeLogo(0f, 1f, blinkInterval * 0.5f);
@@ -43,13 +43,13 @@ public class TitleSceneInterface : BaseUI
 
     private IEnumerator FadeLogo(float fromAlpha, float toAlpha, float duration)
     {
-        float elapsed = 0f;
-        Color color   = logoImage.color;
+        var elapsed = 0f;
+        var color   = logoImage.color;
 
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
+            var t = Mathf.Clamp01(elapsed / duration);
             color.a         = Mathf.Lerp(fromAlpha, toAlpha, t);
             logoImage.color = color;
             yield return null;

@@ -8,10 +8,8 @@ public abstract partial class SkillLibrary
     {
         var skillCellData = DBTool.GetSkillData(cellName);
         if (skillCellData == null)
-        {
             // Debug.LogException(new Exception("找不到" + cellName + "表格"));
             return null;
-        }
 
         if (string.IsNullOrEmpty(cellName))
         {
@@ -33,10 +31,8 @@ public abstract partial class SkillLibrary
     public static Skill GenSKillByCellName(SkillData skillData)
     {
         if (skillData == null)
-        {
             // Debug.LogException(new Exception("找不到" + cellName + "表格"));
             return null;
-        }
 
         var skillClass = GetSkillClassTypeByName(skillData.f_SkillName);
         if (skillClass != null)
@@ -53,18 +49,15 @@ public abstract partial class SkillLibrary
     {
         if (string.IsNullOrEmpty(skillName))
         {
-            Debug.LogError($"传入的SKillName为空！");
+            Debug.LogError("传入的SKillName为空！");
             return null;
         }
 
-        Type result =
+        var result =
             typeof(SkillLibrary).GetNestedType(skillName,
                                                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
                                                BindingFlags.DeclaredOnly);
-        if (result == null)
-        {
-            Debug.LogError($"对于输入的卡牌名称【{skillName}】，在RuneIndex的内部类中没有找到同名的类！");
-        }
+        if (result == null) Debug.LogError($"对于输入的卡牌名称【{skillName}】，在RuneIndex的内部类中没有找到同名的类！");
 
         return result;
     }

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class CurGameData : BaseSystem
 {
@@ -96,34 +97,34 @@ public class CurGameData : BaseSystem
 public class CardPackage : BaseSystem
 {
     private int       _numberInt = -1;
-    public  PokerData PokerData => _pokerData;
-    private PokerData _pokerData;
-    public  CardCell  Parent => _parent;
-    private CardCell  _parent;
-    public  string    ID     => _pokerData.f_ID;
-    public  string    Number => NumberInt.ReversePokerNumber();
+    public  PokerData PokerData { get; private set; }
+
+    public CardCell Parent { get; private set; }
+
+    public string ID     => PokerData.f_ID;
+    public string Number => NumberInt.ReversePokerNumber();
 
     public int NumberInt
     {
         get
         {
-            if (_numberInt == -1) _numberInt = _pokerData.f_Number;
+            if (_numberInt == -1) _numberInt = PokerData.f_Number;
 
             return _numberInt;
         }
         set
         {
             _numberInt = value;
-            _parent.CardFont.CardInit();
+            Parent.CardFont.CardInit();
         }
     }
 
-    public Suits Suit => _pokerData.GetSuits();
+    public Suits Suit => PokerData.GetSuits();
 
     public void SetData(PokerData __data, CardCell __card)
     {
-        _pokerData = __data;
-        _parent    = __card;
+        PokerData = __data;
+        Parent    = __card;
     }
 
     protected override void EventListener()
@@ -135,19 +136,19 @@ public class CardPackage : BaseSystem
 public class DicePackage : BaseSystem
 {
     private readonly EventCenter    _eventCenter;
+    private          float          _luckyValue = 0.5f;
+    private          DiceCell       _parent;
     public           List<DiceFace> DiceFaces = new();
     public           DiceType       DiceType;
     public           int            Sides;
     public           bool           UnitsPlace;
-    private          DiceCell       _parent;
-    private          float          _luckyValue = 0.5f;
-    private          Character      _owner;
-    public           Character      Owner => _owner;
 
     public DicePackage(EventCenter eventCenter)
     {
         _eventCenter = eventCenter;
     }
+
+    public Character Owner { get; private set; }
 
     public DiceFace GetValue()
     {
@@ -171,7 +172,7 @@ public class DicePackage : BaseSystem
             DiceFaces.Add(face);
         }
 
-        _owner = owner;
+        Owner = owner;
         GetFaceSkill();
     }
 
@@ -183,27 +184,29 @@ public class DicePackage : BaseSystem
 
     private void GetFaceSkill()
     {
-        int faceCount = DiceFaces.Count;
+        var faceCount = DiceFaces.Count;
 
         // 计算好事件和坏事件面数
-        int goodFaceNum = (int)Math.Ceiling(_luckyValue        * faceCount);
-        int badFaceNum  = (int)Math.Ceiling((1f - _luckyValue) * faceCount);
+        var goodFaceNum = (int)Math.Ceiling(_luckyValue        * faceCount);
+        var badFaceNum  = (int)Math.Ceiling((1f - _luckyValue) * faceCount);
 
         // 如果分配后超出总数，则调整
         if (goodFaceNum + badFaceNum > faceCount)
         {
-            int exceed = goodFaceNum + badFaceNum - faceCount;
+            var exceed = goodFaceNum + badFaceNum - faceCount;
             // 优先减少坏事件，若还超出再减少好事件
             if (badFaceNum >= exceed)
+            {
                 badFaceNum -= exceed;
+            }
             else
             {
-                goodFaceNum -= (exceed - badFaceNum);
+                goodFaceNum -= exceed - badFaceNum;
                 badFaceNum  =  0;
             }
         }
 
-        int neutralFaceNum = faceCount - goodFaceNum - badFaceNum;
+        var neutralFaceNum = faceCount - goodFaceNum - badFaceNum;
         var g              = DBTool.GetRandomPositiveSkillData(goodFaceNum);
         var b              = DBTool.GetRandomNegativeSkillData(badFaceNum);
         var n              = DBTool.GetRandomNeutralSkillData(neutralFaceNum);
@@ -213,11 +216,8 @@ public class DicePackage : BaseSystem
         allSkills.AddRange(n);
 
         // 将 DiceFaces 打乱以实现随机分配
-        var shuffledDiceFaces = DiceFaces.OrderBy(_ => UnityEngine.Random.value).ToList();
-        for (int i = 0; i < faceCount; i++)
-        {
-            shuffledDiceFaces[i].InitData(allSkills[i], this);
-        }
+        var shuffledDiceFaces = DiceFaces.OrderBy(_ => Random.value).ToList();
+        for (var i = 0; i < faceCount; i++) shuffledDiceFaces[i].InitData(allSkills[i], this);
     }
 
     protected override void EventListener()
@@ -227,12 +227,14 @@ public class DicePackage : BaseSystem
 
 public class DiceFace : BaseSystem
 {
-    //node 后续可能会引入幸运值之类的设定,当前阶段先随机
-    public           bool        hadInit;
-    private          Skill       _skill;
-    private          SkillData   _skillData;
-    private          DicePackage parent;
     private readonly EventCenter _eventCenter;
+    private          Skill       _skill;
+
+    private SkillData _skillData;
+
+    //node 后续可能会引入幸运值之类的设定,当前阶段先随机
+    public  bool        hadInit;
+    private DicePackage parent;
 
     public DiceFace()
     {
@@ -259,10 +261,7 @@ public class DiceFace : BaseSystem
     public void InitData(SkillData skillData, DicePackage p)
     {
         _skillData = skillData;
-        if (parent == null || parent != p)
-        {
-            parent = p;
-        }
+        if (parent == null || parent != p) parent = p;
 
         SkillInit();
     }

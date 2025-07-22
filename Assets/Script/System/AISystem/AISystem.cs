@@ -1,15 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using JetBrains.Annotations;
 using UnityEngine;
 
 //     NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
 public class AISystem : BaseSystem
 {
+    private BettingSystem _bettingSystem;
     private EventCenter   _eventCenter;
     private TableSystem   _tableSystem;
-    private BettingSystem _bettingSystem;
 
     public void Init(TableSystem tableSystem, EventCenter eventCenter)
     {
@@ -40,9 +38,10 @@ public class AISystem : BaseSystem
         }
 
         // 常规情况下的AI决策
-        handStrength = EvaluateHandStrength(self);    // 评估牌力 (0.0 ~ 1.0)
-        selfAction   = Intention(self, handStrength); // 根据牌力确定意图
-        SetAction(self, toCall, toRise, selfAction);  // 执行决定的行动
+        handStrength = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
+        //node 这里需要给AI添加一个思考时间模拟操作
+        selfAction = Intention(self, handStrength);  // 根据牌力确定意图
+        SetAction(self, toCall, toRise, selfAction); // 执行决定的行动
 
         // 轮换行动
         if (_bettingSystem.CurGameData.NextState)
@@ -63,6 +62,38 @@ public class AISystem : BaseSystem
 
         if (!Use(self)) return false;
         return true;
+    }
+
+    #region 使用骰子AI逻辑
+
+    private bool Use(CharacterPackage self)
+    {
+        // 简单AI逻辑：如果有骰子可用，则掷骰子
+        if (self.DiceCount > 0)
+        {
+            Debug.Log($"{self.CharacterName} AI自动掷骰子。");
+            // 根据手牌强度决定是否使用骰子
+            var handStrength = EvaluateHandStrength(self);
+            // 例如：手牌强度小于0.5时尝试使用骰子
+            if (handStrength < 0.5f)
+            {
+                Debug.Log($"{self.CharacterName} 由于手牌较弱，AI决定使用骰子。");
+                // 这里可以添加骰子使用逻辑
+                return true;
+            }
+
+            Debug.Log($"{self.CharacterName} 牌力较强，AI选择不使用骰子。");
+            return false;
+        }
+
+        Debug.Log($"{self.CharacterName} 没有可用的骰子。");
+        return false;
+    }
+
+    #endregion
+
+    protected override void EventListener()
+    {
     }
 
 
@@ -283,36 +314,4 @@ public class AISystem : BaseSystem
     }
 
     #endregion
-
-    #region 使用骰子AI逻辑
-
-    private bool Use(CharacterPackage self)
-    {
-        // 简单AI逻辑：如果有骰子可用，则掷骰子
-        if (self.DiceCount > 0)
-        {
-            Debug.Log($"{self.CharacterName} AI自动掷骰子。");
-            // 根据手牌强度决定是否使用骰子
-            var handStrength = EvaluateHandStrength(self);
-            // 例如：手牌强度小于0.5时尝试使用骰子
-            if (handStrength < 0.5f)
-            {
-                Debug.Log($"{self.CharacterName} 由于手牌较弱，AI决定使用骰子。");
-                // 这里可以添加骰子使用逻辑
-                return true;
-            }
-
-            Debug.Log($"{self.CharacterName} 牌力较强，AI选择不使用骰子。");
-            return false;
-        }
-
-        Debug.Log($"{self.CharacterName} 没有可用的骰子。");
-        return false;
-    }
-
-    #endregion
-
-    protected override void EventListener()
-    {
-    }
 }

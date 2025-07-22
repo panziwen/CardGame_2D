@@ -1,19 +1,18 @@
 using System;
 using System.Collections;
-using System.ComponentModel;
 using UnityEngine.SceneManagement;
 using AsyncOperation = UnityEngine.AsyncOperation;
 
 public class SceneFlowController : BaseSystem
 {
+    public AppScene CurrentScene { get; private set; }
+    public AppScene NextScene    { get; private set; }
+
     public void Init()
     {
         CurrentScene = AppScene.Title;
         GlobalUIManager.I.transition.FadeOut(null);
     }
-
-    public AppScene CurrentScene { get; private set; }
-    public AppScene NextScene    { get; private set; }
 
     public void LoadScene(AppScene target)
     {

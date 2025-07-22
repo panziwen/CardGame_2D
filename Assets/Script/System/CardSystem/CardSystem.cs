@@ -1,24 +1,23 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Object = System.Object;
 using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
-    private EventCenter       _eventCenter;
-    private TableSystem       _tableSystem;
     private AllGameUseDataSet _allGameUseDataSet;
     private CardRule          _cardRule;
     private List<PokerData>   _deck = new();
 
+    // 标记当前已经发出的牌索引
+    private int         _deckIndex    = 1;
+    public  int         _decksOfCards = 1;
+    private EventCenter _eventCenter;
+    private TableSystem _tableSystem;
+
     private CharacterPackage player       => _tableSystem.PlayerAtt;
     private CharacterPackage enemy        => _tableSystem.NpcAtt;
     private GameState        CurrentState => _tableSystem.CurrentState;
-
-    // 标记当前已经发出的牌索引
-    private int _deckIndex    = 1;
-    public  int _decksOfCards = 1;
 
     public void Init(TableSystem       tableSystem, EventCenter eventCenter, CardRule cardRule,
                      AllGameUseDataSet allGameUseDataSet)
@@ -68,10 +67,7 @@ public class CardSystem : BaseSystem
                 NewGameInit();
             var data = _deck[_deckIndex++];
             var card = CreateCard(data);
-            if (card != null)
-            {
-                result.Add(card);
-            }
+            if (card != null) result.Add(card);
         }
 
         return result;

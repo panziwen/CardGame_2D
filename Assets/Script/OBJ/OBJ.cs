@@ -1,7 +1,7 @@
 public class OBJ : Mono
 {
-    public    EventCenter SelfEventCenter = new EventCenter();
     protected EventCenter _GlobalEventCenter;
+    public    EventCenter SelfEventCenter = new();
 
     public void Init(EventCenter globalEventCenter)
     {

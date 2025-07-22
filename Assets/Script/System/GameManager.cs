@@ -1,27 +1,24 @@
 ﻿public class GameManager : CustomSingleton<GameManager>
 {
-    private bool                _hadInit = false;
     public  AllGameUseDataSet   AllGameUseDataSet;
     public  GameOperation       GameOperation;
+    private bool                _hadInit;
     public  AISystem            AI;
+    public  AnimationDisplay    AnimationDisplay;
     public  BettingRule         BettingRule;
     public  BettingSystem       BettingSystem;
     public  CardRule            CardRule;
     public  CardSystem          CardSystem;
-    public  DiceSystem          DiceSystem;
     public  DiceRule            DiceRule;
+    public  DiceSystem          DiceSystem;
     public  EventCenter         EventCenter;
     public  GameFlowController  GameController;
     public  SceneFlowController SceneFlowController;
     public  TableSystem         TableSystem;
-    public  AnimationDisplay    AnimationDisplay;
 
     private void Awake()
     {
-        if (_hadInit == false)
-        {
-            GameInit();
-        }
+        if (_hadInit == false) GameInit();
     }
 
     private void GameInit()

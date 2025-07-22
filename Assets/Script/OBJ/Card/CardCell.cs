@@ -1,26 +1,96 @@
 using System;
 using DG.Tweening;
-using Sirenix.OdinInspector;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.Serialization;
 
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler
 {
-    public  CardBox     box;
-    public  Face        CardFont;
-    public  Sprite      frontSprite;
-    public  Sprite      backSprite;
-    public  BelongTo    parent;
-    public  CardPackage Package = new();
-    public  Skill       Skill => _skill;
-    private Skill       _skill;
-    public  CardType    CardType => _cardType;
-    private CardType    _cardType = CardType.Poker;
+    public CardBox  box;
+    public Face     CardFont;
+    public Sprite   frontSprite;
+    public Sprite   backSprite;
+    public BelongTo parent;
 
-    private int _originIndex;
+    private int   _originIndex;
+    private Tween backTween;
+
+    private Vector3     originalPosition;
+    public  CardPackage Package = new();
+    public  Skill       Skill { get; }
+
+    public CardType CardType { get; private set; } = CardType.Poker;
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        TriggerEnter(other);
+    }
+
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        TriggerExit(other);
+    }
+
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        TriggerStay(other);
+    }
+
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        // 记录初始位置
+        originalPosition = box.transform.position;
+        // 如果有未完成的回弹动画，先停掉
+        backTween?.Kill();
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (parent == BelongTo.Player && eventData.button == PointerEventData.InputButton.Left)
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(box.transform.parent as RectTransform,
+                                                                        eventData.position, eventData.pressEventCamera,
+                                                                        out var globalMousePos))
+                ((RectTransform)box.transform).anchoredPosition = globalMousePos;
+        // PushCard();
+    }
+
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        // 回到原来位置（0.3秒内缓动回去）
+        backTween = box.transform.DOMove(originalPosition, 0.3f)
+                       .SetEase(Ease.OutCubic);
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        PointerClick(eventData);
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (parent == BelongTo.Player)
+        {
+            var cardRT = (RectTransform)box.transform;
+            if (cardRT != null)
+            {
+                _originIndex = cardRT.GetSiblingIndex();
+                cardRT.SetSiblingIndex(5); //node 数据到时候提出
+            }
+        }
+
+        PointerEnter(eventData);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        if (parent == BelongTo.Player)
+        {
+            var cardRT = (RectTransform)box.transform;
+            if (cardRT != null) cardRT.SetSiblingIndex(_originIndex); //node 数据到时候提出
+        }
+
+        PointerExit(eventData);
+    }
 
     public void CardInit(PokerData __pokerData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     {
@@ -28,12 +98,9 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         Package.SetData(__pokerData, this);
         CardFont.SetFace(__flip);
         CardFont.CardInit();
-        parent    = __parent;
-        _cardType = CardType.Poker;
-        if (Package.NumberInt is 0 or 999)
-        {
-            _cardType = CardType.Joker;
-        }
+        parent   = __parent;
+        CardType = CardType.Poker;
+        if (Package.NumberInt is 0 or 999) CardType = CardType.Joker;
 
         EventListener();
     }
@@ -41,7 +108,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void CardInit(SkillData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     {
         Init(eventCenter);
-        _cardType = CardType.Magic;
+        CardType = CardType.Magic;
         EventListener();
     }
 
@@ -53,7 +120,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void PushCard()
     {
         _GlobalEventCenter.OnAnyCardPlayed.Invoke();
-        switch (_cardType)
+        switch (CardType)
         {
             case CardType.Poker:
                 SelfEventCenter.OnPokerCardPlayed.Invoke();
@@ -68,7 +135,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                 SelfEventCenter.OnNoneCardPlayed.Invoke();
                 break;
             default:
-                Debug.LogException(new Exception($"卡牌{Package.ID}卡牌类型为{_cardType}超出现有具有效果的卡牌,请检查调用"));
+                Debug.LogException(new Exception($"卡牌{Package.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
                 break;
         }
 
@@ -78,7 +145,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private void PushEnd()
     {
         _GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
-        switch (_cardType)
+        switch (CardType)
         {
             case CardType.Poker:
                 SelfEventCenter.OnPokerCardPlayedEnd.Invoke();
@@ -93,7 +160,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                 SelfEventCenter.OnNoneCardPlayedEnd.Invoke();
                 break;
             default:
-                Debug.LogException(new Exception($"卡牌{Package.ID}卡牌类型为{_cardType}超出现有具有效果的卡牌,请检查调用"));
+                Debug.LogException(new Exception($"卡牌{Package.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
                 break;
         }
     }
@@ -124,42 +191,42 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private void OnPokerCardEvent()
     {
         FlipCard();
-        _skill?.EventCenter.OnPokerCardPlayed.Invoke();
+        Skill?.EventCenter.OnPokerCardPlayed.Invoke();
     }
 
     private void OnPokerCardEventEnd()
     {
-        _skill?.EventCenter.OnPokerCardPlayedEnd.Invoke();
+        Skill?.EventCenter.OnPokerCardPlayedEnd.Invoke();
     }
 
     private void MagicCardEvent()
     {
-        _skill?.EventCenter.OnMagicCardPlayed.Invoke();
+        Skill?.EventCenter.OnMagicCardPlayed.Invoke();
     }
 
     private void MagicCardEventEnd()
     {
-        _skill?.EventCenter.OnMagicCardPlayedEnd.Invoke();
+        Skill?.EventCenter.OnMagicCardPlayedEnd.Invoke();
     }
 
     private void JokerCardEvent()
     {
-        _skill?.EventCenter.OnJokerCardPlayed.Invoke();
+        Skill?.EventCenter.OnJokerCardPlayed.Invoke();
     }
 
     private void JokerCardEventEnd()
     {
-        _skill?.EventCenter.OnJokerCardPlayedEnd.Invoke();
+        Skill?.EventCenter.OnJokerCardPlayedEnd.Invoke();
     }
 
     private void NoneCardEvent()
     {
-        _skill?.EventCenter.OnNoneCardPlayed.Invoke();
+        Skill?.EventCenter.OnNoneCardPlayed.Invoke();
     }
 
     private void NoneCardEventEnd()
     {
-        _skill?.EventCenter.OnNoneCardPlayedEnd.Invoke();
+        Skill?.EventCenter.OnNoneCardPlayedEnd.Invoke();
     }
 
     protected virtual void PointerClick(PointerEventData eventData)
@@ -184,86 +251,5 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     protected virtual void TriggerStay(Collider2D other)
     {
-    }
-
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        TriggerEnter(other);
-    }
-
-    private void OnTriggerExit2D(Collider2D other)
-    {
-        TriggerExit(other);
-    }
-
-    private void OnTriggerStay2D(Collider2D other)
-    {
-        TriggerStay(other);
-    }
-
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        PointerClick(eventData);
-    }
-
-    public void OnPointerEnter(PointerEventData eventData)
-    {
-        if (parent == BelongTo.Player)
-        {
-            var cardRT = (RectTransform)box.transform;
-            if (cardRT != null)
-            {
-                _originIndex = cardRT.GetSiblingIndex();
-                cardRT.SetSiblingIndex(5); //node 数据到时候提出
-            }
-        }
-
-        PointerEnter(eventData);
-    }
-
-    public void OnPointerExit(PointerEventData eventData)
-    {
-        if (parent == BelongTo.Player)
-        {
-            var cardRT = (RectTransform)box.transform;
-            if (cardRT != null)
-            {
-                cardRT.SetSiblingIndex(_originIndex); //node 数据到时候提出
-            }
-        }
-
-        PointerExit(eventData);
-    }
-
-    private Vector3 originalPosition;
-    private Tween   backTween;
-
-    public void OnBeginDrag(PointerEventData eventData)
-    {
-        // 记录初始位置
-        originalPosition = box.transform.position;
-        // 如果有未完成的回弹动画，先停掉
-        backTween?.Kill();
-    }
-
-    public void OnDrag(PointerEventData eventData)
-    {
-        if (parent == BelongTo.Player && eventData.button == PointerEventData.InputButton.Left)
-        {
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(box.transform.parent as RectTransform,
-                                                                        eventData.position, eventData.pressEventCamera,
-                                                                        out var globalMousePos))
-            {
-                ((RectTransform)box.transform).anchoredPosition = globalMousePos;
-            }
-            // PushCard();
-        }
-    }
-
-    public void OnEndDrag(PointerEventData eventData)
-    {
-        // 回到原来位置（0.3秒内缓动回去）
-        backTween = box.transform.DOMove(originalPosition, 0.3f)
-                       .SetEase(Ease.OutCubic);
     }
 }

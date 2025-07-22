@@ -1,11 +1,11 @@
-﻿using UnityEngine;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using DG.Tweening;
+using UnityEngine;
 
 public class AnimationDisplay : BaseSystem
 {
-    public  List<CardCell> cardsInHand = new List<CardCell>();
     private GameOperation  _gameOperation;
+    public  List<CardCell> cardsInHand = new();
 
     public void Init(GameOperation gameOperation)
     {
@@ -15,18 +15,18 @@ public class AnimationDisplay : BaseSystem
 
     public void ArrangeCards()
     {
-        int count = cardsInHand.Count;
+        var count = cardsInHand.Count;
         if (count == 0) return;
 
-        float angleStep  = (count > 1) ? _gameOperation.maxAngle / (count - 1) : 0f;
-        float startAngle = -_gameOperation.maxAngle / 2f;
+        var angleStep  = count > 1 ? _gameOperation.maxAngle / (count - 1) : 0f;
+        var startAngle = -_gameOperation.maxAngle / 2f;
 
-        for (int i = count - 1; i >= 0; i--)
+        for (var i = count - 1; i >= 0; i--)
         {
-            float angle = startAngle + i * angleStep;
+            var angle = startAngle + i * angleStep;
 
-            RectTransform cardRT   = (RectTransform)cardsInHand[i].box.transform;
-            var           cardCell = cardsInHand[i];
+            var cardRT   = (RectTransform)cardsInHand[i].box.transform;
+            var cardCell = cardsInHand[i];
             cardRT.pivot = new Vector2(0.5f, 0f); // 底部中心
 
             // 最左的牌 siblingIndex = 0，最右的 siblingIndex = count-1

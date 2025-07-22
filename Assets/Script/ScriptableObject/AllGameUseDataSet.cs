@@ -14,7 +14,7 @@ public class AllGameUseDataSet : ScriptableObject
     public         Sprite                    Heart;
     public         Sprite                    Diamond;
     public         Sprite                    Club;
-    public         List<CharacterPrefabData> Character = new List<CharacterPrefabData>();
+    public         List<CharacterPrefabData> Character = new();
 
     public static AllGameUseDataSet I
     {

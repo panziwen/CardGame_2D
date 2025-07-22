@@ -29,8 +29,8 @@ public class UITransition : BaseUI
     {
         if (blackMask == null) yield break;
 
-        Color color   = blackMask.color;
-        float elapsed = 0f;
+        var color   = blackMask.color;
+        var elapsed = 0f;
 
         color.a         = from;
         blackMask.color = color;
@@ -38,7 +38,7 @@ public class UITransition : BaseUI
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
+            var t = Mathf.Clamp01(elapsed / duration);
             color.a         = Mathf.Lerp(from, to, t);
             blackMask.color = color;
             yield return null;
@@ -50,17 +50,12 @@ public class UITransition : BaseUI
         // 如果完全透明，隐藏黑幕
         if (Mathf.Approximately(to, 0f))
         {
-            if (_curOP != null)
-            {
-                _curOP.allowSceneActivation = true;
-            }
+            if (_curOP != null) _curOP.allowSceneActivation = true;
 
             gameObject.SetActive(false);
             if (_curOP != null)
-            {
                 while (!_curOP.isDone)
                     yield return null;
-            }
 
             GlobalUIManager.I.SceneFlow.NotifySceneReady();
             _curOP = null;

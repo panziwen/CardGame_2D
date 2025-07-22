@@ -5,8 +5,8 @@ using Random = UnityEngine.Random;
 
 public class DiceRule : BaseSystem
 {
-    private TableSystem   _tableSystem;
     private GameOperation _gameOperation;
+    private TableSystem   _tableSystem;
 
     public void Init(TableSystem tableSystem, GameOperation gameOperation)
     {

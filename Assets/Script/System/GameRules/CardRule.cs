@@ -7,11 +7,6 @@ public class CardRule : BaseSystem
 {
     private TableSystem _tableSystem;
 
-    public void Init(TableSystem tableSystem)
-    {
-        _tableSystem = tableSystem;
-    }
-
     private int RoyalFlush    => DBTool.GetCardPointData(CardPoints.RoyalFlush).f_Point;
     private int StraightFlush => DBTool.GetCardPointData(CardPoints.StraightFlush).f_Point;
     private int FourOfAKind   => DBTool.GetCardPointData(CardPoints.FourOfAKind).f_Point;
@@ -22,6 +17,11 @@ public class CardRule : BaseSystem
     private int TwoPair       => DBTool.GetCardPointData(CardPoints.TwoPair).f_Point;
     private int Pair          => DBTool.GetCardPointData(CardPoints.Pair).f_Point;
     private int HighCard      => DBTool.GetCardPointData(CardPoints.HighCard).f_Point;
+
+    public void Init(TableSystem tableSystem)
+    {
+        _tableSystem = tableSystem;
+    }
 
     public void EndRound()
     {

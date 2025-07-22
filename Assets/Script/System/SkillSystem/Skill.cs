@@ -1,15 +1,14 @@
 ﻿public abstract class Skill
 {
-    private TriggerTiming _triggerTiming;
-    private TriggerTiming _unloadTiming;
-    public  EventCenter   EventCenter => _eventCenter;
-    public  EventCenter   GlobalEventCenter;
-    private EventCenter   _eventCenter = new EventCenter();
-    public  string        SkillName     => SkillData.f_SkillName;
-    public  TriggerTiming TriggerTiming => _triggerTiming;
-    public  TriggerTiming UnloadTiming  => _unloadTiming;
-    public  Character     Owner;
-    public  SkillData     SkillData;
+    public EventCenter GlobalEventCenter;
+    public Character   Owner;
+    public SkillData   SkillData;
+    public EventCenter EventCenter { get; } = new();
+
+    public string        SkillName     => SkillData.f_SkillName;
+    public TriggerTiming TriggerTiming { get; }
+
+    public TriggerTiming UnloadTiming { get; }
 
     public void SkillInit()
     {
