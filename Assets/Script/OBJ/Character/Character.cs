@@ -14,11 +14,37 @@ public class Character : OBJ
     public    List<CardPackage> AllPokers => Attribute.HandCards;
 
     // protected TableView         Table      => TableSystem.Table;//node 如果有用再开
-    protected CardSystem CardSystem => TableSystem.CardSystem;
-    protected DiceSystem DiceSystem => TableSystem.DiceSystem;
-    public    bool       IsPlayer   => _type == CharacterType.Player;
-    public    bool       IsNpc      => _type == CharacterType.Npc;
-    public    bool       IsBoss     => _type == CharacterType.Boss;
+    protected CardSystem CardSystem    => TableSystem.CardSystem;
+    protected DiceSystem DiceSystem    => TableSystem.DiceSystem;
+    public    bool       IsPlayer      => _type == CharacterType.Player;
+    public    bool       IsNpc         => _type == CharacterType.Npc;
+    public    bool       IsBoss        => _type == CharacterType.Boss;
+    public    string     CharacterName => Attribute.CharacterName;
+
+    public bool HasActed
+    {
+        get => Attribute.HasActed;
+        set => Attribute.HasActed = value;
+    }
+
+    public bool HasFolded
+    {
+        get => Attribute.HasFolded;
+        set => Attribute.HasFolded = value;
+    }
+
+    public bool IsAllIn
+    {
+        get => Attribute.IsAllIn;
+        set => Attribute.IsAllIn = value;
+    }
+
+
+    public int CurrentBet => Attribute.CurrentBet;
+
+    public int  Chips       => Attribute.Chips;
+    public int  DiceCount   => Attribute.DiceCount;
+    public bool HasUsedDice => Attribute.HasUsedDice;
 
     public CharacterType CType
     {
@@ -83,6 +109,11 @@ public class Character : OBJ
     public void PushAllPoker()
     {
         foreach (var o in AllPokers.Where(d => d.Parent.CardFont._isFaceUp == false)) CardSystem.PushCard(o);
+    }
+
+    public void ModifyChips(int delta)
+    {
+        Attribute.ModifyChips(delta);
     }
 
     public void PushCard(CardCell card)

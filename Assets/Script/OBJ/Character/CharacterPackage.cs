@@ -11,7 +11,6 @@ public class CharacterPackage : BaseSystem
     public           string            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
     public           List<DicePackage> dicePackger = new(); // 骰子
     public           CharacterPackage  Enemy;               // 当前正在下注筹码数
-    public           EventCenter       EventCenter = new();
     public           List<CardPackage> HandCards   = new(); // 当前手牌列表
     public           bool              HasActed;            // 当前回合是否已行动
     public           bool              HasFolded;           // 是否已弃牌
@@ -72,7 +71,7 @@ public class CharacterPackage : BaseSystem
         if (IsPlayer)
             GlobalUIManager.I.ShowOnly(SceneInterfacePanel.BettingPanel);
         else
-            _aiSystem.AIBet(this);
+            _aiSystem.AIBet(Self);
     }
 
     public DicePackage UseDice()
@@ -80,9 +79,9 @@ public class CharacterPackage : BaseSystem
         //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
         var useDice = false;
         if (IsPlayer)
-            useDice = _aiSystem.AIDice(this);
+            useDice = _aiSystem.AIDice(Self);
         else
-            useDice = _aiSystem.AIDice(this);
+            useDice = _aiSystem.AIDice(Self);
 
         if (useDice)
         {

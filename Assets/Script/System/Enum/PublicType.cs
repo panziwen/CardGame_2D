@@ -107,5 +107,6 @@ public enum AppScene
 
 public enum SceneInterfacePanel
 {
-    BettingPanel
+    BettingPanel,
+    BettingRaise,
 }

@@ -20,7 +20,7 @@ public class AISystem : BaseSystem
         _bettingSystem = bettingSystem;
     }
 
-    public void AIBet(CharacterPackage self)
+    public void AIBet(Character self)
     {
         // 验证桌面是否有效
         if (!_tableSystem.Table) return;
@@ -50,7 +50,7 @@ public class AISystem : BaseSystem
             _eventCenter.RotateAction.Invoke();
     }
 
-    public bool AIDice(CharacterPackage self)
+    public bool AIDice(Character self)
     {
         //node 逻辑待完善 还没想好谁先用.
         //以及后续内容.
@@ -66,7 +66,7 @@ public class AISystem : BaseSystem
 
     #region 使用骰子AI逻辑
 
-    private bool Use(CharacterPackage self)
+    private bool Use(Character self)
     {
         // 简单AI逻辑：如果有骰子可用，则掷骰子
         if (self.DiceCount > 0)
@@ -102,7 +102,7 @@ public class AISystem : BaseSystem
     /// <summary>
     ///     处理对手已弃牌或全下的特殊情况
     /// </summary>
-    private void HandleSpecialCase(CharacterPackage self, int toCall, int toRise)
+    private void HandleSpecialCase(Character self, int toCall, int toRise)
     {
         // 如果已经采取行动则不需要再决策
         if (!self.HasActed)
@@ -126,7 +126,7 @@ public class AISystem : BaseSystem
         _eventCenter.ChangeGameState.Invoke();
     }
 
-    private void SetAction(CharacterPackage self, int call, int raise, ActionType action)
+    private void SetAction(Character self, int call, int raise, ActionType action)
     {
         switch (action)
         {
@@ -152,11 +152,11 @@ public class AISystem : BaseSystem
         }
     }
 
-    private float EvaluateHandStrength(CharacterPackage self)
+    private float EvaluateHandStrength(Character self)
     {
         // 结合手牌和公共牌
         var allCards = new List<CardPackage>();
-        allCards.AddRange(self.HandCards);
+        allCards.AddRange(self.AllPokers);
         allCards.AddRange(_tableSystem.PublicCardCells);
         // 初始化手牌强度
         var handStrength = 0.0f;
@@ -298,7 +298,7 @@ public class AISystem : BaseSystem
         return 0.3f;
     }
 
-    private ActionType Intention(CharacterPackage self, float intention)
+    private ActionType Intention(Character self, float intention)
     {
         // intention值范围应该在0.0到1.0之间，代表AI行动的激进程度
         // 值越高表示越激进，越倾向于加注或跟注

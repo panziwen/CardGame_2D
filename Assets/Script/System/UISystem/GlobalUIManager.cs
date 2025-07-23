@@ -10,6 +10,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField] public  CharacterSelectInterface characterSelectPanel;
     [SerializeField] public  GameSceneInterface       gamePanel;
     [SerializeField] public  BettingPanel             bettingPanel;
+    [SerializeField] public  BettingRaise             bettingRaise;
     [SerializeField] public  UITransition             transition; // 对应 UITransitionPanel
     public                   SceneFlowController      SceneFlow;
 
@@ -28,6 +29,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         characterSelectPanel.Hide();
         gamePanel.Hide();
         bettingPanel.Hide();
+        bettingRaise.Hide();
     }
 
     public void HideBG()
@@ -64,6 +66,9 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         {
             case SceneInterfacePanel.BettingPanel:
                 ShowAndHide(bettingPanel);
+                break;
+            case SceneInterfacePanel.BettingRaise:
+                ShowAndHide(bettingRaise);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);

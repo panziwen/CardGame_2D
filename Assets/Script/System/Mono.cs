@@ -9,7 +9,7 @@ public class Mono : MonoBehaviour
         LastInit();
     }
 
-    private void FixedUpdate()
+    private void FixedUpdate()  
     {
         Effect();
     }

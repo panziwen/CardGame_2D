@@ -44,7 +44,7 @@ public class BettingSystem : BaseSystem
         _curGameData.SetBlinds(bb, sb);
     }
 
-    public void Check(CharacterPackage character)
+    public void Check(Character character)
     {
         // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
         // 这里简单实现为标记该玩家已操作
@@ -52,17 +52,17 @@ public class BettingSystem : BaseSystem
         Debug.Log($"{character.CharacterName}Check");
     }
 
-    public void Fold(CharacterPackage character)
+    public void Fold(Character character)
     {
         // Fold 表示弃牌，玩家不参与本轮
         character.HasFolded = true;
         character.HasActed  = true;
         _eventCenter.Fold.Invoke();
-        character.EventCenter.Fold.Invoke();
+        character.SelfEventCenter.Fold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
     }
 
-    public void Call(CharacterPackage character, int value)
+    public void Call(Character character, int value)
     {
         // Call 表示跟注，把当前下注补齐
         var betToCall = character.CurrentBet + value;
@@ -78,7 +78,7 @@ public class BettingSystem : BaseSystem
         Debug.Log($"{character.CharacterName}Call");
     }
 
-    public void Raise(CharacterPackage character, int value)
+    public void Raise(Character character, int value)
     {
         // Raise 表示加注
         var raiseAmount = value + character.CurrentBet;
@@ -94,7 +94,7 @@ public class BettingSystem : BaseSystem
         Debug.Log($"{character.CharacterName}Raise");
     }
 
-    public void AllIn(CharacterPackage character)
+    public void AllIn(Character character)
     {
         // All-in 表示把当前所有筹码都投入赌注
         var allinAmount = character.Chips;
@@ -107,7 +107,7 @@ public class BettingSystem : BaseSystem
         character.HasActed = true;
         character.IsAllIn  = true;
         _eventCenter.AllIn.Invoke();
-        character.EventCenter.AllIn.Invoke();
+        character.SelfEventCenter.AllIn.Invoke();
         Debug.Log($"{character.CharacterName}AllIn");
     }
 
