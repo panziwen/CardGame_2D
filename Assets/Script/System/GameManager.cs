@@ -65,6 +65,7 @@
         DiceSystem.Init(TableSystem, EventCenter, DiceRule);
         CardSystem.Init(TableSystem, EventCenter, CardRule, AllGameUseDataSet);
         AI.Connect(BettingSystem);
+        GlobalUIManager.I.Connect(BettingSystem);
         GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem, EventCenter,
                             AllGameUseDataSet, GameOperation, AnimationDisplay);
     }

@@ -46,7 +46,7 @@ public class GameFlowController : BaseSystem
         EventListener();
     }
 
-    public void CreateCharacter()
+    public Character CreateCharacter()
     {
         var player = _allGameUseDataSet.Character.Find(d => d.Name == "CID_1");
         var npc    = _allGameUseDataSet.Character.Find(d => d.Name == "CID_13");
@@ -66,6 +66,7 @@ public class GameFlowController : BaseSystem
         _npc?.ConnectEnemy(_player);
         _tableSystem.Connect(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
         _bettingSystem.NewGameInit();
+        return _player;
     }
 
     protected sealed override void EventListener()

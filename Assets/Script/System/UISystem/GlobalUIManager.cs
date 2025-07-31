@@ -19,6 +19,16 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         SceneFlow = sceneFlow;
     }
 
+    public void Connect(BettingSystem bettingSystem)
+    {
+        bettingPanel.Connect(bettingSystem);
+    }
+
+    public void SetCharacter(Character character)
+    {
+        bettingPanel.SetCharacter(character);
+    }
+
     /// <summary>
     ///     直接隐藏所有 UI（可在切出后用）
     /// </summary>
