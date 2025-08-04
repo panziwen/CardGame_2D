@@ -1551,6 +1551,7 @@ MonoBehaviour:
   bettingPanel: {fileID: 8314516832786928120}
   bettingRaise: {fileID: 6172759275263714902}
   transition: {fileID: 97593440221116999}
+  allGameUseDataSet: {fileID: 0}
 --- !u!1 &1857557835203431196
 GameObject:
   m_ObjectHideFlags: 0
@@ -5043,7 +5044,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1358426155088381484
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5114,4 +5115,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   IsOpen: 0
-  Character1: {fileID: 0}
+  AllCharacter: []

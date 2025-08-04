@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
@@ -11,12 +12,14 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField] public  GameSceneInterface       gamePanel;
     [SerializeField] public  BettingPanel             bettingPanel;
     [SerializeField] public  BettingRaise             bettingRaise;
-    [SerializeField] public  UITransition             transition; // 对应 UITransitionPanel
+    [SerializeField] public  UITransition             transition;
     public                   SceneFlowController      SceneFlow;
+    public                   AllGameUseDataSet        allGameUseDataSet;
 
-    public void Init(SceneFlowController sceneFlow)
+    public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet)
     {
-        SceneFlow = sceneFlow;
+        SceneFlow         = _sceneFlow;
+        allGameUseDataSet = _allGameUseDataSet;
     }
 
     public void Connect(BettingSystem bettingSystem)

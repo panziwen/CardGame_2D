@@ -52,7 +52,7 @@
 
     private void SystemInit()
     {
-        GlobalUIManager.I.Init(SceneFlowController);
+        GlobalUIManager.I.Init(SceneFlowController, AllGameUseDataSet);
         EventCenter.Init();
         AnimationDisplay.Init(GameOperation);
         SceneFlowController.Init();

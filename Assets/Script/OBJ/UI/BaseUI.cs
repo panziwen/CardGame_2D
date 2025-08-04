@@ -5,7 +5,8 @@ public class BaseUI : Mono, ISceneInterface
     public    bool                IsOpen;
     protected Coroutine           _coroutine;
     protected SceneFlowController _flow;
-    public    GameFlowController  GameFlow { get; set; }
+    public    GameFlowController  GameFlow        { get; set; }
+    protected GlobalUIManager     GlobalUIManager => GlobalUIManager.I;
 
 
     public virtual void OnSceneEnter(SceneFlowController sceneFlowController)

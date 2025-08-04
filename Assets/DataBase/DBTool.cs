@@ -7,38 +7,35 @@ public static class DBTool
     {
         AllCardNoJoker         = PokerData.FindEntities(d => d.f_Number != 0 && d.f_Number != 999);
         Joker                  = PokerData.FindEntities(d => d.f_Number is 0 or 999);
-        SpadesCard             = PokerData.FindEntities(d => d.f_Suits     == "Spade");
-        Hearts                 = PokerData.FindEntities(d => d.f_Suits     == "Heart");
-        Diamonds               = PokerData.FindEntities(d => d.f_Suits     == "Diamond");
-        Clubs                  = PokerData.FindEntities(d => d.f_Suits     == "Club");
-        AllPositiveSkillData   = SkillData.FindEntities(d => d.f_EventType == "Positive");
-        AllNegativeSkillData   = SkillData.FindEntities(d => d.f_EventType == "Negative");
-        AllNeutralSkillData    = SkillData.FindEntities(d => d.f_EventType == "Neutral");
-        AllMagicSkillSkillData = SkillData.FindEntities(d => d.f_EventType == "Magic");
-        AllDiceSkillSkillData  = SkillData.FindEntities(d => d.f_EventType == "Dice");
+        SpadesCard             = PokerData.FindEntities(d => d.f_Suits                                   == "Spade");
+        Hearts                 = PokerData.FindEntities(d => d.f_Suits                                   == "Heart");
+        Diamonds               = PokerData.FindEntities(d => d.f_Suits                                   == "Diamond");
+        Clubs                  = PokerData.FindEntities(d => d.f_Suits                                   == "Club");
+        AllPositiveSkillData   = SkillData.FindEntities(d => d.f_EventType                               == "Positive");
+        AllNegativeSkillData   = SkillData.FindEntities(d => d.f_EventType                               == "Negative");
+        AllNeutralSkillData    = SkillData.FindEntities(d => d.f_EventType                               == "Neutral");
+        AllMagicSkillSkillData = SkillData.FindEntities(d => d.f_EventType                               == "Magic");
+        AllDiceSkillSkillData  = SkillData.FindEntities(d => d.f_EventType                               == "Dice");
+        AllCharacterData       = CharacterData.FindEntities(d => string.IsNullOrEmpty(d.f_CharacterName) == false);
     }
 
-    public static List<PokerData> AllCardNoJoker = new List<PokerData>();
+    public static List<PokerData>     AllCardNoJoker = new List<PokerData>();
+    public static List<PokerData>     SpadesCard = new List<PokerData>();
+    public static List<PokerData>     Hearts = new List<PokerData>();
+    public static List<PokerData>     Diamonds = new List<PokerData>();
+    public static List<PokerData>     Clubs = new List<PokerData>();
+    public static List<PokerData>     Joker = new List<PokerData>();
+    public static List<SkillData>     AllPositiveSkillData = new List<SkillData>();
+    public static List<SkillData>     AllNegativeSkillData = new List<SkillData>();
+    public static List<SkillData>     AllNeutralSkillData = new List<SkillData>();
+    public static List<SkillData>     AllMagicSkillSkillData = new List<SkillData>();
+    public static List<SkillData>     AllDiceSkillSkillData = new List<SkillData>();
+    public static List<CharacterData> AllCharacterData = new List<CharacterData>();
+    public static List<CharacterData> AllPlayerData => AllCharacterData.FindAll(d => d.f_CharacterType == "Player");
+    public static List<CharacterData> AllUnlockedPlayerData => AllPlayerData.FindAll(d => d.f_Unlocked);
+    public static List<CharacterData> AllUnlockedNpcData => AllNpcData.FindAll(d => d.f_Unlocked);
 
-    public static List<PokerData> SpadesCard = new List<PokerData>();
-
-    public static List<PokerData> Hearts = new List<PokerData>();
-
-    public static List<PokerData> Diamonds = new List<PokerData>();
-
-    public static List<PokerData> Clubs = new List<PokerData>();
-
-    public static List<PokerData> Joker = new List<PokerData>();
-
-    public static List<SkillData> AllPositiveSkillData = new List<SkillData>();
-
-    public static List<SkillData> AllNegativeSkillData = new List<SkillData>();
-
-    public static List<SkillData> AllNeutralSkillData = new List<SkillData>();
-
-    public static List<SkillData> AllMagicSkillSkillData = new List<SkillData>();
-
-    public static List<SkillData> AllDiceSkillSkillData = new List<SkillData>();
+    public static List<CharacterData> AllNpcData => AllCharacterData.FindAll(d => d.f_CharacterType == "Npc");
 
     public static CardPointData GetCardPointData(CardPoints cardPoints)
     {

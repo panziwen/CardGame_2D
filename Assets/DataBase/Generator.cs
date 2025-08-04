@@ -51,6 +51,11 @@ public partial class CharacterData : BGEntity
 		get => _f_Chips[Index];
 		set => _f_Chips[Index] = value;
 	}
+	public System.Boolean f_Unlocked
+	{
+		get => _f_Unlocked[Index];
+		set => _f_Unlocked[Index] = value;
+	}
 	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
 	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(5568838670087203709UL, 8490982741000303019UL), () => _ufle12jhs77_f_name = null));
 	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_ID;
@@ -65,6 +70,8 @@ public partial class CharacterData : BGEntity
 	public static BansheeGz.BGDatabase.BGFieldString _f_Dis => _ufle12jhs77_f_Dis ?? (_ufle12jhs77_f_Dis = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5296309120167069177UL, 16800209341141545880UL), () => _ufle12jhs77_f_Dis = null));
 	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_Chips;
 	public static BansheeGz.BGDatabase.BGFieldInt _f_Chips => _ufle12jhs77_f_Chips ?? (_ufle12jhs77_f_Chips = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5119880679396992588UL, 13580600220274289058UL), () => _ufle12jhs77_f_Chips = null));
+	private static BansheeGz.BGDatabase.BGFieldBool _ufle12jhs77_f_Unlocked;
+	public static BansheeGz.BGDatabase.BGFieldBool _f_Unlocked => _ufle12jhs77_f_Unlocked ?? (_ufle12jhs77_f_Unlocked = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldBool>(MetaDefault, new BGId(5407871866871245041UL, 8468619700849665693UL), () => _ufle12jhs77_f_Unlocked = null));
 	private CharacterData() : base(MetaDefault) {}
 	private CharacterData(BGId id) : base(MetaDefault, id) {}
 	private CharacterData(BGMetaEntity meta) : base(meta) {}
@@ -96,6 +103,7 @@ public partial class CharacterData : BGEntity
 		public const string CharacterType = "CharacterType";
 		public const string Dis = "Dis";
 		public const string Chips = "Chips";
+		public const string Unlocked = "Unlocked";
 	}
 }
 
