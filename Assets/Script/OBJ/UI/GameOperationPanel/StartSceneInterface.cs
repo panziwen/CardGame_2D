@@ -10,6 +10,7 @@ public class StartSceneInterface : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        CheckContinueGame();
         // 绑定按钮事件
         btnContinue.self.onClick.AddListener(OnContinueClicked);
         btnNewGame.self.onClick.AddListener(OnNewGameClicked);
@@ -17,7 +18,13 @@ public class StartSceneInterface : BaseUI
         btnQuit.self.onClick.AddListener(OnQuitClicked);
 
         //node 测试用
-        btnContinue.self.onClick.Invoke();
+        // btnContinue.self.onClick.Invoke();
+    }
+
+    private void CheckContinueGame()
+    {
+        //node 这里临时
+        btnContinue.Hide();
     }
 
     #region 按钮回调
