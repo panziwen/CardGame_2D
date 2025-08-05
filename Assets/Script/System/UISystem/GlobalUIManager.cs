@@ -9,11 +9,13 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  TitleSceneInterface      titlePanel;
     [SerializeField]  public  StartSceneInterface      startPanel;
     [SerializeField]  public  CharacterSelectInterface characterSelectPanel;
+    [SerializeField]  public  TableSceneInterface      npcTablePanel;
     [SerializeField]  public  GameSceneInterface       gamePanel;
     [SerializeField]  public  BettingPanel             bettingPanel;
     [SerializeField]  public  BettingRaise             bettingRaise;
     [SerializeField]  public  UITransition             transition;
     [HideInInspector] public  AllGameUseDataSet        allGameUseDataSet;
+    public                    GameFlowController       GameFlow;
     public                    SceneFlowController      SceneFlow;
     public                    EventCenter              EventCenter;
 
@@ -23,9 +25,10 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         allGameUseDataSet = _allGameUseDataSet;
     }
 
-    public void Connect(BettingSystem bettingSystem, EventCenter _eventCenter)
+    public void Connect(BettingSystem _bettingSystem, EventCenter _eventCenter, GameFlowController _gameFlow)
     {
-        bettingPanel.Connect(bettingSystem);
+        bettingPanel.Connect(_bettingSystem);
+        GameFlow    = _gameFlow;
         EventCenter = _eventCenter;
     }
 
@@ -42,6 +45,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         titlePanel.Hide();
         startPanel.Hide();
         characterSelectPanel.Hide();
+        npcTablePanel.Hide();
         gamePanel.Hide();
         bettingPanel.Hide();
         bettingRaise.Hide();
@@ -69,10 +73,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             case AppScene.Start:           startPanel.Show(); break;
             case AppScene.CharacterSelect: characterSelectPanel.Show(); break;
             case AppScene.Game:            gamePanel.Show(); break;
-            case AppScene.Table: //todo 这里需要调整
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(scene), scene, null);
+            case AppScene.Table:           gamePanel.Show(); break;
         }
 
         // 隐藏过渡面板

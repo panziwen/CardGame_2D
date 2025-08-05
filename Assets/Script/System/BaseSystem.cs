@@ -1,6 +1,7 @@
 public abstract class BaseSystem
 {
-    protected abstract void EventListener();
+    public             GlobalUIManager GlobalUIManager => GlobalUIManager.I;
+    protected abstract void            EventListener();
 
     // public virtual void Init()
     // {

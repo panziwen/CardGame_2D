@@ -31,6 +31,7 @@ public class CharacterSelectInterface : BaseUI
         foreach (var o in AllCharacter)
         {
             o.RemoveAddListener();
+            Destroy(o.gameObject);
         }
 
         AllCharacter.Clear();

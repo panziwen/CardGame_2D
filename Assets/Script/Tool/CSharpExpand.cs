@@ -1190,10 +1190,24 @@ public static class CSharpExpand
         return $"Lv:{n}";
     }
 
-
     public static string[] 自定义Split(this string origin)
     {
         return origin.Split(new[] { '\n', ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    public static bool IsPlayer(this CharacterData origin)
+    {
+        return origin.f_CharacterType == "Player";
+    }
+
+    public static bool IsNpc(this CharacterData origin)
+    {
+        return origin.f_CharacterType == "Npc";
+    }
+
+    public static bool IsBoss(this CharacterData origin)
+    {
+        return origin.f_CharacterType == "Boss";
     }
 
     #endregion

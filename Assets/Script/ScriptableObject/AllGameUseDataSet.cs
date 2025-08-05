@@ -16,7 +16,8 @@ public class AllGameUseDataSet : ScriptableObject
     public         Sprite                    Club;
     public         List<CharacterPrefabData> Character = new();
     public         CharacterSelectBtn        CharacterSelectBase;
-    public         CharacterTable            CharacterTableBase;
+    public         CharacterTableParent      CharacterTableBase;
+    public         int                       CreateNpcCount = 1;
 
     public static AllGameUseDataSet I
     {

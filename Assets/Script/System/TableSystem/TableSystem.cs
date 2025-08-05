@@ -47,11 +47,14 @@ public class TableSystem : BaseSystem
         _animationDisplay  = animationDisplay;
     }
 
-    public void Connect(Character  player, Character npc, BettingSystem bettingSystem,
-                        CardSystem cardSystem,
-                        DiceSystem diceSystem)
+    public void SetCharacter(Character player, Character npc)
     {
         CurGameData.Init(player, npc);
+        _bettingSystem.NewGameInit();
+    }
+
+    public void Connect(BettingSystem bettingSystem, CardSystem cardSystem, DiceSystem diceSystem)
+    {
         _bettingSystem = bettingSystem;
         CardSystem     = cardSystem;
         DiceSystem     = diceSystem;

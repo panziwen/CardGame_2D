@@ -21,7 +21,11 @@ public class CharacterSelectBtn : BaseBtn
         self.onClick.AddListener(() =>
         {
             var playerBoard = GameFlow.CreateCharacter(_curData);
-            GlobalUIManager.SetCharacter(playerBoard);
+            if (playerBoard.IsPlayer)
+            {
+                GlobalUIManager.SetCharacter(playerBoard);
+            }
+
             GlobalUIManager.SceneFlow.LoadScene(AppScene.Table);
         });
     }

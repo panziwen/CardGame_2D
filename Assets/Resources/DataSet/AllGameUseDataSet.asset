@@ -97,3 +97,4 @@ MonoBehaviour:
   - Name: CID_38
     Prefab: {fileID: -2410353411162175921, guid: fe4679a62a6a5be489cb358d386c4d43, type: 3}
   CharacterSelectBase: {fileID: -8276375790746211008, guid: 73b94e5d300d04443af954ae169a74e2, type: 3}
+  CharacterTableBase: {fileID: 4390902980090102170, guid: 57b1f6f4ebcf7e24290c3663b3507f93, type: 3}

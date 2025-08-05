@@ -11,43 +11,16 @@ public class SceneFlowController : BaseSystem
     public void Init()
     {
         CurrentScene = AppScene.Title;
-        GlobalUIManager.I.transition.FadeOut(null);
+        GlobalUIManager.transition.FadeOut(null);
     }
 
     public void LoadScene(AppScene target)
     {
         NextScene = target;
         if (NextScene == CurrentScene) return;
-        GlobalUIManager.I.HideAllPanel();
-        GlobalUIManager.I.transition.FadeIn();
+        GlobalUIManager.HideAllPanel();
+        GlobalUIManager.transition.FadeIn();
     }
-
-    // private IEnumerator DoLoad(AppScene target)
-    // {
-    //     // 1. 淡出
-    //     yield return GlobalUIManager.I.TransitionTo(target); // 这里你只依赖接口行为
-    //
-    //     // 2. 物理加载 Unity 场景（假设场景名和枚举名称一致）
-    //     var scene = GetSceneName(target);
-    //     if (scene != SceneManager.GetActiveScene().name)
-    //     {
-    //         var op = SceneManager.LoadSceneAsync(scene);
-    //         op.allowSceneActivation = true;
-    //         while (!op.isDone)
-    //             yield return null;
-    //     }
-    //
-    //     // 3. UI 面板切换
-    //     GlobalUIManager.I.ShowOnly(target);
-    //
-    //     // 4. 更新内部状态
-    //     CurrentScene = target;
-    //     // 2. 更新状态
-    //     CurrentScene = target;
-    //
-    //     // 3. 通知场景进入
-    //     NotifySceneReady(target);
-    // }
 
     public IEnumerator DoLoad()
     {
@@ -55,6 +28,7 @@ public class SceneFlowController : BaseSystem
         AsyncOperation op    = null;
         if (scene != SceneManager.GetActiveScene().name)
         {
+            BeforeLoadScene();
             op                      = SceneManager.LoadSceneAsync(scene);
             op.allowSceneActivation = false;
             // while (!op.isDone)
@@ -66,7 +40,7 @@ public class SceneFlowController : BaseSystem
         CurrentScene = NextScene;
 
         // 5. 黑幕遮罩淡出（完全看见新场景！玩家仍然无法操作/界面仍锁定）
-        yield return GlobalUIManager.I.transition.FadeOut(op);
+        yield return GlobalUIManager.transition.FadeOut(op);
 
         // 6. 场景真正进入&解锁，通知游戏业务/外部
     }
@@ -74,29 +48,30 @@ public class SceneFlowController : BaseSystem
     public void NotifySceneReady()
     {
         // 3. UI 面板切换（通常是让新场景的UI生效）
-        GlobalUIManager.I.ShowOnly(CurrentScene);
+        GlobalUIManager.ShowOnly(CurrentScene);
 
         // 4. 内部状态更新
         switch (CurrentScene)
         {
             case AppScene.Title:
-                GlobalUIManager.I.ShowBG();
-                GlobalUIManager.I.titlePanel.OnSceneEnter(this);
+                GlobalUIManager.ShowBG();
+                GlobalUIManager.titlePanel.OnSceneEnter(this);
                 break;
             case AppScene.Start:
-                GlobalUIManager.I.HideBG();
-                GlobalUIManager.I.startPanel.OnSceneEnter(this);
+                GlobalUIManager.HideBG();
+                GlobalUIManager.startPanel.OnSceneEnter(this);
                 break;
             case AppScene.CharacterSelect:
-                GlobalUIManager.I.HideBG();
-                GlobalUIManager.I.characterSelectPanel.OnSceneEnter(this);
+                GlobalUIManager.HideBG();
+                GlobalUIManager.characterSelectPanel.OnSceneEnter(this);
                 break;
             case AppScene.Game:
-                GlobalUIManager.I.HideBG();
-                GlobalUIManager.I.gamePanel.OnSceneEnter(this);
+                GlobalUIManager.HideBG();
+                GlobalUIManager.gamePanel.OnSceneEnter(this);
                 break;
             case AppScene.Table:
-                //TODO 这里需要调整
+                GlobalUIManager.HideBG();
+                GlobalUIManager.npcTablePanel.OnSceneEnter(this);
                 break;
         }
     }
@@ -114,6 +89,11 @@ public class SceneFlowController : BaseSystem
         };
 
         return str;
+    }
+
+    private void BeforeLoadScene()
+    {
+        GlobalUIManager.GameFlow.ConnectCharacter();
     }
 
     protected override void EventListener()

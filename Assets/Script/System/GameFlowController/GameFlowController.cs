@@ -46,39 +46,36 @@ public class GameFlowController : BaseSystem
         _gameOperation     = gameOperation;
         _animationDisplay  = animationDisplay;
         EventListener();
+        Connect();
     }
 
     public Character CreateCharacter(CharacterData data)
     {
         if (data != null)
         {
-            var player = _allGameUseDataSet.Character.Find(d => d.Name == data.f_CID);
-
-            if (player != null && player.Prefab != null)
+            var       character       = _allGameUseDataSet.Character.Find(d => d.Name == data.f_CID);
+            Character characterPrefab = null;
+            if (character != null && character.Prefab != null)
             {
-                _player = Object.Instantiate(player.Prefab);
-                _player.CharacterInit(data, _aiSystem, _tableSystem, _eventCenter);
+                characterPrefab = Object.Instantiate(character.Prefab);
+                characterPrefab.CharacterInit(data, _aiSystem, _tableSystem, _eventCenter);
             }
 
-            //node npc的数据需要其他地方加入
-            var npc = _allGameUseDataSet.Character.Find(d => d.Name == "CID_13");
-            if (npc != null && npc.Prefab != null)
+            if (data.IsPlayer())
             {
-                _npc = Object.Instantiate(npc.Prefab);
-                _npc.CharacterInit("CID_13", _aiSystem, _tableSystem, _eventCenter);
+                _player = characterPrefab;
             }
 
-            _player?.ConnectEnemy(_npc);
-            _npc?.ConnectEnemy(_player);
-            _tableSystem.Connect(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
-            _bettingSystem.NewGameInit();
-            return _player;
+            if (data.IsNpc() || data.IsBoss())
+            {
+                _npc = characterPrefab;
+            }
+
+            return characterPrefab;
         }
-        else
-        {
-            Debug.LogException(new Exception("当前传入数据为空,请检查表格数据"));
-            return null;
-        }
+
+        Debug.LogException(new Exception("当前传入数据为空,请检查表格数据"));
+        return null;
     }
 
     protected sealed override void EventListener()
@@ -106,6 +103,28 @@ public class GameFlowController : BaseSystem
         // 玩家弃牌后，直接进入本轮结算
         _currentState = GameState.SomeOneAllIn;
     }
+
+    private void Connect()
+    {
+        _tableSystem.Connect(_bettingSystem, _cardSystem, _diceSystem);
+    }
+
+    #region GameState
+
+    public void ConnectCharacter()
+    {
+        if (_player == null || _npc == null)
+        {
+            Debug.LogException(new Exception("当前玩家或者敌人的数据为空,请检查具体数据"));
+            return;
+        }
+
+        _player.ConnectEnemy(_npc);
+        _npc.ConnectEnemy(_player);
+        _tableSystem.SetCharacter(_player, _npc);
+    }
+
+    #endregion
 
     #region GameFlow
 

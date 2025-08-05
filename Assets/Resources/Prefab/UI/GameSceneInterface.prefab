@@ -911,6 +911,7 @@ GameObject:
   - component: {fileID: 314986353989375932}
   - component: {fileID: 6067016497090520788}
   - component: {fileID: 8057958542210742504}
+  - component: {fileID: 3853422755287711042}
   m_Layer: 0
   m_Name: TablePanel
   m_TagString: Untagged
@@ -975,6 +976,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3853422755287711042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894620797154889179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2830c8d7df76422aa6617ba122ae715f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  IsOpen: 0
 --- !u!1 &1094790163149757854
 GameObject:
   m_ObjectHideFlags: 0
@@ -1639,6 +1653,7 @@ MonoBehaviour:
   titlePanel: {fileID: 1872235734155279417}
   startPanel: {fileID: 6879498467413283070}
   characterSelectPanel: {fileID: 5181397972604668821}
+  npcTablePanel: {fileID: 3853422755287711042}
   gamePanel: {fileID: 6171279495900766309}
   bettingPanel: {fileID: 8314516832786928120}
   bettingRaise: {fileID: 6172759275263714902}

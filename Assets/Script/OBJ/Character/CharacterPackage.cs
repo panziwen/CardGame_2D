@@ -69,7 +69,7 @@ public class CharacterPackage : BaseSystem
     public void Bet()
     {
         if (IsPlayer)
-            GlobalUIManager.I.ShowOnly(SceneInterfacePanel.BettingPanel);
+            GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingPanel);
         else
             _aiSystem.AIBet(Self);
     }

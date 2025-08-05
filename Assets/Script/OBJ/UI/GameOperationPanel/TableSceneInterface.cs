@@ -1,24 +1,22 @@
 ﻿using System.Collections.Generic;
+using UnityEngine;
 
 public class TableSceneInterface : BaseUI
 {
-    private List<CharacterTable> allCharacterTable = new();
+    private List<CharacterTableParent> allCharacterTable = new();
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
-        // DrawCard.self.onClick.AddListener(DrawCardEvent);
-        // RollDice.self.onClick.AddListener(RollDiceEvent);
-
         var allNpc = DBTool.AllUnlockedNpcData;
-        if (allNpc.Count <= 0) return;
-        foreach (var data in allNpc)
+        var curNpc = allNpc.RandomList().Take_safe(GlobalUIManager.allGameUseDataSet.CreateNpcCount);
+        if (curNpc is not { Count: > 0 }) return;
+        foreach (var data in curNpc)
         {
             if (data == null) continue;
-            var characterTable =
-                Instantiate(GlobalUIManager.allGameUseDataSet.CharacterTableBase, transform, true);
-            characterTable.Init(data);
-            characterTable.Connect(GameFlow, GlobalUIManager.EventCenter);
+            var characterTable = Instantiate(GlobalUIManager.allGameUseDataSet.CharacterTableBase, Vector3.zero,
+                                             Quaternion.identity);
+            characterTable.Connect(data, GameFlow, GlobalUIManager.EventCenter);
             if (allCharacterTable.Contains(characterTable) == false)
             {
                 allCharacterTable.Add(characterTable);
@@ -29,5 +27,11 @@ public class TableSceneInterface : BaseUI
     public override void OnSceneExit()
     {
         base.OnSceneExit();
+        foreach (var o in allCharacterTable)
+        {
+            Destroy(o.gameObject);
+        }
+
+        allCharacterTable.Clear();
     }
 }

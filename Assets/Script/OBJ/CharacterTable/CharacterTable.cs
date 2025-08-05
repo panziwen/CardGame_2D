@@ -1,28 +1,29 @@
-﻿using UnityEngine;
+﻿using NPOI.POIFS.Properties;
+using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
-public class CharacterTable : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
+public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
 {
-    private GameFlowController gameFlow;
-    public  Image              CharacterImage;
-    public  Image              TableImage;
-    private CharacterData      _curData;
+    public  Canvas               canvas;
+    public  Image                CharacterImage;
+    public  Image                TableImage;
+    private CharacterData        curData;
+    private CharacterTableParent parent;
+    private GameFlowController   gameFlow;
 
-    public void Init(CharacterData characterData)
+    public void Init(CharacterData _data, GameFlowController _gameFlow, CharacterTableParent _parent)
     {
-        _curData = characterData;
-    }
-
-    public void Connect(GameFlowController _gameFlow, EventCenter _eventCenter)
-    {
+        curData  = _data;
+        parent   = _parent;
         gameFlow = _gameFlow;
-        Init(_eventCenter);
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        Debug.Log("点击");
+        gameFlow.CreateCharacter(curData);
+        gameFlow.GlobalUIManager.SceneFlow.LoadScene(AppScene.Game);
     }
 
     public void OnPointerEnter(PointerEventData eventData)
