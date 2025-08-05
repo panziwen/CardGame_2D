@@ -22,7 +22,7 @@ public class CharacterSelectBtn : BaseBtn
         {
             var playerBoard = GameFlow.CreateCharacter(_curData);
             GlobalUIManager.SetCharacter(playerBoard);
-            GlobalUIManager.SceneFlow.LoadScene(AppScene.Game);
+            GlobalUIManager.SceneFlow.LoadScene(AppScene.Table);
         });
     }
 

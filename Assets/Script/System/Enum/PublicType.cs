@@ -102,8 +102,8 @@ public enum AppScene
     Title,
     Start,
     CharacterSelect,
-    Game,
     Table,
+    Game,
 }
 
 public enum SceneInterfacePanel

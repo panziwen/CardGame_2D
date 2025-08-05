@@ -1,13 +1,8 @@
 ﻿public class GameSceneInterface : BaseUI
 {
-    public TitleBtn DrawCard;
-    public TitleBtn RollDice;
-
-    private int _totalOperation;
-
-    // [SerializeField] private TMP_Text           txtPhase;
-    // [SerializeField] private GameObject         resultPanel;
-    // [SerializeField] private TMP_Text           txtResult;
+    public  TitleBtn DrawCard;
+    public  TitleBtn RollDice;
+    private int      _totalOperation;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {

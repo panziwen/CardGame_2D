@@ -15,6 +15,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  UITransition             transition;
     [HideInInspector] public  AllGameUseDataSet        allGameUseDataSet;
     public                    SceneFlowController      SceneFlow;
+    public                    EventCenter              EventCenter;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet)
     {
@@ -22,9 +23,10 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         allGameUseDataSet = _allGameUseDataSet;
     }
 
-    public void Connect(BettingSystem bettingSystem)
+    public void Connect(BettingSystem bettingSystem, EventCenter _eventCenter)
     {
         bettingPanel.Connect(bettingSystem);
+        EventCenter = _eventCenter;
     }
 
     public void SetCharacter(Character character)
