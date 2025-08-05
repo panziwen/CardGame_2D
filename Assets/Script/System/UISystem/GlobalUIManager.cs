@@ -67,6 +67,10 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             case AppScene.Start:           startPanel.Show(); break;
             case AppScene.CharacterSelect: characterSelectPanel.Show(); break;
             case AppScene.Game:            gamePanel.Show(); break;
+            case AppScene.Table: //todo 这里需要调整
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(scene), scene, null);
         }
 
         // 隐藏过渡面板

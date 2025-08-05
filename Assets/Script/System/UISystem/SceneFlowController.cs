@@ -95,6 +95,9 @@ public class SceneFlowController : BaseSystem
                 GlobalUIManager.I.HideBG();
                 GlobalUIManager.I.gamePanel.OnSceneEnter(this);
                 break;
+            case AppScene.Table:
+                //TODO 这里需要调整
+                break;
         }
     }
 
@@ -106,6 +109,7 @@ public class SceneFlowController : BaseSystem
             AppScene.Start           => "Game_Start",
             AppScene.CharacterSelect => "Game_CharacterSelect",
             AppScene.Game            => "Game_Game",
+            AppScene.Table           => "Game_Table",
             _                        => throw new ArgumentOutOfRangeException(nameof(target), target, null)
         };
 
