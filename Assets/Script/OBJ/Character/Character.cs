@@ -72,7 +72,6 @@ public class Character : OBJ
         Init(globalEventCenter);
         TableSystem = tableSystem;
         Data        = characterData;
-        //node 
         Debug.Log($"{CType.ToString()},角色初始化");
         Attribute = new CharacterPackage(aiSystem);
         Attribute.Init(Data, this);
@@ -84,7 +83,6 @@ public class Character : OBJ
         Init(globalEventCenter);
         TableSystem =   tableSystem;
         Data        ??= DBTool.GetCharacterData(CID);
-        //node 
         Debug.Log($"{CType.ToString()},角色初始化");
         Attribute = new CharacterPackage(aiSystem);
         Attribute.Init(Data, this);

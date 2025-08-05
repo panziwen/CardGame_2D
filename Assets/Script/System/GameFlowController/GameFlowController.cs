@@ -64,6 +64,7 @@ public class GameFlowController : BaseSystem
             if (data.IsPlayer())
             {
                 _player = characterPrefab;
+                Object.DontDestroyOnLoad(_player);
             }
 
             if (data.IsNpc() || data.IsBoss())
