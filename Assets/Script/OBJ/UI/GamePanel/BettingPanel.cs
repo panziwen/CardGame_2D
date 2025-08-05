@@ -3,11 +3,11 @@ using UnityEngine;
 
 public class BettingPanel : BaseUI
 {
-    [SerializeField] private BaseBtn       Check;
-    [SerializeField] private BaseBtn       Call;
-    [SerializeField] private BaseBtn       Raise;
-    [SerializeField] private BaseBtn       Fold;
-    [SerializeField] private BaseBtn       AllIn;
+    [SerializeField] private TitleBtn      Check;
+    [SerializeField] private TitleBtn      Call;
+    [SerializeField] private TitleBtn      Raise;
+    [SerializeField] private TitleBtn      Fold;
+    [SerializeField] private TitleBtn      AllIn;
     private                  Character     self;
     private                  BettingSystem _bettingSystem;
 
@@ -45,7 +45,7 @@ public class BettingPanel : BaseUI
 
     private void RaiseEvent()
     {
-        GlobalUIManager.I.ShowOnly(SceneInterfacePanel.BettingRaise);
+        GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingRaise);
         ClosePanel();
     }
 
@@ -61,7 +61,7 @@ public class BettingPanel : BaseUI
 
     private void ClosePanel()
     {
-        GlobalUIManager.I.ShowOnly(SceneInterfacePanel.BettingPanel);
+        GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingPanel);
     }
 
     private void SetAction(ActionType action)

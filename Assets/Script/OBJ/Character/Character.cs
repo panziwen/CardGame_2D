@@ -66,8 +66,20 @@ public class Character : OBJ
         }
     }
 
-    public virtual void CharacterInit(string      CID, AISystem aiSystem, TableSystem tableSystem,
-                                      EventCenter globalEventCenter)
+    public void CharacterInit(CharacterData characterData, AISystem aiSystem, TableSystem tableSystem,
+                              EventCenter   globalEventCenter)
+    {
+        Init(globalEventCenter);
+        TableSystem = tableSystem;
+        Data        = characterData;
+        //node 
+        Debug.Log($"{CType.ToString()},角色初始化");
+        Attribute = new CharacterPackage(aiSystem);
+        Attribute.Init(Data, this);
+    }
+
+    public void CharacterInit(string      CID, AISystem aiSystem, TableSystem tableSystem,
+                              EventCenter globalEventCenter)
     {
         Init(globalEventCenter);
         TableSystem =   tableSystem;
@@ -84,7 +96,6 @@ public class Character : OBJ
         Attribute.SetEnemy(Enemy.Attribute);
     }
 
-    //node 重写抽卡和打卡逻辑
     public void DrawCard(int number = 1, CardType type = CardType.Poker)
     {
         if (type == CardType.Poker)

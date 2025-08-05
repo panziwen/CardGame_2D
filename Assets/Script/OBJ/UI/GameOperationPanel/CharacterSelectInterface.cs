@@ -16,8 +16,8 @@ public class CharacterSelectInterface : BaseUI
             if (data == null) continue;
             var characterBtn =
                 Instantiate(GlobalUIManager.allGameUseDataSet.CharacterSelectBase, transform, true);
+            characterBtn.Connect(GameFlow);
             characterBtn.Init(data);
-            characterBtn.AddListener(EnterGame);
             if (AllCharacter.Contains(characterBtn) == false)
             {
                 AllCharacter.Add(characterBtn);
@@ -34,13 +34,5 @@ public class CharacterSelectInterface : BaseUI
         }
 
         AllCharacter.Clear();
-    }
-
-    private void EnterGame()
-    {
-        //todo  这里优先级高
-        var playerBoard = GameFlow.CreateCharacter();
-        GlobalUIManager.I.SetCharacter(playerBoard);
-        _flow.LoadScene(AppScene.Game);
     }
 }

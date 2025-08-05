@@ -1,6 +1,5 @@
 ﻿using System;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 
 public class CharacterSelectBtn : BaseBtn
@@ -13,16 +12,32 @@ public class CharacterSelectBtn : BaseBtn
         _curData     = data;
         Text.text    = _curData.f_CharacterName;
         image.sprite = ToolBag.GetPlayerImage(_curData.f_CID);
+        AddListener();
+        ResetCurPosInPanel();
     }
 
-    public void AddListener(UnityAction action)
+    private void AddListener()
     {
-        self.onClick.RemoveAllListeners();
-        self.onClick.AddListener(action);
+        self.onClick.AddListener(() =>
+        {
+            var playerBoard = GameFlow.CreateCharacter(_curData);
+            GlobalUIManager.SetCharacter(playerBoard);
+            GlobalUIManager.SceneFlow.LoadScene(AppScene.Game);
+        });
     }
 
     public void RemoveAddListener()
     {
         self.onClick.RemoveAllListeners();
+    }
+
+    public override void Connect(GameFlowController gameFlow)
+    {
+        GameFlow = gameFlow;
+    }
+
+    private void ResetCurPosInPanel()
+    {
+        transform.localPosition = Vector3.zero;
     }
 }

@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
+using Object = UnityEngine.Object;
 
 public class GameFlowController : BaseSystem
 {
@@ -46,27 +48,37 @@ public class GameFlowController : BaseSystem
         EventListener();
     }
 
-    public Character CreateCharacter()
+    public Character CreateCharacter(CharacterData data)
     {
-        var player = _allGameUseDataSet.Character.Find(d => d.Name == "CID_1");
-        var npc    = _allGameUseDataSet.Character.Find(d => d.Name == "CID_13");
-        if (player != null && player.Prefab != null)
+        if (data != null)
         {
-            _player = Object.Instantiate(player.Prefab);
-            _player.CharacterInit("CID_1", _aiSystem, _tableSystem, _eventCenter);
-        }
+            var player = _allGameUseDataSet.Character.Find(d => d.Name == data.f_CID);
 
-        if (npc != null && npc.Prefab != null)
+            if (player != null && player.Prefab != null)
+            {
+                _player = Object.Instantiate(player.Prefab);
+                _player.CharacterInit(data, _aiSystem, _tableSystem, _eventCenter);
+            }
+
+            //node npc的数据需要其他地方加入
+            var npc = _allGameUseDataSet.Character.Find(d => d.Name == "CID_13");
+            if (npc != null && npc.Prefab != null)
+            {
+                _npc = Object.Instantiate(npc.Prefab);
+                _npc.CharacterInit("CID_13", _aiSystem, _tableSystem, _eventCenter);
+            }
+
+            _player?.ConnectEnemy(_npc);
+            _npc?.ConnectEnemy(_player);
+            _tableSystem.Connect(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
+            _bettingSystem.NewGameInit();
+            return _player;
+        }
+        else
         {
-            _npc = Object.Instantiate(npc.Prefab);
-            _npc.CharacterInit("CID_13", _aiSystem, _tableSystem, _eventCenter);
+            Debug.LogException(new Exception("当前传入数据为空,请检查表格数据"));
+            return null;
         }
-
-        _player?.ConnectEnemy(_npc);
-        _npc?.ConnectEnemy(_player);
-        _tableSystem.Connect(_player, _npc, _bettingSystem, _cardSystem, _diceSystem);
-        _bettingSystem.NewGameInit();
-        return _player;
     }
 
     protected sealed override void EventListener()

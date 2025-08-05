@@ -7,16 +7,16 @@ public static class DBTool
     {
         AllCardNoJoker         = PokerData.FindEntities(d => d.f_Number != 0 && d.f_Number != 999);
         Joker                  = PokerData.FindEntities(d => d.f_Number is 0 or 999);
-        SpadesCard             = PokerData.FindEntities(d => d.f_Suits                                   == "Spade");
-        Hearts                 = PokerData.FindEntities(d => d.f_Suits                                   == "Heart");
-        Diamonds               = PokerData.FindEntities(d => d.f_Suits                                   == "Diamond");
-        Clubs                  = PokerData.FindEntities(d => d.f_Suits                                   == "Club");
-        AllPositiveSkillData   = SkillData.FindEntities(d => d.f_EventType                               == "Positive");
-        AllNegativeSkillData   = SkillData.FindEntities(d => d.f_EventType                               == "Negative");
-        AllNeutralSkillData    = SkillData.FindEntities(d => d.f_EventType                               == "Neutral");
-        AllMagicSkillSkillData = SkillData.FindEntities(d => d.f_EventType                               == "Magic");
-        AllDiceSkillSkillData  = SkillData.FindEntities(d => d.f_EventType                               == "Dice");
-        AllCharacterData       = CharacterData.FindEntities(d => string.IsNullOrEmpty(d.f_CharacterName) == false);
+        SpadesCard             = PokerData.FindEntities(d => d.f_Suits                         == "Spade");
+        Hearts                 = PokerData.FindEntities(d => d.f_Suits                         == "Heart");
+        Diamonds               = PokerData.FindEntities(d => d.f_Suits                         == "Diamond");
+        Clubs                  = PokerData.FindEntities(d => d.f_Suits                         == "Club");
+        AllPositiveSkillData   = SkillData.FindEntities(d => d.f_EventType                     == "Positive");
+        AllNegativeSkillData   = SkillData.FindEntities(d => d.f_EventType                     == "Negative");
+        AllNeutralSkillData    = SkillData.FindEntities(d => d.f_EventType                     == "Neutral");
+        AllMagicSkillSkillData = SkillData.FindEntities(d => d.f_EventType                     == "Magic");
+        AllDiceSkillSkillData  = SkillData.FindEntities(d => d.f_EventType                     == "Dice");
+        AllCharacterData       = CharacterData.FindEntities(d => string.IsNullOrEmpty(d.f_CID) == false);
     }
 
     public static List<PokerData>     AllCardNoJoker = new List<PokerData>();

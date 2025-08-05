@@ -3,10 +3,11 @@ using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class BaseBtn : BaseUI, ICusBtnHandler
+public abstract class BaseBtn : BaseUI, ICusBtnHandler
 {
-    public Button   self;
-    public TMP_Text Text;
+    public             Button   self;
+    public             TMP_Text Text;
+    public abstract void     Connect(GameFlowController gameFlow);
 
     public void OnPointerClick(PointerEventData eventData)
     {

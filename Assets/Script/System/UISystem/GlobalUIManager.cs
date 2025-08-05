@@ -5,16 +5,16 @@ using UnityEngine.UI;
 
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 {
-    [SerializeField] private Image                    BG;
-    [SerializeField] public  TitleSceneInterface      titlePanel;
-    [SerializeField] public  StartSceneInterface      startPanel;
-    [SerializeField] public  CharacterSelectInterface characterSelectPanel;
-    [SerializeField] public  GameSceneInterface       gamePanel;
-    [SerializeField] public  BettingPanel             bettingPanel;
-    [SerializeField] public  BettingRaise             bettingRaise;
-    [SerializeField] public  UITransition             transition;
-    public                   SceneFlowController      SceneFlow;
-    public                   AllGameUseDataSet        allGameUseDataSet;
+    [SerializeField]  private Image                    BG;
+    [SerializeField]  public  TitleSceneInterface      titlePanel;
+    [SerializeField]  public  StartSceneInterface      startPanel;
+    [SerializeField]  public  CharacterSelectInterface characterSelectPanel;
+    [SerializeField]  public  GameSceneInterface       gamePanel;
+    [SerializeField]  public  BettingPanel             bettingPanel;
+    [SerializeField]  public  BettingRaise             bettingRaise;
+    [SerializeField]  public  UITransition             transition;
+    [HideInInspector] public  AllGameUseDataSet        allGameUseDataSet;
+    public                    SceneFlowController      SceneFlow;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet)
     {

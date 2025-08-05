@@ -1,7 +1,7 @@
 ﻿public class GameSceneInterface : BaseUI
 {
-    public BaseBtn DrawCard;
-    public BaseBtn RollDice;
+    public TitleBtn DrawCard;
+    public TitleBtn RollDice;
 
     private int _totalOperation;
 

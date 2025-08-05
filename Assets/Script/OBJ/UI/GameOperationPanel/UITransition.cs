@@ -57,12 +57,12 @@ public class UITransition : BaseUI
                 while (!_curOP.isDone)
                     yield return null;
 
-            GlobalUIManager.I.SceneFlow.NotifySceneReady();
+            GlobalUIManager.SceneFlow.NotifySceneReady();
             _curOP = null;
         }
         else if (Mathf.Approximately(to, 1f))
         {
-            CoroutineHost.I.Run(GlobalUIManager.I.SceneFlow.DoLoad());
+            CoroutineHost.I.Run(GlobalUIManager.SceneFlow.DoLoad());
         }
     }
 }

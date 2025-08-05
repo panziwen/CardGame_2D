@@ -2,10 +2,10 @@
 
 public class StartSceneInterface : BaseUI
 {
-    [Header("按钮引用")] [SerializeField] private BaseBtn btnContinue; // 继续游戏
-    [SerializeField]                  private BaseBtn btnNewGame;  // 开始新游戏
-    [SerializeField]                  private BaseBtn btnSettings; // 设置
-    [SerializeField]                  private BaseBtn btnQuit;     // 退出
+    [Header("按钮引用")] [SerializeField] private TitleBtn btnContinue; // 继续游戏
+    [SerializeField]                  private TitleBtn btnNewGame;  // 开始新游戏
+    [SerializeField]                  private TitleBtn btnSettings; // 设置
+    [SerializeField]                  private TitleBtn btnQuit;     // 退出
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -16,14 +16,10 @@ public class StartSceneInterface : BaseUI
         btnNewGame.self.onClick.AddListener(OnNewGameClicked);
         btnSettings.self.onClick.AddListener(OnSettingsClicked);
         btnQuit.self.onClick.AddListener(OnQuitClicked);
-
-        //node 测试用
-        // btnContinue.self.onClick.Invoke();
     }
 
     private void CheckContinueGame()
     {
-        //node 这里临时
         btnContinue.Hide();
     }
 
