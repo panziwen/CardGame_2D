@@ -592,7 +592,7 @@ MonoBehaviour:
   infoBG: {fileID: 2438658405968961964}
   info: {fileID: 3879645036304119750}
   _isFaceUp: 1
-  cardInformation: {fileID: 5726606904030141224}
+  cardInformation: {fileID: 1409119495203061963}
 --- !u!61 &582998755883751059
 BoxCollider2D:
   m_ObjectHideFlags: 0

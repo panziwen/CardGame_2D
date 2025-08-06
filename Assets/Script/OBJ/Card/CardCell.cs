@@ -21,6 +21,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public CardType CardType { get; private set; } = CardType.Poker;
 
+    public void ShowCardInHand()
+    {
+        FlipCard();
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         TriggerEnter(other);
@@ -184,7 +189,14 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public virtual void ChangePos()
     {
-        transform.localPosition = new Vector3(transform.position.x, 161, transform.position.z);
+        if (parent == BelongTo.Player)
+        {
+            transform.localPosition = new Vector3(transform.position.x, 161, transform.position.z);
+        }
+        else
+        {
+            transform.localPosition = new Vector3(transform.position.x, -161, transform.position.z);
+        }
     }
 
     //node 补全

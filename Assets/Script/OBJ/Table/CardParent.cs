@@ -62,6 +62,10 @@ public class CardParent : OBJ
         __cell.box = curBox;
         curBox.SetCell(__cell);
         allCards.Add((__cell.Package.Suit, __cell.Package.NumberInt));
+        if (__cell.parent == BelongTo.Player)
+        {
+            __cell.ShowCardInHand();
+        }
     }
 
     public CardBox Show(int i)

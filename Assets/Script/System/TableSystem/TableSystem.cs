@@ -86,10 +86,11 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     Table.playerCardBoxParent.SetCell(data);
-                    _animationDisplay.AddCard(data);
+                    _animationDisplay.AddCard(data, belong);
                     break;
                 case BelongTo.Npc:
                     Table.npcCardBoxParent.SetCell(data);
+                    _animationDisplay.AddCard(data, belong);
                     break;
                 case BelongTo.Public:
                     Table.publicCardBoxParent.SetCell(data);
