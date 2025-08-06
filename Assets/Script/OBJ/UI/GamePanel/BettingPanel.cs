@@ -14,6 +14,11 @@ public class BettingPanel : BaseUI
     protected override void Init()
     {
         base.Init();
+        Check.self.onClick.RemoveListener(CheckEvent);
+        Call.self.onClick.RemoveListener(CallEvent);
+        Raise.self.onClick.RemoveListener(RaiseEvent);
+        Fold.self.onClick.RemoveListener(FoldEvent);
+        AllIn.self.onClick.RemoveListener(AllInEvent);
         Check.self.onClick.AddListener(CheckEvent);
         Call.self.onClick.AddListener(CallEvent);
         Raise.self.onClick.AddListener(RaiseEvent);
