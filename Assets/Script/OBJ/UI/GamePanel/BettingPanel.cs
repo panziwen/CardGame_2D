@@ -10,6 +10,7 @@ public class BettingPanel : BaseUI
     [SerializeField] private TitleBtn      AllIn;
     private                  Character     self;
     private                  BettingSystem _bettingSystem;
+    private                  EventCenter   _eventCenter;
 
     protected override void Init()
     {
@@ -26,9 +27,10 @@ public class BettingPanel : BaseUI
         AllIn.self.onClick.AddListener(AllInEvent);
     }
 
-    public void Connect(BettingSystem bettingSystem)
+    public void Connect(BettingSystem bettingSystem, EventCenter eventCenter)
     {
         _bettingSystem = bettingSystem;
+        _eventCenter   = eventCenter;
     }
 
     public void SetCharacter(Character character)
@@ -39,36 +41,31 @@ public class BettingPanel : BaseUI
     private void CheckEvent()
     {
         SetAction(ActionType.Check);
-        ClosePanel();
     }
 
     private void CallEvent()
     {
         SetAction(ActionType.Call);
-        ClosePanel();
     }
 
     private void RaiseEvent()
     {
         SetAction(ActionType.Call);
-        ClosePanel();
     }
 
     private void FoldEvent()
     {
         SetAction(ActionType.Call);
-        ClosePanel();
     }
 
     private void AllInEvent()
     {
         SetAction(ActionType.Call);
-        ClosePanel();
     }
 
     private void ClosePanel()
     {
-        GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingPanel);
+        GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
     }
 
     private void SetAction(ActionType action)
@@ -82,7 +79,8 @@ public class BettingPanel : BaseUI
                 _bettingSystem.Call(self, _bettingSystem.MinBet);
                 break;
             case ActionType.Raise:
-                GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingRaise);
+                ClosePanel();
+                GlobalUIManager.Show(SceneInterfacePanel.BettingRaise);
                 break;
             case ActionType.Fold:
                 _bettingSystem.Fold(self);
@@ -93,6 +91,15 @@ public class BettingPanel : BaseUI
             case ActionType.None:
             default:
                 break;
+        }
+
+        if (self.HasActed)
+        {
+            ClosePanel();
+            if (_bettingSystem.CurGameData.NextState)
+                _eventCenter.ChangeGameState.Invoke();
+            else
+                _eventCenter.RotateAction.Invoke();
         }
     }
 }

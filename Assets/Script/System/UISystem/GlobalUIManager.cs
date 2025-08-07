@@ -27,7 +27,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 
     public void Connect(BettingSystem _bettingSystem, EventCenter _eventCenter, GameFlowController _gameFlow)
     {
-        bettingPanel.Connect(_bettingSystem);
+        bettingPanel.Connect(_bettingSystem, _eventCenter);
         GameFlow    = _gameFlow;
         EventCenter = _eventCenter;
     }
@@ -80,28 +80,33 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         // transition.HideInstant();
     }
 
-    public void ShowOnly(SceneInterfacePanel panel)
+    public void Show(SceneInterfacePanel panel)
     {
         switch (panel)
         {
             case SceneInterfacePanel.BettingPanel:
-                ShowAndHide(bettingPanel);
+                bettingPanel.Show();
                 break;
             case SceneInterfacePanel.BettingRaise:
-                ShowAndHide(bettingRaise);
+                bettingRaise.Show();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
         }
+    }
 
-        return;
-
-        void ShowAndHide(BaseUI uiPanel)
+    public void Close(SceneInterfacePanel panel)
+    {
+        switch (panel)
         {
-            if (uiPanel.gameObject.activeSelf)
-                uiPanel.Hide();
-            else
-                uiPanel.Show();
+            case SceneInterfacePanel.BettingPanel:
+                bettingPanel.Hide();
+                break;
+            case SceneInterfacePanel.BettingRaise:
+                bettingRaise.Hide();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
         }
     }
 }

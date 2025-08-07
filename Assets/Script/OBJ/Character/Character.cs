@@ -21,24 +21,17 @@ public class Character : OBJ
     public    bool       IsBoss        => _type == CharacterType.Boss;
     public    string     CharacterName => Attribute.CharacterName;
 
+    public ActionType ActionType
+    {
+        get => Attribute.ActionType;
+        set => Attribute.ActionType = value;
+    }
+
     public bool HasActed
     {
         get => Attribute.HasActed;
         set => Attribute.HasActed = value;
     }
-
-    public bool HasFolded
-    {
-        get => Attribute.HasFolded;
-        set => Attribute.HasFolded = value;
-    }
-
-    public bool IsAllIn
-    {
-        get => Attribute.IsAllIn;
-        set => Attribute.IsAllIn = value;
-    }
-
 
     public int CurrentBet => Attribute.CurrentBet;
 

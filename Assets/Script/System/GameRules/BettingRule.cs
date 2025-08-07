@@ -116,7 +116,7 @@ public class BettingRule : BaseSystem
             return null;
         }
 
-        if (PlayerAtt.HasFolded || NpcAtt.HasFolded)
+        if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
         {
             Debug.Log("GetCurBetCharacter 有人弃牌,直接开牌");
             return null;

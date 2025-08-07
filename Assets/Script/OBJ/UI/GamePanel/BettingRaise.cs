@@ -44,7 +44,7 @@ public class BettingRaise : BaseUI
 
     private void ClosePanel()
     {
-        GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingRaise);
-        GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingPanel);
+        GlobalUIManager.Close(SceneInterfacePanel.BettingRaise);
+        GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
     }
 }

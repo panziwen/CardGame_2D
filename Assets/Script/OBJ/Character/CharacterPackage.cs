@@ -11,13 +11,12 @@ public class CharacterPackage : BaseSystem
     public           string            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
     public           List<DicePackage> dicePackger = new(); // 骰子
     public           CharacterPackage  Enemy;               // 当前正在下注筹码数
-    public           List<CardPackage> HandCards   = new(); // 当前手牌列表
+    public           List<CardPackage> HandCards = new();   // 当前手牌列表
     public           bool              HasActed;            // 当前回合是否已行动
-    public           bool              HasFolded;           // 是否已弃牌
-    public           bool              HasUsedDice;         // 
-    public           bool              IsAllIn;             // 
-    public           bool              IsDealer;            // 是否担任庄家
-    public           int               Score;               // 当前积分（用于累计得分或升级）
+    public           ActionType        ActionType;
+    public           bool              HasUsedDice; // 
+    public           bool              IsDealer;    // 是否担任庄家
+    public           int               Score;       // 当前积分（用于累计得分或升级）
     public           Character         Self;
 
     public CharacterPackage(AISystem aiSystem)
@@ -69,7 +68,7 @@ public class CharacterPackage : BaseSystem
     public void Bet()
     {
         if (IsPlayer)
-            GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingPanel);
+            GlobalUIManager.Show(SceneInterfacePanel.BettingPanel);
         else
             _aiSystem.AIBet(Self);
     }
@@ -122,20 +121,15 @@ public class CharacterPackage : BaseSystem
     public void ResetForNewGame()
     {
         HandCards.Clear();
-        HasFolded  = false;
         HasActed   = false;
-        IsAllIn    = false;
         CurrentBet = 0;
         Score      = 0;
     }
 
     public void ResetForNewRound()
     {
-        Score = 0;
-        if (HasFolded || IsAllIn)
-            HasActed = true;
-        else
-            HasActed = false;
+        Score    = 0;
+        HasActed = ActionType is ActionType.Fold or ActionType.AllIn;
     }
 
     public void SetCurrentDice(List<DicePackage> dice)

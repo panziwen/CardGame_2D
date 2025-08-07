@@ -31,7 +31,7 @@ public class AISystem : BaseSystem
         ActionType selfAction;
 
         // 处理特殊情况：对手已弃牌或全下
-        if (self.Enemy.HasFolded || self.Enemy.IsAllIn)
+        if (self.Enemy.ActionType == ActionType.Fold || self.Enemy.ActionType == ActionType.AllIn)
         {
             HandleSpecialCase(self, toCall, toRise);
             return;
@@ -107,13 +107,13 @@ public class AISystem : BaseSystem
         // 如果已经采取行动则不需要再决策
         if (!self.HasActed)
         {
-            if (self.Enemy.HasFolded)
+            if (self.Enemy.ActionType == ActionType.Fold)
             {
                 // 对手弃牌，直接获胜
                 self.HasActed = true;
                 Debug.Log($"{self.CharacterName} 自动获胜 - 对手已弃牌");
             }
-            else if (self.Enemy.IsAllIn)
+            else if (self.Enemy.ActionType == ActionType.AllIn)
             {
                 // 对手全下，需要决定是否跟注
                 var handStrength = EvaluateHandStrength(self);

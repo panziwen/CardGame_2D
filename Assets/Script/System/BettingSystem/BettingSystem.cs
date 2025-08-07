@@ -48,15 +48,20 @@ public class BettingSystem : BaseSystem
     {
         // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
         // 这里简单实现为标记该玩家已操作
-        character.HasActed = true;
-        Debug.Log($"{character.CharacterName}Check");
+        var enemy = character.Enemy;
+        if ((enemy.HasActed && enemy.ActionType == ActionType.Check) || enemy.HasActed == false)
+        {
+            character.HasActed = true;
+            Debug.Log($"{character.CharacterName}Check");
+            character.ActionType = ActionType.Check;
+        }
     }
 
     public void Fold(Character character)
     {
         // Fold 表示弃牌，玩家不参与本轮
-        character.HasFolded = true;
-        character.HasActed  = true;
+        character.HasActed   = true;
+        character.ActionType = ActionType.Fold;
         _eventCenter.Fold.Invoke();
         character.SelfEventCenter.Fold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
@@ -72,9 +77,14 @@ public class BettingSystem : BaseSystem
             var actualBet = Math.Min(betToCall, character.Chips);
             character.ModifyChips(-actualBet);
             _curGameData.SetCurrentBet(actualBet);
+            character.HasActed   = true;
+            character.ActionType = ActionType.Call;
+            if (actualBet == character.Chips)
+            {
+                character.ActionType = ActionType.AllIn;
+            }
         }
 
-        character.HasActed = true;
         Debug.Log($"{character.CharacterName}Call");
     }
 
@@ -87,10 +97,14 @@ public class BettingSystem : BaseSystem
             var actualBet = Math.Min(raiseAmount, character.Chips);
             character.ModifyChips(-actualBet);
             _curGameData.SetCurrentBet(actualBet);
-            if (actualBet == character.Chips) character.IsAllIn = true;
+            character.ActionType = ActionType.Raise;
+            character.HasActed   = true;
+            if (actualBet == character.Chips)
+            {
+                character.ActionType = ActionType.AllIn;
+            }
         }
 
-        character.HasActed = true;
         Debug.Log($"{character.CharacterName}Raise");
     }
 
@@ -104,8 +118,8 @@ public class BettingSystem : BaseSystem
             _curGameData.SetCurrentBet(allinAmount);
         }
 
-        character.HasActed = true;
-        character.IsAllIn  = true;
+        character.HasActed   = true;
+        character.ActionType = ActionType.AllIn;
         _eventCenter.AllIn.Invoke();
         character.SelfEventCenter.AllIn.Invoke();
         Debug.Log($"{character.CharacterName}AllIn");
