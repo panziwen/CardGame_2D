@@ -38,29 +38,31 @@ public class BettingPanel : BaseUI
 
     private void CheckEvent()
     {
-        _bettingSystem.Check(self);
+        SetAction(ActionType.Check);
         ClosePanel();
     }
 
     private void CallEvent()
     {
-        _bettingSystem.Call(self, _bettingSystem.MinBet);
+        SetAction(ActionType.Call);
         ClosePanel();
     }
 
     private void RaiseEvent()
     {
-        GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingRaise);
+        SetAction(ActionType.Call);
         ClosePanel();
     }
 
     private void FoldEvent()
     {
+        SetAction(ActionType.Call);
         ClosePanel();
     }
 
     private void AllInEvent()
     {
+        SetAction(ActionType.Call);
         ClosePanel();
     }
 
@@ -77,16 +79,16 @@ public class BettingPanel : BaseUI
                 _bettingSystem.Check(self);
                 break;
             case ActionType.Call:
-                _bettingSystem.Check(self);
+                _bettingSystem.Call(self, _bettingSystem.MinBet);
                 break;
             case ActionType.Raise:
-                _bettingSystem.Check(self);
+                GlobalUIManager.ShowOnly(SceneInterfacePanel.BettingRaise);
                 break;
             case ActionType.Fold:
-                _bettingSystem.Check(self);
+                _bettingSystem.Fold(self);
                 break;
             case ActionType.AllIn:
-                _bettingSystem.Check(self);
+                _bettingSystem.AllIn(self);
                 break;
             case ActionType.None:
             default:

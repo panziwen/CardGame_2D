@@ -1,4 +1,5 @@
-﻿using Sirenix.OdinInspector;
+﻿using NPOI.OpenXmlFormats.Wordprocessing;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 public class CardBox : OBJ
@@ -6,6 +7,7 @@ public class CardBox : OBJ
     public RectTransform CardBoxPTransform;
     public bool          isShow;
     public CardCell      cell;
+    public TableView     Table;
 
     public void SetCell(CardCell __cell)
     {

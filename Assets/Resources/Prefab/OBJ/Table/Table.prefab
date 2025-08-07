@@ -91,6 +91,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 3277037683345994361}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &914428725478944696
 GameObject:
   m_ObjectHideFlags: 0
@@ -182,6 +183,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 1096829225191287852}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &2459838657786274054
 GameObject:
   m_ObjectHideFlags: 0
@@ -273,6 +275,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 169445991696547155}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &2491677985294605300
 GameObject:
   m_ObjectHideFlags: 0
@@ -364,6 +367,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 2241160958882712902}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &2552903696913618354
 GameObject:
   m_ObjectHideFlags: 0
@@ -455,6 +459,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 1177894492704532133}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &2877630760157047361
 GameObject:
   m_ObjectHideFlags: 0
@@ -546,6 +551,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 1119564188998627283}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &3462694415247236169
 GameObject:
   m_ObjectHideFlags: 0
@@ -763,6 +769,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 248650587403844102}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &4627596808070229761
 GameObject:
   m_ObjectHideFlags: 0
@@ -854,6 +861,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 7774869238138906234}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &4998647467168092563
 GameObject:
   m_ObjectHideFlags: 0
@@ -945,6 +953,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 3549466934347595397}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &5357172812186174223
 GameObject:
   m_ObjectHideFlags: 0
@@ -1138,6 +1147,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 4963853167786190204}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &5695543316135946868
 GameObject:
   m_ObjectHideFlags: 0
@@ -1229,6 +1239,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 333930926649732647}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &6244336146472271779
 GameObject:
   m_ObjectHideFlags: 0
@@ -1446,6 +1457,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 4351575702451132558}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &7185755843589761667
 GameObject:
   m_ObjectHideFlags: 0
@@ -1537,6 +1549,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 248185841525924738}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &7239171670009149944
 GameObject:
   m_ObjectHideFlags: 0
@@ -1628,6 +1641,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 7050037421526574019}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &7425576471016458580
 GameObject:
   m_ObjectHideFlags: 0
@@ -1719,6 +1733,7 @@ MonoBehaviour:
   CardBoxPTransform: {fileID: 8144712402792252332}
   isShow: 0
   cell: {fileID: 0}
+  Table: {fileID: 8561669182001648713}
 --- !u!1 &7943886421225341964
 GameObject:
   m_ObjectHideFlags: 0

@@ -62,7 +62,7 @@ public class SceneFlowController : BaseSystem
                 GlobalUIManager.startPanel.OnSceneEnter(this);
                 break;
             case AppScene.CharacterSelect:
-                GlobalUIManager.HideBG();
+                GlobalUIManager.ShowBG();
                 GlobalUIManager.characterSelectPanel.OnSceneEnter(this);
                 break;
             case AppScene.Game:

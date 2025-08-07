@@ -6,11 +6,14 @@ using UnityEngine.EventSystems;
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler
 {
-    public CardBox  box;
-    public Face     CardFont;
-    public Sprite   frontSprite;
-    public Sprite   backSprite;
-    public BelongTo parent;
+    public    CardBox          box;
+    public    Face             CardFont;
+    public    Sprite           frontSprite;
+    public    Sprite           backSprite;
+    public    BelongTo         parent;
+    private   TableSystem      _tableSystem;
+    protected TableSystem      TableSystem      => _tableSystem ??= box.Table.TableSystem;
+    protected AnimationDisplay AnimationDisplay => TableSystem.AnimationDisplay;
 
     private int   _originIndex;
     private Tween backTween;
@@ -79,7 +82,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             if (cardRT != null)
             {
                 _originIndex = cardRT.GetSiblingIndex();
-                cardRT.SetSiblingIndex(5); //node 数据到时候提出
+                cardRT.SetSiblingIndex(5);
+                AnimationDisplay.UpAndResetPos(this);
             }
         }
 
@@ -91,7 +95,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         if (parent == BelongTo.Player)
         {
             var cardRT = (RectTransform)box.transform;
-            if (cardRT != null) cardRT.SetSiblingIndex(_originIndex); //node 数据到时候提出
+            if (cardRT != null) cardRT.SetSiblingIndex(_originIndex);
+            AnimationDisplay.ReSetCardInHand(this);
         }
 
         PointerExit(eventData);

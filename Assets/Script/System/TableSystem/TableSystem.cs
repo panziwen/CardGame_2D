@@ -14,9 +14,9 @@ public class TableSystem : BaseSystem
     private EventCenter       _eventCenter;
     private GameOperation     _gameOperation;
     private int               _publicCardCount;
-    public  GameState         CurrentState { get; private set; } = GameState.NotStarted;
-
-    public BelongTo Belong { get; private set; }
+    public  GameState         CurrentState     { get; private set; } = GameState.NotStarted;
+    public  AnimationDisplay  AnimationDisplay => _animationDisplay;
+    public  BelongTo          Belong           { get; private set; }
 
     private int              PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
     private int              NpcCardCount    => CurGameData.NpcAtt.HandCards.Count;
@@ -86,11 +86,11 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     Table.playerCardBoxParent.SetCell(data);
-                    _animationDisplay.AddCard(data, belong);
+                    _animationDisplay.AddCard(data);
                     break;
                 case BelongTo.Npc:
                     Table.npcCardBoxParent.SetCell(data);
-                    _animationDisplay.AddCard(data, belong);
+                    _animationDisplay.AddCard(data);
                     break;
                 case BelongTo.Public:
                     Table.publicCardBoxParent.SetCell(data);

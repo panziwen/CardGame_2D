@@ -11,6 +11,7 @@ public class TableView : OBJ
     private AllGameUseDataSet _allGameUseData;
     private AnimationDisplay  _animationDisplay;
     private TableSystem       _tableSystem;
+    public  TableSystem       TableSystem => _tableSystem;
 
     public void Init(TableSystem tableSystem, AnimationDisplay animationDisplay, AllGameUseDataSet allGameUseData,
                      Action      onInitComplete = null)
