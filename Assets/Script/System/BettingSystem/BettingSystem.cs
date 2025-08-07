@@ -116,13 +116,12 @@ public class BettingSystem : BaseSystem
         {
             character.ModifyChips(-allinAmount);
             _curGameData.SetCurrentBet(allinAmount);
+            character.HasActed   = true;
+            character.ActionType = ActionType.AllIn;
+            _eventCenter.AllIn.Invoke();
+            character.SelfEventCenter.AllIn.Invoke();
+            Debug.Log($"{character.CharacterName}AllIn");
         }
-
-        character.HasActed   = true;
-        character.ActionType = ActionType.AllIn;
-        _eventCenter.AllIn.Invoke();
-        character.SelfEventCenter.AllIn.Invoke();
-        Debug.Log($"{character.CharacterName}AllIn");
     }
 
     private void RefreshCharacter()

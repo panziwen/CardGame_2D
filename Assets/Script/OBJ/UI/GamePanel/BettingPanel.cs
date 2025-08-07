@@ -50,17 +50,17 @@ public class BettingPanel : BaseUI
 
     private void RaiseEvent()
     {
-        SetAction(ActionType.Call);
+        SetAction(ActionType.Raise);
     }
 
     private void FoldEvent()
     {
-        SetAction(ActionType.Call);
+        SetAction(ActionType.Fold);
     }
 
     private void AllInEvent()
     {
-        SetAction(ActionType.Call);
+        SetAction(ActionType.AllIn);
     }
 
     private void ClosePanel()
