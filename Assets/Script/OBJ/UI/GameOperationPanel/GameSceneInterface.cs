@@ -1,10 +1,41 @@
-﻿public class GameSceneInterface : BaseUI
+﻿using UnityEngine;
+using UnityEngine.Serialization;
+
+public class GameSceneInterface : BaseUI
 {
-    private int _totalOperation;
+    private                  int      _totalOperation;
+    [SerializeField] private TitleBtn dice;
+    [SerializeField] private TitleBtn magicCard;
+
+    [FormerlySerializedAs("btting")] [SerializeField]
+    private TitleBtn betting;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        InitBtn();
         GameFlow.StartGame();
+    }
+
+    private void InitBtn()
+    {
+        dice.self.onClick.RemoveListener(DiceEvent);
+        magicCard.self.onClick.RemoveListener(MagicCardEvent);
+        betting.self.onClick.RemoveListener(BettingEvent);
+        dice.self.onClick.AddListener(DiceEvent);
+        magicCard.self.onClick.AddListener(MagicCardEvent);
+        betting.self.onClick.AddListener(BettingEvent);
+    }
+
+    private void DiceEvent()
+    {
+    }
+
+    private void MagicCardEvent()
+    {
+    }
+
+    private void BettingEvent()
+    {
     }
 }
