@@ -1,14 +1,15 @@
 ﻿using UnityEngine;
 using UnityEngine.Serialization;
+using UnityEngine.UI;
 
 public class GameSceneInterface : BaseUI
 {
     private                  int      _totalOperation;
     [SerializeField] private TitleBtn dice;
     [SerializeField] private TitleBtn magicCard;
-
-    [FormerlySerializedAs("btting")] [SerializeField]
-    private TitleBtn betting;
+    [SerializeField] private TitleBtn betting;
+    [SerializeField] private Image    playerIcon;
+    [SerializeField] private Image    enemyIcon;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
