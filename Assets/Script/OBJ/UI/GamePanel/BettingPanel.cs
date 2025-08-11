@@ -80,7 +80,7 @@ public class BettingPanel : BaseUI
                 break;
             case ActionType.Raise:
                 ClosePanel();
-                GlobalUIManager.Show(SceneInterfacePanel.BettingRaise);
+                GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingRaise);
                 break;
             case ActionType.Fold:
                 _bettingSystem.Fold(self);

@@ -38,5 +38,13 @@ public class GameSceneInterface : BaseUI
 
     private void BettingEvent()
     {
+        if (GlobalUIManager.bettingPanel.IsOpen)
+        {
+            GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
+        }
+        else
+        {
+            GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
+        }
     }
 }

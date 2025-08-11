@@ -80,7 +80,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         // transition.HideInstant();
     }
 
-    public void Show(SceneInterfacePanel panel)
+    public void ShowPanel(SceneInterfacePanel panel)
     {
         switch (panel)
         {
