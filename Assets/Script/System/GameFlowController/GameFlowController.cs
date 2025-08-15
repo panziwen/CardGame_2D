@@ -6,7 +6,6 @@ public class GameFlowController : BaseSystem
 {
     private AISystem          _aiSystem;
     private AllGameUseDataSet _allGameUseDataSet;
-    private AnimationDisplay  _animationDisplay;
     private BettingRule       _bettingRule;
     private BettingSystem     _bettingSystem;
     private CardRule          _cardRule;
@@ -31,8 +30,7 @@ public class GameFlowController : BaseSystem
     public void Init(AISystem          aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
                      CardSystem        cardSystem,
                      TableSystem       tableSystem,       BettingSystem bettingSystem, EventCenter eventCenter,
-                     AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation,
-                     AnimationDisplay  animationDisplay)
+                     AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
         _aiSystem          = aISystem;
         _cardRule          = cardRule;
@@ -44,7 +42,6 @@ public class GameFlowController : BaseSystem
         _eventCenter       = eventCenter;
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
-        _animationDisplay  = animationDisplay;
         EventListener();
         Connect();
     }

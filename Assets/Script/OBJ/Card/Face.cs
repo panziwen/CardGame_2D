@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
@@ -5,16 +6,26 @@ using UnityEngine.UI;
 
 public class Face : Mono
 {
-    public Image       bg;
-    public CardCell    parent;
-    public TMP_Text    number;
-    public Image       suits;
-    public Image       cardIcon;
-    public Image       infoBG;
-    public TMP_Text    info;
-    public bool        _isFaceUp = true;
-    public GameObject  cardInformation;
-    public GameManager GM => GameManager.I;
+    public  Image       bg;
+    public  CardCell    parent;
+    public  TMP_Text    number;
+    public  Image       suits;
+    public  Image       cardIcon;
+    public  Image       infoBG;
+    public  TMP_Text    info;
+    private bool        _isFaceUp = true;
+    public  GameObject  cardInformation;
+    public  GameManager GM => GameManager.I;
+
+    public bool IsFaceUp
+    {
+        get => _isFaceUp;
+        set
+        {
+            _isFaceUp = value;
+            FlipCard();
+        }
+    }
 
     [Button]
     protected override void FirstInit()

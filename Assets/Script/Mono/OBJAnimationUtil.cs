@@ -4,19 +4,18 @@ using System.Linq;
 using DG.Tweening;
 using UnityEngine;
 
-public class AnimationDisplay : BaseSystem
+public static class OBJAnimationUtil
 {
-    private GameOperation                        _gameOperation;
-    private Dictionary<BelongTo, List<CardCell>> characterCards = new();
+    private static GameOperation                        _gameOperation;
+    private static Dictionary<BelongTo, List<CardCell>> characterCards = new();
     // public  List<CardCell>                       cardsInHand    = new();
 
-    public void Init(GameOperation gameOperation)
+    public static void Init(GameOperation gameOperation)
     {
-        EventListener();
         _gameOperation = gameOperation;
     }
 
-    private void ArrangeCards(bool onlyPlayer = false)
+    private static void ArrangeCards(bool onlyPlayer = false)
     {
         if (onlyPlayer)
         {
@@ -64,7 +63,7 @@ public class AnimationDisplay : BaseSystem
         }
     }
 
-    public void AddCard(CardCell card)
+    public static void AddCard(CardCell card)
     {
         if (characterCards.ContainsKey(card.parent) == false)
         {
@@ -77,7 +76,7 @@ public class AnimationDisplay : BaseSystem
     }
 
     // 移除卡牌（比如打出时调用）
-    public void RemoveCard(CardCell card)
+    public static void RemoveCard(CardCell card)
     {
         foreach (var o in characterCards.Where(o => o.Value.Contains(card)))
         {
@@ -88,12 +87,12 @@ public class AnimationDisplay : BaseSystem
     }
 
     // 清空手牌
-    public void ClearHand()
+    public static void ClearHand()
     {
         characterCards.Clear();
     }
 
-    public void UpAndResetPos(CardCell card)
+    public static void UpAndResetPos(CardCell card)
     {
         if (characterCards.Values.Any(o => o.Contains(card)))
         {
@@ -102,7 +101,7 @@ public class AnimationDisplay : BaseSystem
         }
     }
 
-    public void ReSetCardInHand(CardCell card)
+    public static void ReSetCardInHand(CardCell card)
     {
         if (characterCards.Values.Any(o => o.Contains(card)))
         {
@@ -111,58 +110,48 @@ public class AnimationDisplay : BaseSystem
         }
     }
 
-    protected override void EventListener()
-    {
-    }
 
-    public  float duration   = 0.5f;
-    private bool  isFront    = true;
-    private bool  isFlipping = false;
+    public static  float duration   = 0.5f;
+    private static bool  isFront    = true;
+    private static bool  isFlipping = false;
 
-    public void Flip(CardCell card)
+    public static void FlipAni(CardCell card)
     {
-        FlipCoroutine(card);
-    }
-
-    private void FlipCoroutine(CardCell card)
-    {
+        if (isFlipping) return;
         isFlipping = true;
-        float time  = 0;
-        float start = 0;
-        float end   = 180;
-        // 判断当前面
-        if (!isFront)
+
+        float startY = isFront ? 0f : 180f;
+        float endY   = isFront ? 180f : 360f;
+
+        Sequence seq = DOTween.Sequence();
+        // 前半段：0°->90°
+        seq.Append(
+                   card.transform.DOLocalRotate(
+                                                new Vector3(0, startY + 90f, 0), duration / 2f
+                                               ).SetEase(Ease.InQuad)
+                       .OnUpdate(() =>
+                       {
+                           switch (isFront)
+                           {
+                               // 保证只切换一次正反面
+                               case true when card.transform.localEulerAngles.y  >= 90f:
+                               case false when card.transform.localEulerAngles.y >= 270f:
+                                   card.CardFont.IsFaceUp = isFront;
+                                   break;
+                           }
+                       })
+                  );
+        // 后半段：90°->180°
+        seq.Append(
+                   card.transform.DOLocalRotate(
+                                                new Vector3(0, endY, 0), duration / 2f
+                                               ).SetEase(Ease.OutQuad)
+                  );
+        seq.OnComplete(() =>
         {
-            start = 180;
-            end   = 360;
-        }
-
-        while (time < duration)
-        {
-            time += Time.deltaTime;
-            float y = Mathf.Lerp(start, end, time / duration);
-            // 曲线可以微调Mathf.Lerp为Slerp、EaseInOut等来更立体
-            card.transform.localRotation = Quaternion.Euler(0, y, 0);
-
-            // 在90度左右切换面
-            if (isFront && y > 90)
-            {
-                // card.front.SetActive(false);
-                // back.SetActive(true);
-                // isFront = false;
-                Debug.Log(1);
-            }
-            else if (!isFront && y > 270)
-            {
-                // back.SetActive(false);
-                // front.SetActive(true);
-                // isFront = true;
-                Debug.Log(2);
-            }
-        }
-
-        // 归正
-        card.transform.localRotation = Quaternion.Euler(0, end % 360, 0);
-        isFlipping                   = false;
+            card.transform.localRotation = Quaternion.Euler(0, endY % 360, 0);
+            isFront                      = !isFront;
+            isFlipping                   = false;
+        });
     }
 }

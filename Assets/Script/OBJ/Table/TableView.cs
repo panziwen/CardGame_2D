@@ -9,16 +9,14 @@ public class TableView : OBJ
     public  CardParent        npcCardBoxParent;
     public  bool              isShow;
     private AllGameUseDataSet _allGameUseData;
-    private AnimationDisplay  _animationDisplay;
     private TableSystem       _tableSystem;
     public  TableSystem       TableSystem => _tableSystem;
 
-    public void Init(TableSystem tableSystem, AnimationDisplay animationDisplay, AllGameUseDataSet allGameUseData,
+    public void Init(TableSystem tableSystem, AllGameUseDataSet allGameUseData,
                      Action      onInitComplete = null)
     {
-        _tableSystem      = tableSystem;
-        _allGameUseData   = allGameUseData;
-        _animationDisplay = animationDisplay;
+        _tableSystem    = tableSystem;
+        _allGameUseData = allGameUseData;
         CoroutineHost.I.Run(InitRoutine(onInitComplete));
     }
 
@@ -43,7 +41,7 @@ public class TableView : OBJ
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();
         publicCardBoxParent.DestroyAllCard();
-        _animationDisplay.ClearHand();
+        OBJAnimationUtil.ClearHand();
     }
 
     public void CreateDice(DicePackage dicePackage)

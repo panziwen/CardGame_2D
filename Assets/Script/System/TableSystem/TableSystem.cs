@@ -9,14 +9,12 @@ public class TableSystem : BaseSystem
     private readonly List<CardCell> _allCardCells = new();
 
     private AllGameUseDataSet _allGameUseDataSet;
-    private AnimationDisplay  _animationDisplay;
     private BettingSystem     _bettingSystem;
     private EventCenter       _eventCenter;
     private GameOperation     _gameOperation;
     private int               _publicCardCount;
-    public  GameState         CurrentState     { get; private set; } = GameState.NotStarted;
-    public  AnimationDisplay  AnimationDisplay => _animationDisplay;
-    public  BelongTo          Belong           { get; private set; }
+    public  GameState         CurrentState { get; private set; } = GameState.NotStarted;
+    public  BelongTo          Belong       { get; private set; }
 
     private int              PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
     private int              NpcCardCount    => CurGameData.NpcAtt.HandCards.Count;
@@ -38,13 +36,11 @@ public class TableSystem : BaseSystem
     public bool CanContinueThisGame => CurGameData.CanContinueThisGame;
 
 
-    public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, AnimationDisplay animationDisplay,
-                     GameOperation     gameOperation)
+    public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, GameOperation gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
         _eventCenter       = eventCenter;
         _gameOperation     = gameOperation;
-        _animationDisplay  = animationDisplay;
     }
 
     public void SetCharacter(Character player, Character npc)
@@ -69,7 +65,7 @@ public class TableSystem : BaseSystem
     {
         Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (Table != null)
-            Table.Init(this, _animationDisplay, _allGameUseDataSet, () =>
+            Table.Init(this, _allGameUseDataSet, () =>
             {
                 Table.Show();
                 _eventCenter.TableInit.Invoke();
@@ -86,11 +82,11 @@ public class TableSystem : BaseSystem
             {
                 case BelongTo.Player:
                     Table.playerCardBoxParent.SetCell(data);
-                    _animationDisplay.AddCard(data);
+                    OBJAnimationUtil.AddCard(data);
                     break;
                 case BelongTo.Npc:
                     Table.npcCardBoxParent.SetCell(data);
-                    _animationDisplay.AddCard(data);
+                    OBJAnimationUtil.AddCard(data);
                     break;
                 case BelongTo.Public:
                     Table.publicCardBoxParent.SetCell(data);
@@ -164,7 +160,7 @@ public class TableSystem : BaseSystem
         //node 临时用
         PlayerAtt.Self.PushAllPoker();
         NpcAtt.Self.PushAllPoker();
-        foreach (var card in PublicCardCells.Where(card => card.Parent.CardFont._isFaceUp == false))
+        foreach (var card in PublicCardCells.Where(card => card.Parent.CardFont.IsFaceUp == false))
             CardSystem.PushCard(card);
     }
 

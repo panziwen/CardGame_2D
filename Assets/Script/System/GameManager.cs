@@ -4,7 +4,6 @@
     public  GameOperation       GameOperation;
     private bool                _hadInit;
     public  AISystem            AI;
-    public  AnimationDisplay    AnimationDisplay;
     public  BettingRule         BettingRule;
     public  BettingSystem       BettingSystem;
     public  CardRule            CardRule;
@@ -46,7 +45,6 @@
         DiceSystem          = new DiceSystem();
         CardRule            = new CardRule();
         CardSystem          = new CardSystem();
-        AnimationDisplay    = new AnimationDisplay();
         GameController      = new GameFlowController();
     }
 
@@ -54,9 +52,8 @@
     {
         GlobalUIManager.I.Init(SceneFlowController, AllGameUseDataSet);
         EventCenter.Init();
-        AnimationDisplay.Init(GameOperation);
         SceneFlowController.Init();
-        TableSystem.Init(AllGameUseDataSet, EventCenter, AnimationDisplay, GameOperation);
+        TableSystem.Init(AllGameUseDataSet, EventCenter, GameOperation);
         AI.Init(TableSystem, EventCenter);
         BettingRule.Init();
         BettingSystem.Init(BettingRule, EventCenter, TableSystem);
@@ -66,7 +63,8 @@
         CardSystem.Init(TableSystem, EventCenter, CardRule, AllGameUseDataSet);
         AI.Connect(BettingSystem);
         GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem, EventCenter,
-                            AllGameUseDataSet, GameOperation, AnimationDisplay);
+                            AllGameUseDataSet, GameOperation);
         GlobalUIManager.I.Connect(BettingSystem, EventCenter, GameController);
+        OBJAnimationUtil.Init(GameOperation);
     }
 }

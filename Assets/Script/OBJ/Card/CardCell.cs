@@ -7,13 +7,12 @@ using UnityEngine.EventSystems;
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler
 {
-    public    CardBox          box;
-    public    Face             CardFont;
-    public    Sprite           frontSprite;
-    public    Sprite           backSprite;
-    public    BelongTo         parent;
-    protected TableSystem      TableSystem      => box.Table.TableSystem;
-    protected AnimationDisplay AnimationDisplay => TableSystem.AnimationDisplay;
+    public    CardBox     box;
+    public    Face        CardFont;
+    public    Sprite      frontSprite;
+    public    Sprite      backSprite;
+    public    BelongTo    parent;
+    protected TableSystem TableSystem => box.Table.TableSystem;
 
     private int   _originIndex;
     private Tween backTween;
@@ -83,7 +82,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             {
                 _originIndex = cardRT.GetSiblingIndex();
                 cardRT.SetSiblingIndex(5);
-                AnimationDisplay.UpAndResetPos(this);
+                OBJAnimationUtil.UpAndResetPos(this);
             }
         }
 
@@ -96,7 +95,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         {
             var cardRT = (RectTransform)box.transform;
             if (cardRT != null) cardRT.SetSiblingIndex(_originIndex);
-            AnimationDisplay.ReSetCardInHand(this);
+            OBJAnimationUtil.ReSetCardInHand(this);
         }
 
         PointerExit(eventData);
@@ -273,6 +272,6 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     [Button]
     public void FlipAni()
     {
-        TableSystem.AnimationDisplay.Flip(this);
+        OBJAnimationUtil.FlipAni(this);
     }
 }
