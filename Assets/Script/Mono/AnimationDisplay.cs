@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
 using UnityEngine;
@@ -112,5 +113,56 @@ public class AnimationDisplay : BaseSystem
 
     protected override void EventListener()
     {
+    }
+
+    public  float duration   = 0.5f;
+    private bool  isFront    = true;
+    private bool  isFlipping = false;
+
+    public void Flip(CardCell card)
+    {
+        FlipCoroutine(card);
+    }
+
+    private void FlipCoroutine(CardCell card)
+    {
+        isFlipping = true;
+        float time  = 0;
+        float start = 0;
+        float end   = 180;
+        // 判断当前面
+        if (!isFront)
+        {
+            start = 180;
+            end   = 360;
+        }
+
+        while (time < duration)
+        {
+            time += Time.deltaTime;
+            float y = Mathf.Lerp(start, end, time / duration);
+            // 曲线可以微调Mathf.Lerp为Slerp、EaseInOut等来更立体
+            card.transform.localRotation = Quaternion.Euler(0, y, 0);
+
+            // 在90度左右切换面
+            if (isFront && y > 90)
+            {
+                // card.front.SetActive(false);
+                // back.SetActive(true);
+                // isFront = false;
+                Debug.Log(1);
+            }
+            else if (!isFront && y > 270)
+            {
+                // back.SetActive(false);
+                // front.SetActive(true);
+                // isFront = true;
+                Debug.Log(2);
+            }
+        }
+
+        // 归正
+        card.transform.localRotation = Quaternion.Euler(0, end % 360, 0);
+        isFlipping                   = false;
     }
 }

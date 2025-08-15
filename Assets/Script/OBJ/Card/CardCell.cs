@@ -1,5 +1,6 @@
 using System;
 using DG.Tweening;
+using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -11,8 +12,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public    Sprite           frontSprite;
     public    Sprite           backSprite;
     public    BelongTo         parent;
-    private   TableSystem      _tableSystem;
-    protected TableSystem      TableSystem      => _tableSystem ??= box.Table.TableSystem;
+    protected TableSystem      TableSystem      => box.Table.TableSystem;
     protected AnimationDisplay AnimationDisplay => TableSystem.AnimationDisplay;
 
     private int   _originIndex;
@@ -268,5 +268,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     protected virtual void TriggerStay(Collider2D other)
     {
+    }
+
+    [Button]
+    public void FlipAni()
+    {
+        TableSystem.AnimationDisplay.Flip(this);
     }
 }
