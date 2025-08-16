@@ -23,7 +23,7 @@ public class Face : Mono
         set
         {
             _isFaceUp = value;
-            FlipCard();
+            RefreshCardFont();
         }
     }
 
@@ -63,8 +63,13 @@ public class Face : Mono
 
     public void FlipCard()
     {
-        _isFaceUp = !_isFaceUp;
-        if (_isFaceUp)
+        IsFaceUp = !_isFaceUp;
+        RefreshCardFont();
+    }
+
+    private void RefreshCardFont()
+    {
+        if (IsFaceUp)
         {
             Show();
             bg.sprite = parent.frontSprite;
@@ -78,8 +83,8 @@ public class Face : Mono
 
     public void SetFace(bool isFaceUp)
     {
-        _isFaceUp = isFaceUp;
-        if (_isFaceUp)
+        IsFaceUp = isFaceUp;
+        if (IsFaceUp)
         {
             Show();
             bg.sprite = parent.frontSprite;
@@ -91,12 +96,12 @@ public class Face : Mono
         }
     }
 
-    public void Show()
+    private void Show()
     {
         cardInformation.SetActive(true);
     }
 
-    public void Hide()
+    private void Hide()
     {
         cardInformation.SetActive(false);
     }

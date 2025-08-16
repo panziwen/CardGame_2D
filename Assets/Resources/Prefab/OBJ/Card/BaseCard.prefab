@@ -591,7 +591,6 @@ MonoBehaviour:
   cardIcon: {fileID: 9108834713649023309}
   infoBG: {fileID: 2438658405968961964}
   info: {fileID: 3879645036304119750}
-  _isFaceUp: 1
   cardInformation: {fileID: 1409119495203061963}
 --- !u!61 &582998755883751059
 BoxCollider2D:
@@ -739,7 +738,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5726606904030141224}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: -1, z: 0, w: 0}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
@@ -747,7 +746,7 @@ RectTransform:
   - {fileID: 9087610849645329060}
   - {fileID: 5328182883467460205}
   m_Father: {fileID: 7422882173454932244}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -180, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
