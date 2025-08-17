@@ -7,12 +7,12 @@ using UnityEngine.EventSystems;
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler
 {
-    public    CardBox     box;
-    public    Face        CardFont;
-    public    Sprite      frontSprite;
-    public    Sprite      backSprite;
-    public    BelongTo    parent;
-    protected TableSystem TableSystem => box.Table.TableSystem;
+    public                     CardBox     box;
+    [SerializeField] protected Face        CardFont;
+    public                     Sprite      frontSprite;
+    public                     Sprite      backSprite;
+    public                     BelongTo    parent;
+    protected                  TableSystem TableSystem => box.Table.TableSystem;
 
     private int   _originIndex;
     private Tween backTween;
@@ -22,6 +22,12 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public  Skill       Skill { get; }
 
     public CardType CardType { get; private set; } = CardType.Poker;
+
+    public bool IsFaceUp
+    {
+        get => CardFont.IsFaceUp;
+        set => CardFont.IsFaceUp = value;
+    }
 
     public void ShowCardInHand()
     {
@@ -114,6 +120,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         EventListener();
     }
 
+    public void CardFontInit()
+    {
+        CardFont.CardInit();
+    }
+
     public void CardInit(SkillData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
     {
         Init(eventCenter);
@@ -121,7 +132,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         EventListener();
     }
 
-    private void FlipCard()
+    public void FlipCard()
     {
         CardFont.FlipCard();
     }
@@ -268,5 +279,4 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     protected virtual void TriggerStay(Collider2D other)
     {
     }
-
 }

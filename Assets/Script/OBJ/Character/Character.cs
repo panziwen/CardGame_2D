@@ -110,7 +110,7 @@ public class Character : OBJ
 
     public void PushAllPoker()
     {
-        foreach (var o in AllPokers.Where(d => d.Parent.CardFont.IsFaceUp == false)) CardSystem.PushCard(o);
+        foreach (var o in AllPokers.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
     }
 
     public void ModifyChips(int delta)

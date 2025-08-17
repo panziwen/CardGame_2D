@@ -160,7 +160,7 @@ public class TableSystem : BaseSystem
         //node 临时用
         PlayerAtt.Self.PushAllPoker();
         NpcAtt.Self.PushAllPoker();
-        foreach (var card in PublicCardCells.Where(card => card.Parent.CardFont.IsFaceUp == false))
+        foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
             CardSystem.PushCard(card);
     }
 

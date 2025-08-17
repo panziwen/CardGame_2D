@@ -64,7 +64,7 @@ public class CardParent : OBJ
         allCards.Add((__cell.Package.Suit, __cell.Package.NumberInt));
         if (__cell.parent == BelongTo.Player)
         {
-            __cell.ShowCardInHand();
+            __cell.FlipCard();
         }
     }
 

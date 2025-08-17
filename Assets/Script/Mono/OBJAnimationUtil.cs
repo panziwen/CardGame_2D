@@ -119,7 +119,7 @@ public static class OBJAnimationUtil
     {
         if (isFlipping) return;
         isFlipping = true;
-        var   isFront = card.CardFont.IsFaceUp;
+        var   isFront = card.IsFaceUp;
         float startY  = isFront ? 0f : 180f;
         float endY    = isFront ? 180f : 360f;
 
@@ -136,7 +136,7 @@ public static class OBJAnimationUtil
                                // 保证只切换一次正反面
                                case true when card.transform.localEulerAngles.y  >= 90f:
                                case false when card.transform.localEulerAngles.y >= 270f:
-                                   card.CardFont.IsFaceUp = isFront;
+                                   card.IsFaceUp = isFront;
                                    break;
                            }
                        })

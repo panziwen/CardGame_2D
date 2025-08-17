@@ -115,7 +115,7 @@ public class CardPackage : BaseSystem
         set
         {
             _numberInt = value;
-            Parent.CardFont.CardInit();
+            Parent.CardFontInit();
         }
     }
 
