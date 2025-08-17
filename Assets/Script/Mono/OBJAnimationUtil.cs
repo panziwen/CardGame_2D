@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
@@ -112,16 +113,15 @@ public static class OBJAnimationUtil
 
 
     public static  float duration   = 0.5f;
-    private static bool  isFront    = true;
     private static bool  isFlipping = false;
 
-    public static void FlipAni(CardCell card)
+    public static void FlipAni(CardCell card, Action action = null)
     {
         if (isFlipping) return;
         isFlipping = true;
-
-        float startY = isFront ? 0f : 180f;
-        float endY   = isFront ? 180f : 360f;
+        var   isFront = card.CardFont.IsFaceUp;
+        float startY  = isFront ? 0f : 180f;
+        float endY    = isFront ? 180f : 360f;
 
         Sequence seq = DOTween.Sequence();
         // 前半段：0°->90°
@@ -152,6 +152,7 @@ public static class OBJAnimationUtil
             card.transform.localRotation = Quaternion.Euler(0, endY % 360, 0);
             isFront                      = !isFront;
             isFlipping                   = false;
+            action?.Invoke();
         });
     }
 }

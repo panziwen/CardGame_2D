@@ -269,9 +269,4 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     {
     }
 
-    [Button]
-    public void FlipAni()
-    {
-        OBJAnimationUtil.FlipAni(this);
-    }
 }

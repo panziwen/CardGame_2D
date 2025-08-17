@@ -69,30 +69,26 @@ public class Face : Mono
 
     private void RefreshCardFont()
     {
-        if (IsFaceUp)
+        OBJAnimationUtil.FlipAni(parent, () =>
         {
-            Show();
-            bg.sprite = parent.frontSprite;
-        }
-        else
-        {
-            Hide();
-            bg.sprite = parent.backSprite;
-        }
+            if (IsFaceUp)
+            {
+                Show();
+                bg.sprite = parent.frontSprite;
+            }
+            else
+            {
+                Hide();
+                bg.sprite = parent.backSprite;
+            }
+        });
     }
 
     public void SetFace(bool isFaceUp)
     {
-        IsFaceUp = isFaceUp;
-        if (IsFaceUp)
+        if (isFaceUp == IsFaceUp)
         {
-            Show();
-            bg.sprite = parent.frontSprite;
-        }
-        else
-        {
-            Hide();
-            bg.sprite = parent.backSprite;
+            IsFaceUp = isFaceUp;
         }
     }
 
