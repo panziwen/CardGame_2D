@@ -59,19 +59,14 @@ public class CardSystem : BaseSystem
         _deckIndex = 0;
     }
 
-    public List<CardCell> DrawCards(int count)
+    public CardCell DrawCards()
     {
-        var result = new List<CardCell>();
-        for (var i = 0; i < count; i++)
-        {
-            if (_deckIndex >= _deck.Count)
-                NewGameInit();
-            var data = _deck[_deckIndex++];
-            var card = CreateCard(data);
-            if (card != null) result.Add(card);
-        }
+        CardCell result = null;
 
-        return result;
+        if (_deckIndex >= _deck.Count)
+            NewGameInit();
+        var data = _deck[_deckIndex++];
+        return CreateCard(data);
     }
 
     private CardCell CreateCard(PokerData pokerData)

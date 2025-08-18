@@ -192,6 +192,19 @@ public class GameFlowController : BaseSystem
 
     private void DealHoleCards()
     {
+        if (_player != null && _npc != null)
+        {
+            if (_player.Attribute.IsDealer)
+            {
+                _npc.DrawCard();
+            }
+            else
+            {
+                _player.DrawCard();
+            }
+        }
+
+        //bug 
         while (true)
         {
             var canBreak = SetCard();
@@ -202,6 +215,32 @@ public class GameFlowController : BaseSystem
         }
     }
 
+    private bool SetCard()
+    {
+        //bug 这个代码要重新整理删除
+        var next = _tableSystem.SetBelongTo(_currentState);
+        if (next == BelongTo.No) return true;
+        if (next == BelongTo.Player)
+        {
+            _player.DrawCard();
+            return false;
+        }
+
+        if (next == BelongTo.Npc)
+        {
+            _npc.DrawCard();
+            return false;
+        }
+
+        if (next == BelongTo.Public)
+        {
+            var card = _cardSystem.DrawCards();
+            _tableSystem.SetCards(card, BelongTo.Public);
+        }
+
+        return false;
+    }
+
     private void PreFlopBetting()
     {
         _eventCenter.PlaceBet.Invoke(false);
@@ -209,6 +248,7 @@ public class GameFlowController : BaseSystem
 
     private void DealFlop()
     {
+        //bug 
         while (true)
         {
             var canBreak = SetCard();
@@ -226,6 +266,7 @@ public class GameFlowController : BaseSystem
 
     private void DealTurn()
     {
+        //bug 
         while (true)
         {
             var canBreak = SetCard();
@@ -243,6 +284,7 @@ public class GameFlowController : BaseSystem
 
     private void DealRiver()
     {
+        //bug 
         while (true)
         {
             var canBreak = SetCard();
@@ -296,31 +338,6 @@ public class GameFlowController : BaseSystem
         _diceSystem.NewGameInit();
     }
 
-    private bool SetCard()
-    {
-        var next = _tableSystem.SetBelongTo(_currentState);
-        if (next == BelongTo.No) return true;
-        if (next == BelongTo.Player)
-        {
-            _player.DrawCard();
-            return false;
-        }
-
-        if (next == BelongTo.Npc)
-        {
-            _npc.DrawCard();
-            return false;
-        }
-
-        if (next == BelongTo.Public)
-        {
-            var card = _cardSystem.DrawCards(1);
-            _tableSystem.SetCards(card, BelongTo.Public);
-        }
-
-        return false;
-    }
-
     private void CheckCard()
     {
         FillHand(_player, BelongTo.Player, 2);
@@ -344,7 +361,7 @@ public class GameFlowController : BaseSystem
             var need = targetCount - _tableSystem.PublicCardCells.Count;
             for (var i = 0; i < need; i++)
             {
-                var card = _cardSystem.DrawCards(1);
+                var card = _cardSystem.DrawCards();
                 _tableSystem.SetBelongToNext(BelongTo.Public);
                 _tableSystem.SetCards(card, BelongTo.Public);
             }

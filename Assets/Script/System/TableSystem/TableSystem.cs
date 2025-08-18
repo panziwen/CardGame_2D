@@ -74,29 +74,26 @@ public class TableSystem : BaseSystem
     }
 
 
-    public void SetCards(List<CardCell> cards, BelongTo belong)
+    public void SetCards(CardCell card, BelongTo belong)
     {
-        foreach (var data in cards)
+        _allCardCells.Add(card);
+        switch (belong)
         {
-            _allCardCells.Add(data);
-            switch (belong)
-            {
-                case BelongTo.Player:
-                    Table.playerCardBoxParent.SetCell(data);
-                    OBJAnimationUtil.AddCard(data);
-                    break;
-                case BelongTo.Npc:
-                    Table.npcCardBoxParent.SetCell(data);
-                    OBJAnimationUtil.AddCard(data);
-                    break;
-                case BelongTo.Public:
-                    Table.publicCardBoxParent.SetCell(data);
-                    PublicCardCells.Add(data.Package);
-                    break;
-            }
-
-            OBJAnimationUtil.SendCardUI(data, _gameOperation.DealStartPos, data.box.transform.position);
+            case BelongTo.Player:
+                Table.playerCardBoxParent.SetCell(card);
+                OBJAnimationUtil.AddCard(card);
+                break;
+            case BelongTo.Npc:
+                Table.npcCardBoxParent.SetCell(card);
+                OBJAnimationUtil.AddCard(card);
+                break;
+            case BelongTo.Public:
+                Table.publicCardBoxParent.SetCell(card);
+                PublicCardCells.Add(card.Package);
+                break;
         }
+
+        OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.transform.position);
     }
 
     public BelongTo SetBelongTo(GameState curState)

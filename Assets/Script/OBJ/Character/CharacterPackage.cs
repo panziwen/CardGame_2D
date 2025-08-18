@@ -59,10 +59,21 @@ public class CharacterPackage : BaseSystem
     }
 
     // 添加多张手牌（如发起始手牌）
-    public void AddCardsToHand(List<CardCell> cards)
+    public void AddCardsToHand(CardCell card)
     {
-        if (cards != null) HandCards.AddRange(cards.Select(d => d.Package));
-        foreach (var cardCell in cards) cardCell.parent = IsPlayer ? BelongTo.Player : BelongTo.Npc;
+        if (card != null)
+        {
+            if (HandCards.Contains(card.Package) == false)
+            {
+                HandCards.Add(card.Package);
+            }
+
+            card.parent = IsPlayer ? BelongTo.Player : BelongTo.Npc;
+        }
+        else
+        {
+            Debug.LogException(new Exception("传入的卡牌为空,请假查生成卡牌的代码"));
+        }
     }
 
     public void Bet()
