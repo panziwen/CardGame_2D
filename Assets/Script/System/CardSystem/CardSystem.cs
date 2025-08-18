@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
@@ -75,7 +76,8 @@ public class CardSystem : BaseSystem
 
     private CardCell CreateCard(PokerData pokerData)
     {
-        var card = GameObject.Instantiate(_allGameUseDataSet.Card);
+        var card = Object.Instantiate(_allGameUseDataSet.Card);
+        card.transform.position = _tableSystem.GameOperation.DealStartPos;
         card.CardInit(pokerData, _eventCenter, _tableSystem.Belong);
         return card;
     }

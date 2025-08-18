@@ -117,22 +117,4 @@ public class Face : Mono
     {
         RefreshCardFont();
     }
-
-    [BoxGroup("测试"), Button]
-    public void Testdeal1(Vector2 start, Vector2 end)
-    {
-        OBJAnimationUtil.SendCardUI(parent, start, end);
-    }
-
-    [BoxGroup("测试"), Button]
-    public void Testdeal2(Vector2 start, Vector2 end)
-    {
-        OBJAnimationUtil.SendCardWorld(parent, start, end);
-    }
-
-    [BoxGroup("测试"), Button]
-    public void Testdeal3(Vector2 start, Vector2 end)
-    {
-        OBJAnimationUtil.SendCardLocal(parent, start, end);
-    }
 }

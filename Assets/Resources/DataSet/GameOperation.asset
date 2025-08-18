@@ -12,3 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 466675ddf6a8428ca65fd1c74667a0e8, type: 3}
   m_Name: GameOperation
   m_EditorClassIdentifier: 
+  Operations: 5
+  PlayerPokerCount: 2
+  NpcPokerCount: 2
+  DealFlopPublicPokerLimit: 3
+  OtherPublicPokerLimit: 1
+  DiceInitCount: 3
+  PublicPoolDiceMinCount: 3
+  maxAngle: 60
+  CardDuration: 0.3
+  DealStartPos: {x: 910, y: 490}

@@ -16,6 +16,7 @@ public class TableSystem : BaseSystem
     public  GameState         CurrentState { get; private set; } = GameState.NotStarted;
     public  BelongTo          Belong       { get; private set; }
 
+    public  GameOperation    GameOperation   => _gameOperation;
     private int              PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
     private int              NpcCardCount    => CurGameData.NpcAtt.HandCards.Count;
     public  CharacterPackage PlayerAtt       => CurGameData.PlayerAtt;
@@ -93,6 +94,8 @@ public class TableSystem : BaseSystem
                     PublicCardCells.Add(data.Package);
                     break;
             }
+
+            OBJAnimationUtil.SendCardUI(data, _gameOperation.DealStartPos, data.box.transform.position);
         }
     }
 
