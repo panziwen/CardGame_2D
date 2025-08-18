@@ -76,8 +76,7 @@ public class CardSystem : BaseSystem
     private CardCell CreateCard(PokerData pokerData)
     {
         var card = GameObject.Instantiate(_allGameUseDataSet.Card);
-        var flip = CanFlip();
-        card.CardInit(pokerData, _eventCenter, flip, _tableSystem.Belong);
+        card.CardInit(pokerData, _eventCenter, _tableSystem.Belong);
         return card;
     }
 

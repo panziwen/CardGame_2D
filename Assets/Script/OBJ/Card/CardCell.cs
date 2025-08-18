@@ -29,10 +29,10 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         set => CardFont.IsFaceUp = value;
     }
 
-    public void ShowCardInHand()
-    {
-        FlipCard();
-    }
+    // public void ShowCardInHand()
+    // {
+    //     FlipCard();
+    // }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
@@ -107,11 +107,10 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         PointerExit(eventData);
     }
 
-    public void CardInit(PokerData __pokerData, EventCenter eventCenter, bool __flip, BelongTo __parent)
+    public void CardInit(PokerData __pokerData, EventCenter eventCenter, BelongTo __parent)
     {
         Init(eventCenter);
         Package.SetData(__pokerData, this);
-        CardFont.SetFace(__flip);
         CardFont.CardInit();
         parent   = __parent;
         CardType = CardType.Poker;
@@ -212,6 +211,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         {
             transform.localPosition = new Vector3(transform.position.x, -161, transform.position.z);
         }
+    }
+
+    public void ShowAndHide()
+    {
+        CardFont.ShowAndHide();
     }
 
     //node 补全
