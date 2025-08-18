@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class TableView : OBJ
@@ -67,21 +68,5 @@ public class TableView : OBJ
     {
         isShow = true;
         gameObject.SetActive(true);
-
-        // switch (__belongTo)
-        // {
-        //     case BelongTo.Player:
-        //         playerCardBoxParent.Show(i);
-        //         break;
-        //     case BelongTo.Npc:
-        //         npcCardBoxParent.Show(i);
-        //         break;
-        //     case BelongTo.Public:
-        //         publicCardBoxParent.Show(i);
-        //         break;
-        //     default:
-        //         $"{nameof(BelongTo)}:{__belongTo}超限".Exception();
-        //         break;
-        // }
     }
 }

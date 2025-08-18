@@ -3,16 +3,17 @@ using DG.Tweening;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Serialization;
 
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler
 {
-    public                     CardBox     box;
-    [SerializeField] protected Face        CardFont;
-    public                     Sprite      frontSprite;
-    public                     Sprite      backSprite;
-    public                     BelongTo    parent;
-    protected                  TableSystem TableSystem => box.Table.TableSystem;
+    public                                  CardBox     box;
+    [SerializeField] protected              Face        CardFont;
+    public                                  Sprite      frontSprite;
+    public                                  Sprite      backSprite;
+    [FormerlySerializedAs("parent")] public BelongTo    owner;
+    protected                               TableSystem TableSystem => box.Table.TableSystem;
 
     private int   _originIndex;
     private Tween backTween;
@@ -59,7 +60,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (parent == BelongTo.Player && eventData.button == PointerEventData.InputButton.Left)
+        if (owner == BelongTo.Player && eventData.button == PointerEventData.InputButton.Left)
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(box.transform.parent as RectTransform,
                                                                         eventData.position, eventData.pressEventCamera,
                                                                         out var globalMousePos))
@@ -81,7 +82,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (parent == BelongTo.Player)
+        if (owner == BelongTo.Player)
         {
             var cardRT = (RectTransform)box.transform;
             if (cardRT != null)
@@ -97,7 +98,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        if (parent == BelongTo.Player)
+        if (owner == BelongTo.Player)
         {
             var cardRT = (RectTransform)box.transform;
             if (cardRT != null) cardRT.SetSiblingIndex(_originIndex);
@@ -107,12 +108,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         PointerExit(eventData);
     }
 
-    public void CardInit(PokerData __pokerData, EventCenter eventCenter, BelongTo __parent)
+    public void CardInit(PokerData __pokerData, EventCenter eventCenter)
     {
         Init(eventCenter);
         Package.SetData(__pokerData, this);
         CardFont.CardInit();
-        parent   = __parent;
         CardType = CardType.Poker;
         if (Package.NumberInt is 0 or 999) CardType = CardType.Joker;
 
@@ -203,7 +203,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public virtual void ChangePos()
     {
-        if (parent == BelongTo.Player)
+        if (owner == BelongTo.Player)
         {
             transform.localPosition = new Vector3(transform.position.x, 161, transform.position.z);
         }

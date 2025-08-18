@@ -68,6 +68,7 @@ public class Character : OBJ
         Debug.Log($"{CType.ToString()},角色初始化");
         Attribute = new CharacterPackage(aiSystem);
         Attribute.Init(Data, this);
+        DontDestroyOnLoad(gameObject);
     }
 
     public void CharacterInit(string      CID, AISystem aiSystem, TableSystem tableSystem,
@@ -92,12 +93,13 @@ public class Character : OBJ
         if (type == CardType.Poker)
         {
             var card = CardSystem.DrawCards();
-            Attribute.AddCardsToHand(card);
+            Attribute.AddCardToHand(card);
             var b = BelongTo.No;
             if (IsPlayer)
                 b                       = BelongTo.Player;
             else if (IsNpc || IsBoss) b = BelongTo.Npc;
-            TableSystem.SetCards(card, b);
+            //bug 这里有bug
+            // TableSystem.SetCards(card, b);
             if (IsPlayer) _GlobalEventCenter.PlayerDrawCard.Invoke();
             if (IsNpc) _GlobalEventCenter.NpcDrawCard.Invoke();
         }

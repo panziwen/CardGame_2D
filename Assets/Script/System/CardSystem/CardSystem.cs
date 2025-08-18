@@ -62,7 +62,6 @@ public class CardSystem : BaseSystem
     public CardCell DrawCards()
     {
         CardCell result = null;
-
         if (_deckIndex >= _deck.Count)
             NewGameInit();
         var data = _deck[_deckIndex++];
@@ -73,7 +72,12 @@ public class CardSystem : BaseSystem
     {
         var card = Object.Instantiate(_allGameUseDataSet.Card);
         card.transform.position = _tableSystem.GameOperation.DealStartPos;
-        card.CardInit(pokerData, _eventCenter, _tableSystem.Belong);
+        card.CardInit(pokerData, _eventCenter);
+        if (_tableSystem._allCardCells.Contains(card) == false)
+        {
+            _tableSystem._allCardCells.Add(card);
+        }
+
         return card;
     }
 

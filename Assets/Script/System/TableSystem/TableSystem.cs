@@ -1,26 +1,25 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Org.BouncyCastle.Security;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 public class TableSystem : BaseSystem
 {
-    private readonly List<CardCell> _allCardCells = new();
-
+    public  List<CardCell>    _allCardCells = new();
     private AllGameUseDataSet _allGameUseDataSet;
     private BettingSystem     _bettingSystem;
     private EventCenter       _eventCenter;
     private GameOperation     _gameOperation;
     private int               _publicCardCount;
-    public  GameState         CurrentState { get; private set; } = GameState.NotStarted;
-    public  BelongTo          Belong       { get; private set; }
-
-    public  GameOperation    GameOperation   => _gameOperation;
-    private int              PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
-    private int              NpcCardCount    => CurGameData.NpcAtt.HandCards.Count;
-    public  CharacterPackage PlayerAtt       => CurGameData.PlayerAtt;
-    public  CharacterPackage NpcAtt          => CurGameData.NpcAtt;
+    public  GameState         CurrentState    { get; private set; } = GameState.NotStarted;
+    public  GameOperation     GameOperation   => _gameOperation;
+    private int               PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
+    private int               NpcCardCount    => CurGameData.NpcAtt.HandCards.Count;
+    public  CharacterPackage  PlayerAtt       => CurGameData.PlayerAtt;
+    public  CharacterPackage  NpcAtt          => CurGameData.NpcAtt;
 
     public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
@@ -34,8 +33,9 @@ public class TableSystem : BaseSystem
 
     public DiceSystem DiceSystem { get; private set; }
 
-    public bool CanContinueThisGame => CurGameData.CanContinueThisGame;
-
+    public  bool           CanContinueThisGame => CurGameData.CanContinueThisGame;
+    private List<BelongTo> _lastDealBelongTo = new();
+    private BelongTo       _belongTo;
 
     public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, GameOperation gameOperation)
     {
@@ -73,18 +73,80 @@ public class TableSystem : BaseSystem
             });
     }
 
-
-    public void SetCards(CardCell card, BelongTo belong)
+    public void DrawCard()
     {
-        _allCardCells.Add(card);
-        switch (belong)
+        if (_belongTo == BelongTo.No) return;
+        switch (CurrentState)
+        {
+            case GameState.DealHoleCards:
+            case GameState.DealFlop:
+            case GameState.DealTurn:
+            case GameState.DealRiver:
+                var card = CardSystem.DrawCards();
+                SetOwner(card);
+                OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.transform.position,
+                                            AfterDealCheck);
+                break;
+        }
+    }
+
+    private void AfterDealCheck()
+    {
+        SetBelongTo(CurrentState);
+        if (_belongTo != BelongTo.No)
+        {
+            DrawCard();
+        }
+        else
+        {
+            if (CurrentState != GameState.DealHoleCards) return;
+            foreach (var cardCell in PlayerAtt.HandCards.Select(d => d.Parent).ToList())
+            {
+                OBJAnimationUtil.FlipAni(cardCell, () => { CheckNextState(cardCell); });
+            }
+        }
+    }
+
+    private void CheckNextState(CardCell card)
+    {
+        card.ShowAndHide();
+        if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
+        {
+            _eventCenter.ChangeGameState.Invoke();
+        }
+
+
+        if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
+            PublicCardCells.Any(d => d.Parent.IsFaceUp))
+        {
+            _eventCenter.ChangeGameState.Invoke();
+        }
+
+        if (CurrentState == GameState.DealTurn && PublicCardCells.Count >= 4 &&
+            PublicCardCells.Any(d => d.Parent.IsFaceUp))
+        {
+            _eventCenter.ChangeGameState.Invoke();
+        }
+
+        if (CurrentState == GameState.DealRiver && PublicCardCells.Count >= 5 &&
+            PublicCardCells.Any(d => d.Parent.IsFaceUp))
+        {
+            _eventCenter.ChangeGameState.Invoke();
+        }
+    }
+
+    private void SetOwner(CardCell card)
+    {
+        switch (_belongTo)
         {
             case BelongTo.Player:
                 Table.playerCardBoxParent.SetCell(card);
+                PlayerAtt.AddCardToHand(card);
                 OBJAnimationUtil.AddCard(card);
                 break;
             case BelongTo.Npc:
                 Table.npcCardBoxParent.SetCell(card);
+                NpcAtt.AddCardToHand(card);
                 OBJAnimationUtil.AddCard(card);
                 break;
             case BelongTo.Public:
@@ -93,61 +155,61 @@ public class TableSystem : BaseSystem
                 break;
         }
 
-        OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.transform.position);
+        _lastDealBelongTo.Add(_belongTo);
     }
 
-    public BelongTo SetBelongTo(GameState curState)
+    public void SetBelongTo(GameState curState)
     {
         CurrentState = curState;
-        // 只处理发底牌阶段（DealHoleCards）
-        if (CurrentState == GameState.DealHoleCards)
+
+        switch (CurrentState)
         {
-            // 若发牌结束直接重置并返回 No
-            if (PlayerCardCount >= _gameOperation.PlayerPokerCount && NpcCardCount >= _gameOperation.NpcPokerCount)
-            {
-                Belong = BelongTo.No;
-                return Belong;
-            }
+            case GameState.DealHoleCards:
+                // 双方都已满两张，直接结束
+                if (PlayerCardCount >= 2 && NpcCardCount >= 2)
+                {
+                    _belongTo = BelongTo.No;
+                    return;
+                }
 
-            // 首次决定谁先发
-            if (Belong == BelongTo.No) Belong = PlayerAtt.IsDealer ? BelongTo.Npc : BelongTo.Player;
+                // 首次发牌：谁牌少先发谁（常见为玩家先手）
+                if (_lastDealBelongTo.Count == 0)
+                {
+                    _belongTo = PlayerCardCount <= NpcCardCount ? BelongTo.Player : BelongTo.Npc;
+                    return;
+                }
 
-            var current = Belong;
+                // 之后交替发牌
+                var last = _lastDealBelongTo.LastOrDefault();
+                _belongTo = last switch
+                {
+                    BelongTo.Player => BelongTo.Npc,
+                    BelongTo.Npc    => BelongTo.Player,
+                    _               => BelongTo.No
+                };
+                return;
 
-            // 发牌 & 计数
-            if (current == BelongTo.Player)
-                // 下一个该NPC
-                Belong = BelongTo.Npc;
-            else if (current == BelongTo.Npc)
-                // 下一个该Player
-                Belong = BelongTo.Player;
+            case GameState.DealFlop:
+                _belongTo = _publicCardCount >= 3 ? BelongTo.No : BelongTo.Public;
+                return;
 
-            return current;
+            case GameState.DealTurn:
+                _belongTo = _publicCardCount >= 4 ? BelongTo.No : BelongTo.Public;
+                return;
+
+            case GameState.DealRiver:
+                _belongTo = _publicCardCount >= 5 ? BelongTo.No : BelongTo.Public;
+                return;
+
+            default:
+                _belongTo = BelongTo.No;
+                return;
         }
-
-        if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
-        {
-            var limit = CurrentState is GameState.DealFlop
-                            ? _gameOperation.DealFlopPublicPokerLimit
-                            : _gameOperation.OtherPublicPokerLimit;
-            if (_publicCardCount >= limit)
-            {
-                _publicCardCount = 0;
-                Belong           = BelongTo.No;
-                return Belong;
-            }
-
-            _publicCardCount += 1;
-            Belong           =  BelongTo.Public;
-            return Belong;
-        }
-
-        return BelongTo.No;
     }
 
-    public void SetBelongToNext(BelongTo belongto)
+    public void SetBelongToNext(BelongTo belong)
     {
-        Belong = belongto;
+        _belongTo = belong;
     }
 
     public void GetChips(float playerScore, int npcScore)
@@ -169,7 +231,6 @@ public class TableSystem : BaseSystem
         Table.DestroyAllCard();
         PublicCardCells.Clear();
         _publicCardCount = 0;
-        Belong           = BelongTo.No;
     }
 
     public void SetAllDice(List<DicePackage> dices)

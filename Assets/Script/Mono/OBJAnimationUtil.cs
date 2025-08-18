@@ -68,12 +68,12 @@ public static class OBJAnimationUtil
 
     public static void AddCard(CardCell card)
     {
-        if (characterCards.ContainsKey(card.parent) == false)
+        if (characterCards.ContainsKey(card.owner) == false)
         {
-            characterCards.Add(card.parent, new List<CardCell>());
+            characterCards.Add(card.owner, new List<CardCell>());
         }
 
-        characterCards[card.parent].Add(card);
+        characterCards[card.owner].Add(card);
 
         ArrangeCards();
     }
@@ -286,8 +286,8 @@ public static class OBJAnimationUtil
                    .SetDelay(moveDuration * 0.24f).SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
     }
 
-    public static Tween SendCardUI(CardCell card,            Vector2 from, Vector2 to, float moveDuration = 0.5f,
-                                   float    arcHeight = 60f, Ease    ease = Ease.OutCubic, Action onArrived = null)
+    public static Tween SendCardUI(CardCell card,                Vector2 from, Vector2 to, Action onArrived = null,
+                                   float    moveDuration = 0.5f, float   arcHeight = 60f, Ease ease = Ease.OutCubic)
     {
         if (from == Vector2.zero)
         {

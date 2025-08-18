@@ -5,6 +5,7 @@ using UnityEngine;
 public class CardParent : OBJ
 {
     public RectTransform CardParenTransform;
+    public TableView     table;
     public CardBox       Cell1;
     public CardBox       Cell2;
     public CardBox       Cell3;
@@ -62,10 +63,6 @@ public class CardParent : OBJ
         __cell.box = curBox;
         curBox.SetCell(__cell);
         allCards.Add((__cell.Package.Suit, __cell.Package.NumberInt));
-        if (__cell.parent == BelongTo.Player)
-        {
-            __cell.FlipCard();
-        }
     }
 
     public CardBox Show(int i)

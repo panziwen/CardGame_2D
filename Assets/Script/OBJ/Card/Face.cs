@@ -44,7 +44,7 @@ public class Face : Mono
         };
         cardIcon.sprite = null;
         info.text       = $"测试{TempTest()}{parent.Package.Number}";
-        if (parent.parent == BelongTo.Npc)
+        if (parent.owner == BelongTo.Npc)
         {
             parent.gameObject.transform.localEulerAngles = new Vector3(0, 1800, 0);
         }

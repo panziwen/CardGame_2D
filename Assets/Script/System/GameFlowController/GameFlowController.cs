@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 public class GameFlowController : BaseSystem
@@ -61,7 +62,6 @@ public class GameFlowController : BaseSystem
             if (data.IsPlayer())
             {
                 _player = characterPrefab;
-                Object.DontDestroyOnLoad(_player);
             }
 
             if (data.IsNpc() || data.IsBoss())
@@ -192,53 +192,8 @@ public class GameFlowController : BaseSystem
 
     private void DealHoleCards()
     {
-        if (_player != null && _npc != null)
-        {
-            if (_player.Attribute.IsDealer)
-            {
-                _npc.DrawCard();
-            }
-            else
-            {
-                _player.DrawCard();
-            }
-        }
-
-        //bug 
-        while (true)
-        {
-            var canBreak = SetCard();
-            if (!canBreak) continue;
-            UseDice.Invoke(); //node 初步设计非强制
-            ChangeGameState.Invoke();
-            break;
-        }
-    }
-
-    private bool SetCard()
-    {
-        //bug 这个代码要重新整理删除
-        var next = _tableSystem.SetBelongTo(_currentState);
-        if (next == BelongTo.No) return true;
-        if (next == BelongTo.Player)
-        {
-            _player.DrawCard();
-            return false;
-        }
-
-        if (next == BelongTo.Npc)
-        {
-            _npc.DrawCard();
-            return false;
-        }
-
-        if (next == BelongTo.Public)
-        {
-            var card = _cardSystem.DrawCards();
-            _tableSystem.SetCards(card, BelongTo.Public);
-        }
-
-        return false;
+        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.DrawCard();
     }
 
     private void PreFlopBetting()
@@ -248,15 +203,8 @@ public class GameFlowController : BaseSystem
 
     private void DealFlop()
     {
-        //bug 
-        while (true)
-        {
-            var canBreak = SetCard();
-            if (!canBreak) continue;
-            UseDice.Invoke(); //node 初步设计强制 骰子效果影响翻牌区
-            ChangeGameState.Invoke();
-            break;
-        }
+        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.DrawCard();
     }
 
     private void FlopBetting()
@@ -266,15 +214,8 @@ public class GameFlowController : BaseSystem
 
     private void DealTurn()
     {
-        //bug 
-        while (true)
-        {
-            var canBreak = SetCard();
-            if (!canBreak) continue;
-            UseDice.Invoke(); //node 初步设计强制 骰子效果影响转牌
-            ChangeGameState.Invoke();
-            break;
-        }
+        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.DrawCard();
     }
 
     private void TurnBetting()
@@ -284,15 +225,8 @@ public class GameFlowController : BaseSystem
 
     private void DealRiver()
     {
-        //bug 
-        while (true)
-        {
-            var canBreak = SetCard();
-            if (!canBreak) continue;
-            UseDice.Invoke(); //node 初步设计强制 骰子效果影响河牌
-            ChangeGameState.Invoke();
-            break;
-        }
+        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.DrawCard();
     }
 
     private void RiverBetting()
@@ -340,6 +274,7 @@ public class GameFlowController : BaseSystem
 
     private void CheckCard()
     {
+        //bug 这里整套修改
         FillHand(_player, BelongTo.Player, 2);
         FillHand(_npc,    BelongTo.Npc,    2);
         FillPublicCards(5);
@@ -358,13 +293,14 @@ public class GameFlowController : BaseSystem
         // 补公共牌
         void FillPublicCards(int targetCount)
         {
-            var need = targetCount - _tableSystem.PublicCardCells.Count;
-            for (var i = 0; i < need; i++)
-            {
-                var card = _cardSystem.DrawCards();
-                _tableSystem.SetBelongToNext(BelongTo.Public);
-                _tableSystem.SetCards(card, BelongTo.Public);
-            }
+            //bug 这里有bug
+            // var need = targetCount - _tableSystem.PublicCardCells.Count;
+            // for (var i = 0; i < need; i++)
+            // {
+            //     var card = _cardSystem.DrawCards();
+            //     _tableSystem.SetBelongToNext(BelongTo.Public);
+            //     _tableSystem.SetCards(card, BelongTo.Public);
+            // }
         }
     }
 

@@ -19,6 +19,8 @@ public class CharacterPackage : BaseSystem
     public           int               Score;       // 当前积分（用于累计得分或升级）
     public           Character         Self;
 
+    public bool AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
+
     public CharacterPackage(AISystem aiSystem)
     {
         _aiSystem = aiSystem;
@@ -52,14 +54,7 @@ public class CharacterPackage : BaseSystem
         Enemy = enemy;
     }
 
-    // 添加单张手牌
     public void AddCardToHand(CardCell card)
-    {
-        if (card != null) HandCards.Add(card.Package);
-    }
-
-    // 添加多张手牌（如发起始手牌）
-    public void AddCardsToHand(CardCell card)
     {
         if (card != null)
         {
@@ -68,7 +63,7 @@ public class CharacterPackage : BaseSystem
                 HandCards.Add(card.Package);
             }
 
-            card.parent = IsPlayer ? BelongTo.Player : BelongTo.Npc;
+            card.owner = IsPlayer ? BelongTo.Player : BelongTo.Npc;
         }
         else
         {
