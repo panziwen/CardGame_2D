@@ -2,7 +2,6 @@
 {
     public CustomEvent AllIn = new();
 
-    public CustomEvent C                  = new();
     public CustomEvent ChangeGameState    = new();
     public CustomEvent ChoseDealer        = new();
     public CustomEvent Fold               = new();

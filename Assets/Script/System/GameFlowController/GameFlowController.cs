@@ -275,33 +275,30 @@ public class GameFlowController : BaseSystem
     private void CheckCard()
     {
         //bug 这里整套修改
-        FillHand(_player, BelongTo.Player, 2);
-        FillHand(_npc,    BelongTo.Npc,    2);
-        FillPublicCards(5);
-
-        // 补手牌
-        void FillHand(Character character, BelongTo belongTo, int targetCount)
-        {
-            var need = targetCount - character.Attribute.HandCards.Count;
-            for (var i = 0; i < need; i++)
-            {
-                character.DrawCard();
-                _tableSystem.SetBelongToNext(belongTo);
-            }
-        }
-
-        // 补公共牌
-        void FillPublicCards(int targetCount)
-        {
-            //bug 这里有bug
-            // var need = targetCount - _tableSystem.PublicCardCells.Count;
-            // for (var i = 0; i < need; i++)
-            // {
-            //     var card = _cardSystem.DrawCards();
-            //     _tableSystem.SetBelongToNext(BelongTo.Public);
-            //     _tableSystem.SetCards(card, BelongTo.Public);
-            // }
-        }
+        // FillHand(_player, BelongTo.Player, 2);
+        // FillHand(_npc,    BelongTo.Npc,    2);
+        // // FillPublicCards(5);
+        // // 补手牌
+        // void FillHand(Character character, BelongTo belongTo, int targetCount)
+        // {
+        //     var need = targetCount - character.Attribute.HandCards.Count;
+        //     for (var i = 0; i < need; i++)
+        //     {
+        //         character.DrawCard();
+        //         _tableSystem.SetBelongToNext(belongTo);
+        //     }
+        // }
+        // // 补公共牌
+        // void FillPublicCards(int targetCount)
+        // {
+        //     // var need = targetCount - _tableSystem.PublicCardCells.Count;
+        //     // for (var i = 0; i < need; i++)
+        //     // {
+        //     //     var card = _cardSystem.DrawCards();
+        //     //     _tableSystem.SetBelongToNext(BelongTo.Public);
+        //     //     _tableSystem.SetCards(card, BelongTo.Public);
+        //     // }
+        // }
     }
 
     #endregion

@@ -84,6 +84,10 @@ public class BettingSystem : BaseSystem
                 character.ActionType = ActionType.AllIn;
             }
         }
+        else if (character.Chips > 0)
+        {
+            AllIn(character);
+        }
 
         Debug.Log($"{character.CharacterName}Call");
     }
@@ -103,6 +107,10 @@ public class BettingSystem : BaseSystem
             {
                 character.ActionType = ActionType.AllIn;
             }
+        }
+        else if (character.Chips > 0)
+        {
+            AllIn(character);
         }
 
         Debug.Log($"{character.CharacterName}Raise");

@@ -35,6 +35,7 @@ public class TableSystem : BaseSystem
 
     public  bool           CanContinueThisGame => CurGameData.CanContinueThisGame;
     private List<BelongTo> _lastDealBelongTo = new();
+    private BelongTo       LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
     private BelongTo       _belongTo;
 
     public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, GameOperation gameOperation)
@@ -99,7 +100,16 @@ public class TableSystem : BaseSystem
         }
         else
         {
-            if (CurrentState != GameState.DealHoleCards) return;
+            if (CurrentState != GameState.DealHoleCards && LastDealBelongTo == BelongTo.Public)
+            {
+                foreach (var o in PublicCardCells.Where(d => d.Parent.IsFaceUp == false))
+                {
+                    OBJAnimationUtil.FlipAni(o.Parent, () => { CheckNextState(o.Parent); });
+                }
+
+                return;
+            }
+
             foreach (var cardCell in PlayerAtt.HandCards.Select(d => d.Parent).ToList())
             {
                 OBJAnimationUtil.FlipAni(cardCell, () => { CheckNextState(cardCell); });
@@ -115,7 +125,7 @@ public class TableSystem : BaseSystem
             _eventCenter.ChangeGameState.Invoke();
         }
 
-
+        //bug 这里优先修改
         if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
@@ -190,15 +200,18 @@ public class TableSystem : BaseSystem
                 return;
 
             case GameState.DealFlop:
-                _belongTo = _publicCardCount >= 3 ? BelongTo.No : BelongTo.Public;
+                _belongTo        =  _publicCardCount >= 3 ? BelongTo.No : BelongTo.Public;
+                _publicCardCount += 1;
                 return;
 
             case GameState.DealTurn:
-                _belongTo = _publicCardCount >= 4 ? BelongTo.No : BelongTo.Public;
+                _belongTo        =  _publicCardCount >= 4 ? BelongTo.No : BelongTo.Public;
+                _publicCardCount += 1;
                 return;
 
             case GameState.DealRiver:
-                _belongTo = _publicCardCount >= 5 ? BelongTo.No : BelongTo.Public;
+                _belongTo        =  _publicCardCount >= 5 ? BelongTo.No : BelongTo.Public;
+                _publicCardCount += 1;
                 return;
 
             default:
