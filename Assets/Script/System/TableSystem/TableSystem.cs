@@ -102,17 +102,33 @@ public class TableSystem : BaseSystem
         {
             if (CurrentState != GameState.DealHoleCards && LastDealBelongTo == BelongTo.Public)
             {
-                foreach (var o in PublicCardCells.Where(d => d.Parent.IsFaceUp == false))
+                var data = PublicCardCells.Where(d => d.Parent.IsFaceUp == false);
+                foreach (var o in data)
                 {
-                    OBJAnimationUtil.FlipAni(o.Parent, () => { CheckNextState(o.Parent); });
+                    if (data.LastOrDefault() == o)
+                    {
+                        OBJAnimationUtil.FlipAni(o.Parent, () => { CheckNextState(o.Parent); });
+                    }
+                    else
+                    {
+                        OBJAnimationUtil.FlipAni(o.Parent);
+                    }
                 }
 
                 return;
             }
 
-            foreach (var cardCell in PlayerAtt.HandCards.Select(d => d.Parent).ToList())
+            var data2 = PlayerAtt.HandCards.Select(d => d.Parent).ToList();
+            foreach (var cardCell in data2)
             {
-                OBJAnimationUtil.FlipAni(cardCell, () => { CheckNextState(cardCell); });
+                if (data2.LastOrDefault() == cardCell)
+                {
+                    OBJAnimationUtil.FlipAni(cardCell, () => { CheckNextState(cardCell); });
+                }
+                else
+                {
+                    OBJAnimationUtil.FlipAni(cardCell);
+                }
             }
         }
     }
@@ -125,7 +141,6 @@ public class TableSystem : BaseSystem
             _eventCenter.ChangeGameState.Invoke();
         }
 
-        //bug 这里优先修改
         if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
