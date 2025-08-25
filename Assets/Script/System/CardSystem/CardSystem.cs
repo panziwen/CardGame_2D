@@ -108,7 +108,11 @@ public class CardSystem : BaseSystem
     public void PushCard(CardPackage cardCell)
     {
         if (cardCell == null) return;
-        OBJAnimationUtil.FlipAni(cardCell.Parent);
+        OBJAnimationUtil.FlipAni(cardCell.Parent, () =>
+        {
+            cardCell.Parent.ShowAndHide();
+            _tableSystem.CheckNextState();
+        });
         cardCell.Parent.PushCard();
     }
 

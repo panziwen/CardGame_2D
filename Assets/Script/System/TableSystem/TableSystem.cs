@@ -110,7 +110,7 @@ public class TableSystem : BaseSystem
                         OBJAnimationUtil.FlipAni(o.Parent, () =>
                         {
                             o.Parent.ShowAndHide();
-                            CheckNextState(o.Parent);
+                            CheckNextState();
                         });
                     }
                     else
@@ -130,7 +130,7 @@ public class TableSystem : BaseSystem
                     OBJAnimationUtil.FlipAni(cardCell, () =>
                     {
                         cardCell.ShowAndHide();
-                        CheckNextState(cardCell);
+                        CheckNextState();
                     });
                 }
                 else
@@ -141,7 +141,7 @@ public class TableSystem : BaseSystem
         }
     }
 
-    private void CheckNextState(CardCell card)
+    public void CheckNextState()
     {
         if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
         {

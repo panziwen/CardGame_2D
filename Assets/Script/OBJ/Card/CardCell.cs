@@ -221,7 +221,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     //node 补全
     private void OnPokerCardEvent()
     {
-        FlipCard();
+        // FlipCard();
         Skill?.EventCenter.OnPokerCardPlayed.Invoke();
     }
 
