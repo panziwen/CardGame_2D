@@ -238,6 +238,7 @@ public class GameFlowController : BaseSystem
     {
         UseDice.Invoke(); //node 初步设计非强制
         _currentState = GameState.Showdown;
+        _tableSystem.SetBelongTo(_currentState);
         _tableSystem.FlipAllCard();
         _cardSystem.EndRound();
         CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
