@@ -13,7 +13,6 @@ public class TableSystem : BaseSystem
     private BettingSystem     _bettingSystem;
     private EventCenter       _eventCenter;
     private GameOperation     _gameOperation;
-    private int               _publicCardCount;
     public  GameState         CurrentState    { get; private set; } = GameState.NotStarted;
     public  GameOperation     GameOperation   => _gameOperation;
     private int               PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
@@ -83,6 +82,7 @@ public class TableSystem : BaseSystem
             case GameState.DealFlop:
             case GameState.DealTurn:
             case GameState.DealRiver:
+            case GameState.Showdown:
                 var card = CardSystem.DrawCards();
                 SetOwner(card);
                 OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.transform.position,
@@ -107,11 +107,15 @@ public class TableSystem : BaseSystem
                 {
                     if (data.LastOrDefault() == o)
                     {
-                        OBJAnimationUtil.FlipAni(o.Parent, () => { CheckNextState(o.Parent); });
+                        OBJAnimationUtil.FlipAni(o.Parent, () =>
+                        {
+                            o.Parent.ShowAndHide();
+                            CheckNextState(o.Parent);
+                        });
                     }
                     else
                     {
-                        OBJAnimationUtil.FlipAni(o.Parent);
+                        OBJAnimationUtil.FlipAni(o.Parent, o.Parent.ShowAndHide);
                     }
                 }
 
@@ -123,11 +127,15 @@ public class TableSystem : BaseSystem
             {
                 if (data2.LastOrDefault() == cardCell)
                 {
-                    OBJAnimationUtil.FlipAni(cardCell, () => { CheckNextState(cardCell); });
+                    OBJAnimationUtil.FlipAni(cardCell, () =>
+                    {
+                        cardCell.ShowAndHide();
+                        CheckNextState(cardCell);
+                    });
                 }
                 else
                 {
-                    OBJAnimationUtil.FlipAni(cardCell);
+                    OBJAnimationUtil.FlipAni(cardCell, cardCell.ShowAndHide);
                 }
             }
         }
@@ -135,7 +143,6 @@ public class TableSystem : BaseSystem
 
     private void CheckNextState(CardCell card)
     {
-        card.ShowAndHide();
         if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
         {
             _eventCenter.ChangeGameState.Invoke();
@@ -157,6 +164,11 @@ public class TableSystem : BaseSystem
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
             _eventCenter.ChangeGameState.Invoke();
+        }
+
+        if (CurrentState == GameState.Showdown && PlayerAtt.HasActed && NpcAtt.HasActed)
+        {
+            FlipAllCard();
         }
     }
 
@@ -215,20 +227,15 @@ public class TableSystem : BaseSystem
                 return;
 
             case GameState.DealFlop:
-                _belongTo        =  _publicCardCount >= 3 ? BelongTo.No : BelongTo.Public;
-                _publicCardCount += 1;
+                _belongTo = PublicCardCells.Count >= 3 ? BelongTo.No : BelongTo.Public;
                 return;
-
             case GameState.DealTurn:
-                _belongTo        =  _publicCardCount >= 4 ? BelongTo.No : BelongTo.Public;
-                _publicCardCount += 1;
+                _belongTo = PublicCardCells.Count >= 4 ? BelongTo.No : BelongTo.Public;
                 return;
-
             case GameState.DealRiver:
-                _belongTo        =  _publicCardCount >= 5 ? BelongTo.No : BelongTo.Public;
-                _publicCardCount += 1;
+            case GameState.Showdown:
+                _belongTo = PublicCardCells.Count >= 5 ? BelongTo.No : BelongTo.Public;
                 return;
-
             default:
                 _belongTo = BelongTo.No;
                 return;
@@ -245,20 +252,29 @@ public class TableSystem : BaseSystem
         CurGameData.ClearPot(playerScore, npcScore);
     }
 
-    public void FlipCard()
+    public void FlipAllCard()
     {
-        //node 临时用
-        PlayerAtt.Self.PushAllPoker();
-        NpcAtt.Self.PushAllPoker();
-        foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
-            CardSystem.PushCard(card);
+        foreach (var o in PlayerAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
+        foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp    == false)) CardSystem.PushCard(o);
+        if (PublicCardCells.Count < 5)
+        {
+            _belongTo = BelongTo.Public;
+            for (int i = PublicCardCells.Count; i < 5; i++)
+            {
+                DrawCard();
+            }
+        }
+        else
+        {
+            foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
+                CardSystem.PushCard(card);
+        }
     }
 
     public void ReTurn()
     {
         Table.DestroyAllCard();
         PublicCardCells.Clear();
-        _publicCardCount = 0;
     }
 
     public void SetAllDice(List<DicePackage> dices)
