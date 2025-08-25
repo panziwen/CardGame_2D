@@ -59,7 +59,7 @@ public static class OBJAnimationUtil
 
                 // 堆叠展开：层级和顺序一致，弧形分布
                 cardRT.DOAnchorPos(point, _gameOperation.CardDuration).SetEase(Ease.OutQuad);
-                var b = cardRT.DOLocalRotate(new Vector3(0, 0, angle), _gameOperation.CardDuration)
+                var b = cardRT.DORotate(new Vector3(0, 0, angle), _gameOperation.CardDuration)
                               .SetEase(Ease.OutQuad);
                 b.onComplete += () => { cardCell.ChangePos(); };
             }
@@ -170,18 +170,18 @@ public static class OBJAnimationUtil
 
         Sequence seq = DOTween.Sequence();
         seq.Append(
-                   card.transform.DOLocalRotate(
+                   card.transform.DORotate(
                                                 new Vector3(0, startY + 90f, 0), duration / 2f
                                                ).SetEase(Ease.InQuad)
                   );
         seq.Append(
-                   card.transform.DOLocalRotate(
-                                                new Vector3(0, endY, 0), duration / 2f
-                                               ).SetEase(Ease.OutQuad)
+                   card.transform.DORotate(
+                                           new Vector3(0, endY, 0), duration / 2f
+                                          ).SetEase(Ease.OutQuad)
                   );
         seq.OnComplete(() =>
         {
-            card.transform.localRotation = Quaternion.Euler(0, endY % 360, 0);
+            card.transform.rotation = Quaternion.Euler(0, endY % 360, 0);
             card.IsFaceUp                = !isFront;
             s_FlippingCards.Remove(card);
             action?.Invoke();
@@ -209,9 +209,9 @@ public static class OBJAnimationUtil
         Sequence seq = DOTween.Sequence();
         // 前半段：0°->90°
         seq.Append(
-                   card.transform.DOLocalRotate(
-                                                new Vector3(0, startY + 90f, 0), duration / 2f
-                                               ).SetEase(Ease.InQuad)
+                   card.transform.DORotate(
+                                           new Vector3(0, startY + 90f, 0), duration / 2f
+                                          ).SetEase(Ease.InQuad)
                        .OnUpdate(() =>
                        {
                            switch (isFront)
@@ -225,9 +225,9 @@ public static class OBJAnimationUtil
                   );
         // 后半段：90°->180°
         seq.Append(
-                   card.transform.DOLocalRotate(
-                                                new Vector3(0, endY, 0), duration / 2f
-                                               ).SetEase(Ease.OutQuad)
+                   card.transform.DORotate(
+                                           new Vector3(0, endY, 0), duration / 2f
+                                          ).SetEase(Ease.OutQuad)
                   );
         seq.OnComplete(() =>
         {
@@ -274,9 +274,9 @@ public static class OBJAnimationUtil
     private static void Join2DWobble(Sequence seq, RectTransform rt, MotionParams2D p, float moveDuration, Vector2 to)
     {
         // 旋转抖动（Z轴，振幅逐步衰减）
-        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, p.wobbleZ), moveDuration * 0.25f)
+        seq.Join(rt.DORotate(new Vector3(0, 0, p.wobbleZ), moveDuration * 0.25f)
                    .SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
-        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, p.wobbleZ * 0.4f), moveDuration * 0.2f)
+        seq.Join(rt.DORotate(new Vector3(0, 0, p.wobbleZ * 0.4f), moveDuration * 0.2f)
                    .SetDelay(moveDuration * 0.25f).SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
 
         // 侧向摆动（沿垂直方向微摆，快速衰减）
@@ -424,9 +424,9 @@ public static class OBJAnimationUtil
         seq.Append(tr.DOLocalMove(toLocal,   moveDuration * 0.25f).SetEase(Ease.InQuad));
 
         // 旋转抖动（Z轴）
-        seq.Join(tr.DOLocalRotate(new Vector3(0, 0, p.wobbleZ), moveDuration * 0.25f)
+        seq.Join(tr.DORotate(new Vector3(0, 0, p.wobbleZ), moveDuration * 0.25f)
                    .SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
-        seq.Join(tr.DOLocalRotate(new Vector3(0, 0, p.wobbleZ * 0.4f), moveDuration * 0.2f)
+        seq.Join(tr.DORotate(new Vector3(0, 0, p.wobbleZ * 0.4f), moveDuration * 0.2f)
                    .SetDelay(moveDuration * 0.25f).SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
 
         // 侧向摆动衰减（本地）

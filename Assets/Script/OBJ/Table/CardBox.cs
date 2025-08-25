@@ -40,10 +40,6 @@ public class CardBox : OBJ
         __cell.transform.localPosition = Vector3.zero;
         __cell.transform.localScale    = Vector3.one;
         __cell.transform.localRotation = Quaternion.identity;
-        if (__cell.owner == BelongTo.Npc)
-        {
-            __cell.transform.localRotation = Quaternion.Euler(0, 0, 180);
-        }
     }
 
     [Button]
