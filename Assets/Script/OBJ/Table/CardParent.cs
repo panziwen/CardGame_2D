@@ -24,6 +24,10 @@ public class CardParent : OBJ
         allBoxes.Add(Cell3);
         allBoxes.Add(Cell4);
         allBoxes.Add(Cell5);
+        foreach (var o in allBoxes)
+        {
+            o.PosInit();
+        }
     }
 
     public void DestroyAllCard()

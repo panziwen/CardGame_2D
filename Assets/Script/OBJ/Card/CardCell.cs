@@ -8,12 +8,12 @@ using UnityEngine.Serialization;
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler
 {
-    public                                  CardBox     box;
-    [SerializeField] protected              Face        CardFont;
-    public                                  Sprite      frontSprite;
-    public                                  Sprite      backSprite;
-    [FormerlySerializedAs("parent")] public BelongTo    owner;
-    protected                               TableSystem TableSystem => box.Table.TableSystem;
+    public                     CardBox     box;
+    [SerializeField] protected Face        CardFont;
+    public                     Sprite      frontSprite;
+    public                     Sprite      backSprite;
+    public                     BelongTo    owner;
+    protected                  TableSystem TableSystem => box.Table.TableSystem;
 
     private int   _originIndex;
     private Tween backTween;

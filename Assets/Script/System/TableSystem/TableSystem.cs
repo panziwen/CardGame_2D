@@ -85,7 +85,7 @@ public class TableSystem : BaseSystem
             case GameState.Showdown:
                 var card = CardSystem.DrawCards();
                 SetOwner(card);
-                OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.transform.position,
+                OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.posOrigin,
                                             AfterDealCheck);
                 break;
         }
@@ -254,8 +254,6 @@ public class TableSystem : BaseSystem
 
     public void FlipAllCard()
     {
-        foreach (var o in PlayerAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
-        foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp    == false)) CardSystem.PushCard(o);
         if (PublicCardCells.Count < 5)
         {
             _belongTo = BelongTo.Public;
@@ -266,6 +264,8 @@ public class TableSystem : BaseSystem
         }
         else
         {
+            foreach (var o in PlayerAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
+            foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp    == false)) CardSystem.PushCard(o);
             foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
                 CardSystem.PushCard(card);
         }

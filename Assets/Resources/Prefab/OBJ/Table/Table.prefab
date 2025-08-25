@@ -1057,6 +1057,7 @@ MonoBehaviour:
   publicCardBoxParent: {fileID: 1858929190875246667}
   npcCardBoxParent: {fileID: 2457206800808916474}
   isShow: 0
+  tableCanvas: {fileID: 3447306073962324455}
 --- !u!1 &5511118546045363673
 GameObject:
   m_ObjectHideFlags: 0
