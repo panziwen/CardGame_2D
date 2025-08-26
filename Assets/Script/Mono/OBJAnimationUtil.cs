@@ -114,7 +114,6 @@ public static class OBJAnimationUtil
     }
 
 
-    // private static bool  isFlipping = false;
     private static readonly HashSet<CardCell> s_FlippingCards = new HashSet<CardCell>();
 
     public static void FlipAniForce(CardCell card, bool _isFront, Action action = null)
@@ -154,7 +153,6 @@ public static class OBJAnimationUtil
             s_FlippingCards.Remove(card);
         });
     }
-// ... existing code ...
 
     public static void FlipAni(CardCell card, Action action = null)
     {
@@ -297,6 +295,7 @@ public static class OBJAnimationUtil
         };
     }
 
+// ... existing code ...
     private static void Join2DWobble(Sequence seq, RectTransform rt, MotionParams2D p, float moveDuration, Vector2 to)
     {
         // 旋转抖动（Z轴，振幅逐步衰减）
@@ -306,6 +305,15 @@ public static class OBJAnimationUtil
                    .SetDelay(moveDuration * 0.25f).SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
 
         // 侧向摆动（沿垂直方向微摆，快速衰减）
+        seq.Join(rt.DOAnchorPos(to + p.perp * p.sway1, moveDuration * 0.18f)
+                   .SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
+        seq.Join(rt.DOAnchorPos(to + p.perp * p.sway2, moveDuration * 0.12f)
+                   .SetDelay(moveDuration * 0.24f).SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
+    }
+
+    // 仅侧向摆动（不包含旋转抖动），用于配合整体发牌旋转
+    private static void Join2DSwayOnly(Sequence seq, RectTransform rt, MotionParams2D p, float moveDuration, Vector2 to)
+    {
         seq.Join(rt.DOAnchorPos(to + p.perp * p.sway1, moveDuration * 0.18f)
                    .SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
         seq.Join(rt.DOAnchorPos(to + p.perp * p.sway2, moveDuration * 0.12f)
@@ -333,142 +341,39 @@ public static class OBJAnimationUtil
 
         // from -> mid（快速起步），mid -> overshoot（减速超冲），overshoot -> to（回弹贴合）
         var overshoot = to + p.dir * p.overMag;
-        var seq       = DOTween.Sequence();
-        seq.Append(rt.DOAnchorPos(mid,       moveDuration * 0.35f).SetEase(Ease.OutQuad));
+
+        // 计算“发牌中的旋转”参数（全程与位移同步进行）
+        float baseZ      = rt.localEulerAngles.z;
+        float spinMag    = Mathf.Clamp(p.dist * 0.15f, 60f, 240f);      // 按距离调整旋转幅度
+        float spinDir    = Mathf.Sign(Vector2.Dot(p.perp, Vector2.up)); // 根据移动法线决定顺/逆时针
+        float spinTarget = baseZ + spinMag * spinDir;
+
+        var seq = DOTween.Sequence();
+
+        // 段1：位移+旋转（起手甩出，角度达到约60%）
+        seq.Append(rt.DOAnchorPos(mid, moveDuration * 0.35f).SetEase(Ease.OutQuad));
+        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, Mathf.LerpAngle(baseZ, spinTarget, 0.6f)), moveDuration * 0.35f)
+                   .SetEase(Ease.OutQuad));
+
+        // 段2：位移+旋转（持续甩出，角度到达峰值）
         seq.Append(rt.DOAnchorPos(overshoot, moveDuration * 0.40f).SetEase(Ease.OutCubic));
-        seq.Append(rt.DOAnchorPos(to,        moveDuration * 0.25f).SetEase(Ease.InQuad));
+        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, spinTarget), moveDuration * 0.40f)
+                   .SetEase(Ease.OutCubic));
 
-        // 叠加 2D 抖动/摆动
-        Join2DWobble(seq, rt, p, moveDuration, to);
+        // 段3：位移+旋转（回正并到位，有轻微“吸附感”）
+        seq.Append(rt.DOAnchorPos(to, moveDuration * 0.25f).SetEase(Ease.InQuad));
+        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, baseZ), moveDuration * 0.25f)
+                   .SetEase(Ease.InQuad));
 
-        seq.OnComplete(() => { onArrived?.Invoke(); });
-        return seq;
-    }
-
-    #region 暂时隐藏
-
-    private struct MotionParams3D
-    {
-        public Vector3 dir;
-        public Vector3 perp;
-        public float   dist;
-        public float   overMag;
-        public float   wobbleZ;
-        public float   sway1;
-        public float   sway2;
-    }
-
-    private static void Join3DEndWobble(Sequence seq, Transform tr, MotionParams3D p, float moveDuration, Vector3 to)
-    {
-        // 末端超冲与回弹（与侧向摆动叠加）
-        seq.Append(tr.DOMove(to + p.dir * p.overMag, moveDuration * 0.10f).SetEase(Ease.OutQuad));
-        seq.Append(tr.DOMove(to,                     moveDuration * 0.08f).SetEase(Ease.InQuad));
-
-        // 侧向摆动衰减
-        seq.Join(tr.DOMove(to + p.perp * p.sway1, moveDuration * 0.08f).SetEase(Ease.OutQuad)
-                   .SetLoops(2, LoopType.Yoyo));
-        seq.Join(tr.DOMove(to + p.perp * p.sway2, moveDuration * 0.06f).SetDelay(moveDuration * 0.08f)
-                   .SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
-    }
-
-    private static MotionParams3D Build3DParams(Vector3 from, Vector3 to)
-    {
-        var dir  = (to - from).sqrMagnitude > 0.0001f ? (to - from).normalized : Vector3.right;
-        var dist = Vector3.Distance(from, to);
-        // 以屏幕法线近似（Z朝外）求垂直向，避免与主方向共线
-        var perp = Vector3.Cross(dir, Vector3.forward).sqrMagnitude > 0.0001f
-                       ? Vector3.Cross(dir, Vector3.forward).normalized
-                       : Vector3.up;
-
-        return new MotionParams3D
-        {
-            dir     = dir,
-            perp    = perp,
-            dist    = dist,
-            overMag = Mathf.Clamp(dist * 0.06f, 0.05f, 0.5f),
-            wobbleZ = Mathf.Clamp(dist * 0.02f, 2f,    10f),
-            sway1   = Mathf.Clamp(dist * 0.03f, 0.05f, 0.4f),
-            sway2   = Mathf.Clamp(dist * 0.03f, 0.05f, 0.4f) * 0.4f
-        };
-    }
-
-    public static Tween SendCardWorld(CardCell card,             Vector3 from, Vector3 to, float moveDuration = 0.5f,
-                                      float    jumpPower = 0.5f, Ease    ease = Ease.OutCubic, Action onArrived = null)
-    {
-        if (card == null) return null;
-
-        var tr = card.transform;
-        if (tr == null) return null;
-
-        tr.DOKill(false);
-        tr.position = from;
-
-        var p  = Build3DParams(from, to);
-        var tw = tr.DOJump(to, jumpPower, 1, moveDuration).SetEase(ease);
-
-        // 在主跳跃过程中做轻微旋转抖动（Z轴），避免与位移冲突
-        tw.OnUpdate(() =>
-        {
-            // 以正弦节奏产生小幅摆动；不固定 timeScale 时按帧做轻量扰动
-            float angle = Mathf.Sin(Time.time * 25f) * p.wobbleZ * 0.5f;
-            tr.localRotation = Quaternion.Euler(0, 0, angle);
-        });
-
-        // 收尾回弹/侧摆（与主跳跃串联，确保时序）
-        var endSeq = DOTween.Sequence();
-        endSeq.AppendInterval(moveDuration * 0.98f);
-        Join3DEndWobble(endSeq, tr, p, moveDuration, to);
-        endSeq.OnComplete(() =>
-        {
-            tr.position      = to;
-            tr.localRotation = Quaternion.identity;
-            onArrived?.Invoke();
-        });
-
-        return endSeq;
-    }
-
-    public static Tween SendCardLocal(CardCell card, Vector3 fromLocal, Vector3 toLocal, float moveDuration = 0.5f,
-                                      float    arcHeight = 0.5f, Ease ease = Ease.OutCubic, Action onArrived = null)
-    {
-        if (card == null) return null;
-        var tr = card.transform;
-        if (tr == null) return null;
-
-        tr.DOKill(false);
-        tr.localPosition = fromLocal;
-
-        // 抛物线中点（本地）
-        var midLocal = Vector3.Lerp(fromLocal, toLocal, 0.5f) + Vector3.up * arcHeight;
-        var p        = Build3DParams(fromLocal, toLocal);
-
-        // 本地分段运动：起步 -> 超冲 -> 回弹
-        var overLocal = toLocal + p.dir * p.overMag;
-        var seq       = DOTween.Sequence();
-        seq.Append(tr.DOLocalMove(midLocal,  moveDuration * 0.35f).SetEase(Ease.OutQuad));
-        seq.Append(tr.DOLocalMove(overLocal, moveDuration * 0.40f).SetEase(Ease.OutCubic));
-        seq.Append(tr.DOLocalMove(toLocal,   moveDuration * 0.25f).SetEase(Ease.InQuad));
-
-        // 旋转抖动（Z轴）
-        seq.Join(tr.DOLocalRotate(new Vector3(0, 0, p.wobbleZ), moveDuration * 0.25f)
-                   .SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
-        seq.Join(tr.DOLocalRotate(new Vector3(0, 0, p.wobbleZ * 0.4f), moveDuration * 0.2f)
-                   .SetDelay(moveDuration * 0.25f).SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
-
-        // 侧向摆动衰减（本地）
-        seq.Join(tr.DOLocalMove(toLocal + p.perp * p.sway1, moveDuration * 0.18f).SetEase(Ease.OutQuad)
-                   .SetLoops(2, LoopType.Yoyo));
-        seq.Join(tr.DOLocalMove(toLocal + p.perp * p.sway2, moveDuration * 0.12f).SetDelay(moveDuration * 0.24f)
-                   .SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
+        // 叠加侧向摆动（不额外叠加旋转抖动，避免与主旋转冲突）
+        Join2DSwayOnly(seq, rt, p, moveDuration, to);
 
         seq.OnComplete(() =>
         {
-            tr.localPosition = toLocal;
-            tr.localRotation = Quaternion.identity;
+            // 归一，确保终态稳定
+            rt.localRotation = Quaternion.Euler(0, 0, baseZ);
             onArrived?.Invoke();
         });
         return seq;
     }
-
-    #endregion
 }
