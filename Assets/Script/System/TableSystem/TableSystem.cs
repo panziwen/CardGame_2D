@@ -8,19 +8,19 @@ using Object = UnityEngine.Object;
 
 public class TableSystem : BaseSystem
 {
-    public  List<CardCell>    _allCardCells = new();
+    public List<CardCell> _allCardCells = new();
     private AllGameUseDataSet _allGameUseDataSet;
-    private BettingSystem     _bettingSystem;
-    private EventCenter       _eventCenter;
-    private GameOperation     _gameOperation;
-    public  GameState         CurrentState    { get; private set; } = GameState.NotStarted;
-    public  GameOperation     GameOperation   => _gameOperation;
-    private int               PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
-    private int               NpcCardCount    => CurGameData.NpcAtt.HandCards.Count;
-    public  CharacterPackage  PlayerAtt       => CurGameData.PlayerAtt;
-    public  CharacterPackage  NpcAtt          => CurGameData.NpcAtt;
+    private BettingSystem _bettingSystem;
+    private EventCenter _eventCenter;
+    private GameOperation _gameOperation;
+    public GameState CurrentState { get; private set; } = GameState.NotStarted;
+    public GameOperation GameOperation => _gameOperation;
+    private int PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
+    private int NpcCardCount => CurGameData.NpcAtt.HandCards.Count;
+    public CharacterPackage PlayerAtt => CurGameData.PlayerAtt;
+    public CharacterPackage NpcAtt => CurGameData.NpcAtt;
 
-    public TableView         Table           { get; private set; }
+    public TableView Table { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
     public List<DicePackage> PublicDiceCells { get; } = new();
 
@@ -32,16 +32,16 @@ public class TableSystem : BaseSystem
 
     public DiceSystem DiceSystem { get; private set; }
 
-    public  bool           CanContinueThisGame => CurGameData.CanContinueThisGame;
+    public bool CanContinueThisGame => CurGameData.CanContinueThisGame;
     private List<BelongTo> _lastDealBelongTo = new();
-    private BelongTo       LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
-    private BelongTo       _belongTo;
+    private BelongTo LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
+    private BelongTo _belongTo;
 
     public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, GameOperation gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
-        _eventCenter       = eventCenter;
-        _gameOperation     = gameOperation;
+        _eventCenter = eventCenter;
+        _gameOperation = gameOperation;
     }
 
     public void SetCharacter(Character player, Character npc)
@@ -53,8 +53,8 @@ public class TableSystem : BaseSystem
     public void Connect(BettingSystem bettingSystem, CardSystem cardSystem, DiceSystem diceSystem)
     {
         _bettingSystem = bettingSystem;
-        CardSystem     = cardSystem;
-        DiceSystem     = diceSystem;
+        CardSystem = cardSystem;
+        DiceSystem = diceSystem;
     }
 
     public void CreateDiceOBJ(DicePackage dicePackage)
@@ -221,8 +221,8 @@ public class TableSystem : BaseSystem
                 _belongTo = last switch
                 {
                     BelongTo.Player => BelongTo.Npc,
-                    BelongTo.Npc    => BelongTo.Player,
-                    _               => BelongTo.No
+                    BelongTo.Npc => BelongTo.Player,
+                    _ => BelongTo.No
                 };
                 return;
 
@@ -265,7 +265,7 @@ public class TableSystem : BaseSystem
         else
         {
             foreach (var o in PlayerAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
-            foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp    == false)) CardSystem.PushCard(o);
+            foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
             foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
                 CardSystem.PushCard(card);
         }
