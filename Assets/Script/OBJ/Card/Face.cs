@@ -66,26 +66,9 @@ public class Face : Mono
 
     public void FlipCard()
     {
-        RefreshCardFont();
+        OBJAnimationUtil.FlipAniInLine(parent, ShowAndHide);
     }
 
-    private void RefreshCardFont()
-    {
-        OBJAnimationUtil.FlipAniInLine(parent, ShowAndHide);
-        // OBJAnimationUtil.FlipAni(parent, () =>
-        // {
-        //     if (IsFaceUp)
-        //     {
-        //         Show();
-        //         bg.sprite = parent.frontSprite;
-        //     }
-        //     else
-        //     {
-        //         Hide();
-        //         bg.sprite = parent.backSprite;
-        //     }
-        // });
-    }
 
     public void ShowAndHide()
     {
@@ -109,12 +92,5 @@ public class Face : Mono
     private void Hide()
     {
         cardInformation.SetActive(false);
-    }
-
-
-    [BoxGroup("测试"), Button]
-    protected void FlipAni()
-    {
-        RefreshCardFont();
     }
 }

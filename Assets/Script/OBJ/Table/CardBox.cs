@@ -8,6 +8,12 @@ public class CardBox : OBJ
     public bool          isShow;
     public CardCell      cell;
     public TableView     Table;
+    public Vector2       posOrigin;
+
+    public void PosInit()
+    {
+        posOrigin = GetComponent<RectTransform>().anchoredPosition;
+    }
 
     public void SetCell(CardCell __cell)
     {

@@ -238,8 +238,8 @@ public class GameFlowController : BaseSystem
     {
         UseDice.Invoke(); //node 初步设计非强制
         _currentState = GameState.Showdown;
-        CheckCard();
-        _tableSystem.FlipCard();
+        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.FlipAllCard();
         _cardSystem.EndRound();
         CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
     }
@@ -270,35 +270,6 @@ public class GameFlowController : BaseSystem
         _cardSystem.SetDeck();
         _cardSystem.NewGameInit();
         _diceSystem.NewGameInit();
-    }
-
-    private void CheckCard()
-    {
-        //bug 这里整套修改
-        // FillHand(_player, BelongTo.Player, 2);
-        // FillHand(_npc,    BelongTo.Npc,    2);
-        // // FillPublicCards(5);
-        // // 补手牌
-        // void FillHand(Character character, BelongTo belongTo, int targetCount)
-        // {
-        //     var need = targetCount - character.Attribute.HandCards.Count;
-        //     for (var i = 0; i < need; i++)
-        //     {
-        //         character.DrawCard();
-        //         _tableSystem.SetBelongToNext(belongTo);
-        //     }
-        // }
-        // // 补公共牌
-        // void FillPublicCards(int targetCount)
-        // {
-        //     // var need = targetCount - _tableSystem.PublicCardCells.Count;
-        //     // for (var i = 0; i < need; i++)
-        //     // {
-        //     //     var card = _cardSystem.DrawCards();
-        //     //     _tableSystem.SetBelongToNext(BelongTo.Public);
-        //     //     _tableSystem.SetCards(card, BelongTo.Public);
-        //     // }
-        // }
     }
 
     #endregion

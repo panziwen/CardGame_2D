@@ -108,14 +108,14 @@ public class CardSystem : BaseSystem
     public void PushCard(CardPackage cardCell)
     {
         if (cardCell == null) return;
-        PushCard(cardCell.Parent);
+        OBJAnimationUtil.FlipAni(cardCell.Parent, () =>
+        {
+            cardCell.Parent.ShowAndHide();
+            _tableSystem.CheckNextState();
+        });
+        cardCell.Parent.PushCard();
     }
 
-    public void PushCard(CardCell cardCell)
-    {
-        if (cardCell == null) return;
-        cardCell.PushCard();
-    }
 
     protected override void EventListener()
     {

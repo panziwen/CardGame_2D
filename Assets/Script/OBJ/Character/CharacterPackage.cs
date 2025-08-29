@@ -64,6 +64,11 @@ public class CharacterPackage : BaseSystem
             }
 
             card.owner = IsPlayer ? BelongTo.Player : BelongTo.Npc;
+
+            if (card.owner == BelongTo.Npc)
+            {
+                card.transform.rotation = Quaternion.Euler(0, 0, 180);
+            }
         }
         else
         {

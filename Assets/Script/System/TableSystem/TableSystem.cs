@@ -8,20 +8,19 @@ using Object = UnityEngine.Object;
 
 public class TableSystem : BaseSystem
 {
-    public List<CardCell> _allCardCells = new();
+    public  List<CardCell>    _allCardCells = new();
     private AllGameUseDataSet _allGameUseDataSet;
-    private BettingSystem _bettingSystem;
-    private EventCenter _eventCenter;
-    private GameOperation _gameOperation;
-    private int _publicCardCount;
-    public GameState CurrentState { get; private set; } = GameState.NotStarted;
-    public GameOperation GameOperation => _gameOperation;
-    private int PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
-    private int NpcCardCount => CurGameData.NpcAtt.HandCards.Count;
-    public CharacterPackage PlayerAtt => CurGameData.PlayerAtt;
-    public CharacterPackage NpcAtt => CurGameData.NpcAtt;
+    private BettingSystem     _bettingSystem;
+    private EventCenter       _eventCenter;
+    private GameOperation     _gameOperation;
+    public  GameState         CurrentState    { get; private set; } = GameState.NotStarted;
+    public  GameOperation     GameOperation   => _gameOperation;
+    private int               PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
+    private int               NpcCardCount    => CurGameData.NpcAtt.HandCards.Count;
+    public  CharacterPackage  PlayerAtt       => CurGameData.PlayerAtt;
+    public  CharacterPackage  NpcAtt          => CurGameData.NpcAtt;
 
-    public TableView Table { get; private set; }
+    public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
     public List<DicePackage> PublicDiceCells { get; } = new();
 
@@ -33,16 +32,16 @@ public class TableSystem : BaseSystem
 
     public DiceSystem DiceSystem { get; private set; }
 
-    public bool CanContinueThisGame => CurGameData.CanContinueThisGame;
+    public  bool           CanContinueThisGame => CurGameData.CanContinueThisGame;
     private List<BelongTo> _lastDealBelongTo = new();
-    private BelongTo LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
-    private BelongTo _belongTo;
+    private BelongTo       LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
+    private BelongTo       _belongTo;
 
     public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, GameOperation gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
-        _eventCenter = eventCenter;
-        _gameOperation = gameOperation;
+        _eventCenter       = eventCenter;
+        _gameOperation     = gameOperation;
     }
 
     public void SetCharacter(Character player, Character npc)
@@ -54,8 +53,8 @@ public class TableSystem : BaseSystem
     public void Connect(BettingSystem bettingSystem, CardSystem cardSystem, DiceSystem diceSystem)
     {
         _bettingSystem = bettingSystem;
-        CardSystem = cardSystem;
-        DiceSystem = diceSystem;
+        CardSystem     = cardSystem;
+        DiceSystem     = diceSystem;
     }
 
     public void CreateDiceOBJ(DicePackage dicePackage)
@@ -83,9 +82,10 @@ public class TableSystem : BaseSystem
             case GameState.DealFlop:
             case GameState.DealTurn:
             case GameState.DealRiver:
+            case GameState.Showdown:
                 var card = CardSystem.DrawCards();
                 SetOwner(card);
-                OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.transform.position,
+                OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.posOrigin,
                                             AfterDealCheck);
                 break;
         }
@@ -105,8 +105,18 @@ public class TableSystem : BaseSystem
                 var data = PublicCardCells.Where(d => d.Parent.IsFaceUp == false);
                 foreach (var o in data)
                 {
-                    OBJAnimationUtil.FlipAni(o.Parent, () => { CheckNextState(o.Parent); });
-
+                    if (data.LastOrDefault() == o)
+                    {
+                        OBJAnimationUtil.FlipAni(o.Parent, () =>
+                        {
+                            o.Parent.ShowAndHide();
+                            CheckNextState();
+                        });
+                    }
+                    else
+                    {
+                        OBJAnimationUtil.FlipAni(o.Parent, o.Parent.ShowAndHide);
+                    }
                 }
 
                 return;
@@ -117,19 +127,22 @@ public class TableSystem : BaseSystem
             {
                 if (data2.LastOrDefault() == cardCell)
                 {
-                    OBJAnimationUtil.FlipAni(cardCell, () => { CheckNextState(cardCell); });
+                    OBJAnimationUtil.FlipAni(cardCell, () =>
+                    {
+                        cardCell.ShowAndHide();
+                        CheckNextState();
+                    });
                 }
                 else
                 {
-                    OBJAnimationUtil.FlipAni(cardCell);
+                    OBJAnimationUtil.FlipAni(cardCell, cardCell.ShowAndHide);
                 }
             }
         }
     }
 
-    private void CheckNextState(CardCell card)
+    public void CheckNextState()
     {
-        card.ShowAndHide();
         if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
         {
             _eventCenter.ChangeGameState.Invoke();
@@ -151,6 +164,11 @@ public class TableSystem : BaseSystem
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
             _eventCenter.ChangeGameState.Invoke();
+        }
+
+        if (CurrentState == GameState.Showdown && PlayerAtt.HasActed && NpcAtt.HasActed)
+        {
+            FlipAllCard();
         }
     }
 
@@ -203,26 +221,21 @@ public class TableSystem : BaseSystem
                 _belongTo = last switch
                 {
                     BelongTo.Player => BelongTo.Npc,
-                    BelongTo.Npc => BelongTo.Player,
-                    _ => BelongTo.No
+                    BelongTo.Npc    => BelongTo.Player,
+                    _               => BelongTo.No
                 };
                 return;
 
             case GameState.DealFlop:
-                _belongTo = _publicCardCount >= 3 ? BelongTo.No : BelongTo.Public;
-                _publicCardCount += 1;
+                _belongTo = PublicCardCells.Count >= 3 ? BelongTo.No : BelongTo.Public;
                 return;
-
             case GameState.DealTurn:
-                _belongTo = _publicCardCount >= 4 ? BelongTo.No : BelongTo.Public;
-                _publicCardCount += 1;
+                _belongTo = PublicCardCells.Count >= 4 ? BelongTo.No : BelongTo.Public;
                 return;
-
             case GameState.DealRiver:
-                _belongTo = _publicCardCount >= 5 ? BelongTo.No : BelongTo.Public;
-                _publicCardCount += 1;
+            case GameState.Showdown:
+                _belongTo = PublicCardCells.Count >= 5 ? BelongTo.No : BelongTo.Public;
                 return;
-
             default:
                 _belongTo = BelongTo.No;
                 return;
@@ -239,20 +252,29 @@ public class TableSystem : BaseSystem
         CurGameData.ClearPot(playerScore, npcScore);
     }
 
-    public void FlipCard()
+    public void FlipAllCard()
     {
-        //node 临时用
-        PlayerAtt.Self.PushAllPoker();
-        NpcAtt.Self.PushAllPoker();
-        foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
-            CardSystem.PushCard(card);
+        if (PublicCardCells.Count < 5)
+        {
+            _belongTo = BelongTo.Public;
+            for (int i = PublicCardCells.Count; i < 5; i++)
+            {
+                DrawCard();
+            }
+        }
+        else
+        {
+            foreach (var o in PlayerAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
+            foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp    == false)) CardSystem.PushCard(o);
+            foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
+                CardSystem.PushCard(card);
+        }
     }
 
     public void ReTurn()
     {
         Table.DestroyAllCard();
         PublicCardCells.Clear();
-        _publicCardCount = 0;
     }
 
     public void SetAllDice(List<DicePackage> dices)
