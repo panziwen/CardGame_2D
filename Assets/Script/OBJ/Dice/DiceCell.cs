@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class DiceCell : OBJ
@@ -9,10 +10,13 @@ public class DiceCell : OBJ
     public  TMP_Text       value;
     private DiceFace       _curFace = new();
     private DicePackage    _dicePackage;
+    public  Draggable2D    draggable2D;
+    public  BelongTo       owner;
 
     public void Init(DicePackage package)
     {
         _dicePackage = package;
+        owner        = _dicePackage.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
         gameObject.SetActive(false);
         Roll();
     }

@@ -21,19 +21,14 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private Vector3     originalPosition;
     public  CardPackage Package = new();
     public  Skill       Skill { get; }
-
-    public CardType CardType { get; private set; } = CardType.Poker;
+    public  Draggable2D draggable2D;
+    public  CardType    CardType { get; private set; } = CardType.Poker;
 
     public bool IsFaceUp
     {
         get => CardFont.IsFaceUp;
         set => CardFont.IsFaceUp = value;
     }
-
-    // public void ShowCardInHand()
-    // {
-    //     FlipCard();
-    // }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
@@ -113,9 +108,9 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         Init(eventCenter);
         Package.SetData(__pokerData, this);
         CardFont.CardInit();
+        draggable2D.Init();
         CardType = CardType.Poker;
         if (Package.NumberInt is 0 or 999) CardType = CardType.Joker;
-
         EventListener();
     }
 

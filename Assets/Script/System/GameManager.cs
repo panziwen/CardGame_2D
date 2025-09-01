@@ -66,5 +66,6 @@
                             AllGameUseDataSet, GameOperation);
         GlobalUIManager.I.Connect(BettingSystem, EventCenter, GameController);
         OBJAnimationUtil.Init(GameOperation);
+        Input2DRaycastController.I.Init();
     }
 }

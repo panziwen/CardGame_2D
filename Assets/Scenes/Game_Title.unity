@@ -122,6 +122,11 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!20 &70797608 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 8563757160521735558, guid: 2a82887acea16a440ae015c41eb29c70, type: 3}
+  m_PrefabInstance: {fileID: 1303276652}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &278449952
 GameObject:
   m_ObjectHideFlags: 0
@@ -529,6 +534,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3934922287371828641, guid: a902214c900fc8943be02bdca569ad36, type: 3}
+      propertyPath: MainCamera
+      value: 
+      objectReference: {fileID: 70797608}
     - target: {fileID: 8850577589359855222, guid: a902214c900fc8943be02bdca569ad36, type: 3}
       propertyPath: m_Name
       value: SystemHost

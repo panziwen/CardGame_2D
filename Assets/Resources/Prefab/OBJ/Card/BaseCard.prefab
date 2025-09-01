@@ -147,7 +147,7 @@ GameObject:
   - component: {fileID: 3015770573762019227}
   m_Layer: 5
   m_Name: Body
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -226,7 +226,7 @@ GameObject:
   - component: {fileID: 3420840152445197158}
   m_Layer: 5
   m_Name: Number
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -302,7 +302,7 @@ GameObject:
   - component: {fileID: 7980743163787786543}
   m_Layer: 5
   m_Name: Text (TMP)
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -436,7 +436,7 @@ GameObject:
   - component: {fileID: 5387131314642772421}
   m_Layer: 5
   m_Name: BG
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -508,12 +508,13 @@ GameObject:
   m_Component:
   - component: {fileID: 7422882173454932244}
   - component: {fileID: 7363501232897464380}
+  - component: {fileID: 582998755883751059}
   - component: {fileID: 3180493186004686784}
   - component: {fileID: 8039088788963692055}
-  - component: {fileID: 582998755883751059}
+  - component: {fileID: -4712396518399501122}
   m_Layer: 0
   m_Name: BaseCard
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -555,43 +556,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &3180493186004686784
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4706432183333778259}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0c85738029354f87aa6708ebbec9f9b2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  box: {fileID: 0}
-  CardFont: {fileID: 8039088788963692055}
-  frontSprite: {fileID: 21300000, guid: 4bec5be1848efdc4e8161bbf84753066, type: 3}
-  backSprite: {fileID: 21300000, guid: 4bec5be1848efdc4e8161bbf84753066, type: 3}
-  owner: 0
---- !u!114 &8039088788963692055
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4706432183333778259}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dc14e564845e4465908ad4f30703377d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  bg: {fileID: 5387131314642772421}
-  parent: {fileID: 3180493186004686784}
-  number: {fileID: 7980743163787786543}
-  suits: {fileID: 6829420636783039212}
-  cardIcon: {fileID: 9108834713649023309}
-  infoBG: {fileID: 2438658405968961964}
-  info: {fileID: 3879645036304119750}
-  cardInformation: {fileID: 1409119495203061963}
 --- !u!61 &582998755883751059
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -635,8 +599,66 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 230, y: 322}
   m_EdgeRadius: 0
+--- !u!114 &3180493186004686784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4706432183333778259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c85738029354f87aa6708ebbec9f9b2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  box: {fileID: 0}
+  CardFont: {fileID: 8039088788963692055}
+  frontSprite: {fileID: 21300000, guid: 4bec5be1848efdc4e8161bbf84753066, type: 3}
+  backSprite: {fileID: 21300000, guid: 4bec5be1848efdc4e8161bbf84753066, type: 3}
+  owner: 0
+  draggable2D: {fileID: -4712396518399501122}
+--- !u!114 &8039088788963692055
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4706432183333778259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc14e564845e4465908ad4f30703377d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bg: {fileID: 5387131314642772421}
+  parent: {fileID: 3180493186004686784}
+  number: {fileID: 7980743163787786543}
+  suits: {fileID: 6829420636783039212}
+  cardIcon: {fileID: 9108834713649023309}
+  infoBG: {fileID: 2438658405968961964}
+  info: {fileID: 3879645036304119750}
+  cardInformation: {fileID: 1409119495203061963}
+--- !u!114 &-4712396518399501122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4706432183333778259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 817e76d946434b9893ab44d45510fbde, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  useRigidbody: 0
+  followLerp: 20
+  dragSortingBoost: 100
+  restoreOnRelease: 1
+  smoothRestore: 1
+  restoreLerp: 20
+  parentCard: {fileID: 3180493186004686784}
+  parentDice: {fileID: 0}
 --- !u!1 &5525304165013839917
 GameObject:
   m_ObjectHideFlags: 0
@@ -650,7 +672,7 @@ GameObject:
   - component: {fileID: 9108834713649023309}
   m_Layer: 5
   m_Name: Image
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -726,7 +748,7 @@ GameObject:
   - component: {fileID: 4096981924432479037}
   m_Layer: 5
   m_Name: Canvas
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -828,7 +850,7 @@ GameObject:
   - component: {fileID: 6829420636783039212}
   m_Layer: 5
   m_Name: Icon
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -903,7 +925,7 @@ GameObject:
   - component: {fileID: 2438658405968961964}
   m_Layer: 5
   m_Name: InfoBG
-  m_TagString: Untagged
+  m_TagString: Card
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

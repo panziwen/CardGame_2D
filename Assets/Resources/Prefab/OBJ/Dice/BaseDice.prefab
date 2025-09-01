@@ -144,10 +144,12 @@ GameObject:
   m_Component:
   - component: {fileID: 7422882173454932244}
   - component: {fileID: -780874927260106221}
+  - component: {fileID: 3778025392441160469}
   - component: {fileID: 6867838012581758064}
+  - component: {fileID: 1469886460532740311}
   m_Layer: 0
   m_Name: BaseDice
-  m_TagString: Untagged
+  m_TagString: Dice
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -220,6 +222,51 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!61 &3778025392441160469
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4706432183333778259}
+  m_Enabled: 1
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_UsedByComposite: 0
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 100, y: 100}
+    newSize: {x: 2, y: 2.8}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  serializedVersion: 2
+  m_Size: {x: 100, y: 100}
+  m_EdgeRadius: 0
 --- !u!114 &6867838012581758064
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -232,9 +279,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2fadc76431ba4179a396fd63a5828b5d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  SpriteRenderer: {fileID: -780874927260106221}
-  valueBG: {fileID: 2623166234749660197}
+  spriteRenderer: {fileID: 0}
+  valueBg: {fileID: 0}
   value: {fileID: 1443710273915568452}
+  draggable2D: {fileID: 1469886460532740311}
+--- !u!114 &1469886460532740311
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4706432183333778259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 817e76d946434b9893ab44d45510fbde, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  useRigidbody: 0
+  followLerp: 20
+  dragSortingBoost: 100
+  restoreOnRelease: 1
+  smoothRestore: 1
+  restoreLerp: 20
+  parentCard: {fileID: 0}
+  parentDice: {fileID: 6867838012581758064}
 --- !u!1 &8074256295359544828
 GameObject:
   m_ObjectHideFlags: 0
