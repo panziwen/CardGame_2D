@@ -57,7 +57,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
             {
                 if (target is CardCell card)
                 {
-                    if (card != null && card.owner == BelongTo.Player)
+                    if (card != null && card.owner == BelongTo.Player && !card.draggable2D.IsDragging)
                     {
                         SetDrag(card.draggable2D, worldPos);
                     }
@@ -65,7 +65,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
                 if (target is DiceCell dice)
                 {
-                    if (dice != null && dice.owner == BelongTo.Player)
+                    if (dice != null && dice.owner == BelongTo.Player && !dice.draggable2D.IsDragging)
                     {
                         SetDrag(dice.draggable2D, worldPos);
                     }
@@ -170,38 +170,126 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         }
     }
 
+    //node 原版
+    // private Component PickTopAllowed(Vector2 worldPoint)
+    // {
+    //     if (draggableTags == null || draggableTags.Count == 0) return null;
+    //     var n = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
+    //     if (n == 0)
+    //         n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, GetBuffer(), pickMask);
+    //     if (n <= 0) return null;
+    //     Collider2D best = null;
+    //     for (var i = 0; i < n; i++)
+    //     {
+    //         var c = _hits[i];
+    //         if (c == null) continue;
+    //         if (!IsAllowedTag(c.transform)) continue;
+    //         {
+    //             best = c;
+    //             break;
+    //         }
+    //     }
+    //     var card = best != null ? best.GetComponentInParent<CardCell>() : null;
+    //     if (card != null)
+    //     {
+    //         return card;
+    //     }
+    //     var dice = best != null ? best.GetComponentInParent<DiceCell>() : null;
+    //     if (dice != null)
+    //     {
+    //         return dice;
+    //     }
+    //     return null;
+    // }
+
+    //node 原版2
+    // 示例：获取顶部对象（原有 PickTopAllowed 的替代）
+    // private Component PickTopAllowed(Vector2 worldPoint)
+    // {
+    //     var list = PickAllSorted(worldPoint);
+    //     return list.Count > 0 ? list[0] : null;
+    // }
+    // private List<Component> PickAllSorted(Vector2 worldPoint)
+    // {
+    //     var results = new List<(Component comp, int layerVal, int order, float z, int sib)>();
+    //     // 命中收集：点选不中则用小圆容错
+    //     int n         = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
+    //     if (n == 0) n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, GetBuffer(), pickMask);
+    //     if (n <= 0) return new List<Component>();
+    //     for (int i = 0; i < n; i++)
+    //     {
+    //         var col = _hits[i];
+    //         if (col == null) continue;
+    //         // 仅保留白名单Tag（父链任意节点匹配）
+    //         if (!IsAllowedTag(col.transform)) continue;
+    //         // 提取渲染排序信息：优先 SortingGroup，其次 SpriteRenderer，最后 Renderer 兜底
+    //         int layerVal = 0;
+    //         int order    = 0;
+    //         var t        = col.transform;
+    //         var z        = t.position.z;
+    //         int sib      = t.GetSiblingIndex();
+    //         var sg = col.GetComponentInParent<UnityEngine.Rendering.SortingGroup>();
+    //         if (sg != null && sg.isActiveAndEnabled)
+    //         {
+    //             layerVal = SortingLayer.GetLayerValueFromID(sg.sortingLayerID);
+    //             order    = sg.sortingOrder;
+    //             t        = sg.transform;
+    //             z        = t.position.z;
+    //             sib      = t.GetSiblingIndex();
+    //         }
+    //         else
+    //         {
+    //             var sr = col.GetComponentInParent<SpriteRenderer>();
+    //             if (sr != null && sr.enabled)
+    //             {
+    //                 layerVal = SortingLayer.GetLayerValueFromID(sr.sortingLayerID);
+    //                 order    = sr.sortingOrder;
+    //                 t        = sr.transform;
+    //                 z        = t.position.z;
+    //                 sib      = t.GetSiblingIndex();
+    //             }
+    //             else
+    //             {
+    //                 var r = col.GetComponentInParent<Renderer>();
+    //                 if (r != null && r.enabled)
+    //                 {
+    //                     layerVal = SortingLayer.GetLayerValueFromID(r.sortingLayerID);
+    //                     order    = r.sortingOrder;
+    //                     t        = r.transform;
+    //                     z        = t.position.z;
+    //                     sib      = t.GetSiblingIndex();
+    //                 }
+    //             }
+    //         }
+    //         // 业务对象优先返回 CardCell / DiceCell，否则返回其所在的 MonoBehaviour
+    //         Component comp         = col.GetComponentInParent<CardCell>();
+    //         if (comp == null) comp = col.GetComponentInParent<DiceCell>();
+    //         if (comp == null) comp = col.GetComponentInParent<MonoBehaviour>();
+    //         if (comp != null)
+    //             results.Add((comp, layerVal, order, z, sib));
+    //     }
+    //     // 排序：层值大（越靠上）优先；同层按 sortingOrder 大优先；Z 越小越靠近相机；最后同父下 siblingIndex 大者在上
+    //     results.Sort((a, b) =>
+    //     {
+    //         int c = b.layerVal.CompareTo(a.layerVal);
+    //         if (c != 0) return c;
+    //         c = b.order.CompareTo(a.order);
+    //         if (c != 0) return c;
+    //         c = a.z.CompareTo(b.z); // z小更靠前
+    //         if (c != 0) return c;
+    //         return b.sib.CompareTo(a.sib);
+    //     });
+    //     // 输出排序后的组件列表
+    //     var list = new List<Component>(results.Count);
+    //     for (int i = 0; i < results.Count; i++) list.Add(results[i].comp);
+    //     return list;
+    // }
+
+    // 顶部对象（使用新排序）
     private Component PickTopAllowed(Vector2 worldPoint)
     {
-        if (draggableTags == null || draggableTags.Count == 0) return null;
-        var n = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
-        if (n == 0)
-            n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, GetBuffer(), pickMask);
-        if (n <= 0) return null;
-        Collider2D best = null;
-        for (var i = 0; i < n; i++)
-        {
-            var c = _hits[i];
-            if (c == null) continue;
-            if (!IsAllowedTag(c.transform)) continue;
-            {
-                best = c;
-                break;
-            }
-        }
-
-        var card = best != null ? best.GetComponentInParent<CardCell>() : null;
-        if (card != null)
-        {
-            return card;
-        }
-
-        var dice = best != null ? best.GetComponentInParent<DiceCell>() : null;
-        if (dice != null)
-        {
-            return dice;
-        }
-
-        return null;
+        var list = PickAllSorted(worldPoint);
+        return list.Count > 0 ? list[0] : null;
     }
 
     private bool IsAllowedTag(Transform t)
@@ -282,5 +370,142 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         {
             Debug.LogWarning("[PickDebug] 全层能命中，但带pickMask命中为0：请检查pickMask层是否包含这些物体的Layer，或Physics 2D Layer Collision Matrix设置。");
         }
+    }
+
+
+    // ... existing code ...
+
+    // 可配置：拾取排序策略
+    public bool    useCameraTransparencySort = true;                 // 优先遵循相机的 Transparency Sort Mode / Axis
+    public bool    yAsTopMask                = false;                // 以Y为遮罩（Y越小越“在上面”，常见俯视2D）
+    public Vector3 customAxis                = new Vector3(0, 1, 0); // 自定义轴（当相机设为 CustomAxis 或你希望强制用此轴时）
+    public bool    invertAxisOrder           = true;                 // 是否反转轴向排序（例如Y小在上面 => 反转）
+
+    // 根据“显示在上面”的关系返回命中对象列表（顶部优先）
+    // 规则：SortingLayer -> sortingOrder -> 透明度排序轴(相机/自定义)投影 -> Z(小靠近相机) -> 同父SiblingIndex
+    private List<Component> PickAllSorted(Vector2 worldPoint)
+    {
+        var results = new List<(Component comp, int layerVal, int order, float axisProj, float z, int sib)>();
+
+        int n         = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
+        if (n == 0) n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, GetBuffer(), pickMask);
+        if (n <= 0) return new List<Component>();
+
+        // 计算用于与渲染一致的“轴向投影”
+        var     cam    = MainCamera != null ? MainCamera : Camera.main;
+        Vector3 axis   = GetTransparencyAxis(cam); // 归一化轴
+        bool    invert = ShouldInvertAxisOrder(cam);
+
+        for (int i = 0; i < n; i++)
+        {
+            var col = _hits[i];
+            if (col == null) continue;
+            if (!IsAllowedTag(col.transform)) continue;
+
+            int       layerVal  = 0;
+            int       order     = 0;
+            Transform tForOrder = col.transform;
+
+            // 优先 SortingGroup
+            var sg = col.GetComponentInParent<UnityEngine.Rendering.SortingGroup>();
+            if (sg != null && sg.isActiveAndEnabled)
+            {
+                layerVal  = SortingLayer.GetLayerValueFromID(sg.sortingLayerID);
+                order     = sg.sortingOrder;
+                tForOrder = sg.transform;
+            }
+            else
+            {
+                var sr = col.GetComponentInParent<SpriteRenderer>();
+                if (sr != null && sr.enabled)
+                {
+                    layerVal  = SortingLayer.GetLayerValueFromID(sr.sortingLayerID);
+                    order     = sr.sortingOrder;
+                    tForOrder = sr.transform;
+                }
+                else
+                {
+                    var r = col.GetComponentInParent<Renderer>();
+                    if (r != null && r.enabled)
+                    {
+                        layerVal  = SortingLayer.GetLayerValueFromID(r.sortingLayerID);
+                        order     = r.sortingOrder;
+                        tForOrder = r.transform;
+                    }
+                }
+            }
+
+            // 轴向投影（用于模拟透明排序：CustomAxis/Y-排序等）
+            float proj       = Vector3.Dot(tForOrder.position, axis);
+            if (invert) proj = -proj;
+
+            // Z与SiblingIndex兜底
+            float z   = tForOrder.position.z;
+            int   sib = tForOrder.GetSiblingIndex();
+
+            // 业务对象优先返回
+            Component comp         = col.GetComponentInParent<CardCell>();
+            if (comp == null) comp = col.GetComponentInParent<DiceCell>();
+            if (comp == null) comp = col.GetComponentInParent<MonoBehaviour>();
+
+            if (comp != null)
+                results.Add((comp, layerVal, order, proj, z, sib));
+        }
+
+        results.Sort((a, b) =>
+        {
+            int c = b.layerVal.CompareTo(a.layerVal); // Layer值大的更靠上
+            if (c != 0) return c;
+            c = b.order.CompareTo(a.order); // Order大的更靠上
+            if (c != 0) return c;
+            c = b.axisProj.CompareTo(a.axisProj); // 轴向更“靠上”的优先（已根据invert处理方向）
+            if (c != 0) return c;
+            c = a.z.CompareTo(b.z); // z小（更靠相机）优先
+            if (c != 0) return c;
+            return b.sib.CompareTo(a.sib); // 同父下 sibling 越大越靠上
+        });
+
+        var list = new List<Component>(results.Count);
+        for (int i = 0; i < results.Count; i++) list.Add(results[i].comp);
+        return list;
+    }
+
+    // 获取用于排序的透明度轴：优先相机设置，其次自定义配置
+    private Vector3 GetTransparencyAxis(Camera cam)
+    {
+        if (useCameraTransparencySort && cam != null)
+        {
+            switch (cam.transparencySortMode)
+            {
+                case TransparencySortMode.CustomAxis:
+                    return cam.transparencySortAxis.normalized;
+                case TransparencySortMode.Orthographic:
+                    // 正交缺省一般按Z/距离；2D常用Y排序可走自定义
+                    return yAsTopMask ? Vector3.up : Vector3.forward;
+                case TransparencySortMode.Default:
+                case TransparencySortMode.Perspective:
+                default:
+                    return Vector3.forward; // 默认Z
+            }
+        }
+
+        // 自定义：以Y为遮罩就用Y轴，否则用配置的customAxis
+        return (yAsTopMask
+                    ? Vector3.up
+                    : (customAxis.sqrMagnitude > 0.0001f ? customAxis.normalized : Vector3.forward));
+    }
+
+    // 是否反转轴向排序方向（例如俯视2D里Y越小越靠上）
+    private bool ShouldInvertAxisOrder(Camera cam)
+    {
+        if (useCameraTransparencySort && cam != null && cam.transparencySortMode == TransparencySortMode.CustomAxis)
+        {
+            // 用户可用 invertAxisOrder 强制反转；否则保持相机轴方向
+            return invertAxisOrder;
+        }
+
+        // 当你启用“Y为遮罩”时，通常下方(Y更小)应该盖住上方 => 反转
+        if (yAsTopMask) return true;
+        return invertAxisOrder;
     }
 }

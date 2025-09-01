@@ -78,7 +78,6 @@ public static class OBJAnimationUtil
         ArrangeCards();
     }
 
-    // 移除卡牌（比如打出时调用）
     public static void RemoveCard(CardCell card)
     {
         foreach (var o in characterCards.Where(o => o.Value.Contains(card)))
@@ -89,7 +88,6 @@ public static class OBJAnimationUtil
         ArrangeCards();
     }
 
-    // 清空手牌
     public static void ClearHand()
     {
         characterCards.Clear();
@@ -112,7 +110,6 @@ public static class OBJAnimationUtil
             return;
         }
     }
-
 
     private static readonly HashSet<CardCell> s_FlippingCards = new HashSet<CardCell>();
 
@@ -212,7 +209,6 @@ public static class OBJAnimationUtil
         });
     }
 
-// ... existing code ...
     public static void FlipAniInLine(CardCell card, Action action = null)
     {
         if (isFlipping)
@@ -295,7 +291,6 @@ public static class OBJAnimationUtil
         };
     }
 
-// ... existing code ...
     private static void Join2DWobble(Sequence seq, RectTransform rt, MotionParams2D p, float moveDuration, Vector2 to)
     {
         // 旋转抖动（Z轴，振幅逐步衰减）
@@ -311,7 +306,6 @@ public static class OBJAnimationUtil
                    .SetDelay(moveDuration * 0.24f).SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
     }
 
-    // 仅侧向摆动（不包含旋转抖动），用于配合整体发牌旋转
     private static void Join2DSwayOnly(Sequence seq, RectTransform rt, MotionParams2D p, float moveDuration, Vector2 to)
     {
         seq.Join(rt.DOAnchorPos(to + p.perp * p.sway1, moveDuration * 0.18f)
@@ -375,5 +369,48 @@ public static class OBJAnimationUtil
             onArrived?.Invoke();
         });
         return seq;
+    }
+
+    public static Tween RotateZ(CardCell card,                float  zAngle, float duration = 0.3f, bool local = true,
+                                Ease     ease = Ease.OutQuad, Action onComplete = null)
+    {
+        if (card == null) return null;
+
+        // 目标欧拉角（仅修改Z，其余沿用当前角度）
+        Vector3 endEuler = local
+                               ? new Vector3(card.transform.localEulerAngles.x, card.transform.localEulerAngles.y,
+                                             zAngle)
+                               : new Vector3(card.transform.eulerAngles.x, card.transform.eulerAngles.y, zAngle);
+
+        Tween t = local
+                      ? card.transform.DOLocalRotate(endEuler, duration).SetEase(ease)
+                      : card.transform.DORotate(endEuler, duration).SetEase(ease);
+
+        if (onComplete != null) t.OnComplete(() => onComplete());
+        return t;
+    }
+
+    // 纯移动：非UI，世界空间从from到to，不包含任何旋转/抖动/回弹
+    public static Tween MoveCard(CardCell card,                Vector2 from, Vector2 to, Action onArrived = null,
+                                 float    moveDuration = 0.5f, float   unusedArcHeight = 0f, Ease ease = Ease.OutQuad)
+    {
+        if (card == null || card.box == null) return null;
+        var tr = card.transform;
+        if (tr == null) return null;
+
+        tr.DOKill(false);
+
+        // 起点：如果传入from不是(0,0)，则将物体放到该起点；否则使用当前世界位置为起点
+        if (from != Vector2.zero)
+        {
+            tr.position = new Vector3(from.x, from.y, tr.position.z);
+        }
+
+        // 终点（保持当前z）
+        Vector3 to3 = new Vector3(to.x, to.y, tr.position.z);
+
+        var tween = tr.DOMove(to3, moveDuration).SetEase(ease);
+        if (onArrived != null) tween.OnComplete(() => onArrived());
+        return tween;
     }
 }

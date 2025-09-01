@@ -1,5 +1,7 @@
 ﻿using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
+using DG.Tweening;
 
 [RequireComponent(typeof(Collider2D))]
 public class Draggable2D : MonoBehaviour, IClickable, IDraggable
@@ -16,18 +18,19 @@ public class Draggable2D : MonoBehaviour, IClickable, IDraggable
     private Rigidbody2D    _rb;
     private SpriteRenderer _sr;
     private int            _originOrder;
+    public  bool           IsDragging => _dragging;
     private bool           _dragging;
     private Vector2        _dragOffset;
     private Vector2        _targetPos;
 
     // 新增：记录初始状态
-    private Transform  _startParent;
-    private int        _startSiblingIndex;
-    private Vector3    _startPosition;
-    private Quaternion _startRotation;
-    private Vector3    _startScale;
-    public  CardCell   parentCard;
-    public  DiceCell   parentDice;
+    private Transform _startParent;
+    private int       _startSiblingIndex;
+    private Vector3   _startPosition;
+    public  CardCell  parentCard;
+    public  DiceCell  parentDice;
+    private Tween     _cardTween;
+    private Tween     _diceTween;
 
     public void Init()
     {
@@ -50,8 +53,18 @@ public class Draggable2D : MonoBehaviour, IClickable, IDraggable
         _startParent       = transform.parent;
         _startSiblingIndex = transform.GetSiblingIndex();
         _startPosition     = transform.position;
-        _startRotation     = transform.rotation;
-        _startScale        = transform.localScale;
+        if (parentCard != null)
+        {
+            _cardTween?.Kill();
+            _cardTween = OBJAnimationUtil.RotateZ(parentCard, -parentCard.box.transform.rotation.eulerAngles.z);
+        }
+
+        if (parentDice != null)
+        {
+            _diceTween?.Kill();
+            _diceTween = OBJAnimationUtil.RotateZ(parentCard, -parentCard.box.transform.rotation.eulerAngles.z);
+        }
+
 
         _dragOffset = (Vector2)transform.position - worldPos;
         _targetPos  = worldPos                    + _dragOffset;
@@ -104,38 +117,23 @@ public class Draggable2D : MonoBehaviour, IClickable, IDraggable
             // 恢复位姿与缩放
             if (smoothRestore)
                 StartCoroutine(RestoreRoutine());
-            else
-                RestoreImmediate();
         }
-        // 若不需要恢复，可在此处做“吸附/落点校验/放置”逻辑
     }
 
     private IEnumerator RestoreRoutine()
     {
-        // 平滑恢复到记录的初始状态
-        while (true)
+        if (parentCard != null)
         {
-            transform.position   = Vector3.Lerp(transform.position, _startPosition, Time.deltaTime     * restoreLerp);
-            transform.rotation   = Quaternion.Slerp(transform.rotation, _startRotation, Time.deltaTime * restoreLerp);
-            transform.localScale = Vector3.Lerp(transform.localScale, _startScale, Time.deltaTime      * restoreLerp);
-
-            // 达到阈值则结束
-            if ((transform.position - _startPosition).sqrMagnitude   < 0.0001f &&
-                Quaternion.Angle(transform.rotation, _startRotation) < 0.1f    &&
-                (transform.localScale - _startScale).sqrMagnitude    < 0.0001f)
-            {
-                RestoreImmediate(); // 最终归位，消除微小误差
-                yield break;
-            }
-
-            yield return null;
+            OBJAnimationUtil.MoveCard(parentCard, parentCard.transform.position, _startPosition);
+            OBJAnimationUtil.RotateZ(parentCard, 0);
         }
-    }
 
-    private void RestoreImmediate()
-    {
-        transform.position   = _startPosition;
-        transform.rotation   = _startRotation;
-        transform.localScale = _startScale;
+        if (parentDice != null)
+        {
+            OBJAnimationUtil.MoveCard(parentCard, parentCard.transform.position, _startPosition);
+            OBJAnimationUtil.RotateZ(parentCard, 0);
+        }
+
+        yield return null;
     }
 }
