@@ -392,7 +392,7 @@ public static class OBJAnimationUtil
 
     // 纯移动：非UI，世界空间从from到to，不包含任何旋转/抖动/回弹
     public static Tween MoveCard(CardCell card,                Vector2 from, Vector2 to, Action onArrived = null,
-                                 float    moveDuration = 0.5f, float   unusedArcHeight = 0f, Ease ease = Ease.OutQuad)
+                                 float    moveDuration = 0.5f, Ease    ease = Ease.OutQuad)
     {
         if (card == null || card.box == null) return null;
         var tr = card.transform;

@@ -372,10 +372,6 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         }
     }
 
-
-    // ... existing code ...
-
-    // 可配置：拾取排序策略
     public bool    useCameraTransparencySort = true;                 // 优先遵循相机的 Transparency Sort Mode / Axis
     public bool    yAsTopMask                = false;                // 以Y为遮罩（Y越小越“在上面”，常见俯视2D）
     public Vector3 customAxis                = new Vector3(0, 1, 0); // 自定义轴（当相机设为 CustomAxis 或你希望强制用此轴时）
@@ -387,26 +383,25 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
     {
         var results = new List<(Component comp, int layerVal, int order, float axisProj, float z, int sib)>();
 
-        int n         = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
+        var n         = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
         if (n == 0) n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, GetBuffer(), pickMask);
         if (n <= 0) return new List<Component>();
 
         // 计算用于与渲染一致的“轴向投影”
-        var     cam    = MainCamera != null ? MainCamera : Camera.main;
-        Vector3 axis   = GetTransparencyAxis(cam); // 归一化轴
-        bool    invert = ShouldInvertAxisOrder(cam);
+        var cam    = MainCamera != null ? MainCamera : Camera.main;
+        var axis   = GetTransparencyAxis(cam); // 归一化轴
+        var invert = ShouldInvertAxisOrder(cam);
 
-        for (int i = 0; i < n; i++)
+        for (var i = 0; i < n; i++)
         {
             var col = _hits[i];
             if (col == null) continue;
             if (!IsAllowedTag(col.transform)) continue;
 
-            int       layerVal  = 0;
-            int       order     = 0;
-            Transform tForOrder = col.transform;
+            var layerVal  = 0;
+            var order     = 0;
+            var tForOrder = col.transform;
 
-            // 优先 SortingGroup
             var sg = col.GetComponentInParent<UnityEngine.Rendering.SortingGroup>();
             if (sg != null && sg.isActiveAndEnabled)
             {
@@ -454,7 +449,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
         results.Sort((a, b) =>
         {
-            int c = b.layerVal.CompareTo(a.layerVal); // Layer值大的更靠上
+            var c = b.layerVal.CompareTo(a.layerVal); // Layer值大的更靠上
             if (c != 0) return c;
             c = b.order.CompareTo(a.order); // Order大的更靠上
             if (c != 0) return c;
@@ -466,7 +461,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         });
 
         var list = new List<Component>(results.Count);
-        for (int i = 0; i < results.Count; i++) list.Add(results[i].comp);
+        for (var i = 0; i < results.Count; i++) list.Add(results[i].comp);
         return list;
     }
 
