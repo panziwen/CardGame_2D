@@ -113,44 +113,6 @@ public static class OBJAnimationUtil
 
     private static readonly HashSet<CardCell> s_FlippingCards = new HashSet<CardCell>();
 
-    public static void FlipAniForce(CardCell card, bool _isFront, Action action = null)
-    {
-        if (card == null) return;
-        if (s_FlippingCards.Contains(card)) return; // 同一张牌防重入
-        s_FlippingCards.Add(card);
-
-        // 终止这张牌上可能存在的翻转/旋转 tween，避免叠加
-        card.transform.DOKill(false);
-
-        var   isFront = _isFront;
-        float startY  = isFront ? 180f : 360f;
-        float endY    = isFront ? 0f : 180f;
-
-        Sequence seq = DOTween.Sequence();
-        seq.Append(
-                   card.transform.DOLocalRotate(
-                                                new Vector3(0, startY + 90f, 0), duration / 2f
-                                               ).SetEase(Ease.InQuad)
-                  );
-        seq.Append(
-                   card.transform.DOLocalRotate(
-                                                new Vector3(0, endY, 0), duration / 2f
-                                               ).SetEase(Ease.OutQuad)
-                  );
-        seq.OnComplete(() =>
-        {
-            card.transform.localRotation = Quaternion.Euler(0, endY % 360, 0);
-            card.IsFaceUp                = !isFront;
-            s_FlippingCards.Remove(card);
-            action?.Invoke();
-        });
-        seq.OnKill(() =>
-        {
-            // 确保被提前Kill时也能释放锁
-            s_FlippingCards.Remove(card);
-        });
-    }
-
     public static void FlipAni(CardCell card, Action action = null)
     {
         if (card == null) return;
@@ -289,21 +251,6 @@ public static class OBJAnimationUtil
             sway1   = Mathf.Clamp(dist * 0.03f, 6f, 18f),
             sway2   = Mathf.Clamp(dist * 0.03f, 6f, 18f) * 0.4f
         };
-    }
-
-    private static void Join2DWobble(Sequence seq, RectTransform rt, MotionParams2D p, float moveDuration, Vector2 to)
-    {
-        // 旋转抖动（Z轴，振幅逐步衰减）
-        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, p.wobbleZ), moveDuration * 0.25f)
-                   .SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
-        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, p.wobbleZ * 0.4f), moveDuration * 0.2f)
-                   .SetDelay(moveDuration * 0.25f).SetEase(Ease.OutCubic).SetLoops(2, LoopType.Yoyo));
-
-        // 侧向摆动（沿垂直方向微摆，快速衰减）
-        seq.Join(rt.DOAnchorPos(to + p.perp * p.sway1, moveDuration * 0.18f)
-                   .SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
-        seq.Join(rt.DOAnchorPos(to + p.perp * p.sway2, moveDuration * 0.12f)
-                   .SetDelay(moveDuration * 0.24f).SetEase(Ease.OutQuad).SetLoops(2, LoopType.Yoyo));
     }
 
     private static void Join2DSwayOnly(Sequence seq, RectTransform rt, MotionParams2D p, float moveDuration, Vector2 to)
