@@ -22,6 +22,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
     private bool     _isDragging;
     private CardCell _cardCell;
     private DiceCell _diceCell;
+    private Vector2  pointerPos => Input.mousePosition;
 
     public void Init()
     {
@@ -38,7 +39,10 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
     private void Update()
     {
         HandleMouse();
-        HandleTouch();
+        if (!_isDragging)
+        {
+            HandleTouch();
+        }
     }
 
     private void HandleMouse()
@@ -47,10 +51,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         {
             _isPointerDown = true;
             _isDragging    = false;
-            _downScreenPos = Input.mousePosition;
-
-            DebugPick(_downScreenPos);
-
+            _downScreenPos = pointerPos;
             var worldPos = GetWorldPoint(MainCamera, _downScreenPos, planeZ);
             var target   = PickTopAllowed(worldPos);
             if (target != null)
@@ -116,176 +117,26 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
     private void HandleTouch()
     {
-        if (Input.touchCount <= 0) return;
-        var t = Input.GetTouch(0);
-
-        switch (t.phase)
+        var world  = GetWorldPoint(MainCamera, pointerPos, planeZ);
+        var target = PickTopAllowed(world);
+        if (target != null)
         {
-            case TouchPhase.Began:
-                _isPointerDown = true;
-                _isDragging    = false;
-                _downScreenPos = t.position;
-
-                var world  = GetWorldPoint(MainCamera, t.position, planeZ);
-                var target = PickTopAllowed(world);
-
-                _clickTarget = target as IClickable;
-                _dragTarget  = target as IDraggable;
-                _dragTarget?.OnDragStart(world);
-                break;
-
-            case TouchPhase.Moved:
-            case TouchPhase.Stationary:
-                if (!_isPointerDown) break;
-                if (!_isDragging && Vector2.Distance(t.position, _downScreenPos) >= clickDragThreshold)
-                    _isDragging = true;
-
-                if (_dragTarget != null)
+            if (target is CardCell card)
+            {
+                if (card != null && card.owner == BelongTo.Player && !card.draggable2D.IsDragging)
                 {
-                    var w = GetWorldPoint(MainCamera, t.position, planeZ);
-                    _dragTarget.OnDrag(w);
-                }
-
-                break;
-
-            case TouchPhase.Ended:
-            case TouchPhase.Canceled:
-                if (_isPointerDown)
-                {
-                    if (_dragTarget != null)
+                    if (_cardCell != card)
                     {
-                        _dragTarget.OnDragEnd(GetWorldPoint(MainCamera, t.position, planeZ),
-                                              cancelled: t.phase == TouchPhase.Canceled);
-                        _dragTarget = null;
+                        _cardCell?.OnPointerExit(null);
                     }
 
-                    if (!_isDragging && _clickTarget != null)
-                        _clickTarget.OnClick();
+                    _cardCell = card;
+                    _cardCell.OnPointerEnter(null);
                 }
-
-                _clickTarget   = null;
-                _isPointerDown = false;
-                _isDragging    = false;
-                break;
+            }
         }
     }
 
-    //node 原版
-    // private Component PickTopAllowed(Vector2 worldPoint)
-    // {
-    //     if (draggableTags == null || draggableTags.Count == 0) return null;
-    //     var n = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
-    //     if (n == 0)
-    //         n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, GetBuffer(), pickMask);
-    //     if (n <= 0) return null;
-    //     Collider2D best = null;
-    //     for (var i = 0; i < n; i++)
-    //     {
-    //         var c = _hits[i];
-    //         if (c == null) continue;
-    //         if (!IsAllowedTag(c.transform)) continue;
-    //         {
-    //             best = c;
-    //             break;
-    //         }
-    //     }
-    //     var card = best != null ? best.GetComponentInParent<CardCell>() : null;
-    //     if (card != null)
-    //     {
-    //         return card;
-    //     }
-    //     var dice = best != null ? best.GetComponentInParent<DiceCell>() : null;
-    //     if (dice != null)
-    //     {
-    //         return dice;
-    //     }
-    //     return null;
-    // }
-
-    //node 原版2
-    // 示例：获取顶部对象（原有 PickTopAllowed 的替代）
-    // private Component PickTopAllowed(Vector2 worldPoint)
-    // {
-    //     var list = PickAllSorted(worldPoint);
-    //     return list.Count > 0 ? list[0] : null;
-    // }
-    // private List<Component> PickAllSorted(Vector2 worldPoint)
-    // {
-    //     var results = new List<(Component comp, int layerVal, int order, float z, int sib)>();
-    //     // 命中收集：点选不中则用小圆容错
-    //     int n         = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
-    //     if (n == 0) n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, GetBuffer(), pickMask);
-    //     if (n <= 0) return new List<Component>();
-    //     for (int i = 0; i < n; i++)
-    //     {
-    //         var col = _hits[i];
-    //         if (col == null) continue;
-    //         // 仅保留白名单Tag（父链任意节点匹配）
-    //         if (!IsAllowedTag(col.transform)) continue;
-    //         // 提取渲染排序信息：优先 SortingGroup，其次 SpriteRenderer，最后 Renderer 兜底
-    //         int layerVal = 0;
-    //         int order    = 0;
-    //         var t        = col.transform;
-    //         var z        = t.position.z;
-    //         int sib      = t.GetSiblingIndex();
-    //         var sg = col.GetComponentInParent<UnityEngine.Rendering.SortingGroup>();
-    //         if (sg != null && sg.isActiveAndEnabled)
-    //         {
-    //             layerVal = SortingLayer.GetLayerValueFromID(sg.sortingLayerID);
-    //             order    = sg.sortingOrder;
-    //             t        = sg.transform;
-    //             z        = t.position.z;
-    //             sib      = t.GetSiblingIndex();
-    //         }
-    //         else
-    //         {
-    //             var sr = col.GetComponentInParent<SpriteRenderer>();
-    //             if (sr != null && sr.enabled)
-    //             {
-    //                 layerVal = SortingLayer.GetLayerValueFromID(sr.sortingLayerID);
-    //                 order    = sr.sortingOrder;
-    //                 t        = sr.transform;
-    //                 z        = t.position.z;
-    //                 sib      = t.GetSiblingIndex();
-    //             }
-    //             else
-    //             {
-    //                 var r = col.GetComponentInParent<Renderer>();
-    //                 if (r != null && r.enabled)
-    //                 {
-    //                     layerVal = SortingLayer.GetLayerValueFromID(r.sortingLayerID);
-    //                     order    = r.sortingOrder;
-    //                     t        = r.transform;
-    //                     z        = t.position.z;
-    //                     sib      = t.GetSiblingIndex();
-    //                 }
-    //             }
-    //         }
-    //         // 业务对象优先返回 CardCell / DiceCell，否则返回其所在的 MonoBehaviour
-    //         Component comp         = col.GetComponentInParent<CardCell>();
-    //         if (comp == null) comp = col.GetComponentInParent<DiceCell>();
-    //         if (comp == null) comp = col.GetComponentInParent<MonoBehaviour>();
-    //         if (comp != null)
-    //             results.Add((comp, layerVal, order, z, sib));
-    //     }
-    //     // 排序：层值大（越靠上）优先；同层按 sortingOrder 大优先；Z 越小越靠近相机；最后同父下 siblingIndex 大者在上
-    //     results.Sort((a, b) =>
-    //     {
-    //         int c = b.layerVal.CompareTo(a.layerVal);
-    //         if (c != 0) return c;
-    //         c = b.order.CompareTo(a.order);
-    //         if (c != 0) return c;
-    //         c = a.z.CompareTo(b.z); // z小更靠前
-    //         if (c != 0) return c;
-    //         return b.sib.CompareTo(a.sib);
-    //     });
-    //     // 输出排序后的组件列表
-    //     var list = new List<Component>(results.Count);
-    //     for (int i = 0; i < results.Count; i++) list.Add(results[i].comp);
-    //     return list;
-    // }
-
-    // 顶部对象（使用新排序）
     private Component PickTopAllowed(Vector2 worldPoint)
     {
         var list = PickAllSorted(worldPoint);
@@ -318,58 +169,6 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         float   depth = cam.orthographic ? 0f : (planeZ - cam.transform.position.z);
         Vector3 wp3   = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, depth));
         return new Vector2(wp3.x, wp3.y);
-    }
-
-    private void DebugPick(Vector2 screenPos)
-    {
-        return;
-        var cam = MainCamera != null ? MainCamera : Camera.main;
-        if (cam == null)
-        {
-            Debug.LogWarning("Camera is null");
-            return;
-        }
-
-        float depth      = cam.orthographic ? 0f : (planeZ - cam.transform.position.z);
-        var   wp3        = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, depth));
-        var   worldPoint = new Vector2(wp3.x, wp3.y);
-
-        Debug.Log($"[PickDebug] cam={cam.name}, ortho={cam.orthographic}, camZ={cam.transform.position.z}, planeZ={planeZ}, depth={depth}, worldPoint={worldPoint}, pickMask={pickMask.value}, queriesHitTriggers={Physics2D.queriesHitTriggers}");
-
-        // 1) 全层点选（不带mask），看看有没有任何2D碰撞体
-        var all1 = Physics2D.OverlapPointAll(worldPoint);
-        Debug.Log($"[PickDebug] OverlapPointAll count={all1.Length}");
-        foreach (var c in all1)
-            Debug.Log($" - Point hit: {c.name}, layer={LayerMask.LayerToName(c.gameObject.layer)}, tag={c.tag}, enabled={c.enabled}");
-
-        // 2) 全层小圆容错
-        var all2 = Physics2D.OverlapCircleAll(worldPoint, 0.15f);
-        Debug.Log($"[PickDebug] OverlapCircleAll(0.15) count={all2.Length}");
-        foreach (var c in all2)
-            Debug.Log($" - Circle hit: {c.name}, layer={LayerMask.LayerToName(c.gameObject.layer)}, tag={c.tag}");
-
-        // 3) 使用你设置的mask再试
-        var buf = new Collider2D[16];
-        int n1  = Physics2D.OverlapPointNonAlloc(worldPoint, buf, pickMask);
-        int n2  = Physics2D.OverlapCircleNonAlloc(worldPoint, 0.15f, buf, pickMask);
-        Debug.Log($"[PickDebug] NonAlloc point={n1}, circle={n2} with pickMask");
-
-        // 4) 用2D射线交点再试（确认射线能穿过Collider2D）
-        var ray = cam.ScreenPointToRay(screenPos);
-        Debug.DrawRay(ray.origin, ray.direction * 50f, Color.red, 1f);
-        var hits2D = Physics2D.GetRayIntersectionAll(ray, Mathf.Infinity, pickMask);
-        Debug.Log($"[PickDebug] GetRayIntersectionAll count={hits2D.Length}");
-        foreach (var h in hits2D)
-            Debug.Log($" - Ray hit: {h.collider.name}, point={h.point}, layer={LayerMask.LayerToName(h.collider.gameObject.layer)}");
-
-        if (all1.Length == 0 && all2.Length == 0 && hits2D.Length == 0)
-        {
-            Debug.LogWarning("[PickDebug] 完全无命中：优先检查①是否有Collider2D ②planeZ是否为物体Z（通常0） ③相机是否指向当前场景 ④物体是否在相机前方");
-        }
-        else if (all2.Length > 0 && n2 == 0)
-        {
-            Debug.LogWarning("[PickDebug] 全层能命中，但带pickMask命中为0：请检查pickMask层是否包含这些物体的Layer，或Physics 2D Layer Collision Matrix设置。");
-        }
     }
 
     public bool    useCameraTransparencySort = true;                 // 优先遵循相机的 Transparency Sort Mode / Axis
