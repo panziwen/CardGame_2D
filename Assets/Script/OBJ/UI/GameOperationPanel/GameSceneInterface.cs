@@ -10,12 +10,14 @@ public class GameSceneInterface : BaseUI
     [SerializeField] private TitleBtn betting;
     [SerializeField] private Image    playerIcon;
     [SerializeField] private Image    enemyIcon;
+    public                   BetDis   BetDis;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
         InitBtn();
         GameFlow.StartGame();
+        BetDis.InitTxt();
     }
 
     private void InitBtn()

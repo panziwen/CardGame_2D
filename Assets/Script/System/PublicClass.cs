@@ -203,7 +203,7 @@ public class DicePackage : BaseSystem
             {
                 goodFaceNum -= exceed - badFaceNum;
                 badFaceNum  =  0;
-            }
+            }   
         }
 
         var neutralFaceNum = faceCount - goodFaceNum - badFaceNum;

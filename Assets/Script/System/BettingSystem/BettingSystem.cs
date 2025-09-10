@@ -75,8 +75,8 @@ public class BettingSystem : BaseSystem
         if (check > 0)
         {
             var actualBet = Math.Min(betToCall, character.Chips);
-            character.ModifyChips(-actualBet);
             _curGameData.SetCurrentBet(actualBet);
+            character.ModifyChips(-actualBet);
             character.HasActed   = true;
             character.ActionType = ActionType.Call;
             if (actualBet == character.Chips)
@@ -99,8 +99,8 @@ public class BettingSystem : BaseSystem
         if (raiseAmount > 0)
         {
             var actualBet = Math.Min(raiseAmount, character.Chips);
-            character.ModifyChips(-actualBet);
             _curGameData.SetCurrentBet(actualBet);
+            character.ModifyChips(-actualBet);
             character.ActionType = ActionType.Raise;
             character.HasActed   = true;
             if (actualBet == character.Chips)
@@ -122,8 +122,8 @@ public class BettingSystem : BaseSystem
         var allinAmount = character.Chips;
         if (allinAmount > 0)
         {
-            character.ModifyChips(-allinAmount);
             _curGameData.SetCurrentBet(allinAmount);
+            character.ModifyChips(-allinAmount);
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
             _eventCenter.AllIn.Invoke();
