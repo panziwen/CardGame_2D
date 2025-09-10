@@ -4851,7 +4851,7 @@ MonoBehaviour:
   betting: {fileID: 911130642286693019}
   playerIcon: {fileID: 3727039485550708027}
   enemyIcon: {fileID: 6627549796482818136}
-  BetDis: {fileID: 0}
+  BetDis: {fileID: 5935054182715306481}
 --- !u!1 &6851940001889752955
 GameObject:
   m_ObjectHideFlags: 0
