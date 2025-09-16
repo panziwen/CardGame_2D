@@ -36,7 +36,7 @@ public class BettingPanel : BaseUI
     public void SetCharacter(Character character)
     {
         self = character;
-    } 
+    }
 
     private void CheckEvent()
     {
