@@ -8,6 +8,7 @@ public class BettingRaise : BaseUI
     [SerializeField] private TitleBtn      Sub;
     [SerializeField] private TitleBtn      Confirm;
     [SerializeField] private TitleBtn      Back;
+    private                  int           _bet;
 
     protected override void Init()
     {
@@ -24,17 +25,17 @@ public class BettingRaise : BaseUI
 
     private void AddEvent()
     {
-        //node  
+        //node
     }
 
     private void SubEvent()
     {
-        //node  
+        //node
     }
 
     private void ConfirmEvent()
     {
-        //node  
+        //node
     }
 
     private void BackEvent()
