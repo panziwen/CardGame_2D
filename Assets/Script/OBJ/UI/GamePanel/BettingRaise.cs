@@ -8,7 +8,9 @@ public class BettingRaise : BaseUI
     [SerializeField] private TitleBtn      Sub;
     [SerializeField] private TitleBtn      Confirm;
     [SerializeField] private TitleBtn      Back;
-    private                  int           _bet;
+    private                  CurGameData   _curGameData;
+    private                  int           _minBet;
+    private                  int           _curBet;
 
     protected override void Init()
     {
@@ -23,6 +25,11 @@ public class BettingRaise : BaseUI
         Back.self.onClick.AddListener(BackEvent);
     }
 
+    public void SetBet(CurGameData curGameData)
+    {
+        _curGameData = curGameData;
+    }
+
     private void AddEvent()
     {
         //node
@@ -35,12 +42,12 @@ public class BettingRaise : BaseUI
 
     private void ConfirmEvent()
     {
-        //node
     }
 
     private void BackEvent()
     {
         ClosePanel();
+        GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
     }
 
     private void ClosePanel()
