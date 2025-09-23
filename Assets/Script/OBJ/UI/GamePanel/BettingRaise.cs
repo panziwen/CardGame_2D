@@ -1,9 +1,11 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class BettingRaise : BaseUI
 {
     private                  Character     self;
     private                  BettingSystem _bettingSystem;
+    [SerializeField] private TMP_Text      txt;
     [SerializeField] private TitleBtn      Add;
     [SerializeField] private TitleBtn      Sub;
     [SerializeField] private TitleBtn      Confirm;
@@ -28,24 +30,40 @@ public class BettingRaise : BaseUI
     public void SetBet(CurGameData curGameData)
     {
         _curGameData = curGameData;
+        _minBet      = _curGameData.MinBet;
+        _curBet      = _minBet;
+        txt.text     = _curBet.ToString();
     }
 
     private void AddEvent()
     {
-        //node
+        _curBet += _minBet;
+        if (_curBet >= _curGameData.PlayerAtt.Chips)
+        {
+            _curBet = _curGameData.PlayerAtt.Chips;
+        }
+
+        txt.text = _curBet.ToString();
     }
 
     private void SubEvent()
     {
-        //node
+        _curBet -= _minBet;
+        if (_curBet <= _minBet)
+        {
+            _curBet = _minBet;
+        }
+
+        txt.text = _curBet.ToString();
     }
 
     private void ConfirmEvent()
     {
+        _bettingSystem.Raise(_curGameData.PlayerAtt.Self, _curBet);
     }
 
     private void BackEvent()
-    {
+    {       
         ClosePanel();
         GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
     }

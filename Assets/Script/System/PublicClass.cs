@@ -7,13 +7,14 @@ using Random = UnityEngine.Random;
 public class CurGameData : BaseSystem
 {
     public int BigBlind; // 大盲注金额
+    public int SmallBlind; // 小盲注金额
+    public int MainPot; // 主池总额
     public int CurrentBet; // 当前本轮最高下注
     public int LastBet; //上一次下注
-    public int MainPot; // 主池总额
+    public int MinBet; //最小下注
     public CharacterPackage NpcAtt;
     public CharacterPackage PlayerAtt;
     public Dictionary<CharacterPackage, int> SidePot = new(); // 边池总额
-    public int SmallBlind; // 小盲注金额
     public bool CanContinueThisGame => PlayerAtt.Chips >= BigBlind && NpcAtt.Chips >= BigBlind;
     public bool NextState => PlayerAtt.HasActed && NpcAtt.HasActed;
     public int CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
@@ -203,7 +204,7 @@ public class DicePackage : BaseSystem
             {
                 goodFaceNum -= exceed - badFaceNum;
                 badFaceNum  =  0;
-            }   
+            }
         }
 
         var neutralFaceNum = faceCount - goodFaceNum - badFaceNum;
