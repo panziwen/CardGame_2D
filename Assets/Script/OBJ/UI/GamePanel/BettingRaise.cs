@@ -63,7 +63,7 @@ public class BettingRaise : BaseUI
     }
 
     private void BackEvent()
-    {       
+    {
         ClosePanel();
         GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
     }

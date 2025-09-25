@@ -1177,6 +1177,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   IsOpen: 0
+  txt: {fileID: 8188976707526066778}
   Add: {fileID: 2709411203852948310}
   Sub: {fileID: 5234410396732505537}
   Confirm: {fileID: 4352697254967827249}

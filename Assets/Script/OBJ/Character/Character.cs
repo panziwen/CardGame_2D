@@ -98,13 +98,10 @@ public class Character : OBJ
             if (IsPlayer)
                 b                       = BelongTo.Player;
             else if (IsNpc || IsBoss) b = BelongTo.Npc;
-            //bug 这里有bug
-            // TableSystem.SetCards(card, b);
             if (IsPlayer) _GlobalEventCenter.PlayerDrawCard.Invoke();
             if (IsNpc) _GlobalEventCenter.NpcDrawCard.Invoke();
         }
     }
-
 
     public void ModifyChips(int delta)
     {
