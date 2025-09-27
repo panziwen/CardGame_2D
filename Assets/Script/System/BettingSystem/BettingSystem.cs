@@ -7,15 +7,15 @@ public class BettingSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    private CharacterPackage PlayerAtt    => _curGameData.PlayerAtt;
-    private CharacterPackage NpcAtt       => _curGameData.NpcAtt;
-    private CurGameData      _curGameData => _tableSystem.CurGameData;
-    public  CurGameData      CurGameData  => _curGameData;
-    public  int              BigBlind     => _curGameData.BigBlind;
-    public  int              SmallBlind   => _curGameData.SmallBlind;
-    public  int              MinBet       => _curGameData.LastBet;
-    public  int              MinRaise     => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
-    public  int              CurrentBet   => _curGameData.CurrentBet;                        // 当前本轮最高下注
+    private CharacterPackage PlayerAtt       => _curGameData.PlayerAtt;
+    private CharacterPackage NpcAtt          => _curGameData.NpcAtt;
+    private CurGameSaveData  _curGameData    => _tableSystem.CurGameSaveData;
+    public  CurGameSaveData  CurGameSaveData => _curGameData;
+    public  int              BigBlind        => _curGameData.BigBlind;
+    public  int              SmallBlind      => _curGameData.SmallBlind;
+    public  int              MinBet          => _curGameData.LastBet;
+    public  int              MinRaise        => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
+    public  int              CurrentBet      => _curGameData.CurrentBet;                        // 当前本轮最高下注
 
     public void Init(BettingRule bettingRule, EventCenter eventCenter, TableSystem tableSystem)
     {

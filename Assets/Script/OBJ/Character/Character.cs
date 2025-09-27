@@ -13,6 +13,7 @@ public class Character : OBJ
     protected TableSystem       TableSystem;
     public    List<CardPackage> AllPokers => Attribute.HandCards;
 
+
     // protected TableView         Table      => TableSystem.Table;//node 如果有用再开
     protected CardSystem CardSystem    => TableSystem.CardSystem;
     protected DiceSystem DiceSystem    => TableSystem.DiceSystem;

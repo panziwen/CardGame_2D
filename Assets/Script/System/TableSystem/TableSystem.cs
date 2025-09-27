@@ -15,10 +15,10 @@ public class TableSystem : BaseSystem
     private GameOperation     _gameOperation;
     public  GameState         CurrentState    { get; private set; } = GameState.NotStarted;
     public  GameOperation     GameOperation   => _gameOperation;
-    private int               PlayerCardCount => CurGameData.PlayerAtt.HandCards.Count;
-    private int               NpcCardCount    => CurGameData.NpcAtt.HandCards.Count;
-    public  CharacterPackage  PlayerAtt       => CurGameData.PlayerAtt;
-    public  CharacterPackage  NpcAtt          => CurGameData.NpcAtt;
+    private int               PlayerCardCount => CurGameSaveData.PlayerAtt.HandCards.Count;
+    private int               NpcCardCount    => CurGameSaveData.NpcAtt.HandCards.Count;
+    public  CharacterPackage  PlayerAtt       => CurGameSaveData.PlayerAtt;
+    public  CharacterPackage  NpcAtt          => CurGameSaveData.NpcAtt;
 
     public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
@@ -26,13 +26,13 @@ public class TableSystem : BaseSystem
 
     public List<DicePackage> UsedDiceCells { get; } = new();
 
-    public CurGameData CurGameData { get; } = new();
+    public CurGameSaveData CurGameSaveData { get; } = new();
 
     public CardSystem CardSystem { get; private set; }
 
     public DiceSystem DiceSystem { get; private set; }
 
-    public  bool           CanContinueThisGame => CurGameData.CanContinueThisGame;
+    public  bool           CanContinueThisGame => CurGameSaveData.CanContinueThisGame;
     private List<BelongTo> _lastDealBelongTo = new();
     private BelongTo       LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
     private BelongTo       _belongTo;
@@ -46,7 +46,7 @@ public class TableSystem : BaseSystem
 
     public void SetCharacter(Character player, Character npc)
     {
-        CurGameData.Init(player, npc);
+        CurGameSaveData.Init(player, npc);
         _bettingSystem.NewGameInit();
     }
 
@@ -249,7 +249,7 @@ public class TableSystem : BaseSystem
 
     public void GetChips(float playerScore, int npcScore)
     {
-        CurGameData.ClearPot(playerScore, npcScore);
+        CurGameSaveData.ClearPot(playerScore, npcScore);
     }
 
     public void FlipAllCard()

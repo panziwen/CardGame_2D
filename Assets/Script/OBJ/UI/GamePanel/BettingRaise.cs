@@ -10,7 +10,7 @@ public class BettingRaise : BaseUI
     [SerializeField] private TitleBtn      Sub;
     [SerializeField] private TitleBtn      Confirm;
     [SerializeField] private TitleBtn      Back;
-    private                  CurGameData   _curGameData;
+    private                  CurGameSaveData   _curGameSaveData;
     private                  int           _minBet;
     private                  int           _curBet;
 
@@ -27,10 +27,10 @@ public class BettingRaise : BaseUI
         Back.self.onClick.AddListener(BackEvent);
     }
 
-    public void SetBet(CurGameData curGameData)
+    public void SetBet(CurGameSaveData curGameSaveData)
     {
-        _curGameData = curGameData;
-        _minBet      = _curGameData.MinBet;
+        _curGameSaveData = curGameSaveData;
+        _minBet      = _curGameSaveData.MinBet;
         _curBet      = _minBet;
         txt.text     = _curBet.ToString();
     }
@@ -38,9 +38,9 @@ public class BettingRaise : BaseUI
     private void AddEvent()
     {
         _curBet += _minBet;
-        if (_curBet >= _curGameData.PlayerAtt.Chips)
+        if (_curBet >= _curGameSaveData.PlayerAtt.Chips)
         {
-            _curBet = _curGameData.PlayerAtt.Chips;
+            _curBet = _curGameSaveData.PlayerAtt.Chips;
         }
 
         txt.text = _curBet.ToString();
@@ -59,7 +59,7 @@ public class BettingRaise : BaseUI
 
     private void ConfirmEvent()
     {
-        _bettingSystem.Raise(_curGameData.PlayerAtt.Self, _curBet);
+        _bettingSystem.Raise(_curGameSaveData.PlayerAtt.Self, _curBet);
     }
 
     private void BackEvent()
