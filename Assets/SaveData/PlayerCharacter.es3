@@ -2,6 +2,7 @@
 	"PlayerCharacter" : {
 		"__type" : "CharacterSaveData,Assembly-CSharp",
 		"value" : {
+			"CharacterName" : null
 		}
 	}
 }

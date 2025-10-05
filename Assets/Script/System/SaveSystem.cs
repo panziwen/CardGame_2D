@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using UnityEngine.U2D;
 
 public static class SaveSystem
 {
@@ -40,6 +41,8 @@ public static class SaveSystem
 
 public class CharacterSaveData
 {
+    public string CharacterName;
+
     public CharacterSaveData()
     {
     }
