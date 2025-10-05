@@ -17,18 +17,32 @@ public static class SaveSystem
         var GamePath   = Path.Combine(Application.dataPath, GameData   + ".es3");
         var PlayerPath = Path.Combine(Application.dataPath, PlayerData + ".es3");
         var NpcPath    = Path.Combine(Application.dataPath, NpcData    + ".es3");
-        ES3.Save<CurGameSaveData>("CurGameSaveData", CurGameSaveData, GamePath);
-        ES3.Save<CharacterSaveData>("PlayerCharacter", PlayerCharacter, PlayerPath);
-        ES3.Save<CharacterSaveData>("NpcCharacter",    NpcCharacter,    NpcPath);
+        ES3.Save("CurGameSaveData", CurGameSaveData, GamePath);
+        ES3.Save("PlayerCharacter", PlayerCharacter, PlayerPath);
+        ES3.Save("NpcCharacter",    NpcCharacter,    NpcPath);
+    }
+
+    public static void Save<T>(string key, string path, T data)
+    {
+        ES3.Save(key, data, path);
     }
 
     public static void Load()
     {
+        var GamePath   = Path.Combine(Application.dataPath, GameData   + ".es3");
+        var PlayerPath = Path.Combine(Application.dataPath, PlayerData + ".es3");
+        var NpcPath    = Path.Combine(Application.dataPath, NpcData    + ".es3");
+        CurGameSaveData = ES3.Load("CurGameSaveData", GamePath) as CurGameSaveData;
+        PlayerCharacter = ES3.Load("PlayerCharacter", PlayerPath) as CharacterSaveData;
+        NpcCharacter    = ES3.Load("NpcCharacter",    NpcPath) as CharacterSaveData;
     }
 }
 
 public class CharacterSaveData
 {
+    public CharacterSaveData()
+    {
+    }
 }
 
 public class CurGameSaveData
@@ -45,6 +59,10 @@ public class CurGameSaveData
     public bool CanContinueThisGame => PlayerAtt.Chips >= BigBlind && NpcAtt.Chips >= BigBlind;
     public bool NextState => PlayerAtt.HasActed && NpcAtt.HasActed;
     public int CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
+
+    public CurGameSaveData()
+    {
+    }
 
     public void Init(Character player, Character npc)
     {
