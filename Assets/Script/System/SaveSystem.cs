@@ -1,8 +1,30 @@
 using System.Collections.Generic;
+using System.IO;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 public static class SaveSystem
 {
+    public static CurGameSaveData   CurGameSaveData = new CurGameSaveData();
+    public static CharacterSaveData PlayerCharacter = new CharacterSaveData();
+    public static CharacterSaveData NpcCharacter    = new CharacterSaveData();
+    public static string            GameData        = "SaveData/CurGameSaveData";
+    public static string            PlayerData      = "SaveData/PlayerCharacter";
+    public static string            NpcData         = "SaveData/NpcCharacter";
+
+    public static void Save()
+    {
+        var GamePath   = Path.Combine(Application.dataPath, GameData   + ".es3");
+        var PlayerPath = Path.Combine(Application.dataPath, PlayerData + ".es3");
+        var NpcPath    = Path.Combine(Application.dataPath, NpcData    + ".es3");
+        ES3.Save<CurGameSaveData>("CurGameSaveData", CurGameSaveData, GamePath);
+        ES3.Save<CharacterSaveData>("PlayerCharacter", PlayerCharacter, PlayerPath);
+        ES3.Save<CharacterSaveData>("NpcCharacter",    NpcCharacter,    NpcPath);
+    }
+
+    public static void Load()
+    {
+    }
 }
 
 public class CharacterSaveData

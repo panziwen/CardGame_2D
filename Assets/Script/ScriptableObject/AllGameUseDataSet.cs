@@ -4,7 +4,7 @@ using UnityEngine;
 
 [Serializable]
 [CreateAssetMenu(fileName = "AllGameUseDataSet", menuName = "DataAssetGeneration/AllGameUseDataSet", order = 0)]
-public class AllGameUseDataSet : ScriptableObject
+public class AllGameUseDataSet : CusScriptableObject
 {
     private static AllGameUseDataSet         _instance;
     public         CardCell                  Card;

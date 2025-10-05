@@ -1,0 +1,16 @@
+{
+	"CurGameSaveData" : {
+		"__type" : "CurGameSaveData,Assembly-CSharp",
+		"value" : {
+			"BigBlind" : 0,
+			"SmallBlind" : 0,
+			"MainPot" : 0,
+			"CurrentBet" : 0,
+			"LastBet" : 0,
+			"NpcAtt" : null,
+			"PlayerAtt" : null,
+			"SidePot" : {
+			}
+		}
+	}
+}
