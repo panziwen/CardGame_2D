@@ -7,9 +7,8 @@ public class DiceSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    private CurGameSaveData      CurGameSaveData => _tableSystem.CurGameSaveData;
-    private CharacterPackage PlayerAtt   => _tableSystem.CurGameSaveData.PlayerAtt;
-    private CharacterPackage NpcAtt      => _tableSystem.CurGameSaveData.NpcAtt;
+    private CharacterPackage PlayerAtt => DataStream.CurGameSaveData.PlayerAtt;
+    private CharacterPackage NpcAtt    => DataStream.CurGameSaveData.NpcAtt;
 
     public void Init(TableSystem tableSystem, EventCenter eventCenter, DiceRule diceRule)
     {
@@ -21,7 +20,8 @@ public class DiceSystem : BaseSystem
 
     public void NewGameInit()
     {
-        _diceRule.CalculateDiceDistribution(CurGameSaveData.CharacterCount, out var common, out var advanced, out var rare);
+        _diceRule.CalculateDiceDistribution(DataStream.CurGameSaveData.CharacterCount, out var common, out var advanced,
+                                            out var rare);
         var commonDice   = GetDice(common,   DiceRarity.Common);
         var advancedDice = GetDice(advanced, DiceRarity.Advanced);
         var rareDice     = GetDice(rare,     DiceRarity.Rare);

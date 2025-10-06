@@ -96,7 +96,7 @@ public class BettingPanel : BaseUI
         if (self.HasActed)
         {
             ClosePanel();
-            if (_bettingSystem.CurGameSaveData.NextState)
+            if (DataStream.CurGameSaveData.NextState)
                 _eventCenter.ChangeGameState.Invoke();
             else
                 _eventCenter.RotateAction.Invoke();

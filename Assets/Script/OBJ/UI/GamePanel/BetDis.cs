@@ -20,21 +20,21 @@ public class BetDis : BaseUI
 
     public void Refresh()
     {
-        if (GlobalUIManager.BettingSystem.CurGameSaveData.PlayerAtt.IsDealer)
+        if (DataStream.CurGameSaveData.PlayerAtt.IsDealer)
         {
-            dealerName.text    = GlobalUIManager.BettingSystem.CurGameSaveData.PlayerAtt.CharacterName;
-            dealerBet.text     = GlobalUIManager.BettingSystem.CurGameSaveData.PlayerAtt.CurrentBet.ToString();
-            notDealerName.text = GlobalUIManager.BettingSystem.CurGameSaveData.NpcAtt.CharacterName;
-            notDealerBet.text  = GlobalUIManager.BettingSystem.CurGameSaveData.NpcAtt.CurrentBet.ToString();
+            dealerName.text    = DataStream.CurGameSaveData.PlayerAtt.CharacterName;
+            dealerBet.text     = DataStream.CurGameSaveData.PlayerAtt.CurrentBet.ToString();
+            notDealerName.text = DataStream.CurGameSaveData.NpcAtt.CharacterName;
+            notDealerBet.text  = DataStream.CurGameSaveData.NpcAtt.CurrentBet.ToString();
         }
         else
         {
-            notDealerName.text = GlobalUIManager.BettingSystem.CurGameSaveData.PlayerAtt.CharacterName;
-            notDealerBet.text  = GlobalUIManager.BettingSystem.CurGameSaveData.PlayerAtt.CurrentBet.ToString();
-            dealerName.text    = GlobalUIManager.BettingSystem.CurGameSaveData.NpcAtt.CharacterName;
-            dealerBet.text     = GlobalUIManager.BettingSystem.CurGameSaveData.NpcAtt.CurrentBet.ToString();
+            notDealerName.text = DataStream.CurGameSaveData.PlayerAtt.CharacterName;
+            notDealerBet.text  = DataStream.CurGameSaveData.PlayerAtt.CurrentBet.ToString();
+            dealerName.text    = DataStream.CurGameSaveData.NpcAtt.CharacterName;
+            dealerBet.text     = DataStream.CurGameSaveData.NpcAtt.CurrentBet.ToString();
         }
 
-        total.text = "当前主池:" + $"{GlobalUIManager.BettingSystem.CurGameSaveData.MainPot}";
+        total.text = "当前主池:" + $"{DataStream.CurGameSaveData.MainPot}";
     }
 }

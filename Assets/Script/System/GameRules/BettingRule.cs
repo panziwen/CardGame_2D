@@ -7,8 +7,8 @@ public class BettingRule : BaseSystem
     private BettingSystem    _bettingSystem;
     private EventCenter      _eventCenter;
     private bool             _thisGameFirst = true;
-    private CharacterPackage PlayerAtt => _bettingSystem.CurGameSaveData.PlayerAtt;
-    private CharacterPackage NpcAtt    => _bettingSystem.CurGameSaveData.NpcAtt;
+    private CharacterPackage PlayerAtt => DataStream.CurGameSaveData.PlayerAtt;
+    private CharacterPackage NpcAtt    => DataStream.CurGameSaveData.NpcAtt;
 
     public void Init()
     {
@@ -97,9 +97,9 @@ public class BettingRule : BaseSystem
 
         // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
         smallBlindPlayer.SetBlind(smallBlind);
-        _bettingSystem.CurGameSaveData.SetCurrentBet(smallBlind);
+        DataStream.CurGameSaveData.SetCurrentBet(smallBlind);
         bigBlindPlayer.SetBlind(bigBlind);
-        _bettingSystem.CurGameSaveData.SetCurrentBet(bigBlind);
+        DataStream.CurGameSaveData.SetCurrentBet(bigBlind);
         Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_bettingSystem.SmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_bettingSystem.BigBlind}。");
     }
 

@@ -91,7 +91,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 break;
             case SceneInterfacePanel.BettingRaise:
                 bettingRaise.Show();
-                bettingRaise.SetBet(BettingSystem.CurGameSaveData);
+                bettingRaise.SetBet();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);

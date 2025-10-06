@@ -7,15 +7,13 @@ public class BettingSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    private CharacterPackage PlayerAtt       => _curGameData.PlayerAtt;
-    private CharacterPackage NpcAtt          => _curGameData.NpcAtt;
-    private CurGameSaveData  _curGameData    => _tableSystem.CurGameSaveData;
-    public  CurGameSaveData  CurGameSaveData => _curGameData;
-    public  int              BigBlind        => _curGameData.BigBlind;
-    public  int              SmallBlind      => _curGameData.SmallBlind;
-    public  int              MinBet          => _curGameData.LastBet;
-    public  int              MinRaise        => _curGameData.CurrentBet - _curGameData.LastBet; //最小加注
-    public  int              CurrentBet      => _curGameData.CurrentBet;                        // 当前本轮最高下注
+    private CharacterPackage PlayerAtt  => DataStream.CurGameSaveData.PlayerAtt;
+    private CharacterPackage NpcAtt     => DataStream.CurGameSaveData.NpcAtt;
+    public  int              BigBlind   => DataStream.CurGameSaveData.BigBlind;
+    public  int              SmallBlind => DataStream.CurGameSaveData.SmallBlind;
+    public  int              MinBet     => DataStream.CurGameSaveData.LastBet;
+    public  int              MinRaise   => DataStream.CurGameSaveData.MinBet;     //最小加注
+    public  int              CurrentBet => DataStream.CurGameSaveData.CurrentBet; // 当前本轮最高下注
 
     public void Init(BettingRule bettingRule, EventCenter eventCenter, TableSystem tableSystem)
     {
@@ -28,8 +26,8 @@ public class BettingSystem : BaseSystem
 
     public void NewGameInit()
     {
-        _curGameData.PlayerAtt.ResetForNewGame();
-        _curGameData.NpcAtt.ResetForNewGame();
+        DataStream.CurGameSaveData.PlayerAtt.ResetForNewGame();
+        DataStream.CurGameSaveData.NpcAtt.ResetForNewGame();
         _eventCenter.RefreshCharacter.Invoke();
     }
 
@@ -41,7 +39,7 @@ public class BettingSystem : BaseSystem
 
     public void SetBlinds(int bb, int sb)
     {
-        _curGameData.SetBlinds(bb, sb);
+        DataStream.CurGameSaveData.SetBlinds(bb, sb);
     }
 
     public void Check(Character character)
@@ -75,7 +73,7 @@ public class BettingSystem : BaseSystem
         if (check > 0)
         {
             var actualBet = Math.Min(betToCall, character.Chips);
-            _curGameData.SetCurrentBet(actualBet);
+            DataStream.CurGameSaveData.SetCurrentBet(actualBet);
             character.ModifyChips(-actualBet);
             character.HasActed   = true;
             character.ActionType = ActionType.Call;
@@ -99,7 +97,7 @@ public class BettingSystem : BaseSystem
         if (raiseAmount > 0)
         {
             var actualBet = Math.Min(raiseAmount, character.Chips);
-            _curGameData.SetCurrentBet(actualBet);
+            DataStream.CurGameSaveData.SetCurrentBet(actualBet);
             character.ModifyChips(-actualBet);
             character.ActionType = ActionType.Raise;
             character.HasActed   = true;
@@ -122,7 +120,7 @@ public class BettingSystem : BaseSystem
         var allinAmount = character.Chips;
         if (allinAmount > 0)
         {
-            _curGameData.SetCurrentBet(allinAmount);
+            DataStream.CurGameSaveData.SetCurrentBet(allinAmount);
             character.ModifyChips(-allinAmount);
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
