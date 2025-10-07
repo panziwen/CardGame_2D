@@ -24,6 +24,7 @@
     {
         ExcelDataInit();
         CreateSystem();
+        SaveSystemInit();
         SystemInit();
         _hadInit = true;
     }
@@ -46,6 +47,12 @@
         CardRule            = new CardRule();
         CardSystem          = new CardSystem();
         GameController      = new GameFlowController();
+    }
+
+    private void SaveSystemInit()
+    {
+        SaveSystem.Connect(GameOperation);
+        SaveSystem.Init();
     }
 
     private void SystemInit()

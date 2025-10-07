@@ -102,4 +102,9 @@ public partial class SaveSystemClass
         {
         }
     }
+
+    public class GameSettingSaveData
+    {
+        public bool AutoSave = true;
+    }
 }

@@ -1,6 +1,6 @@
 {
 	"CurGameSaveData" : {
-		"__type" : "CurGameSaveData,Assembly-CSharp",
+		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
 			"BigBlind" : 0,
 			"SmallBlind" : 0,

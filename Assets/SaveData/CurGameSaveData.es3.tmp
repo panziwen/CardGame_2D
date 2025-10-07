@@ -1,0 +1,46 @@
+{
+	"CurGameSaveData" : {
+		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
+		"value" : {
+			"BigBlind" : 100,
+			"SmallBlind" : 50,
+			"MainPot" : 150,
+			"CurrentBet" : 100,
+			"LastBet" : 50,
+			"NpcAtt" : {
+				"CharacterName" : "Survivor",
+				"dicePackger" : [
+					{
+						"DiceFaces" : [
+							
+						],
+						"DiceType" : 0,
+						"Sides" : 8,
+						"UnitsPlace" : false
+					},{
+						"DiceFaces" : [
+							
+						],
+						"DiceType" : 0,
+						"Sides" : 4,
+						"UnitsPlace" : false
+					},{
+						"DiceFaces" : [
+							
+						],
+						"DiceType" : 0,
+						"Sides" : 8,
+						"UnitsPlace" : false
+					}
+				],
+				"HandCards" : [
+					{
+					},{
+					}
+				],
+				"HasActed" : false,
+				"ActionType" : 0,
+				"HasUsedDice" : false,
+				"IsDealer" : true,
+				"Score" : 0,
+				"Self" : {
