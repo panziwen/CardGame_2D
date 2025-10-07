@@ -17,7 +17,8 @@ public class CharacterPackage : BaseSystem
     public           bool              HasUsedDice; // 
     public           bool              IsDealer;    // 是否担任庄家
     public           int               Score;       // 当前积分（用于累计得分或升级）
-    public           Character         Self;
+    private          Character         _self;
+    public           Character         Self => _self;
 
     public bool AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
 
@@ -37,7 +38,7 @@ public class CharacterPackage : BaseSystem
     // 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self)
     {
-        Self           = self;
+        _self          = self;
         _characterData = characterData;
         CharacterName  = _characterData.f_CharacterName;
         Chips          = _characterData.f_Chips;

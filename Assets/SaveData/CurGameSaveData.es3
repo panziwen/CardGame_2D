@@ -2,14 +2,144 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"BigBlind" : 0,
-			"SmallBlind" : 0,
-			"MainPot" : 0,
-			"CurrentBet" : 0,
-			"LastBet" : 0,
-			"NpcAtt" : null,
-			"PlayerAtt" : null,
-			"SidePot" : {
+			"BigBlind" : 100,
+			"SmallBlind" : 50,
+			"MainPot" : 250,
+			"CurrentBet" : 100,
+			"LastBet" : 100,
+			"NpcAtt" : {
+				"CharacterName" : "Gambler",
+				"dicePackger" : [
+					{
+						"DiceFaces" : [
+							
+						],
+						"DiceType" : 0,
+						"Sides" : 8,
+						"UnitsPlace" : false
+					},{
+						"DiceFaces" : [
+							
+						],
+						"DiceType" : 0,
+						"Sides" : 4,
+						"UnitsPlace" : false
+					}
+				],
+				"HandCards" : [
+					{
+					},{
+					}
+				],
+				"HasActed" : true,
+				"ActionType" : 2,
+				"HasUsedDice" : false,
+				"IsDealer" : false,
+				"Score" : 0
+			},
+			"PlayerAtt" : {
+				"CharacterName" : "Lucky Girl",
+				"dicePackger" : [
+					{
+						"DiceFaces" : [
+							
+						],
+						"DiceType" : 0,
+						"Sides" : 4,
+						"UnitsPlace" : false
+					},{
+						"DiceFaces" : [
+							
+						],
+						"DiceType" : 0,
+						"Sides" : 4,
+						"UnitsPlace" : false
+					},{
+						"DiceFaces" : [
+							
+						],
+						"DiceType" : 0,
+						"Sides" : 12,
+						"UnitsPlace" : false
+					}
+				],
+				"HandCards" : [
+					{
+					},{
+					}
+				],
+				"HasActed" : false,
+				"ActionType" : 0,
+				"HasUsedDice" : false,
+				"IsDealer" : true,
+				"Score" : 0
+			},
+			"SidePot" : {{
+					"CharacterName" : "Lucky Girl",
+					"dicePackger" : [
+						{
+							"DiceFaces" : [
+								
+							],
+							"DiceType" : 0,
+							"Sides" : 4,
+							"UnitsPlace" : false
+						},{
+							"DiceFaces" : [
+								
+							],
+							"DiceType" : 0,
+							"Sides" : 4,
+							"UnitsPlace" : false
+						},{
+							"DiceFaces" : [
+								
+							],
+							"DiceType" : 0,
+							"Sides" : 12,
+							"UnitsPlace" : false
+						}
+					],
+					"HandCards" : [
+						{
+						},{
+						}
+					],
+					"HasActed" : false,
+					"ActionType" : 0,
+					"HasUsedDice" : false,
+					"IsDealer" : true,
+					"Score" : 0
+				}:0,{
+					"CharacterName" : "Gambler",
+					"dicePackger" : [
+						{
+							"DiceFaces" : [
+								
+							],
+							"DiceType" : 0,
+							"Sides" : 8,
+							"UnitsPlace" : false
+						},{
+							"DiceFaces" : [
+								
+							],
+							"DiceType" : 0,
+							"Sides" : 4,
+							"UnitsPlace" : false
+						}
+					],
+					"HandCards" : [
+						{
+						},{
+						}
+					],
+					"HasActed" : true,
+					"ActionType" : 2,
+					"HasUsedDice" : false,
+					"IsDealer" : false,
+					"Score" : 0
+				}:0
 			}
 		}
 	}

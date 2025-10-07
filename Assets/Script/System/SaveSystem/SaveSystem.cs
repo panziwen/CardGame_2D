@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Sirenix.OdinInspector;
@@ -6,12 +7,14 @@ using UnityEngine.U2D;
 
 public static partial class SaveSystem
 {
-    public static  string        GameData    = "SaveData/CurGameSaveData";
-    public static  string        PlayerData  = "SaveData/PlayerCharacter";
-    public static  string        NpcData     = "SaveData/NpcCharacter";
-    public static  string        GameSetting = "SaveData/GameSetting";
-    private static GameOperation _gameOperation;
-    private static Coroutine     _autoSaveRoutine;
+    public static           string        GameData    = "SaveData/CurGameSaveData";
+    public static           string        PlayerData  = "SaveData/PlayerCharacter";
+    public static           string        NpcData     = "SaveData/NpcCharacter";
+    public static           string        GameSetting = "SaveData/GameSetting";
+    private static          GameOperation _gameOperation;
+    private static          Coroutine     _autoSaveRoutine;
+    private static          bool          _isSaving = false;        // 防重入
+    private static readonly object        _saveLock = new object(); // 简单互斥
 
     public static void Connect(GameOperation gameOperation)
     {
@@ -57,16 +60,35 @@ public static partial class SaveSystem
         }
     }
 
+
     public static void Save()
     {
-        var GamePath        = Path.Combine(Application.dataPath, GameData    + ".es3");
-        var PlayerPath      = Path.Combine(Application.dataPath, PlayerData  + ".es3");
-        var NpcPath         = Path.Combine(Application.dataPath, NpcData     + ".es3");
-        var GameSettingPath = Path.Combine(Application.dataPath, GameSetting + ".es3");
-        ES3.Save("CurGameSaveData", DataStream.CurGameSaveData, GamePath);
-        ES3.Save("PlayerCharacter", DataStream.PlayerCharacter, PlayerPath);
-        ES3.Save("NpcCharacter",    DataStream.NpcCharacter,    NpcPath);
-        ES3.Save("GameSetting",     DataStream.GameSetting,     GameSettingPath);
+        if (_isSaving) return;
+        _isSaving = true;
+        try
+        {
+            lock (_saveLock)
+            {
+                var GamePath        = Path.Combine(Application.dataPath, GameData    + ".es3");
+                var PlayerPath      = Path.Combine(Application.dataPath, PlayerData  + ".es3");
+                var NpcPath         = Path.Combine(Application.dataPath, NpcData     + ".es3");
+                var GameSettingPath = Path.Combine(Application.dataPath, GameSetting + ".es3");
+
+                Directory.CreateDirectory(Path.GetDirectoryName(GamePath));
+                Directory.CreateDirectory(Path.GetDirectoryName(PlayerPath));
+                Directory.CreateDirectory(Path.GetDirectoryName(NpcPath));
+                Directory.CreateDirectory(Path.GetDirectoryName(GameSettingPath));
+
+                ES3.Save("CurGameSaveData", DataStream.CurGameSaveData, GamePath);
+                ES3.Save("PlayerCharacter", DataStream.PlayerCharacter, PlayerPath);
+                ES3.Save("NpcCharacter",    DataStream.NpcCharacter,    NpcPath);
+                ES3.Save("GameSetting",     DataStream.GameSetting,     GameSettingPath);
+            }
+        }
+        finally
+        {
+            _isSaving = false;
+        }
     }
 
     public static void Save<T>(string key, string path, T data)

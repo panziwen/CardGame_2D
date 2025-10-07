@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 public partial class SaveSystemClass
 {
+    [Serializable]
     public class CurGameSaveData
     {
         public int BigBlind; // 大盲注金额
@@ -17,10 +19,6 @@ public partial class SaveSystemClass
         public bool CanContinueThisGame => PlayerAtt.Chips >= BigBlind && NpcAtt.Chips >= BigBlind;
         public bool NextState => PlayerAtt.HasActed && NpcAtt.HasActed;
         public int CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
-
-        public CurGameSaveData()
-        {
-        }
 
         public void Init(Character player, Character npc)
         {
@@ -94,15 +92,13 @@ public partial class SaveSystemClass
         }
     }
 
+    [Serializable]
     public class CharacterSaveData
     {
         public string CharacterName;
-
-        public CharacterSaveData()
-        {
-        }
     }
 
+    [Serializable]
     public class GameSettingSaveData
     {
         public bool AutoSave = true;
