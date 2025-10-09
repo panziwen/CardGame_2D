@@ -7,6 +7,7 @@ public partial class SaveSystemClass
     [Serializable]
     public class CurGameSaveData
     {
+        public string            Time;
         public CharacterSaveData NpcSaveData;    //角色存档
         public CharacterSaveData PlayerSaveData; //角色存档
         public int               BigBlind;       // 大盲注金额
@@ -89,9 +90,9 @@ public partial class SaveSystemClass
     [Serializable]
     public class CharacterSaveData
     {
-        public string                  CharacterName;
-        public string                  CID;
-        public List<CharacterSaveData> History = new();
+        public string       CharacterName;
+        public string       CID;
+        public List<string> History = new();
 
         public void SetData(Character character)
         {
@@ -99,9 +100,9 @@ public partial class SaveSystemClass
             CID           = character.Data.f_CID;
         }
 
-        public void AddHistory(CharacterSaveData saveData)
+        public void AddHistory(string characterName)
         {
-            History.Add(saveData);
+            History.Add(characterName);
         }
     }
 

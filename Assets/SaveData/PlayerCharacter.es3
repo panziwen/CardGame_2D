@@ -2,8 +2,11 @@
 	"PlayerCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : null,
-			"CID" : null
+			"CharacterName" : "Lucky Girl",
+			"CID" : "CID_1",
+			"History" : [
+				"Gambler"
+			]
 		}
 	}
 }

@@ -2,14 +2,27 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"NpcSaveData" : null,
-			"PlayerSaveData" : null,
-			"BigBlind" : 0,
-			"SmallBlind" : 0,
-			"MainPot" : 0,
-			"CurrentBet" : 0,
-			"LastBet" : 0,
-			"SidePot" : {
+			"Time" : 110.342438,
+			"NpcSaveData" : {
+				"CharacterName" : "Gambler",
+				"CID" : "CID_24",
+				"History" : [
+					"Lucky Girl"
+				]
+			},
+			"PlayerSaveData" : {
+				"CharacterName" : "Lucky Girl",
+				"CID" : "CID_1",
+				"History" : [
+					"Gambler"
+				]
+			},
+			"BigBlind" : 100,
+			"SmallBlind" : 50,
+			"MainPot" : 250,
+			"CurrentBet" : 100,
+			"LastBet" : 100,
+			"SidePot" : {"Gambler":0,"Lucky Girl":0
 			}
 		}
 	}

@@ -49,5 +49,5 @@ public class GameOperation : CusScriptableObject
     public Vector2 DealStartPos = new Vector2();
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/SaveSystem")]
-    public float AutoSaveTime = 10f;
+    public float AutoSaveTime = 60f;
 }

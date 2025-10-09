@@ -38,8 +38,8 @@ public static class DataStream
                 Npc = characterData;
                 NpcSaveData.SetData(characterData);
                 CurGameSaveData.NpcSaveData = NpcSaveData;
-                PlayerSaveData.AddHistory(NpcSaveData);
-                NpcSaveData.AddHistory(PlayerSaveData);
+                PlayerSaveData.AddHistory(NpcSaveData.CharacterName);
+                NpcSaveData.AddHistory(PlayerSaveData.CharacterName);
                 SaveSystem.Save();
             }
             else

@@ -64,7 +64,9 @@ public static partial class SaveSystem
     public static void Save()
     {
         if (_isSaving) return;
-        _isSaving = true;
+        var curTime = System.DateTime.Now;
+        DataStream.CurGameSaveData.Time = curTime.ToString("yy-MM-dd HH:mm:ss");
+        _isSaving                       = true;
         try
         {
             lock (_saveLock)
