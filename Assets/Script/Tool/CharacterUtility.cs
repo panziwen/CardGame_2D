@@ -30,16 +30,7 @@ public static class CharacterUtility
                 characterPrefab.CharacterInit(data, _aiSystem, _tableSystem, _eventCenter);
             }
 
-            if (data.IsPlayer())
-            {
-                DataStream.Player = characterPrefab;
-            }
-
-            if (data.IsNpc() || data.IsBoss())
-            {
-                DataStream.Npc = characterPrefab;
-            }
-
+            DataStream.SetCharacter(characterPrefab);
             return characterPrefab;
         }
 
@@ -49,13 +40,58 @@ public static class CharacterUtility
 
     public static void CreateCharacterDataByName(string characterName)
     {
+        if (string.IsNullOrEmpty(characterName))
+        {
+            Debug.LogException(new Exception($"传入名字为空请检查调用"));
+            return;
+        }
+
+        var data = DBTool.AllCharacterData.Find(d => d.f_CharacterName == characterName);
+        if (data != null)
+        {
+            CreateCharacter(data);
+        }
+        else
+        {
+            Debug.LogException(new Exception($"名字为{characterName}的角色数据不存在,请检查表格"));
+        }
     }
 
     public static void CreateCharacterDataByID(string characterID)
     {
+        if (string.IsNullOrEmpty(characterID))
+        {
+            Debug.LogException(new Exception($"传入ID为空请检查调用"));
+            return;
+        }
+
+        var data = DBTool.AllCharacterData.Find(d => d.f_CID == characterID);
+        if (data != null)
+        {
+            CreateCharacter(data);
+        }
+        else
+        {
+            Debug.LogException(new Exception($"ID为{characterID}的角色数据不存在,请检查表格"));
+        }
     }
 
     public static void CreateCharacterDataBySaveData(SaveSystemClass.CharacterSaveData saveData)
     {
+        if (saveData == null)
+        {
+            Debug.LogException(new Exception("传入的存档数据为空请检查调用"));
+            return;
+        }
+
+        Character character = null;
+        var characterData = DBTool.AllCharacterData.Find(d => d.f_CharacterName == saveData.CharacterName) ??
+                            DBTool.AllCharacterData.Find(d => d.f_CID           == saveData.CID);
+        character = CreateCharacter(characterData);
+        if (character != null)
+        {
+            character.Attribute.Init(saveData);
+            //todo 存档内容赋值
+        }
     }
 }

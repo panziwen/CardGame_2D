@@ -1,9 +1,9 @@
 public static class DataStream
 {
-    public static Character        Player;
-    public static Character        Npc;
-    public static CharacterAttribute NpcAtt;
-    public static CharacterAttribute PlayerAtt;
+    public static Character          Player;
+    public static Character          Npc;
+    public static CharacterAttribute NpcAtt    => Player.Attribute;
+    public static CharacterAttribute PlayerAtt => Npc.Attribute;
 
     public static bool CanContinueThisGame =>
         PlayerAtt.Chips >= CurGameSaveData.BigBlind && NpcAtt.Chips >= CurGameSaveData.BigBlind;
@@ -15,13 +15,13 @@ public static class DataStream
     public static SaveSystemClass.CharacterSaveData NpcCharacter = new SaveSystemClass.CharacterSaveData();
     public static SaveSystemClass.GameSettingSaveData GameSetting = new SaveSystemClass.GameSettingSaveData();
 
-    private static void SetCharacter(CharacterAttribute characterData)
+    public static void SetCharacter(Character characterData)
     {
         if (characterData.IsPlayer)
         {
-            if (PlayerAtt == null)
+            if (Player == null)
             {
-                PlayerAtt = characterData;
+                Player = characterData;
             }
             else
             {
@@ -30,9 +30,9 @@ public static class DataStream
         }
         else
         {
-            if (NpcAtt == null)
+            if (Npc == null)
             {
-                NpcAtt = characterData;
+                Npc = characterData;
             }
             else
             {

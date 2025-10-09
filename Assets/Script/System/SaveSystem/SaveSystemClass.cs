@@ -15,7 +15,7 @@ public partial class SaveSystemClass
         public int               CurrentBet;     // 当前本轮最高下注
         public int               LastBet;        //上一次下注
 
-        public int                               MinBet => CurrentBet - LastBet; //最小下注
+        public int                                 MinBet => CurrentBet - LastBet; //最小下注
         public Dictionary<CharacterAttribute, int> SidePot = new();                // 边池总额
 
         public void Init()
@@ -90,6 +90,7 @@ public partial class SaveSystemClass
     public class CharacterSaveData
     {
         public string CharacterName;
+        public string CID;
     }
 
     [Serializable]

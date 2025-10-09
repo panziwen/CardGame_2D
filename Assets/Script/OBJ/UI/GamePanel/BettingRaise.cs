@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class BettingRaise : BaseUI
 {
-    private                  Character     self;
+    private                  Character     self => DataStream.Player;
     private                  BettingSystem _bettingSystem;
     [SerializeField] private TMP_Text      txt;
     [SerializeField] private TitleBtn      Add;

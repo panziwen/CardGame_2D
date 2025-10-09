@@ -5,10 +5,10 @@ using UnityEngine;
 
 public class Character : OBJ
 {
-    public  Character        Enemy;
-    private CharacterType    _type = CharacterType.None;
+    public  Character          Enemy;
+    private CharacterType      _type = CharacterType.None;
     public  CharacterAttribute Attribute;
-    public  CharacterData    Data;
+    public  CharacterData      Data;
 
     protected TableSystem       TableSystem;
     public    List<CardPackage> AllPokers => Attribute.HandCards;
@@ -70,17 +70,6 @@ public class Character : OBJ
         Attribute = new CharacterAttribute(aiSystem);
         Attribute.Init(Data, this);
         DontDestroyOnLoad(gameObject);
-    }
-
-    public void CharacterInit(string      CID, AISystem aiSystem, TableSystem tableSystem,
-                              EventCenter globalEventCenter)
-    {
-        Init(globalEventCenter);
-        TableSystem =   tableSystem;
-        Data        ??= DBTool.GetCharacterData(CID);
-        Debug.Log($"{CType.ToString()},角色初始化");
-        Attribute = new CharacterAttribute(aiSystem);
-        Attribute.Init(Data, this);
     }
 
     public virtual void ConnectEnemy(Character enemy)

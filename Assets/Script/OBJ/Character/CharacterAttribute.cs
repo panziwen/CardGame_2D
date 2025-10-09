@@ -6,19 +6,18 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterAttribute : BaseSystem
 {
-    private readonly AISystem          _aiSystem;
-    private          CharacterData     _characterData;
-    public           string            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
-    public           List<DicePackage> dicePackger = new(); // 骰子
-    public           CharacterAttribute  Enemy;               // 当前正在下注筹码数
-    public           List<CardPackage> HandCards = new();   // 当前手牌列表
-    public           bool              HasActed;            // 当前回合是否已行动
-    public           ActionType        ActionType;
-    public           bool              HasUsedDice; // 
-    public           bool              IsDealer;    // 是否担任庄家
-    public           int               Score;       // 当前积分（用于累计得分或升级）
-    private          Character         _self;
-    public           Character         Self => _self;
+    private readonly AISystem           _aiSystem;
+    private          CharacterData      _characterData;
+    public           string             CharacterName;       // 角色名称（例如"Player1"、"AI1"）
+    public           List<DicePackage>  dicePackger = new(); // 骰子
+    public           CharacterAttribute Enemy;               // 当前正在下注筹码数
+    public           List<CardPackage>  HandCards = new();   // 当前手牌列表
+    public           bool               HasActed;            // 当前回合是否已行动
+    public           ActionType         ActionType;
+    public           bool               HasUsedDice; // 
+    public           bool               IsDealer;    // 是否担任庄家
+    public           int                Score;       // 当前积分（用于累计得分或升级）
+    public           Character          Self;
 
     public bool AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
 
@@ -38,7 +37,7 @@ public class CharacterAttribute : BaseSystem
     // 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self)
     {
-        _self          = self;
+        Self           = self;
         _characterData = characterData;
         CharacterName  = _characterData.f_CharacterName;
         Chips          = _characterData.f_Chips;
@@ -48,6 +47,10 @@ public class CharacterAttribute : BaseSystem
         Debug.Log($"角色名字:{characterData.f_CharacterName}");
         Debug.Log($"角色资产:{characterData.f_Chips}");
         Debug.Log($"角色能力:{characterData.f_Dis}");
+    }
+
+    public void Init(SaveSystemClass.CharacterSaveData characterSaveData)
+    {
     }
 
     public void SetEnemy(CharacterAttribute enemy)

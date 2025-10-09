@@ -8,7 +8,7 @@ public class BettingPanel : BaseUI
     [SerializeField] private TitleBtn      Raise;
     [SerializeField] private TitleBtn      Fold;
     [SerializeField] private TitleBtn      AllIn;
-    private                  Character     self;
+    private                  Character     self => DataStream.Player;
     private                  BettingSystem _bettingSystem;
     private                  EventCenter   _eventCenter;
 
@@ -31,11 +31,6 @@ public class BettingPanel : BaseUI
     {
         _bettingSystem = bettingSystem;
         _eventCenter   = eventCenter;
-    }
-
-    public void SetCharacter(Character character)
-    {
-        self = character;
     }
 
     private void CheckEvent()

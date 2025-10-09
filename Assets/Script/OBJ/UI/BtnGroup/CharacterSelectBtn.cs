@@ -20,12 +20,7 @@ public class CharacterSelectBtn : BaseBtn
     {
         self.onClick.AddListener(() =>
         {
-            var playerBoard = CharacterUtility.CreateCharacter(_curData);
-            if (playerBoard.IsPlayer)
-            {
-                GlobalUIManager.SetCharacter(playerBoard);
-            }
-
+            CharacterUtility.CreateCharacter(_curData);
             GlobalUIManager.SceneFlow.LoadScene(AppScene.Table);
         });
     }
