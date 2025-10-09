@@ -155,7 +155,7 @@ public class AISystem : BaseSystem
     private float EvaluateHandStrength(Character self)
     {
         // 结合手牌和公共牌
-        var allCards = new List<CardPackage>();
+        var allCards = new List<CardAttribute>();
         allCards.AddRange(self.AllPokers);
         allCards.AddRange(_tableSystem.PublicCardCells);
         // 初始化手牌强度
@@ -170,7 +170,7 @@ public class AISystem : BaseSystem
     }
 
     // 翻牌前评估（只有两张手牌时）
-    private float EvaluatePreFlop(List<CardPackage> cards)
+    private float EvaluatePreFlop(List<CardAttribute> cards)
     {
         if (cards.Count < 2) return 0.1f;
 
@@ -218,7 +218,7 @@ public class AISystem : BaseSystem
     }
 
     // 翻牌后评估（有公共牌时）
-    private float EvaluatePostFlop(List<CardPackage> allCards)
+    private float EvaluatePostFlop(List<CardAttribute> allCards)
     {
         // 统计同花、顺子可能性
         var hasPair         = false;

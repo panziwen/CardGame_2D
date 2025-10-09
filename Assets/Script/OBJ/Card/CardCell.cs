@@ -13,16 +13,13 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public                     Sprite      frontSprite;
     public                     Sprite      backSprite;
     public                     BelongTo    owner;
-    protected                  TableSystem TableSystem => box.Table.TableSystem;
-
-    private int   _originIndex;
-    private Tween backTween;
-
-    private Vector3     originalPosition;
-    public  CardPackage Package = new();
-    public  Skill       Skill { get; }
-    public  Draggable2D draggable2D;
-    public  CardType    CardType { get; private set; } = CardType.Poker;
+    private                    int         _originIndex;
+    private                    Tween       backTween;
+    private                    Vector3     originalPosition;
+    public                     CardAttribute Attribute = new();
+    public                     Skill       Skill { get; }
+    public                     Draggable2D draggable2D;
+    public                     CardType    CardType { get; private set; } = CardType.Poker;
 
     public bool IsFaceUp
     {
@@ -106,11 +103,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void CardInit(PokerData __pokerData, EventCenter eventCenter)
     {
         Init(eventCenter);
-        Package.SetData(__pokerData, this);
+        Attribute.SetData(__pokerData, this);
         CardFont.CardInit();
         draggable2D.Init();
         CardType = CardType.Poker;
-        if (Package.NumberInt is 0 or 999) CardType = CardType.Joker;
+        if (Attribute.NumberInt is 0 or 999) CardType = CardType.Joker;
         EventListener();
     }
 
@@ -149,7 +146,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                 SelfEventCenter.OnNoneCardPlayed.Invoke();
                 break;
             default:
-                Debug.LogException(new Exception($"卡牌{Package.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
+                Debug.LogException(new Exception($"卡牌{Attribute.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
                 break;
         }
 
@@ -174,7 +171,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                 SelfEventCenter.OnNoneCardPlayedEnd.Invoke();
                 break;
             default:
-                Debug.LogException(new Exception($"卡牌{Package.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
+                Debug.LogException(new Exception($"卡牌{Attribute.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
                 break;
         }
     }

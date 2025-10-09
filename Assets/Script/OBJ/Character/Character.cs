@@ -11,7 +11,7 @@ public class Character : OBJ
     public  CharacterData      Data;
 
     protected TableSystem       TableSystem;
-    public    List<CardPackage> AllPokers => Attribute.HandCards;
+    public    List<CardAttribute> AllPokers => Attribute.HandCards;
 
 
     // protected TableView         Table      => TableSystem.Table;//node 如果有用再开

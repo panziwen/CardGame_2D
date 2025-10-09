@@ -54,4 +54,20 @@ public class DataStream : CustomSingleton<DataStream>
             }
         }
     }
+
+    public void SetCardInHand(CardAttribute cardAttribute)
+    {
+        if (cardAttribute.Parent.owner == BelongTo.Player)
+        {
+            PlayerSaveData.AddCardInHand(cardAttribute.Suit, cardAttribute.NumberInt);
+        }
+        else if (cardAttribute.Parent.owner == BelongTo.Npc)
+        {
+            NpcSaveData.AddCardInHand(cardAttribute.Suit, cardAttribute.NumberInt);
+        }
+        else
+        {
+            CurGameSaveData.AddPublicCard(cardAttribute);
+        }
+    }
 }

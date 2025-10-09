@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-public class CardPackage : BaseSystem
+public class CardAttribute : BaseSystem
 {
     private int       _numberInt = -1;
     public  PokerData PokerData { get; private set; }
@@ -43,7 +43,7 @@ public class CardPackage : BaseSystem
     }
 }
 
-public class DicePackage : BaseSystem
+public class DiceAttribute : BaseSystem
 {
     private readonly EventCenter    _eventCenter;
     private          float          _luckyValue = 0.5f;
@@ -53,7 +53,7 @@ public class DicePackage : BaseSystem
     public           int            Sides;
     public           bool           UnitsPlace;
 
-    public DicePackage(EventCenter eventCenter)
+    public DiceAttribute(EventCenter eventCenter)
     {
         _eventCenter = eventCenter;
     }
@@ -143,8 +143,8 @@ public class DiceFace : BaseSystem
     private SkillData _skillData;
 
     //node 后续可能会引入幸运值之类的设定,当前阶段先随机
-    public  bool        hadInit;
-    private DicePackage parent;
+    public  bool          hadInit;
+    private DiceAttribute parent;
 
     public DiceFace()
     {
@@ -168,7 +168,7 @@ public class DiceFace : BaseSystem
     public TriggerEvent  TriggerEvent  { get; private set; }
     public TriggerTiming TriggerTiming { get; private set; }
 
-    public void InitData(SkillData skillData, DicePackage p)
+    public void InitData(SkillData skillData, DiceAttribute p)
     {
         _skillData = skillData;
         if (parent == null || parent != p) parent = p;

@@ -21,10 +21,10 @@ public class TableSystem : BaseSystem
     public  CharacterAttribute NpcAtt          => DataStream.I.NpcAtt;
 
     public TableView         Table           { get; private set; }
-    public List<CardPackage> PublicCardCells { get; } = new();
-    public List<DicePackage> PublicDiceCells { get; } = new();
+    public List<CardAttribute> PublicCardCells { get; } = new();
+    public List<DiceAttribute> PublicDiceCells { get; } = new();
 
-    public List<DicePackage> UsedDiceCells { get; } = new();
+    public List<DiceAttribute> UsedDiceCells { get; } = new();
 
 
     public CardSystem CardSystem { get; private set; }
@@ -56,9 +56,9 @@ public class TableSystem : BaseSystem
         DiceSystem     = diceSystem;
     }
 
-    public void CreateDiceOBJ(DicePackage dicePackage)
+    public void CreateDiceOBJ(DiceAttribute diceAttribute)
     {
-        if (Table != null) Table.CreateDice(dicePackage);
+        if (Table != null) Table.CreateDice(diceAttribute);
     }
 
     public void CreateTable()
@@ -187,7 +187,7 @@ public class TableSystem : BaseSystem
                 break;
             case BelongTo.Public:
                 Table.publicCardBoxParent.SetCell(card);
-                PublicCardCells.Add(card.Package);
+                PublicCardCells.Add(card.Attribute);
                 break;
         }
 
@@ -276,14 +276,14 @@ public class TableSystem : BaseSystem
         PublicCardCells.Clear();
     }
 
-    public void SetAllDice(List<DicePackage> dices)
+    public void SetAllDice(List<DiceAttribute> dices)
     {
         foreach (var o in dices.Where(o => PublicDiceCells.Contains(o) == false)) PublicDiceCells.Add(o);
     }
 
-    public List<DicePackage> GetRandomDice(int count = 1)
+    public List<DiceAttribute> GetRandomDice(int count = 1)
     {
-        var result = new List<DicePackage>();
+        var result = new List<DiceAttribute>();
         if (PublicDiceCells.Count <= _gameOperation.PublicPoolDiceMinCount && UsedDiceCells.Any())
         {
             PublicDiceCells.AddRange(UsedDiceCells);
@@ -295,17 +295,17 @@ public class TableSystem : BaseSystem
         return result;
     }
 
-    public void RemovePublicDice(List<DicePackage> dices)
+    public void RemovePublicDice(List<DiceAttribute> dices)
     {
         foreach (var dice in dices) RemovePublicDice(dice);
     }
 
-    public void AddUsedDice(List<DicePackage> dices)
+    public void AddUsedDice(List<DiceAttribute> dices)
     {
         UsedDiceCells.AddRange(dices);
     }
 
-    private void RemovePublicDice(DicePackage dices)
+    private void RemovePublicDice(DiceAttribute dices)
     {
         PublicDiceCells.Remove(dices);
     }

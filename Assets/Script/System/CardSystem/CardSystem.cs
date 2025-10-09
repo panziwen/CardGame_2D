@@ -105,7 +105,7 @@ public class CardSystem : BaseSystem
         _decksOfCards = 1;
     }
 
-    public void PushCard(CardPackage cardCell)
+    public void PushCard(CardAttribute cardCell)
     {
         if (cardCell == null) return;
         OBJAnimationUtil.FlipAni(cardCell.Parent, () =>

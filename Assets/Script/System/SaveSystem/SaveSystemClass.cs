@@ -16,6 +16,9 @@ public partial class SaveSystemClass
         public int               CurrentBet;     // 当前本轮最高下注
         public int               LastBet;        //上一次下注
 
+        public Dictionary<Suits, int> PublicCard = new();
+
+        // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊
         public int                     MinBet => CurrentBet - LastBet; //最小下注
         public Dictionary<string, int> SidePot = new();                // 边池总额
 
@@ -81,18 +84,25 @@ public partial class SaveSystemClass
                 Debug.Log("平局");
             }
 
-            MainPot                                     = 0;
+            MainPot                                       = 0;
             SidePot[DataStream.I.PlayerAtt.CharacterName] = 0;
             SidePot[DataStream.I.NpcAtt.CharacterName]    = 0;
+        }
+
+        public void AddPublicCard(CardAttribute card)
+        {
+            PublicCard[card.Suit] = card.NumberInt;
         }
     }
 
     [Serializable]
     public class CharacterSaveData
     {
-        public string       CharacterName;
-        public string       CID;
-        public List<string> History = new();
+        public string                 CharacterName;
+        public string                 CID;
+        public List<string>           History    = new();
+        public Dictionary<Suits, int> CardInHand = new();
+        // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊
 
         public void SetData(Character character)
         {
@@ -103,6 +113,11 @@ public partial class SaveSystemClass
         public void AddHistory(string characterName)
         {
             History.Add(characterName);
+        }
+
+        public void AddCardInHand(Suits suit, int card)
+        {
+            CardInHand[suit] = card;
         }
     }
 

@@ -9,9 +9,9 @@ public class CharacterAttribute : BaseSystem
     private readonly AISystem           _aiSystem;
     private          CharacterData      _characterData;
     public           string             CharacterName;       // 角色名称（例如"Player1"、"AI1"）
-    public           List<DicePackage>  dicePackger = new(); // 骰子
+    public           List<DiceAttribute>  dicePackger = new(); // 骰子
     public           CharacterAttribute Enemy;               // 当前正在下注筹码数
-    public           List<CardPackage>  HandCards = new();   // 当前手牌列表
+    public           List<CardAttribute>  HandCards = new();   // 当前手牌列表
     public           bool               HasActed;            // 当前回合是否已行动
     public           ActionType         ActionType;
     public           bool               HasUsedDice; // 
@@ -62,9 +62,10 @@ public class CharacterAttribute : BaseSystem
     {
         if (card != null)
         {
-            if (HandCards.Contains(card.Package) == false)
+            if (HandCards.Contains(card.Attribute) == false)
             {
-                HandCards.Add(card.Package);
+                HandCards.Add(card.Attribute);
+                DataStream.I.SetCardInHand(card.Attribute);
             }
 
             card.owner = IsPlayer ? BelongTo.Player : BelongTo.Npc;
@@ -88,7 +89,7 @@ public class CharacterAttribute : BaseSystem
             _aiSystem.AIBet(Self);
     }
 
-    public DicePackage UseDice()
+    public DiceAttribute UseDice()
     {
         //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
         var useDice = false;
@@ -148,7 +149,7 @@ public class CharacterAttribute : BaseSystem
         HasActed = ActionType is ActionType.Fold or ActionType.AllIn;
     }
 
-    public void SetCurrentDice(List<DicePackage> dice)
+    public void SetCurrentDice(List<DiceAttribute> dice)
     {
         foreach (var o in dice) dicePackger.Add(o);
     }

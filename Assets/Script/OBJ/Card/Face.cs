@@ -33,8 +33,8 @@ public class Face : Mono
     {
         _isFaceUp = false;
         Hide();
-        number.text = $"{parent.Package.Number}";
-        suits.sprite = parent.Package.Suit switch
+        number.text = $"{parent.Attribute.Number}";
+        suits.sprite = parent.Attribute.Suit switch
         {
             Suits.Spade   => GM.AllGameUseDataSet.Spade,
             Suits.Heart   => GM.AllGameUseDataSet.Heart,
@@ -43,7 +43,7 @@ public class Face : Mono
             _             => null
         };
         cardIcon.sprite = null;
-        info.text       = $"测试{TempTest()}{parent.Package.Number}";
+        info.text       = $"测试{TempTest()}{parent.Attribute.Number}";
         if (parent.owner == BelongTo.Npc)
         {
             parent.gameObject.transform.localEulerAngles = new Vector3(0, 1800, 0);
@@ -53,7 +53,7 @@ public class Face : Mono
 
         string TempTest()
         {
-            return parent.Package.Suit switch
+            return parent.Attribute.Suit switch
             {
                 Suits.Spade   => "♠",
                 Suits.Heart   => "♥",

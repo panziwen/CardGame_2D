@@ -45,10 +45,10 @@ public class TableView : OBJ
         OBJAnimationUtil.ClearHand();
     }
 
-    public void CreateDice(DicePackage dicePackage)
+    public void CreateDice(DiceAttribute diceAttribute)
     {
         var dice = Instantiate(_allGameUseData.Dice);
-        dice.Init(dicePackage);
+        dice.Init(diceAttribute);
     }
 
     public void ShowAll()

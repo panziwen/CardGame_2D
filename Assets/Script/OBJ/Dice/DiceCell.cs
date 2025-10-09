@@ -9,14 +9,14 @@ public class DiceCell : OBJ
     public  Image          valueBg;
     public  TMP_Text       value;
     private DiceFace       _curFace = new();
-    private DicePackage    _dicePackage;
+    private DiceAttribute    _diceAttribute;
     public  Draggable2D    draggable2D;
     public  BelongTo       owner;
 
-    public void Init(DicePackage package)
+    public void Init(DiceAttribute attribute)
     {
-        _dicePackage = package;
-        owner        = _dicePackage.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
+        _diceAttribute = attribute;
+        owner        = _diceAttribute.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
         gameObject.SetActive(false);
         Roll();
     }
@@ -30,9 +30,9 @@ public class DiceCell : OBJ
 
     private void SetDiceVale()
     {
-        _curFace = _dicePackage.GetValue();
+        _curFace = _diceAttribute.GetValue();
         _curFace.DiceRollEnd();
-        Debug.Log($"当前骰子为{_dicePackage.Sides}面骰子");
+        Debug.Log($"当前骰子为{_diceAttribute.Sides}面骰子");
         Debug.Log($"触发骰子第{_curFace.FaceValue}面");
     }
 
@@ -43,7 +43,7 @@ public class DiceCell : OBJ
 
     private void Refresh()
     {
-        var data = _dicePackage.GetValue();
+        var data = _diceAttribute.GetValue();
         if (data != null)
             value.text = data.FaceValue.ToString();
         else

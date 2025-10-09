@@ -51,14 +51,14 @@ public class DiceRule : BaseSystem
         return Side(dice);
     }
 
-    public void GetDiceToCharacter(CharacterAttribute      player, out List<DicePackage> playerDice,
-                                   out List<DicePackage> npcDice)
+    public void GetDiceToCharacter(CharacterAttribute      player, out List<DiceAttribute> playerDice,
+                                   out List<DiceAttribute> npcDice)
     {
         var playerCount = player.IsDealer ? _gameOperation.DiceInitCount : _gameOperation.DiceInitCount - 1;
         var npcCount    = player.IsDealer ? _gameOperation.DiceInitCount - 1 : _gameOperation.DiceInitCount;
 
         // 分配玩家的骰子
-        var selfDice = new List<DicePackage>();
+        var selfDice = new List<DiceAttribute>();
         for (var i = 0; i < playerCount; i++)
         {
             var dice = _tableSystem.GetRandomDice();
@@ -67,7 +67,7 @@ public class DiceRule : BaseSystem
         }
 
         // 分配NPC的骰子
-        var enemyDice = new List<DicePackage>();
+        var enemyDice = new List<DiceAttribute>();
         for (var i = 0; i < npcCount; i++)
         {
             var dice = _tableSystem.GetRandomDice();
