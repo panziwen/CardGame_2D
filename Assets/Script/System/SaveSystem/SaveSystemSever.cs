@@ -5,7 +5,7 @@ using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.U2D;
 
-public partial class SaveSystemSever : CustomSingleton<SaveSystemSever>
+public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 {
     public           string        GameData    = "SaveData/CurGameSaveData";
     public           string        PlayerData  = "SaveData/PlayerCharacter";
@@ -66,7 +66,7 @@ public partial class SaveSystemSever : CustomSingleton<SaveSystemSever>
         if (_isSaving) return;
         var curTime = System.DateTime.Now;
         DataStream.I.CurGameSaveData.Time = curTime.ToString("yy-MM-dd HH:mm:ss");
-        _isSaving                       = true;
+        _isSaving                         = true;
         try
         {
             lock (_saveLock)

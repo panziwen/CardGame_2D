@@ -2,8 +2,8 @@
 	"NpcCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : "Gambler",
-			"CID" : "CID_24",
+			"CharacterName" : "Shapeshifter",
+			"CID" : "CID_23",
 			"History" : [
 				"Lucky Girl"
 			]

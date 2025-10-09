@@ -1,19 +1,25 @@
+using UnityEngine;
+
 public class DataStream : CustomSingleton<DataStream>
 {
     public Character          Player;
+    public CharacterAttribute PlayerAtt => Player.Attribute;
+
     public Character          Npc;
-    public CharacterAttribute NpcAtt    => Player.Attribute;
-    public CharacterAttribute PlayerAtt => Npc.Attribute;
+    public CharacterAttribute NpcAtt => Npc.Attribute;
 
     public bool CanContinueThisGame =>
         PlayerAtt.Chips >= CurGameSaveData.BigBlind && NpcAtt.Chips >= CurGameSaveData.BigBlind;
 
-    public bool                                NextState      => PlayerAtt.HasActed && NpcAtt.HasActed;
-    public int                                 CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
-    public SaveSystemClass.CurGameSaveData     CurGameSaveData = new SaveSystemClass.CurGameSaveData();
-    public SaveSystemClass.CharacterSaveData   PlayerSaveData  = new SaveSystemClass.CharacterSaveData();
-    public SaveSystemClass.CharacterSaveData   NpcSaveData     = new SaveSystemClass.CharacterSaveData();
-    public SaveSystemClass.GameSettingSaveData GameSetting     = new SaveSystemClass.GameSettingSaveData();
+    public bool NextState      => PlayerAtt.HasActed && NpcAtt.HasActed;
+    public int  CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
+
+    [HideInInspector] public SaveSystemClass.CurGameSaveData   CurGameSaveData = new SaveSystemClass.CurGameSaveData();
+    [HideInInspector] public SaveSystemClass.CharacterSaveData PlayerSaveData = new SaveSystemClass.CharacterSaveData();
+    [HideInInspector] public SaveSystemClass.CharacterSaveData NpcSaveData = new SaveSystemClass.CharacterSaveData();
+
+    [HideInInspector]
+    public SaveSystemClass.GameSettingSaveData GameSetting = new SaveSystemClass.GameSettingSaveData();
 
     public void SetCharacter(Character characterData)
     {
