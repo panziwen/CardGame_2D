@@ -8,7 +8,7 @@ public class BettingPanel : BaseUI
     [SerializeField] private TitleBtn      Raise;
     [SerializeField] private TitleBtn      Fold;
     [SerializeField] private TitleBtn      AllIn;
-    private                  Character     self => DataStream.Player;
+    private                  Character     self => DataStream.I.Player;
     private                  BettingSystem _bettingSystem;
     private                  EventCenter   _eventCenter;
 
@@ -91,7 +91,7 @@ public class BettingPanel : BaseUI
         if (self.HasActed)
         {
             ClosePanel();
-            if (DataStream.NextState)
+            if (DataStream.I.NextState)
                 _eventCenter.ChangeGameState.Invoke();
             else
                 _eventCenter.RotateAction.Invoke();

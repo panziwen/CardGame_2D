@@ -5,28 +5,28 @@ using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.U2D;
 
-public static partial class SaveSystem
+public partial class SaveSystemSever : CustomSingleton<SaveSystemSever>
 {
-    public static           string        GameData    = "SaveData/CurGameSaveData";
-    public static           string        PlayerData  = "SaveData/PlayerCharacter";
-    public static           string        NpcData     = "SaveData/NpcCharacter";
-    public static           string        GameSetting = "SaveData/GameSetting";
-    private static          GameOperation _gameOperation;
-    private static          Coroutine     _autoSaveRoutine;
-    private static          bool          _isSaving = false;        // 防重入
-    private static readonly object        _saveLock = new object(); // 简单互斥
+    public           string        GameData    = "SaveData/CurGameSaveData";
+    public           string        PlayerData  = "SaveData/PlayerCharacter";
+    public           string        NpcData     = "SaveData/NpcCharacter";
+    public           string        GameSetting = "SaveData/GameSetting";
+    private          GameOperation _gameOperation;
+    private          Coroutine     _autoSaveRoutine;
+    private          bool          _isSaving = false;        // 防重入
+    private readonly object        _saveLock = new object(); // 简单互斥
 
-    public static void Connect(GameOperation gameOperation)
+    public void Connect(GameOperation gameOperation)
     {
         _gameOperation = gameOperation;
     }
 
 
-    public static void Init()
+    public void Init()
     {
-        if (DataStream.GameSetting != null && _gameOperation != null)
+        if (DataStream.I.GameSetting != null && _gameOperation != null)
         {
-            if (DataStream.GameSetting.AutoSave)
+            if (DataStream.I.GameSetting.AutoSave)
             {
                 // 启动自动存档协程（若已存在则先停止）
                 if (_autoSaveRoutine != null)
@@ -48,7 +48,7 @@ public static partial class SaveSystem
         }
     }
 
-    private static System.Collections.IEnumerator AutoSaveLoop()
+    private System.Collections.IEnumerator AutoSaveLoop()
     {
         // 初次延迟可选：yield return null;
         while (true)
@@ -61,11 +61,11 @@ public static partial class SaveSystem
     }
 
 
-    public static void Save()
+    public void Save()
     {
         if (_isSaving) return;
         var curTime = System.DateTime.Now;
-        DataStream.CurGameSaveData.Time = curTime.ToString("yy-MM-dd HH:mm:ss");
+        DataStream.I.CurGameSaveData.Time = curTime.ToString("yy-MM-dd HH:mm:ss");
         _isSaving                       = true;
         try
         {
@@ -81,10 +81,10 @@ public static partial class SaveSystem
                 Directory.CreateDirectory(Path.GetDirectoryName(NpcPath));
                 Directory.CreateDirectory(Path.GetDirectoryName(GameSettingPath));
 
-                ES3.Save("CurGameSaveData", DataStream.CurGameSaveData, GamePath);
-                ES3.Save("PlayerCharacter", DataStream.PlayerSaveData,  PlayerPath);
-                ES3.Save("NpcCharacter",    DataStream.NpcSaveData,     NpcPath);
-                ES3.Save("GameSetting",     DataStream.GameSetting,     GameSettingPath);
+                ES3.Save("CurGameSaveData", DataStream.I.CurGameSaveData, GamePath);
+                ES3.Save("PlayerCharacter", DataStream.I.PlayerSaveData,  PlayerPath);
+                ES3.Save("NpcCharacter",    DataStream.I.NpcSaveData,     NpcPath);
+                ES3.Save("GameSetting",     DataStream.I.GameSetting,     GameSettingPath);
             }
         }
         finally
@@ -93,20 +93,20 @@ public static partial class SaveSystem
         }
     }
 
-    public static void Save<T>(string key, string path, T data)
+    public void Save<T>(string key, string path, T data)
     {
         ES3.Save(key, data, path);
     }
 
-    public static void Load()
+    public void Load()
     {
         var GamePath = Path.Combine(Application.dataPath, GameData + ".es3");
         var PlayerPath = Path.Combine(Application.dataPath, PlayerData + ".es3");
         var NpcPath = Path.Combine(Application.dataPath, NpcData + ".es3");
         var GameSettingPath = Path.Combine(Application.dataPath, GameSetting + ".es3");
-        DataStream.CurGameSaveData = ES3.Load("CurGameSaveData", GamePath) as SaveSystemClass.CurGameSaveData;
-        DataStream.PlayerSaveData  = ES3.Load("PlayerCharacter", PlayerPath) as SaveSystemClass.CharacterSaveData;
-        DataStream.NpcSaveData     = ES3.Load("NpcCharacter", NpcPath) as SaveSystemClass.CharacterSaveData;
-        DataStream.GameSetting     = ES3.Load("GameSetting", GameSettingPath) as SaveSystemClass.GameSettingSaveData;
+        DataStream.I.CurGameSaveData = ES3.Load("CurGameSaveData", GamePath) as SaveSystemClass.CurGameSaveData;
+        DataStream.I.PlayerSaveData  = ES3.Load("PlayerCharacter", PlayerPath) as SaveSystemClass.CharacterSaveData;
+        DataStream.I.NpcSaveData     = ES3.Load("NpcCharacter", NpcPath) as SaveSystemClass.CharacterSaveData;
+        DataStream.I.GameSetting     = ES3.Load("GameSetting", GameSettingPath) as SaveSystemClass.GameSettingSaveData;
     }
 }

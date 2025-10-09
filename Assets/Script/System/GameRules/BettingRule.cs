@@ -4,11 +4,11 @@ using Random = UnityEngine.Random;
 
 public class BettingRule : BaseSystem
 {
-    private BettingSystem    _bettingSystem;
-    private EventCenter      _eventCenter;
-    private bool             _thisGameFirst = true;
-    private CharacterAttribute PlayerAtt => DataStream.PlayerAtt;
-    private CharacterAttribute NpcAtt    => DataStream.NpcAtt;
+    private BettingSystem      _bettingSystem;
+    private EventCenter        _eventCenter;
+    private bool               _thisGameFirst = true;
+    private CharacterAttribute PlayerAtt => DataStream.I.PlayerAtt;
+    private CharacterAttribute NpcAtt    => DataStream.I.NpcAtt;
 
     public void Init()
     {
@@ -97,9 +97,9 @@ public class BettingRule : BaseSystem
 
         // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
         smallBlindPlayer.SetBlind(smallBlind);
-        DataStream.CurGameSaveData.SetCurrentBet(smallBlind);
+        DataStream.I.CurGameSaveData.SetCurrentBet(smallBlind);
         bigBlindPlayer.SetBlind(bigBlind);
-        DataStream.CurGameSaveData.SetCurrentBet(bigBlind);
+        DataStream.I.CurGameSaveData.SetCurrentBet(bigBlind);
         Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {_bettingSystem.SmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {_bettingSystem.BigBlind}。");
     }
 

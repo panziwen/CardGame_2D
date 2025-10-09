@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class BettingRaise : BaseUI
 {
-    private                  Character     self => DataStream.Player;
+    private                  Character     self => DataStream.I.Player;
     private                  BettingSystem _bettingSystem;
     [SerializeField] private TMP_Text      txt;
     [SerializeField] private TitleBtn      Add;
@@ -28,7 +28,7 @@ public class BettingRaise : BaseUI
 
     public void SetBet()
     {
-        _minBet  = DataStream.CurGameSaveData.MinBet;
+        _minBet  = DataStream.I.CurGameSaveData.MinBet;
         _curBet  = _minBet;
         txt.text = _curBet.ToString();
     }
@@ -36,9 +36,9 @@ public class BettingRaise : BaseUI
     private void AddEvent()
     {
         _curBet += _minBet;
-        if (_curBet >= DataStream.PlayerAtt.Chips)
+        if (_curBet >= DataStream.I.PlayerAtt.Chips)
         {
-            _curBet = DataStream.PlayerAtt.Chips;
+            _curBet = DataStream.I.PlayerAtt.Chips;
         }
 
         txt.text = _curBet.ToString();
@@ -57,7 +57,7 @@ public class BettingRaise : BaseUI
 
     private void ConfirmEvent()
     {
-        _bettingSystem.Raise(DataStream.PlayerAtt.Self, _curBet);
+        _bettingSystem.Raise(DataStream.I.PlayerAtt.Self, _curBet);
     }
 
     private void BackEvent()

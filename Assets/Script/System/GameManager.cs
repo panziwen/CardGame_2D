@@ -52,8 +52,8 @@
 
     private void SaveSystemInit()
     {
-        SaveSystem.Connect(GameOperation);
-        SaveSystem.Init();
+        SaveSystemSever.I.Connect(GameOperation);
+        SaveSystemSever.I.Init();
     }
 
     private void SystemInit()

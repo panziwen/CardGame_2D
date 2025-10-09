@@ -7,13 +7,13 @@ public class BettingSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    private CharacterAttribute PlayerAtt  => DataStream.PlayerAtt;
-    private CharacterAttribute NpcAtt     => DataStream.NpcAtt;
-    public  int              BigBlind   => DataStream.CurGameSaveData.BigBlind;
-    public  int              SmallBlind => DataStream.CurGameSaveData.SmallBlind;
-    public  int              MinBet     => DataStream.CurGameSaveData.LastBet;
-    public  int              MinRaise   => DataStream.CurGameSaveData.MinBet;     //最小加注
-    public  int              CurrentBet => DataStream.CurGameSaveData.CurrentBet; // 当前本轮最高下注
+    private CharacterAttribute PlayerAtt  => DataStream.I.PlayerAtt;
+    private CharacterAttribute NpcAtt     => DataStream.I.NpcAtt;
+    public  int              BigBlind   => DataStream.I.CurGameSaveData.BigBlind;
+    public  int              SmallBlind => DataStream.I.CurGameSaveData.SmallBlind;
+    public  int              MinBet     => DataStream.I.CurGameSaveData.LastBet;
+    public  int              MinRaise   => DataStream.I.CurGameSaveData.MinBet;     //最小加注
+    public  int              CurrentBet => DataStream.I.CurGameSaveData.CurrentBet; // 当前本轮最高下注
 
     public void Init(BettingRule bettingRule, EventCenter eventCenter, TableSystem tableSystem)
     {
@@ -26,8 +26,8 @@ public class BettingSystem : BaseSystem
 
     public void NewGameInit()
     {
-        DataStream.PlayerAtt.ResetForNewGame();
-        DataStream.NpcAtt.ResetForNewGame();
+        DataStream.I.PlayerAtt.ResetForNewGame();
+        DataStream.I.NpcAtt.ResetForNewGame();
         _eventCenter.RefreshCharacter.Invoke();
     }
 
@@ -39,7 +39,7 @@ public class BettingSystem : BaseSystem
 
     public void SetBlinds(int bb, int sb)
     {
-        DataStream.CurGameSaveData.SetBlinds(bb, sb);
+        DataStream.I.CurGameSaveData.SetBlinds(bb, sb);
     }
 
     public void Check(Character character)
@@ -73,7 +73,7 @@ public class BettingSystem : BaseSystem
         if (check > 0)
         {
             var actualBet = Math.Min(betToCall, character.Chips);
-            DataStream.CurGameSaveData.SetCurrentBet(actualBet);
+            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
             character.ModifyChips(-actualBet);
             character.HasActed   = true;
             character.ActionType = ActionType.Call;
@@ -97,7 +97,7 @@ public class BettingSystem : BaseSystem
         if (raiseAmount > 0)
         {
             var actualBet = Math.Min(raiseAmount, character.Chips);
-            DataStream.CurGameSaveData.SetCurrentBet(actualBet);
+            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
             character.ModifyChips(-actualBet);
             character.ActionType = ActionType.Raise;
             character.HasActed   = true;
@@ -120,7 +120,7 @@ public class BettingSystem : BaseSystem
         var allinAmount = character.Chips;
         if (allinAmount > 0)
         {
-            DataStream.CurGameSaveData.SetCurrentBet(allinAmount);
+            DataStream.I.CurGameSaveData.SetCurrentBet(allinAmount);
             character.ModifyChips(-allinAmount);
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;

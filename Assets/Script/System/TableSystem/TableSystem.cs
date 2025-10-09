@@ -8,17 +8,17 @@ using Object = UnityEngine.Object;
 
 public class TableSystem : BaseSystem
 {
-    public  List<CardCell>    _allCardCells = new();
-    private AllGameUseDataSet _allGameUseDataSet;
-    private BettingSystem     _bettingSystem;
-    private EventCenter       _eventCenter;
-    private GameOperation     _gameOperation;
-    public  GameState         CurrentState    { get; private set; } = GameState.NotStarted;
-    public  GameOperation     GameOperation   => _gameOperation;
-    private int               PlayerCardCount => DataStream.PlayerAtt.HandCards.Count;
-    private int               NpcCardCount    => DataStream.NpcAtt.HandCards.Count;
-    public  CharacterAttribute  PlayerAtt       => DataStream.PlayerAtt;
-    public  CharacterAttribute  NpcAtt          => DataStream.NpcAtt;
+    public  List<CardCell>     _allCardCells = new();
+    private AllGameUseDataSet  _allGameUseDataSet;
+    private BettingSystem      _bettingSystem;
+    private EventCenter        _eventCenter;
+    private GameOperation      _gameOperation;
+    public  GameState          CurrentState    { get; private set; } = GameState.NotStarted;
+    public  GameOperation      GameOperation   => _gameOperation;
+    private int                PlayerCardCount => DataStream.I.PlayerAtt.HandCards.Count;
+    private int                NpcCardCount    => DataStream.I.NpcAtt.HandCards.Count;
+    public  CharacterAttribute PlayerAtt       => DataStream.I.PlayerAtt;
+    public  CharacterAttribute NpcAtt          => DataStream.I.NpcAtt;
 
     public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
@@ -31,7 +31,7 @@ public class TableSystem : BaseSystem
 
     public DiceSystem DiceSystem { get; private set; }
 
-    public  bool           CanContinueThisGame => DataStream.CanContinueThisGame;
+    public  bool           CanContinueThisGame => DataStream.I.CanContinueThisGame;
     private List<BelongTo> _lastDealBelongTo = new();
     private BelongTo       LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
     private BelongTo       _belongTo;
@@ -45,7 +45,7 @@ public class TableSystem : BaseSystem
 
     public void SetCharacter()
     {
-        DataStream.CurGameSaveData.Init();
+        DataStream.I.CurGameSaveData.Init();
         _bettingSystem.NewGameInit();
     }
 
@@ -248,7 +248,7 @@ public class TableSystem : BaseSystem
 
     public void GetChips(float playerScore, int npcScore)
     {
-        DataStream.CurGameSaveData.ClearPot(playerScore, npcScore);
+        DataStream.I.CurGameSaveData.ClearPot(playerScore, npcScore);
     }
 
     public void FlipAllCard()

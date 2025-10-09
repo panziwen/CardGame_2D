@@ -30,7 +30,7 @@ public static class CharacterUtility
                 characterPrefab.CharacterInit(data, _aiSystem, _tableSystem, _eventCenter);
             }
 
-            DataStream.SetCharacter(characterPrefab);
+            DataStream.I.SetCharacter(characterPrefab);
             return characterPrefab;
         }
 

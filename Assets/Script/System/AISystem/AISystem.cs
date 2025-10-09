@@ -44,7 +44,7 @@ public class AISystem : BaseSystem
         SetAction(self, toCall, toRise, selfAction); // 执行决定的行动
 
         // 轮换行动
-        if (DataStream.NextState)
+        if (DataStream.I.NextState)
             _eventCenter.ChangeGameState.Invoke();
         else
             _eventCenter.RotateAction.Invoke();

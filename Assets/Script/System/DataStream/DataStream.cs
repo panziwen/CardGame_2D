@@ -1,21 +1,21 @@
-public static class DataStream
+public class DataStream : CustomSingleton<DataStream>
 {
-    public static Character          Player;
-    public static Character          Npc;
-    public static CharacterAttribute NpcAtt    => Player.Attribute;
-    public static CharacterAttribute PlayerAtt => Npc.Attribute;
+    public Character          Player;
+    public Character          Npc;
+    public CharacterAttribute NpcAtt    => Player.Attribute;
+    public CharacterAttribute PlayerAtt => Npc.Attribute;
 
-    public static bool CanContinueThisGame =>
+    public bool CanContinueThisGame =>
         PlayerAtt.Chips >= CurGameSaveData.BigBlind && NpcAtt.Chips >= CurGameSaveData.BigBlind;
 
-    public static bool NextState => PlayerAtt.HasActed && NpcAtt.HasActed;
-    public static int CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
-    public static SaveSystemClass.CurGameSaveData CurGameSaveData = new SaveSystemClass.CurGameSaveData();
-    public static SaveSystemClass.CharacterSaveData PlayerSaveData = new SaveSystemClass.CharacterSaveData();
-    public static SaveSystemClass.CharacterSaveData NpcSaveData = new SaveSystemClass.CharacterSaveData();
-    public static SaveSystemClass.GameSettingSaveData GameSetting = new SaveSystemClass.GameSettingSaveData();
+    public bool                                NextState      => PlayerAtt.HasActed && NpcAtt.HasActed;
+    public int                                 CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
+    public SaveSystemClass.CurGameSaveData     CurGameSaveData = new SaveSystemClass.CurGameSaveData();
+    public SaveSystemClass.CharacterSaveData   PlayerSaveData  = new SaveSystemClass.CharacterSaveData();
+    public SaveSystemClass.CharacterSaveData   NpcSaveData     = new SaveSystemClass.CharacterSaveData();
+    public SaveSystemClass.GameSettingSaveData GameSetting     = new SaveSystemClass.GameSettingSaveData();
 
-    public static void SetCharacter(Character characterData)
+    public void SetCharacter(Character characterData)
     {
         if (characterData.IsPlayer)
         {
@@ -24,7 +24,7 @@ public static class DataStream
                 Player = characterData;
                 PlayerSaveData.SetData(characterData);
                 CurGameSaveData.PlayerSaveData = PlayerSaveData;
-                SaveSystem.Save();
+                SaveSystemSever.I.Save();
             }
             else
             {
@@ -40,7 +40,7 @@ public static class DataStream
                 CurGameSaveData.NpcSaveData = NpcSaveData;
                 PlayerSaveData.AddHistory(NpcSaveData.CharacterName);
                 NpcSaveData.AddHistory(PlayerSaveData.CharacterName);
-                SaveSystem.Save();
+                SaveSystemSever.I.Save();
             }
             else
             {

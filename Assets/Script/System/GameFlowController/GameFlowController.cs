@@ -79,14 +79,14 @@ public class GameFlowController : BaseSystem
 
     public void ConnectCharacter()
     {
-        if (DataStream.Player == null || DataStream.Npc == null)
+        if (DataStream.I.Player == null || DataStream.I.Npc == null)
         {
             Debug.LogException(new Exception("当前玩家或者敌人的数据为空,请检查具体数据"));
             return;
         }
 
-        DataStream.Player.ConnectEnemy(DataStream.Npc);
-        DataStream.Npc.ConnectEnemy(DataStream.Player);
+        DataStream.I.Player.ConnectEnemy(DataStream.I.Npc);
+        DataStream.I.Npc.ConnectEnemy(DataStream.I.Player);
         _tableSystem.SetCharacter();
     }
 
@@ -217,7 +217,7 @@ public class GameFlowController : BaseSystem
         if (_tableSystem.CanContinueThisGame == false)
         {
             Debug.Log("Chips is not enough,GameEnd");
-            Debug.Log($"Final Winner is {(DataStream.Player.Attribute.Chips > DataStream.Npc.Attribute.Chips ? DataStream.Player.Attribute.CharacterName : DataStream.Npc.Attribute.CharacterName)}");
+            Debug.Log($"Final Winner is {(DataStream.I.Player.Attribute.Chips > DataStream.I.Npc.Attribute.Chips ? DataStream.I.Player.Attribute.CharacterName : DataStream.I.Npc.Attribute.CharacterName)}");
             return;
         }
 
@@ -228,8 +228,8 @@ public class GameFlowController : BaseSystem
 
         void ClearCardsInHand()
         {
-            DataStream.Player.Attribute.HandCards.Clear();
-            DataStream.Npc.Attribute.HandCards.Clear();
+            DataStream.I.Player.Attribute.HandCards.Clear();
+            DataStream.I.Npc.Attribute.HandCards.Clear();
         }
     }
 

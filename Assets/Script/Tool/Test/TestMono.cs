@@ -28,12 +28,12 @@ public class TestMono : BaseUI
     [Button]
     public void SaveData()
     {
-        SaveSystem.Save();
+        SaveSystemSever.I.Save();
     }
 
     [Button]
     public void LoadData()
     {
-        SaveSystem.Load();
+        SaveSystemSever.I.Load();
     }
 }
