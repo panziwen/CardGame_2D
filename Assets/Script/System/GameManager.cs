@@ -26,6 +26,7 @@
         CreateSystem();
         SaveSystemInit();
         SystemInit();
+        UtilityInit();
         _hadInit = true;
     }
 
@@ -74,5 +75,10 @@
         GlobalUIManager.I.Connect(BettingSystem, EventCenter, GameController);
         OBJAnimationUtil.Init(GameOperation);
         Input2DRaycastController.I.Init();
+    }
+
+    private void UtilityInit()
+    {
+        CharacterUtility.Init(AllGameUseDataSet, AI, TableSystem, EventCenter);
     }
 }

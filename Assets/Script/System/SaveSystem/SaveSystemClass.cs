@@ -7,32 +7,30 @@ public partial class SaveSystemClass
     [Serializable]
     public class CurGameSaveData
     {
-        public int BigBlind; // 大盲注金额
-        public int SmallBlind; // 小盲注金额
-        public int MainPot; // 主池总额
-        public int CurrentBet; // 当前本轮最高下注
-        public int LastBet; //上一次下注
-        public int MinBet => CurrentBet - LastBet; //最小下注
-        public CharacterPackage NpcAtt;
-        public CharacterPackage PlayerAtt;
-        public Dictionary<CharacterPackage, int> SidePot = new(); // 边池总额
-        public bool CanContinueThisGame => PlayerAtt.Chips >= BigBlind && NpcAtt.Chips >= BigBlind;
-        public bool NextState => PlayerAtt.HasActed && NpcAtt.HasActed;
-        public int CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
+        public CharacterSaveData NpcSaveData;    //角色存档
+        public CharacterSaveData PlayerSaveData; //角色存档
 
-        public void Init(Character player, Character npc)
+        public int BigBlind;   // 大盲注金额
+        public int SmallBlind; // 小盲注金额
+        public int MainPot;    // 主池总额
+        public int CurrentBet; // 当前本轮最高下注
+        public int LastBet;    //上一次下注
+
+        public int MinBet => CurrentBet - LastBet; //最小下注
+
+        // public CharacterPackage DataStream.NpcAtt;
+        // public CharacterPackage DataStream.PlayerAtt;
+        public Dictionary<CharacterPackage, int> SidePot = new(); // 边池总额
+
+        public void Init()
         {
-            PlayerAtt = player.Attribute;
-            NpcAtt    = npc.Attribute;
-            PlayerAtt.ResetForNewGame();
-            NpcAtt.ResetForNewGame();
             SmallBlind = 0;
             BigBlind   = 0;
             LastBet    = 0;
             CurrentBet = 0;
             MainPot    = 0;
-            SidePot.Add(PlayerAtt, 0);
-            SidePot.Add(NpcAtt,    0);
+            SidePot.Add(DataStream.PlayerAtt, 0);
+            SidePot.Add(DataStream.NpcAtt,    0);
         }
 
         public void SetBlinds(int bb, int sb)
@@ -55,40 +53,40 @@ public partial class SaveSystemClass
             Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
             if (playerScore > npcScore)
             {
-                PlayerAtt.AddChips(MainPot);
-                PlayerAtt.AddChips(SidePot[PlayerAtt]);
+                DataStream.PlayerAtt.AddChips(MainPot);
+                DataStream.PlayerAtt.AddChips(SidePot[DataStream.PlayerAtt]);
                 Debug.Log("玩家胜利！");
             }
             else if (playerScore < npcScore)
             {
-                NpcAtt.AddChips(MainPot);
-                NpcAtt.AddChips(SidePot[PlayerAtt]);
+                DataStream.NpcAtt.AddChips(MainPot);
+                DataStream.NpcAtt.AddChips(SidePot[DataStream.PlayerAtt]);
                 Debug.Log("对家胜利！");
             }
             else
             {
                 var splitAmount = MainPot / 2;
                 var remainder   = MainPot % 2;
-                PlayerAtt.ModifyChips(splitAmount);
-                PlayerAtt.AddChips(SidePot[PlayerAtt]);
-                NpcAtt.ModifyChips(splitAmount);
-                NpcAtt.AddChips(SidePot[NpcAtt]);
-                if (PlayerAtt.IsDealer)
+                DataStream.PlayerAtt.ModifyChips(splitAmount);
+                DataStream.PlayerAtt.AddChips(SidePot[DataStream.PlayerAtt]);
+                DataStream.NpcAtt.ModifyChips(splitAmount);
+                DataStream.NpcAtt.AddChips(SidePot[DataStream.NpcAtt]);
+                if (DataStream.PlayerAtt.IsDealer)
                 {
-                    NpcAtt.AddChips(remainder);
+                    DataStream.NpcAtt.AddChips(remainder);
                 }
                 else
                 {
-                    NpcAtt.AddChips(splitAmount);
-                    PlayerAtt.AddChips(remainder);
+                    DataStream.NpcAtt.AddChips(splitAmount);
+                    DataStream.PlayerAtt.AddChips(remainder);
                 }
 
                 Debug.Log("平局");
             }
 
-            MainPot            = 0;
-            SidePot[PlayerAtt] = 0;
-            SidePot[NpcAtt]    = 0;
+            MainPot                       = 0;
+            SidePot[DataStream.PlayerAtt] = 0;
+            SidePot[DataStream.NpcAtt]    = 0;
         }
     }
 

@@ -20,19 +20,19 @@ public class BetDis : BaseUI
 
     public void Refresh()
     {
-        if (DataStream.CurGameSaveData.PlayerAtt.IsDealer)
+        if (DataStream.PlayerAtt.IsDealer)
         {
-            dealerName.text    = DataStream.CurGameSaveData.PlayerAtt.CharacterName;
-            dealerBet.text     = DataStream.CurGameSaveData.PlayerAtt.CurrentBet.ToString();
-            notDealerName.text = DataStream.CurGameSaveData.NpcAtt.CharacterName;
-            notDealerBet.text  = DataStream.CurGameSaveData.NpcAtt.CurrentBet.ToString();
+            dealerName.text    = DataStream.PlayerAtt.CharacterName;
+            dealerBet.text     = DataStream.PlayerAtt.CurrentBet.ToString();
+            notDealerName.text = DataStream.NpcAtt.CharacterName;
+            notDealerBet.text  = DataStream.NpcAtt.CurrentBet.ToString();
         }
         else
         {
-            notDealerName.text = DataStream.CurGameSaveData.PlayerAtt.CharacterName;
-            notDealerBet.text  = DataStream.CurGameSaveData.PlayerAtt.CurrentBet.ToString();
-            dealerName.text    = DataStream.CurGameSaveData.NpcAtt.CharacterName;
-            dealerBet.text     = DataStream.CurGameSaveData.NpcAtt.CurrentBet.ToString();
+            notDealerName.text = DataStream.PlayerAtt.CharacterName;
+            notDealerBet.text  = DataStream.PlayerAtt.CurrentBet.ToString();
+            dealerName.text    = DataStream.NpcAtt.CharacterName;
+            dealerBet.text     = DataStream.NpcAtt.CurrentBet.ToString();
         }
 
         total.text = "当前主池:" + $"{DataStream.CurGameSaveData.MainPot}";

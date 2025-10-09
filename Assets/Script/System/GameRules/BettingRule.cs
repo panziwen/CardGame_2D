@@ -7,8 +7,8 @@ public class BettingRule : BaseSystem
     private BettingSystem    _bettingSystem;
     private EventCenter      _eventCenter;
     private bool             _thisGameFirst = true;
-    private CharacterPackage PlayerAtt => DataStream.CurGameSaveData.PlayerAtt;
-    private CharacterPackage NpcAtt    => DataStream.CurGameSaveData.NpcAtt;
+    private CharacterPackage PlayerAtt => DataStream.PlayerAtt;
+    private CharacterPackage NpcAtt    => DataStream.NpcAtt;
 
     public void Init()
     {

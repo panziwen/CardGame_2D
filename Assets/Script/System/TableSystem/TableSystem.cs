@@ -15,10 +15,10 @@ public class TableSystem : BaseSystem
     private GameOperation     _gameOperation;
     public  GameState         CurrentState    { get; private set; } = GameState.NotStarted;
     public  GameOperation     GameOperation   => _gameOperation;
-    private int               PlayerCardCount => DataStream.CurGameSaveData.PlayerAtt.HandCards.Count;
-    private int               NpcCardCount    => DataStream.CurGameSaveData.NpcAtt.HandCards.Count;
-    public  CharacterPackage  PlayerAtt       => DataStream.CurGameSaveData.PlayerAtt;
-    public  CharacterPackage  NpcAtt          => DataStream.CurGameSaveData.NpcAtt;
+    private int               PlayerCardCount => DataStream.PlayerAtt.HandCards.Count;
+    private int               NpcCardCount    => DataStream.NpcAtt.HandCards.Count;
+    public  CharacterPackage  PlayerAtt       => DataStream.PlayerAtt;
+    public  CharacterPackage  NpcAtt          => DataStream.NpcAtt;
 
     public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();
@@ -31,7 +31,7 @@ public class TableSystem : BaseSystem
 
     public DiceSystem DiceSystem { get; private set; }
 
-    public  bool           CanContinueThisGame => DataStream.CurGameSaveData.CanContinueThisGame;
+    public  bool           CanContinueThisGame => DataStream.CanContinueThisGame;
     private List<BelongTo> _lastDealBelongTo = new();
     private BelongTo       LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
     private BelongTo       _belongTo;
@@ -43,9 +43,9 @@ public class TableSystem : BaseSystem
         _gameOperation     = gameOperation;
     }
 
-    public void SetCharacter(Character player, Character npc)
+    public void SetCharacter()
     {
-        DataStream.CurGameSaveData.Init(player, npc);
+        DataStream.CurGameSaveData.Init();
         _bettingSystem.NewGameInit();
     }
 

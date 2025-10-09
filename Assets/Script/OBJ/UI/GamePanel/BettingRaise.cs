@@ -36,9 +36,9 @@ public class BettingRaise : BaseUI
     private void AddEvent()
     {
         _curBet += _minBet;
-        if (_curBet >= DataStream.CurGameSaveData.PlayerAtt.Chips)
+        if (_curBet >= DataStream.PlayerAtt.Chips)
         {
-            _curBet = DataStream.CurGameSaveData.PlayerAtt.Chips;
+            _curBet = DataStream.PlayerAtt.Chips;
         }
 
         txt.text = _curBet.ToString();
@@ -57,7 +57,7 @@ public class BettingRaise : BaseUI
 
     private void ConfirmEvent()
     {
-        _bettingSystem.Raise(DataStream.CurGameSaveData.PlayerAtt.Self, _curBet);
+        _bettingSystem.Raise(DataStream.PlayerAtt.Self, _curBet);
     }
 
     private void BackEvent()

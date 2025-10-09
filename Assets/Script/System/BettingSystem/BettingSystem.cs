@@ -7,8 +7,8 @@ public class BettingSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    private CharacterPackage PlayerAtt  => DataStream.CurGameSaveData.PlayerAtt;
-    private CharacterPackage NpcAtt     => DataStream.CurGameSaveData.NpcAtt;
+    private CharacterPackage PlayerAtt  => DataStream.PlayerAtt;
+    private CharacterPackage NpcAtt     => DataStream.NpcAtt;
     public  int              BigBlind   => DataStream.CurGameSaveData.BigBlind;
     public  int              SmallBlind => DataStream.CurGameSaveData.SmallBlind;
     public  int              MinBet     => DataStream.CurGameSaveData.LastBet;
@@ -26,8 +26,8 @@ public class BettingSystem : BaseSystem
 
     public void NewGameInit()
     {
-        DataStream.CurGameSaveData.PlayerAtt.ResetForNewGame();
-        DataStream.CurGameSaveData.NpcAtt.ResetForNewGame();
+        DataStream.PlayerAtt.ResetForNewGame();
+        DataStream.NpcAtt.ResetForNewGame();
         _eventCenter.RefreshCharacter.Invoke();
     }
 

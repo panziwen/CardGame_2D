@@ -15,10 +15,7 @@ public class GameFlowController : BaseSystem
     private DiceSystem        _diceSystem;
     private EventCenter       _eventCenter;
     private GameOperation     _gameOperation;
-
-    private Character   _npc;
-    private Character   _player;
-    private TableSystem _tableSystem;
+    private TableSystem       _tableSystem;
 
     private CustomEvent ChangeGameState    => _eventCenter.ChangeGameState;
     private CustomEvent ChoseDealer        => _eventCenter.ChoseDealer;
@@ -45,35 +42,6 @@ public class GameFlowController : BaseSystem
         _gameOperation     = gameOperation;
         EventListener();
         Connect();
-    }
-
-    public Character CreateCharacter(CharacterData data)
-    {
-        if (data != null)
-        {
-            var       character       = _allGameUseDataSet.Character.Find(d => d.Name == data.f_CID);
-            Character characterPrefab = null;
-            if (character != null && character.Prefab != null)
-            {
-                characterPrefab = Object.Instantiate(character.Prefab);
-                characterPrefab.CharacterInit(data, _aiSystem, _tableSystem, _eventCenter);
-            }
-
-            if (data.IsPlayer())
-            {
-                _player = characterPrefab;
-            }
-
-            if (data.IsNpc() || data.IsBoss())
-            {
-                _npc = characterPrefab;
-            }
-
-            return characterPrefab;
-        }
-
-        Debug.LogException(new Exception("当前传入数据为空,请检查表格数据"));
-        return null;
     }
 
     protected sealed override void EventListener()
@@ -111,15 +79,15 @@ public class GameFlowController : BaseSystem
 
     public void ConnectCharacter()
     {
-        if (_player == null || _npc == null)
+        if (DataStream.Player == null || DataStream.Npc == null)
         {
             Debug.LogException(new Exception("当前玩家或者敌人的数据为空,请检查具体数据"));
             return;
         }
 
-        _player.ConnectEnemy(_npc);
-        _npc.ConnectEnemy(_player);
-        _tableSystem.SetCharacter(_player, _npc);
+        DataStream.Player.ConnectEnemy(DataStream.Npc);
+        DataStream.Npc.ConnectEnemy(DataStream.Player);
+        _tableSystem.SetCharacter();
     }
 
     #endregion
@@ -249,7 +217,7 @@ public class GameFlowController : BaseSystem
         if (_tableSystem.CanContinueThisGame == false)
         {
             Debug.Log("Chips is not enough,GameEnd");
-            Debug.Log($"Final Winner is {(_player.Attribute.Chips > _npc.Attribute.Chips ? _player.Attribute.CharacterName : _npc.Attribute.CharacterName)}");
+            Debug.Log($"Final Winner is {(DataStream.Player.Attribute.Chips > DataStream.Npc.Attribute.Chips ? DataStream.Player.Attribute.CharacterName : DataStream.Npc.Attribute.CharacterName)}");
             return;
         }
 
@@ -260,8 +228,8 @@ public class GameFlowController : BaseSystem
 
         void ClearCardsInHand()
         {
-            _player.Attribute.HandCards.Clear();
-            _npc.Attribute.HandCards.Clear();
+            DataStream.Player.Attribute.HandCards.Clear();
+            DataStream.Npc.Attribute.HandCards.Clear();
         }
     }
 
