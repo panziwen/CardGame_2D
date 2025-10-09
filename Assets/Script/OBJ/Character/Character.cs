@@ -7,7 +7,7 @@ public class Character : OBJ
 {
     public  Character        Enemy;
     private CharacterType    _type = CharacterType.None;
-    public  CharacterPackage Attribute;
+    public  CharacterAttribute Attribute;
     public  CharacterData    Data;
 
     protected TableSystem       TableSystem;
@@ -67,7 +67,7 @@ public class Character : OBJ
         TableSystem = tableSystem;
         Data        = characterData;
         Debug.Log($"{CType.ToString()},角色初始化");
-        Attribute = new CharacterPackage(aiSystem);
+        Attribute = new CharacterAttribute(aiSystem);
         Attribute.Init(Data, this);
         DontDestroyOnLoad(gameObject);
     }
@@ -79,7 +79,7 @@ public class Character : OBJ
         TableSystem =   tableSystem;
         Data        ??= DBTool.GetCharacterData(CID);
         Debug.Log($"{CType.ToString()},角色初始化");
-        Attribute = new CharacterPackage(aiSystem);
+        Attribute = new CharacterAttribute(aiSystem);
         Attribute.Init(Data, this);
     }
 

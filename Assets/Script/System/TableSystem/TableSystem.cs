@@ -17,8 +17,8 @@ public class TableSystem : BaseSystem
     public  GameOperation     GameOperation   => _gameOperation;
     private int               PlayerCardCount => DataStream.PlayerAtt.HandCards.Count;
     private int               NpcCardCount    => DataStream.NpcAtt.HandCards.Count;
-    public  CharacterPackage  PlayerAtt       => DataStream.PlayerAtt;
-    public  CharacterPackage  NpcAtt          => DataStream.NpcAtt;
+    public  CharacterAttribute  PlayerAtt       => DataStream.PlayerAtt;
+    public  CharacterAttribute  NpcAtt          => DataStream.NpcAtt;
 
     public TableView         Table           { get; private set; }
     public List<CardPackage> PublicCardCells { get; } = new();

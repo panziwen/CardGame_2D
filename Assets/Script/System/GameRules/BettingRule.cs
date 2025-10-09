@@ -7,8 +7,8 @@ public class BettingRule : BaseSystem
     private BettingSystem    _bettingSystem;
     private EventCenter      _eventCenter;
     private bool             _thisGameFirst = true;
-    private CharacterPackage PlayerAtt => DataStream.PlayerAtt;
-    private CharacterPackage NpcAtt    => DataStream.NpcAtt;
+    private CharacterAttribute PlayerAtt => DataStream.PlayerAtt;
+    private CharacterAttribute NpcAtt    => DataStream.NpcAtt;
 
     public void Init()
     {
@@ -65,7 +65,7 @@ public class BettingRule : BaseSystem
 
 
         // 小盲和大盲注分配
-        CharacterPackage smallBlindPlayer, bigBlindPlayer;
+        CharacterAttribute smallBlindPlayer, bigBlindPlayer;
         if (PlayerAtt.IsDealer)
         {
             // 庄家给小盲（德州扑克反之，可以按规则调整）
@@ -108,7 +108,7 @@ public class BettingRule : BaseSystem
         _thisGameFirst = true;
     }
 
-    public CharacterPackage GetCurBetCharacter()
+    public CharacterAttribute GetCurBetCharacter()
     {
         if (PlayerAtt == null || NpcAtt == null)
         {
@@ -123,7 +123,7 @@ public class BettingRule : BaseSystem
         }
 
         //bug 这里逻辑不完全
-        CharacterPackage curAction;
+        CharacterAttribute curAction;
         if (PlayerAtt.IsDealer)
         {
             curAction = NpcAtt;

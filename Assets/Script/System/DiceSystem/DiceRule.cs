@@ -51,7 +51,7 @@ public class DiceRule : BaseSystem
         return Side(dice);
     }
 
-    public void GetDiceToCharacter(CharacterPackage      player, out List<DicePackage> playerDice,
+    public void GetDiceToCharacter(CharacterAttribute      player, out List<DicePackage> playerDice,
                                    out List<DicePackage> npcDice)
     {
         var playerCount = player.IsDealer ? _gameOperation.DiceInitCount : _gameOperation.DiceInitCount - 1;

@@ -2,8 +2,8 @@ public static class DataStream
 {
     public static Character        Player;
     public static Character        Npc;
-    public static CharacterPackage NpcAtt;
-    public static CharacterPackage PlayerAtt;
+    public static CharacterAttribute NpcAtt;
+    public static CharacterAttribute PlayerAtt;
 
     public static bool CanContinueThisGame =>
         PlayerAtt.Chips >= CurGameSaveData.BigBlind && NpcAtt.Chips >= CurGameSaveData.BigBlind;
@@ -15,7 +15,7 @@ public static class DataStream
     public static SaveSystemClass.CharacterSaveData NpcCharacter = new SaveSystemClass.CharacterSaveData();
     public static SaveSystemClass.GameSettingSaveData GameSetting = new SaveSystemClass.GameSettingSaveData();
 
-    private static void SetCharacter(CharacterPackage characterData)
+    private static void SetCharacter(CharacterAttribute characterData)
     {
         if (characterData.IsPlayer)
         {

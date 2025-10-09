@@ -16,8 +16,8 @@ public class CardSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    private CharacterPackage player       => _tableSystem.PlayerAtt;
-    private CharacterPackage enemy        => _tableSystem.NpcAtt;
+    private CharacterAttribute player       => _tableSystem.PlayerAtt;
+    private CharacterAttribute enemy        => _tableSystem.NpcAtt;
     private GameState        CurrentState => _tableSystem.CurrentState;
 
     public void Init(TableSystem       tableSystem, EventCenter eventCenter, CardRule cardRule,

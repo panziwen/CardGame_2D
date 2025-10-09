@@ -4,13 +4,13 @@ using System.Linq;
 using UnityEngine;
 
 // 角色数据包，管理如筹码、手牌、积分等基础信息
-public class CharacterPackage : BaseSystem
+public class CharacterAttribute : BaseSystem
 {
     private readonly AISystem          _aiSystem;
     private          CharacterData     _characterData;
     public           string            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
     public           List<DicePackage> dicePackger = new(); // 骰子
-    public           CharacterPackage  Enemy;               // 当前正在下注筹码数
+    public           CharacterAttribute  Enemy;               // 当前正在下注筹码数
     public           List<CardPackage> HandCards = new();   // 当前手牌列表
     public           bool              HasActed;            // 当前回合是否已行动
     public           ActionType        ActionType;
@@ -22,7 +22,7 @@ public class CharacterPackage : BaseSystem
 
     public bool AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
 
-    public CharacterPackage(AISystem aiSystem)
+    public CharacterAttribute(AISystem aiSystem)
     {
         _aiSystem = aiSystem;
     }
@@ -50,7 +50,7 @@ public class CharacterPackage : BaseSystem
         Debug.Log($"角色能力:{characterData.f_Dis}");
     }
 
-    public void SetEnemy(CharacterPackage enemy)
+    public void SetEnemy(CharacterAttribute enemy)
     {
         Enemy = enemy;
     }

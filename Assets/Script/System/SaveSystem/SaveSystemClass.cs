@@ -9,18 +9,14 @@ public partial class SaveSystemClass
     {
         public CharacterSaveData NpcSaveData;    //角色存档
         public CharacterSaveData PlayerSaveData; //角色存档
+        public int               BigBlind;       // 大盲注金额
+        public int               SmallBlind;     // 小盲注金额
+        public int               MainPot;        // 主池总额
+        public int               CurrentBet;     // 当前本轮最高下注
+        public int               LastBet;        //上一次下注
 
-        public int BigBlind;   // 大盲注金额
-        public int SmallBlind; // 小盲注金额
-        public int MainPot;    // 主池总额
-        public int CurrentBet; // 当前本轮最高下注
-        public int LastBet;    //上一次下注
-
-        public int MinBet => CurrentBet - LastBet; //最小下注
-
-        // public CharacterPackage DataStream.NpcAtt;
-        // public CharacterPackage DataStream.PlayerAtt;
-        public Dictionary<CharacterPackage, int> SidePot = new(); // 边池总额
+        public int                               MinBet => CurrentBet - LastBet; //最小下注
+        public Dictionary<CharacterAttribute, int> SidePot = new();                // 边池总额
 
         public void Init()
         {

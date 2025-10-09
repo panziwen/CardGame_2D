@@ -7,8 +7,8 @@ public class DiceSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    private CharacterPackage PlayerAtt => DataStream.PlayerAtt;
-    private CharacterPackage NpcAtt    => DataStream.NpcAtt;
+    private CharacterAttribute PlayerAtt => DataStream.PlayerAtt;
+    private CharacterAttribute NpcAtt    => DataStream.NpcAtt;
 
     public void Init(TableSystem tableSystem, EventCenter eventCenter, DiceRule diceRule)
     {

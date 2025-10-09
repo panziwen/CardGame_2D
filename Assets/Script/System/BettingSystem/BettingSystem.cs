@@ -7,8 +7,8 @@ public class BettingSystem : BaseSystem
     private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
-    private CharacterPackage PlayerAtt  => DataStream.PlayerAtt;
-    private CharacterPackage NpcAtt     => DataStream.NpcAtt;
+    private CharacterAttribute PlayerAtt  => DataStream.PlayerAtt;
+    private CharacterAttribute NpcAtt     => DataStream.NpcAtt;
     public  int              BigBlind   => DataStream.CurGameSaveData.BigBlind;
     public  int              SmallBlind => DataStream.CurGameSaveData.SmallBlind;
     public  int              MinBet     => DataStream.CurGameSaveData.LastBet;
@@ -164,7 +164,7 @@ public class BettingSystem : BaseSystem
         // _eventCenter.ChangeGameState.Invoke();
     }
 
-    private void GetActionFor(CharacterPackage curCharacter)
+    private void GetActionFor(CharacterAttribute curCharacter)
     {
         curCharacter.Bet();
     }
@@ -174,7 +174,7 @@ public class BettingSystem : BaseSystem
         _bettingRule.ChoseDealer();
     }
 
-    private CharacterPackage GetCurBetCharacter()
+    private CharacterAttribute GetCurBetCharacter()
     {
         return _bettingRule.GetCurBetCharacter();
     }
