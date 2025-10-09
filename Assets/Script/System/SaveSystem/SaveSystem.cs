@@ -80,8 +80,8 @@ public static partial class SaveSystem
                 Directory.CreateDirectory(Path.GetDirectoryName(GameSettingPath));
 
                 ES3.Save("CurGameSaveData", DataStream.CurGameSaveData, GamePath);
-                ES3.Save("PlayerCharacter", DataStream.PlayerCharacter, PlayerPath);
-                ES3.Save("NpcCharacter",    DataStream.NpcCharacter,    NpcPath);
+                ES3.Save("PlayerCharacter", DataStream.PlayerSaveData,  PlayerPath);
+                ES3.Save("NpcCharacter",    DataStream.NpcSaveData,     NpcPath);
                 ES3.Save("GameSetting",     DataStream.GameSetting,     GameSettingPath);
             }
         }
@@ -103,8 +103,8 @@ public static partial class SaveSystem
         var NpcPath = Path.Combine(Application.dataPath, NpcData + ".es3");
         var GameSettingPath = Path.Combine(Application.dataPath, GameSetting + ".es3");
         DataStream.CurGameSaveData = ES3.Load("CurGameSaveData", GamePath) as SaveSystemClass.CurGameSaveData;
-        DataStream.PlayerCharacter = ES3.Load("PlayerCharacter", PlayerPath) as SaveSystemClass.CharacterSaveData;
-        DataStream.NpcCharacter    = ES3.Load("NpcCharacter", NpcPath) as SaveSystemClass.CharacterSaveData;
+        DataStream.PlayerSaveData  = ES3.Load("PlayerCharacter", PlayerPath) as SaveSystemClass.CharacterSaveData;
+        DataStream.NpcSaveData     = ES3.Load("NpcCharacter", NpcPath) as SaveSystemClass.CharacterSaveData;
         DataStream.GameSetting     = ES3.Load("GameSetting", GameSettingPath) as SaveSystemClass.GameSettingSaveData;
     }
 }

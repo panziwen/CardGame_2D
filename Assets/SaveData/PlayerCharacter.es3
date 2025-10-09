@@ -2,7 +2,8 @@
 	"PlayerCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : null
+			"CharacterName" : null,
+			"CID" : null
 		}
 	}
 }

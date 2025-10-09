@@ -11,8 +11,8 @@ public static class DataStream
     public static bool NextState => PlayerAtt.HasActed && NpcAtt.HasActed;
     public static int CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
     public static SaveSystemClass.CurGameSaveData CurGameSaveData = new SaveSystemClass.CurGameSaveData();
-    public static SaveSystemClass.CharacterSaveData PlayerCharacter = new SaveSystemClass.CharacterSaveData();
-    public static SaveSystemClass.CharacterSaveData NpcCharacter = new SaveSystemClass.CharacterSaveData();
+    public static SaveSystemClass.CharacterSaveData PlayerSaveData = new SaveSystemClass.CharacterSaveData();
+    public static SaveSystemClass.CharacterSaveData NpcSaveData = new SaveSystemClass.CharacterSaveData();
     public static SaveSystemClass.GameSettingSaveData GameSetting = new SaveSystemClass.GameSettingSaveData();
 
     public static void SetCharacter(Character characterData)
@@ -22,6 +22,9 @@ public static class DataStream
             if (Player == null)
             {
                 Player = characterData;
+                PlayerSaveData.SetData(characterData);
+                CurGameSaveData.PlayerSaveData = PlayerSaveData;
+                SaveSystem.Save();
             }
             else
             {
@@ -33,6 +36,11 @@ public static class DataStream
             if (Npc == null)
             {
                 Npc = characterData;
+                NpcSaveData.SetData(characterData);
+                CurGameSaveData.NpcSaveData = NpcSaveData;
+                PlayerSaveData.AddHistory(NpcSaveData);
+                NpcSaveData.AddHistory(PlayerSaveData);
+                SaveSystem.Save();
             }
             else
             {

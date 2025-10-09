@@ -15,8 +15,8 @@ public partial class SaveSystemClass
         public int               CurrentBet;     // 当前本轮最高下注
         public int               LastBet;        //上一次下注
 
-        public int                                 MinBet => CurrentBet - LastBet; //最小下注
-        public Dictionary<CharacterAttribute, int> SidePot = new();                // 边池总额
+        public int                     MinBet => CurrentBet - LastBet; //最小下注
+        public Dictionary<string, int> SidePot = new();                // 边池总额
 
         public void Init()
         {
@@ -25,8 +25,8 @@ public partial class SaveSystemClass
             LastBet    = 0;
             CurrentBet = 0;
             MainPot    = 0;
-            SidePot.Add(DataStream.PlayerAtt, 0);
-            SidePot.Add(DataStream.NpcAtt,    0);
+            SidePot.Add(DataStream.PlayerAtt.CharacterName, 0);
+            SidePot.Add(DataStream.NpcAtt.CharacterName,    0);
         }
 
         public void SetBlinds(int bb, int sb)
@@ -50,13 +50,13 @@ public partial class SaveSystemClass
             if (playerScore > npcScore)
             {
                 DataStream.PlayerAtt.AddChips(MainPot);
-                DataStream.PlayerAtt.AddChips(SidePot[DataStream.PlayerAtt]);
+                DataStream.PlayerAtt.AddChips(SidePot[DataStream.PlayerAtt.CharacterName]);
                 Debug.Log("玩家胜利！");
             }
             else if (playerScore < npcScore)
             {
                 DataStream.NpcAtt.AddChips(MainPot);
-                DataStream.NpcAtt.AddChips(SidePot[DataStream.PlayerAtt]);
+                DataStream.NpcAtt.AddChips(SidePot[DataStream.PlayerAtt.CharacterName]);
                 Debug.Log("对家胜利！");
             }
             else
@@ -64,9 +64,9 @@ public partial class SaveSystemClass
                 var splitAmount = MainPot / 2;
                 var remainder   = MainPot % 2;
                 DataStream.PlayerAtt.ModifyChips(splitAmount);
-                DataStream.PlayerAtt.AddChips(SidePot[DataStream.PlayerAtt]);
+                DataStream.PlayerAtt.AddChips(SidePot[DataStream.PlayerAtt.CharacterName]);
                 DataStream.NpcAtt.ModifyChips(splitAmount);
-                DataStream.NpcAtt.AddChips(SidePot[DataStream.NpcAtt]);
+                DataStream.NpcAtt.AddChips(SidePot[DataStream.NpcAtt.CharacterName]);
                 if (DataStream.PlayerAtt.IsDealer)
                 {
                     DataStream.NpcAtt.AddChips(remainder);
@@ -80,22 +80,41 @@ public partial class SaveSystemClass
                 Debug.Log("平局");
             }
 
-            MainPot                       = 0;
-            SidePot[DataStream.PlayerAtt] = 0;
-            SidePot[DataStream.NpcAtt]    = 0;
+            MainPot                                     = 0;
+            SidePot[DataStream.PlayerAtt.CharacterName] = 0;
+            SidePot[DataStream.NpcAtt.CharacterName]    = 0;
         }
     }
 
     [Serializable]
     public class CharacterSaveData
     {
-        public string CharacterName;
-        public string CID;
+        public string                  CharacterName;
+        public string                  CID;
+        public List<CharacterSaveData> History = new();
+
+        public void SetData(Character character)
+        {
+            CharacterName = character.Data.f_CharacterName;
+            CID           = character.Data.f_CID;
+        }
+
+        public void AddHistory(CharacterSaveData saveData)
+        {
+            History.Add(saveData);
+        }
     }
 
     [Serializable]
     public class GameSettingSaveData
     {
         public bool AutoSave = true;
+    }
+
+    [Serializable]
+    public class HistorySaveData
+    {
+        public List<string> History = new();
+        //todo
     }
 }
