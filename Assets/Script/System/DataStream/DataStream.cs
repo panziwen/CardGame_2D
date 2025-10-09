@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class DataStream : CustomSingleton<DataStream>
@@ -57,17 +60,106 @@ public class DataStream : CustomSingleton<DataStream>
 
     public void SetCardInHand(CardAttribute cardAttribute)
     {
-        if (cardAttribute.Parent.owner == BelongTo.Player)
+        if (cardAttribute.Parent.owner is BelongTo.Player or BelongTo.Npc)
         {
-            PlayerSaveData.AddCardInHand(cardAttribute.Suit, cardAttribute.NumberInt);
-        }
-        else if (cardAttribute.Parent.owner == BelongTo.Npc)
-        {
-            NpcSaveData.AddCardInHand(cardAttribute.Suit, cardAttribute.NumberInt);
+            AddCardInHand(cardAttribute.Suit, cardAttribute.NumberInt, cardAttribute.Parent.owner == BelongTo.Player);
         }
         else
         {
-            CurGameSaveData.AddPublicCard(cardAttribute);
+            AddPublicCard(cardAttribute);
+        }
+    }
+
+    private void AddCardInHand(Suits suit, int card, bool player)
+    {
+        if (player)
+        {
+            PlayerSaveData.CardInHand.Add(new SaveSystemClass.CardInHand()
+            {
+                Suits  = suit,
+                Number = card,
+            });
+        }
+        else
+        {
+            NpcSaveData.CardInHand.Add(new SaveSystemClass.CardInHand()
+            {
+                Suits  = suit,
+                Number = card,
+            });
+        }
+    }
+
+    private void AddPublicCard(CardAttribute card)
+    {
+        CurGameSaveData.PublicCard.Add(new SaveSystemClass.CardInHand()
+        {
+            Suits  = card.Suit,
+            Number = card.NumberInt,
+        });
+    }
+
+
+    public void AddPublicDice(DiceAttribute dice)
+    {
+        CurGameSaveData.PublicDicePool.Add(new SaveSystemClass.DiceInHand()
+        {
+            DiceType = dice.DiceType,
+        });
+    }
+
+    public void RemovePublicDice(DiceAttribute dice)
+    {
+        var data = CurGameSaveData.PublicDicePool.FindAll(d => d.DiceType == dice.DiceType);
+        if (data.Count == 0)
+        {
+            Debug.LogException(new Exception($"存档中无{dice.DiceType}的骰子,请检查代码"));
+            return;
+        }
+
+        if (data.Count == 1)
+        {
+            CurGameSaveData.PublicDicePool.Remove(data);
+            return;
+        }
+
+        CurGameSaveData.PublicDicePool.Remove(data.RandomList().FirstOrDefault());
+    }
+
+    public void AddCharacterDice(bool player, DiceAttribute dice)
+    {
+        if (player)
+        {
+            PlayerSaveData.DiceInHand.Add(new SaveSystemClass.DiceInHand()
+            {
+                DiceType = dice.DiceType,
+            });
+        }
+        else
+        {
+            NpcSaveData.DiceInHand.Add(new SaveSystemClass.DiceInHand()
+            {
+                DiceType = dice.DiceType,
+            });
+        }
+    }
+
+    public void RemoveCharacterDice(bool player, DiceAttribute dice)
+    {
+        var curDice = player ? PlayerSaveData.DiceInHand : NpcSaveData.DiceInHand;
+        if (curDice.Count == 0) return;
+        var data = curDice.FindAll(d => d.DiceType == dice.DiceType);
+        switch (data.Count)
+        {
+            case 0:
+                Debug.LogException(new Exception($"存档中无{dice.DiceType}的骰子,请检查代码"));
+                return;
+            case 1:
+                curDice.Remove(data);
+                return;
+            default:
+                curDice.Remove(data.RandomList().FirstOrDefault());
+                break;
         }
     }
 }

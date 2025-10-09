@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public partial class SaveSystemClass
@@ -16,7 +17,8 @@ public partial class SaveSystemClass
         public int               CurrentBet;     // 当前本轮最高下注
         public int               LastBet;        //上一次下注
 
-        public Dictionary<Suits, int> PublicCard = new();
+        public List<CardInHand> PublicCard     = new();
+        public List<DiceInHand> PublicDicePool = new(); //todo 考虑是否需要记录每一面的效果如果需要记录则需要修改骰子生成的方法
 
         // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊
         public int                     MinBet => CurrentBet - LastBet; //最小下注
@@ -88,20 +90,16 @@ public partial class SaveSystemClass
             SidePot[DataStream.I.PlayerAtt.CharacterName] = 0;
             SidePot[DataStream.I.NpcAtt.CharacterName]    = 0;
         }
-
-        public void AddPublicCard(CardAttribute card)
-        {
-            PublicCard[card.Suit] = card.NumberInt;
-        }
     }
 
     [Serializable]
     public class CharacterSaveData
     {
-        public string                 CharacterName;
-        public string                 CID;
-        public List<string>           History    = new();
-        public Dictionary<Suits, int> CardInHand = new();
+        public string           CharacterName;
+        public string           CID;
+        public List<string>     History    = new();
+        public List<CardInHand> CardInHand = new();
+        public List<DiceInHand> DiceInHand = new(); //todo 考虑是否需要记录每一面的效果如果需要记录则需要修改骰子生成的方法
         // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊
 
         public void SetData(Character character)
@@ -113,11 +111,6 @@ public partial class SaveSystemClass
         public void AddHistory(string characterName)
         {
             History.Add(characterName);
-        }
-
-        public void AddCardInHand(Suits suit, int card)
-        {
-            CardInHand[suit] = card;
         }
     }
 
@@ -132,5 +125,18 @@ public partial class SaveSystemClass
     {
         public List<string> History = new();
         //todo
+    }
+
+    [Serializable]
+    public class CardInHand
+    {
+        public Suits Suits;
+        public int   Number;
+    }
+
+    [Serializable]
+    public class DiceInHand
+    {
+        public DiceType DiceType;
     }
 }

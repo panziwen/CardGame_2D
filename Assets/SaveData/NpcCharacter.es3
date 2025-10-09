@@ -2,10 +2,26 @@
 	"NpcCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : "Phantom",
-			"CID" : "CID_30",
+			"CharacterName" : "Warrior",
+			"CID" : "CID_32",
 			"History" : [
 				"Lucky Girl"
+			],
+			"CardInHand" : [
+				{
+					"Suits" : 0,
+					"Number" : 11
+				},{
+					"Suits" : 0,
+					"Number" : 8
+				}
+			],
+			"DiceInHand" : [
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
 			]
 		}
 	}

@@ -6,18 +6,18 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterAttribute : BaseSystem
 {
-    private readonly AISystem           _aiSystem;
-    private          CharacterData      _characterData;
-    public           string             CharacterName;       // 角色名称（例如"Player1"、"AI1"）
-    public           List<DiceAttribute>  dicePackger = new(); // 骰子
-    public           CharacterAttribute Enemy;               // 当前正在下注筹码数
-    public           List<CardAttribute>  HandCards = new();   // 当前手牌列表
-    public           bool               HasActed;            // 当前回合是否已行动
-    public           ActionType         ActionType;
-    public           bool               HasUsedDice; // 
-    public           bool               IsDealer;    // 是否担任庄家
-    public           int                Score;       // 当前积分（用于累计得分或升级）
-    public           Character          Self;
+    private readonly AISystem            _aiSystem;
+    private          CharacterData       _characterData;
+    public           string              CharacterName;       // 角色名称（例如"Player1"、"AI1"）
+    public           List<DiceAttribute> dicePackger = new(); // 骰子
+    public           CharacterAttribute  Enemy;               // 当前正在下注筹码数
+    public           List<CardAttribute> HandCards = new();   // 当前手牌列表
+    public           bool                HasActed;            // 当前回合是否已行动
+    public           ActionType          ActionType;
+    public           bool                HasUsedDice; // 
+    public           bool                IsDealer;    // 是否担任庄家
+    public           int                 Score;       // 当前积分（用于累计得分或升级）
+    public           Character           Self;
 
     public bool AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
 
@@ -65,14 +65,16 @@ public class CharacterAttribute : BaseSystem
             if (HandCards.Contains(card.Attribute) == false)
             {
                 HandCards.Add(card.Attribute);
+                card.owner = IsPlayer ? BelongTo.Player : BelongTo.Npc;
                 DataStream.I.SetCardInHand(card.Attribute);
+                if (card.owner == BelongTo.Npc)
+                {
+                    card.transform.rotation = Quaternion.Euler(0, 0, 180);
+                }
             }
-
-            card.owner = IsPlayer ? BelongTo.Player : BelongTo.Npc;
-
-            if (card.owner == BelongTo.Npc)
+            else
             {
-                card.transform.rotation = Quaternion.Euler(0, 0, 180);
+                Debug.LogException(new Exception("抽到了一张重复的卡"));
             }
         }
         else
@@ -103,6 +105,7 @@ public class CharacterAttribute : BaseSystem
             var dice = dicePackger.RandomList().FirstOrDefault();
             Debug.Log($"{CharacterName}正在使用骰子");
             if (dice == null) return null;
+            DataStream.I.RemoveCharacterDice(Self.IsPlayer, dice);
             dicePackger.Remove(dice);
             dice.InitDice(Self);
             return dice;
@@ -151,7 +154,11 @@ public class CharacterAttribute : BaseSystem
 
     public void SetCurrentDice(List<DiceAttribute> dice)
     {
-        foreach (var o in dice) dicePackger.Add(o);
+        foreach (var o in dice)
+        {
+            dicePackger.Add(o);
+            DataStream.I.AddCharacterDice(Self.IsPlayer, o);
+        }
     }
 
     protected override void EventListener()

@@ -20,7 +20,7 @@ public class TableSystem : BaseSystem
     public  CharacterAttribute PlayerAtt       => DataStream.I.PlayerAtt;
     public  CharacterAttribute NpcAtt          => DataStream.I.NpcAtt;
 
-    public TableView         Table           { get; private set; }
+    public TableView           Table           { get; private set; }
     public List<CardAttribute> PublicCardCells { get; } = new();
     public List<DiceAttribute> PublicDiceCells { get; } = new();
 
@@ -278,7 +278,11 @@ public class TableSystem : BaseSystem
 
     public void SetAllDice(List<DiceAttribute> dices)
     {
-        foreach (var o in dices.Where(o => PublicDiceCells.Contains(o) == false)) PublicDiceCells.Add(o);
+        foreach (var o in dices.Where(o => PublicDiceCells.Contains(o) == false))
+        {
+            PublicDiceCells.Add(o);
+            DataStream.I.AddPublicDice(o);
+        }
     }
 
     public List<DiceAttribute> GetRandomDice(int count = 1)
@@ -305,9 +309,10 @@ public class TableSystem : BaseSystem
         UsedDiceCells.AddRange(dices);
     }
 
-    private void RemovePublicDice(DiceAttribute dices)
+    private void RemovePublicDice(DiceAttribute dice)
     {
-        PublicDiceCells.Remove(dices);
+        PublicDiceCells.Remove(dice);
+        DataStream.I.RemovePublicDice(dice);
     }
 
     protected override void EventListener()

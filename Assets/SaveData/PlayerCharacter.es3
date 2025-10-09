@@ -5,7 +5,25 @@
 			"CharacterName" : "Lucky Girl",
 			"CID" : "CID_1",
 			"History" : [
-				"Phantom"
+				"Warrior"
+			],
+			"CardInHand" : [
+				{
+					"Suits" : 2,
+					"Number" : 5
+				},{
+					"Suits" : 1,
+					"Number" : 2
+				}
+			],
+			"DiceInHand" : [
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
 			]
 		}
 	}

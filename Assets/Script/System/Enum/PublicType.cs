@@ -1,3 +1,5 @@
+using System;
+
 public enum CardType
 {
     Poker,
@@ -6,6 +8,7 @@ public enum CardType
     None
 }
 
+[Serializable]
 public enum Suits
 {
     Spade,   // 黑桃
@@ -22,6 +25,7 @@ public enum DiceRarity
     Rare
 }
 
+[Serializable]
 public enum DiceType
 {
     D4,

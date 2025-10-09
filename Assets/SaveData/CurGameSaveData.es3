@@ -2,19 +2,53 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-10-09 16:16:51",
+			"Time" : "25-10-09 18:05:38",
 			"NpcSaveData" : {
-				"CharacterName" : "Phantom",
-				"CID" : "CID_30",
+				"CharacterName" : "Warrior",
+				"CID" : "CID_32",
 				"History" : [
 					"Lucky Girl"
+				],
+				"CardInHand" : [
+					{
+						"Suits" : 0,
+						"Number" : 11
+					},{
+						"Suits" : 0,
+						"Number" : 8
+					}
+				],
+				"DiceInHand" : [
+					{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					}
 				]
 			},
 			"PlayerSaveData" : {
 				"CharacterName" : "Lucky Girl",
 				"CID" : "CID_1",
 				"History" : [
-					"Phantom"
+					"Warrior"
+				],
+				"CardInHand" : [
+					{
+						"Suits" : 2,
+						"Number" : 5
+					},{
+						"Suits" : 1,
+						"Number" : 2
+					}
+				],
+				"DiceInHand" : [
+					{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					}
 				]
 			},
 			"BigBlind" : 100,
@@ -22,7 +56,23 @@
 			"MainPot" : 250,
 			"CurrentBet" : 100,
 			"LastBet" : 100,
-			"SidePot" : {"Lucky Girl":0,"Phantom":0
+			"PublicCard" : [
+				
+			],
+			"PublicDicePool" : [
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
+			],
+			"SidePot" : {"Lucky Girl":0,"Warrior":0
 			}
 		}
 	}
