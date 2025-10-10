@@ -2,20 +2,20 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-10-09 18:05:38",
+			"Time" : "25-10-10 14:18:39",
 			"NpcSaveData" : {
-				"CharacterName" : "Warrior",
-				"CID" : "CID_32",
+				"CharacterName" : "Trickster",
+				"CID" : "CID_19",
 				"History" : [
 					"Lucky Girl"
 				],
 				"CardInHand" : [
 					{
-						"Suits" : 0,
-						"Number" : 11
+						"Suits" : 2,
+						"Number" : 9
 					},{
 						"Suits" : 0,
-						"Number" : 8
+						"Number" : 10
 					}
 				],
 				"DiceInHand" : [
@@ -30,14 +30,14 @@
 				"CharacterName" : "Lucky Girl",
 				"CID" : "CID_1",
 				"History" : [
-					"Warrior"
+					"Trickster"
 				],
 				"CardInHand" : [
 					{
-						"Suits" : 2,
-						"Number" : 5
+						"Suits" : 0,
+						"Number" : 1
 					},{
-						"Suits" : 1,
+						"Suits" : 3,
 						"Number" : 2
 					}
 				],
@@ -72,7 +72,7 @@
 					"DiceType" : 0
 				}
 			],
-			"SidePot" : {"Lucky Girl":0,"Warrior":0
+			"SidePot" : {"Lucky Girl":0,"Trickster":0
 			}
 		}
 	}

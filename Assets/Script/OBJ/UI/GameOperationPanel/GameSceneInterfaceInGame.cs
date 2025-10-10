@@ -2,7 +2,7 @@
 using UnityEngine.Serialization;
 using UnityEngine.UI;
 
-public class GameSceneInterface : BaseUI
+public class GameSceneInterfaceInGame : BaseUI
 {
     private                  int      _totalOperation;
     [SerializeField] private TitleBtn dice;

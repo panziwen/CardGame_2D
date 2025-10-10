@@ -10,7 +10,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  StartSceneInterface      startPanel;
     [SerializeField]  public  CharacterSelectInterface characterSelectPanel;
     [SerializeField]  public  TableSceneInterface      npcTablePanel;
-    [SerializeField]  public  GameSceneInterface       gamePanel;
+    [SerializeField]  public  GameSceneInterfaceInGame gamePanel_InGame;
+    [SerializeField]  public  GameSceneInterfaceInGame gamePanel_NotInGame;
     [SerializeField]  public  BettingPanel             bettingPanel;
     [SerializeField]  public  BettingRaise             bettingRaise;
     [SerializeField]  public  UITransition             transition;
@@ -43,7 +44,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         startPanel.Hide();
         characterSelectPanel.Hide();
         npcTablePanel.Hide();
-        gamePanel.Hide();
+        gamePanel_InGame.Hide();
+        gamePanel_NotInGame.Hide();
         bettingPanel.Hide();
         bettingRaise.Hide();
     }
@@ -69,7 +71,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             case AppScene.Title:           titlePanel.Show(); break;
             case AppScene.Start:           startPanel.Show(); break;
             case AppScene.CharacterSelect: characterSelectPanel.Show(); break;
-            case AppScene.Game:            gamePanel.Show(); break;
+            case AppScene.Game:            gamePanel_InGame.Show(); break;
             case AppScene.Table:           break;
         }
 
