@@ -18,7 +18,7 @@ public class CardSystem : BaseSystem
 
     private CharacterAttribute player       => _tableSystem.PlayerAtt;
     private CharacterAttribute enemy        => _tableSystem.NpcAtt;
-    private GameState        CurrentState => _tableSystem.CurrentState;
+    private GameState          CurrentState => _tableSystem.CurrentState;
 
     public void Init(TableSystem       tableSystem, EventCenter eventCenter, CardRule cardRule,
                      AllGameUseDataSet allGameUseDataSet)
