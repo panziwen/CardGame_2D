@@ -5,21 +5,21 @@ using UnityEngine.UI;
 
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 {
-    [SerializeField]  private Image                    BG;
-    [SerializeField]  public  TitleSceneInterface      titlePanel;
-    [SerializeField]  public  StartSceneInterface      startPanel;
-    [SerializeField]  public  CharacterSelectInterface characterSelectPanel;
-    [SerializeField]  public  TableSceneInterface      npcTablePanel;
-    [SerializeField]  public  GameSceneInterfaceInGame gamePanel_InGame;
-    [SerializeField]  public  GameSceneInterfaceInGame gamePanel_NotInGame;
-    [SerializeField]  public  BettingPanel             bettingPanel;
-    [SerializeField]  public  BettingRaise             bettingRaise;
-    [SerializeField]  public  UITransition             transition;
-    [HideInInspector] public  AllGameUseDataSet        allGameUseDataSet;
-    public                    BettingSystem            BettingSystem;
-    public                    GameFlowController       GameFlow;
-    public                    SceneFlowController      SceneFlow;
-    public                    EventCenter              EventCenter;
+    [SerializeField]  private Image                       BG;
+    [SerializeField]  public  TitleSceneInterface         titlePanel;
+    [SerializeField]  public  StartSceneInterface         startPanel;
+    [SerializeField]  public  CharacterSelectInterface    characterSelectPanel;
+    [SerializeField]  public  TableSceneInterface         npcTablePanel;
+    [SerializeField]  public  GameSceneInterfaceInGame    gamePanel_InGame;
+    [SerializeField]  public  GameSceneInterfaceNotInGame gamePanel_NotInGame;
+    [SerializeField]  public  BettingPanel                bettingPanel;
+    [SerializeField]  public  BettingRaise                bettingRaise;
+    [SerializeField]  public  UITransition                transition;
+    [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
+    public                    BettingSystem               BettingSystem;
+    public                    GameFlowController          GameFlow;
+    public                    SceneFlowController         SceneFlow;
+    public                    EventCenter                 EventCenter;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet)
     {

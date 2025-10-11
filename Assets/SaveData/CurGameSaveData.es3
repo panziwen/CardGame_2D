@@ -2,20 +2,20 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-10-10 14:18:39",
+			"Time" : "25-10-10 22:14:24",
 			"NpcSaveData" : {
-				"CharacterName" : "Trickster",
-				"CID" : "CID_19",
+				"CharacterName" : "Phantom Thief",
+				"CID" : "CID_17",
 				"History" : [
 					"Lucky Girl"
 				],
 				"CardInHand" : [
 					{
-						"Suits" : 2,
-						"Number" : 9
+						"Suits" : 3,
+						"Number" : 11
 					},{
 						"Suits" : 0,
-						"Number" : 10
+						"Number" : 9
 					}
 				],
 				"DiceInHand" : [
@@ -30,15 +30,15 @@
 				"CharacterName" : "Lucky Girl",
 				"CID" : "CID_1",
 				"History" : [
-					"Trickster"
+					"Phantom Thief"
 				],
 				"CardInHand" : [
 					{
 						"Suits" : 0,
-						"Number" : 1
+						"Number" : 10
 					},{
-						"Suits" : 3,
-						"Number" : 2
+						"Suits" : 1,
+						"Number" : 6
 					}
 				],
 				"DiceInHand" : [
@@ -72,7 +72,7 @@
 					"DiceType" : 0
 				}
 			],
-			"SidePot" : {"Lucky Girl":0,"Trickster":0
+			"SidePot" : {"Lucky Girl":0,"Phantom Thief":0
 			}
 		}
 	}

@@ -5,15 +5,15 @@
 			"CharacterName" : "Lucky Girl",
 			"CID" : "CID_1",
 			"History" : [
-				"Trickster"
+				"Phantom Thief"
 			],
 			"CardInHand" : [
 				{
 					"Suits" : 0,
-					"Number" : 1
+					"Number" : 10
 				},{
-					"Suits" : 3,
-					"Number" : 2
+					"Suits" : 1,
+					"Number" : 6
 				}
 			],
 			"DiceInHand" : [

@@ -92,7 +92,7 @@ public class SceneFlowController : BaseSystem
     }
 
     private void BeforeLoadScene()
-    {
+    {       
         if (NextScene == AppScene.Game)
         {
             GlobalUIManager.GameFlow.ConnectCharacter();
