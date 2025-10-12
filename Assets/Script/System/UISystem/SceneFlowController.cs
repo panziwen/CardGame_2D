@@ -72,6 +72,7 @@ public class SceneFlowController : BaseSystem
             case AppScene.Table:
                 GlobalUIManager.HideBG();
                 GlobalUIManager.npcTablePanel.OnSceneEnter(this);
+                GlobalUIManager.gamePanel_NotInGame.OnSceneEnter(this);
                 break;
         }
     }
@@ -92,7 +93,7 @@ public class SceneFlowController : BaseSystem
     }
 
     private void BeforeLoadScene()
-    {       
+    {
         if (NextScene == AppScene.Game)
         {
             GlobalUIManager.GameFlow.ConnectCharacter();

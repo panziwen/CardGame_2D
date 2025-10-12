@@ -2,77 +2,45 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-10-10 22:14:24",
+			"Time" : "25-10-12 15:52:08",
 			"NpcSaveData" : {
-				"CharacterName" : "Phantom Thief",
-				"CID" : "CID_17",
+				"CharacterName" : "",
+				"CID" : "",
 				"History" : [
-					"Lucky Girl"
+					
 				],
 				"CardInHand" : [
-					{
-						"Suits" : 3,
-						"Number" : 11
-					},{
-						"Suits" : 0,
-						"Number" : 9
-					}
+					
 				],
 				"DiceInHand" : [
-					{
-						"DiceType" : 0
-					},{
-						"DiceType" : 0
-					}
+					
 				]
 			},
 			"PlayerSaveData" : {
 				"CharacterName" : "Lucky Girl",
 				"CID" : "CID_1",
 				"History" : [
-					"Phantom Thief"
+					
 				],
 				"CardInHand" : [
-					{
-						"Suits" : 0,
-						"Number" : 10
-					},{
-						"Suits" : 1,
-						"Number" : 6
-					}
+					
 				],
 				"DiceInHand" : [
-					{
-						"DiceType" : 0
-					},{
-						"DiceType" : 0
-					},{
-						"DiceType" : 0
-					}
+					
 				]
 			},
-			"BigBlind" : 100,
-			"SmallBlind" : 50,
-			"MainPot" : 250,
-			"CurrentBet" : 100,
-			"LastBet" : 100,
+			"BigBlind" : 0,
+			"SmallBlind" : 0,
+			"MainPot" : 0,
+			"CurrentBet" : 0,
+			"LastBet" : 0,
 			"PublicCard" : [
 				
 			],
 			"PublicDicePool" : [
-				{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				}
+				
 			],
-			"SidePot" : {"Lucky Girl":0,"Phantom Thief":0
+			"SidePot" : {
 			}
 		}
 	}

@@ -19,7 +19,7 @@ public static class ToolBag
 
     public static Sprite GetCharacterHeadImage(string iconName)
     {
-        var sprites = Resources.LoadAll<Sprite>($"{CharacterHeadPath}{iconName}");
+        var sprites = Resources.LoadAll<Sprite>($"{CharacterHeadPath}{iconName}_Head");
         return sprites.FirstOrDefault(sprite => sprite.name == $"{iconName}_Head");
     }
 }

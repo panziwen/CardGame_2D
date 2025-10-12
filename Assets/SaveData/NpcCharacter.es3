@@ -2,26 +2,16 @@
 	"NpcCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : "Phantom Thief",
-			"CID" : "CID_17",
+			"CharacterName" : "",
+			"CID" : "",
 			"History" : [
-				"Lucky Girl"
+				
 			],
 			"CardInHand" : [
-				{
-					"Suits" : 3,
-					"Number" : 11
-				},{
-					"Suits" : 0,
-					"Number" : 9
-				}
+				
 			],
 			"DiceInHand" : [
-				{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				}
+				
 			]
 		}
 	}
