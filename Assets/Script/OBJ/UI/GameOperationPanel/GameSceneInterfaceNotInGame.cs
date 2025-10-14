@@ -1,10 +1,17 @@
+using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class GameSceneInterfaceNotInGame : BaseUI
 {
-    public  Image              playerIcon;
-    public  string             playerName;
-    public  string             playerCID;
+    public                   Image    playerIcon;
+    public                   Image    icon_chips;
+    public                   Image    icon_dices;
+    [HideInInspector] public string   playerName;
+    [HideInInspector] public string   playerCID;
+    public                   TMP_Text chips;
+    public                   TMP_Text dice;
+
     private CharacterAttribute _self;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
