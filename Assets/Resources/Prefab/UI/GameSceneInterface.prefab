@@ -1621,6 +1621,7 @@ MonoBehaviour:
   IsOpen: 0
   playerIcon: {fileID: 8302896664737640249}
   playerName: 
+  playerCID: 
 --- !u!1 &3320764404239614662
 GameObject:
   m_ObjectHideFlags: 0
@@ -2138,8 +2139,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -803, y: 356}
-  m_SizeDelta: {x: 235.8823, y: 235.8823}
+  m_AnchoredPosition: {x: -810, y: 383}
+  m_SizeDelta: {x: 283.6064, y: 283.6064}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6632673729402671512
 CanvasRenderer:

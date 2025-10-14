@@ -15,13 +15,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
     }
 
     public void Init(CharacterAttribute self)
-    {
+    {   
         _self      = self;
         playerName = self.CharacterName;
         playerCID  = self.Self.Data.f_CID;
     }
 
-    public void RefreshUI()
+    public void RefreshUI() 
     {
         playerIcon.sprite = ToolBag.GetCharacterHeadImage(playerCID);
     }
