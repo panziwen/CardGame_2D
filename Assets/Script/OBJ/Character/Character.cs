@@ -60,10 +60,8 @@ public class Character : OBJ
         }
     }
 
-    public void CharacterInit(CharacterData characterData, AISystem aiSystem, TableSystem tableSystem,
-                              EventCenter   globalEventCenter)
+    public void CharacterInit(CharacterData characterData, AISystem aiSystem, TableSystem tableSystem)
     {
-        Init(globalEventCenter);
         TableSystem = tableSystem;
         Data        = characterData;
         Debug.Log($"{CType.ToString()},角色初始化");

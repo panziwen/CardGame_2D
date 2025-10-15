@@ -4,7 +4,6 @@ using UnityEngine;
 public class BettingSystem : BaseSystem
 {
     private BettingRule _bettingRule;
-    private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
     private CharacterAttribute PlayerAtt  => DataStream.I.PlayerAtt;
@@ -15,12 +14,11 @@ public class BettingSystem : BaseSystem
     public  int              MinRaise   => DataStream.I.CurGameSaveData.MinBet;     //最小加注
     public  int              CurrentBet => DataStream.I.CurGameSaveData.CurrentBet; // 当前本轮最高下注
 
-    public void Init(BettingRule bettingRule, EventCenter eventCenter, TableSystem tableSystem)
+    public void Init(BettingRule bettingRule, TableSystem tableSystem)
     {
         _bettingRule = bettingRule;
-        _eventCenter = eventCenter;
         _tableSystem = tableSystem;
-        _bettingRule.Connect(this, _eventCenter);
+        _bettingRule.Connect(this);
         EventListener();
     }
 
@@ -28,7 +26,7 @@ public class BettingSystem : BaseSystem
     {
         DataStream.I.PlayerAtt.ResetForNewGame();
         DataStream.I.NpcAtt.ResetForNewGame();
-        _eventCenter.RefreshCharacter.Invoke();
+        DataStream.I.EventCenter.RefreshCharacter.Invoke();
     }
 
     public void SetDealer(bool isPlayer)
@@ -60,7 +58,7 @@ public class BettingSystem : BaseSystem
         // Fold 表示弃牌，玩家不参与本轮
         character.HasActed   = true;
         character.ActionType = ActionType.Fold;
-        _eventCenter.Fold.Invoke();
+        DataStream.I.EventCenter.Fold.Invoke();
         character.SelfEventCenter.Fold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
     }
@@ -124,7 +122,7 @@ public class BettingSystem : BaseSystem
             character.Attribute.ModifyChips(-allinAmount);
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
-            _eventCenter.AllIn.Invoke();
+            DataStream.I.EventCenter.AllIn.Invoke();
             character.SelfEventCenter.AllIn.Invoke();
             Debug.Log($"{character.CharacterName}AllIn");
         }
@@ -154,7 +152,7 @@ public class BettingSystem : BaseSystem
         var curCharacter = GetCurBetCharacter();
         if (curCharacter == null)
         {
-            _eventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.ChangeGameState.Invoke();
             Debug.Log(new Exception("当前获得下注的人物为空,回合结束"));
             return;
         }
@@ -181,9 +179,9 @@ public class BettingSystem : BaseSystem
 
     protected sealed override void EventListener()
     {
-        _eventCenter.RotateAction.AddListener(BettingTurn);
-        _eventCenter.ChoseDealer.AddListener(ChoseDealer);
-        _eventCenter.RefreshCharacter.AddListener(RefreshCharacter);
-        _eventCenter.PlaceBet.AddListener(StartBettingRound);
+        DataStream.I.EventCenter.RotateAction.AddListener(BettingTurn);
+        DataStream.I.EventCenter.ChoseDealer.AddListener(ChoseDealer);
+        DataStream.I.EventCenter.RefreshCharacter.AddListener(RefreshCharacter);
+        DataStream.I.EventCenter.PlaceBet.AddListener(StartBettingRound);
     }
 }

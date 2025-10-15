@@ -7,15 +7,12 @@ public static class CharacterUtility
     private static AllGameUseDataSet _allGameUseDataSet;
     private static AISystem          _aiSystem;
     private static TableSystem       _tableSystem;
-    private static EventCenter       _eventCenter;
 
-    public static void Init(AllGameUseDataSet allGameUseDataSet, AISystem aiSystem, TableSystem tableSystem,
-                            EventCenter       eventCenter)
+    public static void Init(AllGameUseDataSet allGameUseDataSet, AISystem aiSystem, TableSystem tableSystem)
     {
         _allGameUseDataSet = allGameUseDataSet;
         _aiSystem          = aiSystem;
         _tableSystem       = tableSystem;
-        _eventCenter       = eventCenter;
     }
 
     public static Character CreateCharacter(CharacterData data)
@@ -27,7 +24,7 @@ public static class CharacterUtility
             if (character != null && character.Prefab != null)
             {
                 characterPrefab = Object.Instantiate(character.Prefab);
-                characterPrefab.CharacterInit(data, _aiSystem, _tableSystem, _eventCenter);
+                characterPrefab.CharacterInit(data, _aiSystem, _tableSystem);
             }
 
             DataStream.I.SetCharacter(characterPrefab);

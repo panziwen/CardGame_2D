@@ -5,6 +5,7 @@ using UnityEngine;
 
 public class DataStream : CustomSingleton<DataStream>
 {
+    public EventCenter        EventCenter = new EventCenter();
     public Character          Player;
     public CharacterAttribute PlayerAtt => Player.Attribute;
 
@@ -98,7 +99,6 @@ public class DataStream : CustomSingleton<DataStream>
             Number = card.NumberInt,
         });
     }
-
 
     public void AddPublicDice(DiceAttribute dice)
     {

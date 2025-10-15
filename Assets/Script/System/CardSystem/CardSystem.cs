@@ -13,18 +13,16 @@ public class CardSystem : BaseSystem
     // 标记当前已经发出的牌索引
     private int         _deckIndex    = 1;
     public  int         _decksOfCards = 1;
-    private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
     private CharacterAttribute player       => _tableSystem.PlayerAtt;
     private CharacterAttribute enemy        => _tableSystem.NpcAtt;
     private GameState          CurrentState => _tableSystem.CurrentState;
 
-    public void Init(TableSystem       tableSystem, EventCenter eventCenter, CardRule cardRule,
+    public void Init(TableSystem       tableSystem, CardRule cardRule,
                      AllGameUseDataSet allGameUseDataSet)
     {
         _tableSystem       = tableSystem;
-        _eventCenter       = eventCenter;
         _cardRule          = cardRule;
         _allGameUseDataSet = allGameUseDataSet;
     }
@@ -72,7 +70,7 @@ public class CardSystem : BaseSystem
     {
         var card = Object.Instantiate(_allGameUseDataSet.Card);
         card.transform.position = _tableSystem.GameOperation.DealStartPos;
-        card.CardInit(pokerData, _eventCenter);
+        card.CardInit(pokerData);
         if (_tableSystem._allCardCells.Contains(card) == false)
         {
             _tableSystem._allCardCells.Add(card);

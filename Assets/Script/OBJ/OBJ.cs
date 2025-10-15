@@ -1,12 +1,8 @@
 public class OBJ : Mono
 {
-    protected EventCenter _GlobalEventCenter;
+    protected EventCenter _GlobalEventCenter => DataStream.I.EventCenter;
     public    EventCenter SelfEventCenter = new();
 
-    public void Init(EventCenter globalEventCenter)
-    {
-        _GlobalEventCenter = globalEventCenter;
-    }
 
     protected virtual void EventListener()
     {

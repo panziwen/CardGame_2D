@@ -4,16 +4,14 @@ using UnityEngine;
 public class DiceSystem : BaseSystem
 {
     private DiceRule    _diceRule;
-    private EventCenter _eventCenter;
     private TableSystem _tableSystem;
 
     private CharacterAttribute PlayerAtt => DataStream.I.PlayerAtt;
     private CharacterAttribute NpcAtt    => DataStream.I.NpcAtt;
 
-    public void Init(TableSystem tableSystem, EventCenter eventCenter, DiceRule diceRule)
+    public void Init(TableSystem tableSystem, DiceRule diceRule)
     {
         _tableSystem = tableSystem;
-        _eventCenter = eventCenter;
         _diceRule    = diceRule;
         EventListener();
     }
@@ -33,7 +31,7 @@ public class DiceSystem : BaseSystem
         var result = new List<DiceAttribute>();
         for (var i = 0; i < count; i++)
         {
-            var d = new DiceAttribute(_eventCenter);
+            var d = new DiceAttribute();
             d.Sides = _diceRule.SetNewDice(type);
             result.Add(d);
         }
@@ -79,7 +77,7 @@ public class DiceSystem : BaseSystem
 
     protected sealed override void EventListener()
     {
-        _eventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
-        _eventCenter.UseDice.AddListener(CharacterUseDice);
+        DataStream.I.EventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
+        DataStream.I.EventCenter.UseDice.AddListener(CharacterUseDice);
     }
 }

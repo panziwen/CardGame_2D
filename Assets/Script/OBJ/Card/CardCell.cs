@@ -8,18 +8,18 @@ using UnityEngine.Serialization;
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler
 {
-    public                     CardBox     box;
-    [SerializeField] protected Face        CardFont;
-    public                     Sprite      frontSprite;
-    public                     Sprite      backSprite;
-    public                     BelongTo    owner;
-    private                    int         _originIndex;
-    private                    Tween       backTween;
-    private                    Vector3     originalPosition;
+    public                     CardBox       box;
+    [SerializeField] protected Face          CardFont;
+    public                     Sprite        frontSprite;
+    public                     Sprite        backSprite;
+    public                     BelongTo      owner;
+    private                    int           _originIndex;
+    private                    Tween         backTween;
+    private                    Vector3       originalPosition;
     public                     CardAttribute Attribute = new();
-    public                     Skill       Skill { get; }
-    public                     Draggable2D draggable2D;
-    public                     CardType    CardType { get; private set; } = CardType.Poker;
+    public                     Skill         Skill { get; }
+    public                     Draggable2D   draggable2D;
+    public                     CardType      CardType { get; private set; } = CardType.Poker;
 
     public bool IsFaceUp
     {
@@ -100,9 +100,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         PointerExit(eventData);
     }
 
-    public void CardInit(PokerData __pokerData, EventCenter eventCenter)
+    public void CardInit(PokerData __pokerData)
     {
-        Init(eventCenter);
         Attribute.SetData(__pokerData, this);
         CardFont.CardInit();
         draggable2D.Init();
@@ -116,9 +115,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         CardFont.CardInit();
     }
 
-    public void CardInit(SkillData __magicData, EventCenter eventCenter, bool __flip, BelongTo __parent)
+    public void CardInit(SkillData __magicData, bool __flip, BelongTo __parent)
     {
-        Init(eventCenter);
         CardType = CardType.Magic;
         EventListener();
     }

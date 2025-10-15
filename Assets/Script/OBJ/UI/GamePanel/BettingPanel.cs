@@ -10,7 +10,6 @@ public class BettingPanel : BaseUI
     [SerializeField] private TitleBtn      AllIn;
     private                  Character     self => DataStream.I.Player;
     private                  BettingSystem _bettingSystem;
-    private                  EventCenter   _eventCenter;
 
     protected override void Init()
     {
@@ -27,10 +26,9 @@ public class BettingPanel : BaseUI
         AllIn.self.onClick.AddListener(AllInEvent);
     }
 
-    public void Connect(BettingSystem bettingSystem, EventCenter eventCenter)
+    public void Connect(BettingSystem bettingSystem)
     {
         _bettingSystem = bettingSystem;
-        _eventCenter   = eventCenter;
     }
 
     private void CheckEvent()
@@ -92,9 +90,9 @@ public class BettingPanel : BaseUI
         {
             ClosePanel();
             if (DataStream.I.NextState)
-                _eventCenter.ChangeGameState.Invoke();
+                DataStream.I.EventCenter.ChangeGameState.Invoke();
             else
-                _eventCenter.RotateAction.Invoke();
+                DataStream.I.EventCenter.RotateAction.Invoke();
         }
     }
 }

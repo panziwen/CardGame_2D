@@ -10,11 +10,10 @@ public class CharacterTableParent : OBJ
     private CharacterData      _curData;
     public  CharacterTable     cell;
 
-    public void Connect(CharacterData characterData, GameFlowController _gameFlow, EventCenter _eventCenter)
+    public void Connect(CharacterData characterData, GameFlowController _gameFlow)
     {
         _curData = characterData;
         gameFlow = _gameFlow;
-        Init(_eventCenter);
         cell.Init(_curData, gameFlow, this);
     }
 }

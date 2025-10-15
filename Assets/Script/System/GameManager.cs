@@ -10,7 +10,6 @@
     public  CardSystem          CardSystem;
     public  DiceRule            DiceRule;
     public  DiceSystem          DiceSystem;
-    public  EventCenter         EventCenter;
     public  GameFlowController  GameController;
     public  SceneFlowController SceneFlowController;
     public  TableSystem         TableSystem;
@@ -38,7 +37,6 @@
     private void CreateSystem()
     {
         SceneFlowController = new SceneFlowController();
-        EventCenter         = new EventCenter();
         TableSystem         = new TableSystem();
         AI                  = new AISystem();
         BettingRule         = new BettingRule();
@@ -59,26 +57,25 @@
     private void SystemInit()
     {
         GlobalUIManager.I.Init(SceneFlowController, AllGameUseDataSet);
-        EventCenter.Init();
         SceneFlowController.Init();
-        TableSystem.Init(AllGameUseDataSet, EventCenter, GameOperation);
-        AI.Init(TableSystem, EventCenter);
+        TableSystem.Init(AllGameUseDataSet, GameOperation);
+        AI.Init(TableSystem);
         BettingRule.Init();
-        BettingSystem.Init(BettingRule, EventCenter, TableSystem);
+        BettingSystem.Init(BettingRule, TableSystem);
         DiceRule.Init(TableSystem, GameOperation);
         CardRule.Init(TableSystem);
-        DiceSystem.Init(TableSystem, EventCenter, DiceRule);
-        CardSystem.Init(TableSystem, EventCenter, CardRule, AllGameUseDataSet);
+        DiceSystem.Init(TableSystem, DiceRule);
+        CardSystem.Init(TableSystem, CardRule, AllGameUseDataSet);
         AI.Connect(BettingSystem);
-        GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem, EventCenter,
+        GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem,
                             AllGameUseDataSet, GameOperation);
-        GlobalUIManager.I.Connect(BettingSystem, EventCenter, GameController);
+        GlobalUIManager.I.Connect(BettingSystem, GameController);
         OBJAnimationUtil.Init(GameOperation);
         Input2DRaycastController.I.Init();
     }
 
     private void UtilityInit()
     {
-        CharacterUtility.Init(AllGameUseDataSet, AI, TableSystem, EventCenter);
+        CharacterUtility.Init(AllGameUseDataSet, AI, TableSystem);
     }
 }

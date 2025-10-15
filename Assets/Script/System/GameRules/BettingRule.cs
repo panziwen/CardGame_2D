@@ -5,7 +5,6 @@ using Random = UnityEngine.Random;
 public class BettingRule : BaseSystem
 {
     private BettingSystem      _bettingSystem;
-    private EventCenter        _eventCenter;
     private bool               _thisGameFirst = true;
     private CharacterAttribute PlayerAtt => DataStream.I.PlayerAtt;
     private CharacterAttribute NpcAtt    => DataStream.I.NpcAtt;
@@ -14,10 +13,9 @@ public class BettingRule : BaseSystem
     {
     }
 
-    public void Connect(BettingSystem bettingSystem, EventCenter eventCenter)
+    public void Connect(BettingSystem bettingSystem)
     {
         _bettingSystem = bettingSystem;
-        _eventCenter   = eventCenter;
     }
 
     /// <summary>

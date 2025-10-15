@@ -45,20 +45,13 @@ public class CardAttribute : BaseSystem
 
 public class DiceAttribute : BaseSystem
 {
-    private readonly EventCenter    _eventCenter;
-    private          float          _luckyValue = 0.5f;
-    private          DiceCell       _parent;
-    public           List<DiceFace> DiceFaces = new();
-    public           DiceType       DiceType;
-    public           int            Sides;
-    public           bool           UnitsPlace;
-
-    public DiceAttribute(EventCenter eventCenter)
-    {
-        _eventCenter = eventCenter;
-    }
-
-    public Character Owner { get; private set; }
+    private float          _luckyValue = 0.5f;
+    private DiceCell       _parent;
+    public  List<DiceFace> DiceFaces = new();
+    public  DiceType       DiceType;
+    public  int            Sides;
+    public  bool           UnitsPlace;
+    public  Character      Owner { get; private set; }
 
     public DiceFace GetValue()
     {
@@ -78,7 +71,7 @@ public class DiceAttribute : BaseSystem
         for (var i = 0; i < Sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
-            var face = new DiceFace(i + 1, _eventCenter);
+            var face = new DiceFace(i + 1, DataStream.I.EventCenter);
             DiceFaces.Add(face);
         }
 

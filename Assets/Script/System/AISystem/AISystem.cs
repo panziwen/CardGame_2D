@@ -6,13 +6,11 @@ using UnityEngine;
 public class AISystem : BaseSystem
 {
     private BettingSystem _bettingSystem;
-    private EventCenter   _eventCenter;
     private TableSystem   _tableSystem;
 
-    public void Init(TableSystem tableSystem, EventCenter eventCenter)
+    public void Init(TableSystem tableSystem)
     {
         _tableSystem = tableSystem;
-        _eventCenter = eventCenter;
     }
 
     public void Connect(BettingSystem bettingSystem)
@@ -45,9 +43,9 @@ public class AISystem : BaseSystem
 
         // 轮换行动
         if (DataStream.I.NextState)
-            _eventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.ChangeGameState.Invoke();
         else
-            _eventCenter.RotateAction.Invoke();
+            DataStream.I.EventCenter.RotateAction.Invoke();
     }
 
     public bool AIDice(Character self)
@@ -123,7 +121,7 @@ public class AISystem : BaseSystem
         }
 
         // 触发下一个游戏状态
-        _eventCenter.ChangeGameState.Invoke();
+        DataStream.I.EventCenter.ChangeGameState.Invoke();
     }
 
     private void SetAction(Character self, int call, int raise, ActionType action)

@@ -123,7 +123,6 @@ public class CharacterAttribute : BaseSystem
         var actualDelta      = Chips - oldChips; // 实际变化量
         // 如果是下注（减少筹码），CurrentBet 增加实际减少的数量
         if (actualDelta < 0) CurrentBet = -actualDelta;
-        GlobalUIManager.I.gamePanel_InGame.BetDis.Refresh();
     }
 
     // 新回合重置手牌和积分

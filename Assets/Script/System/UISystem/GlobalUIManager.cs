@@ -19,7 +19,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     public                    BettingSystem               BettingSystem;
     public                    GameFlowController          GameFlow;
     public                    SceneFlowController         SceneFlow;
-    public                    EventCenter                 EventCenter;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet)
     {
@@ -27,12 +26,11 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         allGameUseDataSet = _allGameUseDataSet;
     }
 
-    public void Connect(BettingSystem _bettingSystem, EventCenter _eventCenter, GameFlowController _gameFlow)
+    public void Connect(BettingSystem _bettingSystem, GameFlowController _gameFlow)
     {
         BettingSystem = _bettingSystem;
-        bettingPanel.Connect(BettingSystem, _eventCenter);
-        GameFlow    = _gameFlow;
-        EventCenter = _eventCenter;
+        bettingPanel.Connect(BettingSystem);
+        GameFlow = _gameFlow;
     }
 
     /// <summary>

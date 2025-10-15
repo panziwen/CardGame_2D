@@ -13,21 +13,19 @@ public class GameFlowController : BaseSystem
     private CardSystem        _cardSystem;
     private GameState         _currentState = GameState.NotStarted;
     private DiceSystem        _diceSystem;
-    private EventCenter       _eventCenter;
     private GameOperation     _gameOperation;
     private TableSystem       _tableSystem;
 
-    private CustomEvent ChangeGameState    => _eventCenter.ChangeGameState;
-    private CustomEvent ChoseDealer        => _eventCenter.ChoseDealer;
-    private CustomEvent UseDice            => _eventCenter.UseDice;
-    private CustomEvent GetDiceToCharacter => _eventCenter.GetDiceToCharacter;
-    private CustomEvent AllIn              => _eventCenter.AllIn;
-    private CustomEvent Fold               => _eventCenter.Fold;
+    private CustomEvent ChangeGameState    => DataStream.I.EventCenter.ChangeGameState;
+    private CustomEvent ChoseDealer        => DataStream.I.EventCenter.ChoseDealer;
+    private CustomEvent UseDice            => DataStream.I.EventCenter.UseDice;
+    private CustomEvent GetDiceToCharacter => DataStream.I.EventCenter.GetDiceToCharacter;
+    private CustomEvent AllIn              => DataStream.I.EventCenter.AllIn;
+    private CustomEvent Fold               => DataStream.I.EventCenter.Fold;
 
 
     public void Init(AISystem          aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
-                     CardSystem        cardSystem,
-                     TableSystem       tableSystem,       BettingSystem bettingSystem, EventCenter eventCenter,
+                     CardSystem        cardSystem, TableSystem tableSystem, BettingSystem bettingSystem,
                      AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
         _aiSystem          = aISystem;
@@ -37,7 +35,6 @@ public class GameFlowController : BaseSystem
         _cardSystem        = cardSystem;
         _tableSystem       = tableSystem;
         _bettingSystem     = bettingSystem;
-        _eventCenter       = eventCenter;
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
         EventListener();
@@ -144,7 +141,7 @@ public class GameFlowController : BaseSystem
     private void InitThisGame()
     {
         _tableSystem.CreateTable();
-        _eventCenter.TableInit.AddListener(() =>
+        DataStream.I.EventCenter.TableInit.AddListener(() =>
         {
             CardAndDiceInit();
             ChangeGameState.Invoke();
@@ -166,7 +163,7 @@ public class GameFlowController : BaseSystem
 
     private void PreFlopBetting()
     {
-        _eventCenter.PlaceBet.Invoke(false);
+        DataStream.I.EventCenter.PlaceBet.Invoke(false);
     }
 
     private void DealFlop()
@@ -177,7 +174,7 @@ public class GameFlowController : BaseSystem
 
     private void FlopBetting()
     {
-        _eventCenter.PlaceBet.Invoke(false);
+        DataStream.I.EventCenter.PlaceBet.Invoke(false);
     }
 
     private void DealTurn()
@@ -188,7 +185,7 @@ public class GameFlowController : BaseSystem
 
     private void TurnBetting()
     {
-        _eventCenter.PlaceBet.Invoke(false);
+        DataStream.I.EventCenter.PlaceBet.Invoke(false);
     }
 
     private void DealRiver()
@@ -199,7 +196,7 @@ public class GameFlowController : BaseSystem
 
     private void RiverBetting()
     {
-        _eventCenter.PlaceBet.Invoke(false);
+        DataStream.I.EventCenter.PlaceBet.Invoke(false);
     }
 
     private void Showdown()

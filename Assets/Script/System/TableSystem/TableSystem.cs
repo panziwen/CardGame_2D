@@ -11,7 +11,6 @@ public class TableSystem : BaseSystem
     public  List<CardCell>     _allCardCells = new();
     private AllGameUseDataSet  _allGameUseDataSet;
     private BettingSystem      _bettingSystem;
-    private EventCenter        _eventCenter;
     private GameOperation      _gameOperation;
     public  GameState          CurrentState    { get; private set; } = GameState.NotStarted;
     public  GameOperation      GameOperation   => _gameOperation;
@@ -36,10 +35,9 @@ public class TableSystem : BaseSystem
     private BelongTo       LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
     private BelongTo       _belongTo;
 
-    public void Init(AllGameUseDataSet allGameUseDataSet, EventCenter eventCenter, GameOperation gameOperation)
+    public void Init(AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
-        _eventCenter       = eventCenter;
         _gameOperation     = gameOperation;
     }
 
@@ -68,7 +66,7 @@ public class TableSystem : BaseSystem
             Table.Init(this, _allGameUseDataSet, () =>
             {
                 Table.Show();
-                _eventCenter.TableInit.Invoke();
+                DataStream.I.EventCenter.TableInit.Invoke();
             });
     }
 
@@ -144,25 +142,25 @@ public class TableSystem : BaseSystem
     {
         if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
         {
-            _eventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.ChangeGameState.Invoke();
         }
 
         if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            _eventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.ChangeGameState.Invoke();
         }
 
         if (CurrentState == GameState.DealTurn && PublicCardCells.Count >= 4 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            _eventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.ChangeGameState.Invoke();
         }
 
         if (CurrentState == GameState.DealRiver && PublicCardCells.Count >= 5 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            _eventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.ChangeGameState.Invoke();
         }
 
         if (CurrentState == GameState.Showdown && PlayerAtt.HasActed && NpcAtt.HasActed)

@@ -16,7 +16,7 @@ public class TableSceneInterface : BaseUI
             if (data == null) continue;
             var characterTable = Instantiate(GlobalUIManager.allGameUseDataSet.CharacterTableBase, Vector3.zero,
                                              Quaternion.identity);
-            characterTable.Connect(data, GameFlow, GlobalUIManager.EventCenter);
+            characterTable.Connect(data, GameFlow);
             if (allCharacterTable.Contains(characterTable) == false)
             {
                 allCharacterTable.Add(characterTable);
