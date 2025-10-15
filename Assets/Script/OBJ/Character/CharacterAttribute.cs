@@ -31,17 +31,20 @@ public class CharacterAttribute : BaseSystem
 
     public int CurrentBet { get; private set; }
 
-    public int Chips { get; private set; } = 1000;
+    public int Chips
+    {
+        get => SelfSaveData.Chips;
+        set => SelfSaveData.Chips = value;
+    }
 
     public int DiceCount => dicePackger.Count; // 当前积分（用于累计得分或升级）
 
-    // 初始化角色属性（创建角色或新游戏开始时调用）
+// 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self)
     {
         Self           = self;
         _characterData = characterData;
         CharacterName  = _characterData.f_CharacterName;
-        Chips          = _characterData.f_Chips;
         HandCards.Clear();
         SelfSaveData.Score = 0;
         Debug.Log($"{Self.CType.ToString()},角色属性初始化完毕");
@@ -115,8 +118,8 @@ public class CharacterAttribute : BaseSystem
         return null;
     }
 
-    // 修改筹码数（下注、结算等增减筹码时使用）
-    // delta为变更值，可正可负，筹码不会低于0
+// 修改筹码数（下注、结算等增减筹码时使用）
+// delta为变更值，可正可负，筹码不会低于0
     public void ModifyChips(int delta)
     {
         var oldChips = Chips;
@@ -125,9 +128,10 @@ public class CharacterAttribute : BaseSystem
         var actualDelta      = Chips - oldChips; // 实际变化量
         // 如果是下注（减少筹码），CurrentBet 增加实际减少的数量
         if (actualDelta < 0) CurrentBet = -actualDelta;
+        GlobalUIManager.I.gamePanel_InGame.RefreshData();
     }
 
-    // 新回合重置手牌和积分
+// 新回合重置手牌和积分
     public void SetBlind(int value)
     {
         ModifyChips(-value);

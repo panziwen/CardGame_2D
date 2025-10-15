@@ -2,18 +2,32 @@
 	"NpcCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : "Adventurer",
-			"CID" : "CID_21",
+			"CharacterName" : "Explorer",
+			"CID" : "CID_16",
 			"History" : [
 				"Lucky Girl"
 			],
 			"CardInHand" : [
-				
+				{
+					"Suits" : 2,
+					"Number" : 13
+				},{
+					"Suits" : 1,
+					"Number" : 4
+				}
 			],
 			"DiceInHand" : [
-				
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
 			],
-			"Chips" : 1000
+			"Chips" : 1000,
+			"IsDealer" : true,
+			"Score" : 0
 		}
 	}
 }

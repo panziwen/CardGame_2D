@@ -20,6 +20,7 @@ public class GameSceneInterfaceInGame : BaseUI
         CharacterIconInit();
         GameFlow.StartGame();
         BetDis.InitTxt();
+        RefreshData();
     }
 
     private void InitBtn()
@@ -30,6 +31,13 @@ public class GameSceneInterfaceInGame : BaseUI
         dice.self.onClick.AddListener(DiceEvent);
         magicCard.self.onClick.AddListener(MagicCardEvent);
         betting.self.onClick.AddListener(BettingEvent);
+    }
+
+    public void RefreshData()
+    {
+        BetDis.Refresh();
+        PlayerIcon.RefreshData();
+        NpcIcon.RefreshData();
     }
 
     private void CharacterIconInit()
