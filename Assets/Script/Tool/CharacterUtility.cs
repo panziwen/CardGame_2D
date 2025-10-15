@@ -15,8 +15,9 @@ public static class CharacterUtility
         _tableSystem       = tableSystem;
     }
 
-    public static Character CreateCharacter(CharacterData data)
+    public static Character CreateCharacter(CharacterData data, bool isPlayer)
     {
+        //bug 这里要重新调整内容了
         if (data != null)
         {
             var       character       = _allGameUseDataSet.Character.Find(d => d.Name == data.f_CID);
@@ -24,6 +25,8 @@ public static class CharacterUtility
             if (character != null && character.Prefab != null)
             {
                 characterPrefab = Object.Instantiate(character.Prefab);
+                //
+                DataStream.I.CreateCharacterSaveData(isPlayer);
                 characterPrefab.CharacterInit(data, _aiSystem, _tableSystem);
             }
 
@@ -46,7 +49,7 @@ public static class CharacterUtility
         var data = DBTool.AllCharacterData.Find(d => d.f_CharacterName == characterName);
         if (data != null)
         {
-            CreateCharacter(data);
+            CreateCharacter(data, data.IsPlayer());
         }
         else
         {
@@ -65,7 +68,7 @@ public static class CharacterUtility
         var data = DBTool.AllCharacterData.Find(d => d.f_CID == characterID);
         if (data != null)
         {
-            CreateCharacter(data);
+            CreateCharacter(data, data.IsPlayer());
         }
         else
         {
@@ -84,7 +87,7 @@ public static class CharacterUtility
         Character character = null;
         var characterData = DBTool.AllCharacterData.Find(d => d.f_CharacterName == saveData.CharacterName) ??
                             DBTool.AllCharacterData.Find(d => d.f_CID           == saveData.CID);
-        character = CreateCharacter(characterData);
+        character = CreateCharacter(characterData, characterData.IsPlayer());
         if (character != null)
         {
             character.Attribute.Init(saveData);

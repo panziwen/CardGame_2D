@@ -18,12 +18,47 @@ public class DataStream : CustomSingleton<DataStream>
     public bool NextState      => PlayerAtt.HasActed && NpcAtt.HasActed;
     public int  CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
 
-    [HideInInspector] public SaveSystemClass.CurGameSaveData   CurGameSaveData = new SaveSystemClass.CurGameSaveData();
-    [HideInInspector] public SaveSystemClass.CharacterSaveData PlayerSaveData = new SaveSystemClass.CharacterSaveData();
-    [HideInInspector] public SaveSystemClass.CharacterSaveData NpcSaveData = new SaveSystemClass.CharacterSaveData();
+    [HideInInspector] public SaveSystemClass.CurGameSaveData CurGameSaveData = new SaveSystemClass.CurGameSaveData();
+
+    [HideInInspector] public SaveSystemClass.CharacterSaveData _playerSaveData;
+    [HideInInspector] public SaveSystemClass.CharacterSaveData _npcSaveData;
+
+    public SaveSystemClass.CharacterSaveData PlayerSaveData
+    {
+        get
+        {
+            _playerSaveData ??= new SaveSystemClass.CharacterSaveData();
+
+            return _playerSaveData;
+        }
+        set => _playerSaveData = value;
+    }
+
+    public SaveSystemClass.CharacterSaveData NpcSaveData
+    {
+        get
+        {
+            _npcSaveData ??= new SaveSystemClass.CharacterSaveData();
+
+            return _npcSaveData;
+        }
+        set => _npcSaveData = value;
+    }
 
     [HideInInspector]
     public SaveSystemClass.GameSettingSaveData GameSetting = new SaveSystemClass.GameSettingSaveData();
+
+    public void CreateCharacterSaveData(bool isPlayer)
+    {
+        if (isPlayer)
+        {
+            PlayerSaveData = new SaveSystemClass.CharacterSaveData();
+        }
+        else
+        {
+            NpcSaveData = new SaveSystemClass.CharacterSaveData();
+        }
+    }
 
     public void SetCharacter(Character characterData)
     {

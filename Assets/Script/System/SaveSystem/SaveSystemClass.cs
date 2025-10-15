@@ -101,16 +101,26 @@ public partial class SaveSystemClass
         public List<CardInHand> CardInHand = new();
         public List<DiceInHand> DiceInHand = new(); //todo 考虑是否需要记录每一面的效果如果需要记录则需要修改骰子生成的方法
         public int              Chips      = 1000;
-        public bool             IsDealer;    // 是否担任庄家
-        public int              Score;       // 当前积分（用于累计得分或升级）
+        public bool             IsDealer; // 是否担任庄家
+        public int              Score;    // 当前积分（用于累计得分或升级）
         public int              DiceCount => DiceInHand.Count;
 
         // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊
 
+        public void SetData(CharacterData characterData)
+        {
+            CharacterName = characterData.f_CharacterName;
+            CID           = characterData.f_CID;
+            Chips         = characterData.f_Chips;
+            Score         = 0;
+        }
+
         public void SetData(Character character)
         {
-            CharacterName = character.Data.f_CharacterName;
-            CID           = character.Data.f_CID;
+            if (character.Data != null)
+            {
+                SetData(character.Data);
+            }
         }
 
         public void AddHistory(string characterName)

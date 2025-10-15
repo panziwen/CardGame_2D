@@ -6,19 +6,21 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterAttribute : BaseSystem
 {
-    private readonly AISystem                          _aiSystem;
-    private          CharacterData                     _characterData;
-    public           string                            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
-    public           List<DiceAttribute>               dicePackger = new(); // 骰子
-    public           CharacterAttribute                Enemy;               // 当前正在下注筹码数
-    public           List<CardAttribute>               HandCards = new();   // 当前手牌列表
-    public           bool                              HasUsedDice;         // 
-    public           bool                              HasActed;            // 当前回合是否已行动
-    public           ActionType                        ActionType;
-    public           Character                         Self;
-    public           CharacterData                     Data                    => Self?.Data;
-    public           bool                              AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
-    public           SaveSystemClass.CharacterSaveData SelfSaveData;
+    private readonly AISystem            _aiSystem;
+    private          CharacterData       _characterData;
+    public           string              CharacterName;       // 角色名称（例如"Player1"、"AI1"）
+    public           List<DiceAttribute> dicePackger = new(); // 骰子
+    public           CharacterAttribute  Enemy;               // 当前正在下注筹码数
+    public           List<CardAttribute> HandCards = new();   // 当前手牌列表
+    public           bool                HasUsedDice;         // 
+    public           bool                HasActed;            // 当前回合是否已行动
+    public           ActionType          ActionType;
+    public           Character           Self;
+    public           CharacterData       Data                    => Self?.Data;
+    public           bool                AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
+
+    public SaveSystemClass.CharacterSaveData SelfSaveData =>
+        IsPlayer ? DataStream.I.PlayerSaveData : DataStream.I.NpcSaveData;
 
     public CharacterAttribute(AISystem aiSystem)
     {

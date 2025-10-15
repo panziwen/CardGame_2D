@@ -23,7 +23,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     public void OnPointerClick(PointerEventData eventData)
     {
         gameObject.SetActive(false);
-        CharacterUtility.CreateCharacter(curData);
+        CharacterUtility.CreateCharacter(curData, curData.IsPlayer());
         gameFlow.GlobalUIManager.SceneFlow.LoadScene(AppScene.Game);
     }
 

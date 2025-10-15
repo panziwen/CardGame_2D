@@ -20,7 +20,7 @@ public class CharacterSelectBtn : BaseBtn
     {
         self.onClick.AddListener(() =>
         {
-            CharacterUtility.CreateCharacter(_curData);
+            CharacterUtility.CreateCharacter(_curData, _curData.IsPlayer());
             GlobalUIManager.gamePanel_NotInGame.Init(DataStream.I.PlayerAtt);
             GlobalUIManager.SceneFlow.LoadScene(AppScene.Table);
         });
