@@ -31,22 +31,13 @@ MonoBehaviour:
     autoCacheFileOnLoad: 1
     typeChecking: 1
     safeReflection: 1
-    memberReferenceMode: 1
-    referenceMode: 1
+    memberReferenceMode: 0
+    referenceMode: 2
     serializationDepthLimit: 64
     assemblyNames:
-    - Assembly-CSharp
     - Assembly-CSharp-firstpass
-    - Cinemachine
-    - DOTween.Modules
-    - Lofelt.NiceVibrations
-    - Lofelt.NiceVibrations.Demo
-    - MoreMountains.Tools
-    - SingularityGroup.HotReload.Runtime
-    - SingularityGroup.HotReload.Runtime.Public
-    - Sirenix.OdinInspector.Modules.Unity.Addressables
-    - Sirenix.OdinInspector.Modules.UnityLocalization
-    showAdvancedSettings: 1
+    - Assembly-CSharp
+    showAdvancedSettings: 0
   addMgrToSceneAutomatically: 0
   autoUpdateReferences: 1
   addAllPrefabsToManager: 1
@@ -56,6 +47,6 @@ MonoBehaviour:
   updateReferencesWhenSceneIsSaved: 1
   updateReferencesWhenSceneIsOpened: 1
   referenceFolders: []
-  logDebugInfo: 1
+  logDebugInfo: 0
   logWarnings: 1
   logErrors: 1

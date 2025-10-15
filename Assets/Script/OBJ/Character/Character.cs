@@ -92,9 +92,4 @@ public class Character : OBJ
             if (IsNpc) _GlobalEventCenter.NpcDrawCard.Invoke();
         }
     }
-
-    public void ModifyChips(int delta)
-    {
-        Attribute.ModifyChips(delta);
-    }
 }
