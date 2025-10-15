@@ -100,6 +100,9 @@ public partial class SaveSystemClass
         public List<string>     History    = new();
         public List<CardInHand> CardInHand = new();
         public List<DiceInHand> DiceInHand = new(); //todo 考虑是否需要记录每一面的效果如果需要记录则需要修改骰子生成的方法
+        public int              Chips      = 1000;
+        public int              DiceCount => DiceInHand.Count;
+
         // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊
 
         public void SetData(Character character)

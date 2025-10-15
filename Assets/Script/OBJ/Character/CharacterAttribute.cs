@@ -18,8 +18,8 @@ public class CharacterAttribute : BaseSystem
     public           bool                IsDealer;    // 是否担任庄家
     public           int                 Score;       // 当前积分（用于累计得分或升级）
     public           Character           Self;
-
-    public bool AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
+    public           CharacterData       Data                    => Self?.Data;
+    public           bool                AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
 
     public CharacterAttribute(AISystem aiSystem)
     {

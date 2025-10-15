@@ -1,35 +1,24 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class GameSceneInterfaceNotInGame : BaseUI
 {
-    public                   Image    playerIcon;
-    public                   Image    icon_chips;
-    public                   Image    icon_dices;
-    [HideInInspector] public string   playerName;
-    [HideInInspector] public string   playerCID;
-    public                   TMP_Text chips;
-    public                   TMP_Text dice;
-
     private CharacterAttribute _self;
+    public  CharacterIcon      PlayerIcon;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
-        RefreshUI();
         Show();
+        PlayerIcon.Show();
     }
 
     public void Init(CharacterAttribute self)
     {
-        _self      = self;
-        playerName = self.CharacterName;
-        playerCID  = self.Self.Data.f_CID;
-    }
-
-    public void RefreshUI()
-    {
-        playerIcon.sprite = ToolBag.GetCharacterHeadImage(playerCID);
+        _self = self;
+        PlayerIcon.Init(_self.CharacterName, self.Data.f_CID, self.IsPlayer);
+        PlayerIcon.RefreshData();
     }
 }

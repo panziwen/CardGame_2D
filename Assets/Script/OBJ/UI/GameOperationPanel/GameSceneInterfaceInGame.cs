@@ -4,18 +4,20 @@ using UnityEngine.UI;
 
 public class GameSceneInterfaceInGame : BaseUI
 {
+    public CharacterIcon PlayerIcon;
+    public CharacterIcon NpcIcon;
+
     private                  int      _totalOperation;
     [SerializeField] private TitleBtn dice;
     [SerializeField] private TitleBtn magicCard;
     [SerializeField] private TitleBtn betting;
-    [SerializeField] private Image    playerIcon;
-    [SerializeField] private Image    enemyIcon;
     public                   BetDis   BetDis;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
         InitBtn();
+        CharacterIconInit();
         GameFlow.StartGame();
         BetDis.InitTxt();
     }
@@ -28,6 +30,14 @@ public class GameSceneInterfaceInGame : BaseUI
         dice.self.onClick.AddListener(DiceEvent);
         magicCard.self.onClick.AddListener(MagicCardEvent);
         betting.self.onClick.AddListener(BettingEvent);
+    }
+
+    private void CharacterIconInit()
+    {
+        PlayerIcon.Init(DataStream.I.PlayerAtt.CharacterName, DataStream.I.PlayerAtt.Data.f_CID, true);
+        NpcIcon.Init(DataStream.I.NpcAtt.CharacterName, DataStream.I.NpcAtt.Data.f_CID, false);
+        PlayerIcon.Show();
+        NpcIcon.Show();
     }
 
     private void DiceEvent()
