@@ -12,6 +12,7 @@ public class BettingRaise : BaseUI
     [SerializeField] private TitleBtn      Back;
     private                  int           _minBet;
     private                  int           _curBet;
+    private                  bool          CantAddOrSub => _minBet >= self.Chips;
 
     protected override void Init()
     {
@@ -24,17 +25,24 @@ public class BettingRaise : BaseUI
         Sub.self.onClick.AddListener(SubEvent);
         Confirm.self.onClick.AddListener(ConfirmEvent);
         Back.self.onClick.AddListener(BackEvent);
+        SetBet();
     }
 
     public void SetBet()
     {
         _minBet  = DataStream.I.CurGameSaveData.MinBet;
         _curBet  = _minBet;
-        txt.text = _curBet.ToString();
+        txt.text = _minBet >= self.Chips ? self.Chips.ToString() : _curBet.ToString();
     }
 
     private void AddEvent()
     {
+        if (CantAddOrSub)
+        {
+            //todo 标记
+            return;
+        }
+
         _curBet += _minBet;
         if (_curBet >= DataStream.I.PlayerAtt.Chips)
         {
@@ -42,10 +50,17 @@ public class BettingRaise : BaseUI
         }
 
         txt.text = _curBet.ToString();
+        GlobalUIManager.gamePanel_InGame.PlayerIcon.RefreshChips(_minBet);
     }
 
     private void SubEvent()
     {
+        if (CantAddOrSub)
+        {
+            //todo 标记
+            return;
+        }
+
         _curBet -= _minBet;
         if (_curBet <= _minBet)
         {
@@ -53,6 +68,7 @@ public class BettingRaise : BaseUI
         }
 
         txt.text = _curBet.ToString();
+        GlobalUIManager.gamePanel_InGame.PlayerIcon.RefreshChips(_minBet);
     }
 
     private void ConfirmEvent()

@@ -12,7 +12,6 @@ public class BettingSystem : BaseSystem
     public  int              SmallBlind => DataStream.I.CurGameSaveData.SmallBlind;
     public  int              MinBet     => DataStream.I.CurGameSaveData.LastBet;
     public  int              MinRaise   => DataStream.I.CurGameSaveData.MinBet;     //最小加注
-    public  int              CurrentBet => DataStream.I.CurGameSaveData.CurrentBet; // 当前本轮最高下注
 
     public void Init(BettingRule bettingRule, TableSystem tableSystem)
     {

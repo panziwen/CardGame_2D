@@ -2,20 +2,20 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-10-15 14:30:13",
+			"Time" : "25-10-15 16:08:31",
 			"NpcSaveData" : {
-				"CharacterName" : "Explorer",
-				"CID" : "CID_16",
+				"CharacterName" : "Disguiser",
+				"CID" : "CID_14",
 				"History" : [
 					"Lucky Girl"
 				],
 				"CardInHand" : [
 					{
 						"Suits" : 2,
-						"Number" : 13
+						"Number" : 5
 					},{
-						"Suits" : 1,
-						"Number" : 4
+						"Suits" : 3,
+						"Number" : 1
 					}
 				],
 				"DiceInHand" : [
@@ -23,27 +23,25 @@
 						"DiceType" : 0
 					},{
 						"DiceType" : 0
-					},{
-						"DiceType" : 0
 					}
 				],
-				"Chips" : 1000,
-				"IsDealer" : true,
+				"Chips" : 850,
+				"IsDealer" : false,
 				"Score" : 0
 			},
 			"PlayerSaveData" : {
 				"CharacterName" : "Lucky Girl",
 				"CID" : "CID_1",
 				"History" : [
-					"Explorer"
+					"Disguiser"
 				],
 				"CardInHand" : [
 					{
-						"Suits" : 0,
-						"Number" : 10
+						"Suits" : 3,
+						"Number" : 3
 					},{
 						"Suits" : 2,
-						"Number" : 11
+						"Number" : 6
 					}
 				],
 				"DiceInHand" : [
@@ -51,17 +49,19 @@
 						"DiceType" : 0
 					},{
 						"DiceType" : 0
+					},{
+						"DiceType" : 0
 					}
 				],
-				"Chips" : 1000,
-				"IsDealer" : false,
+				"Chips" : 900,
+				"IsDealer" : true,
 				"Score" : 0
 			},
 			"BigBlind" : 100,
 			"SmallBlind" : 50,
-			"MainPot" : 1050,
-			"CurrentBet" : 400,
-			"LastBet" : 200,
+			"MainPot" : 250,
+			"CurrentBet" : 100,
+			"LastBet" : 100,
 			"PublicCard" : [
 				
 			],
@@ -78,7 +78,7 @@
 					"DiceType" : 0
 				}
 			],
-			"SidePot" : {"Lucky Girl":0,"Explorer":0
+			"SidePot" : {"Lucky Girl":0,"Disguiser":0
 			}
 		}
 	}
