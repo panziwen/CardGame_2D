@@ -54,8 +54,8 @@ public class DiceRule : BaseSystem
     public void GetDiceToCharacter(CharacterAttribute      player, out List<DiceAttribute> playerDice,
                                    out List<DiceAttribute> npcDice)
     {
-        var playerCount = player.IsDealer ? _gameOperation.DiceInitCount : _gameOperation.DiceInitCount - 1;
-        var npcCount    = player.IsDealer ? _gameOperation.DiceInitCount - 1 : _gameOperation.DiceInitCount;
+        var playerCount = player.SelfSaveData.IsDealer ? _gameOperation.DiceInitCount : _gameOperation.DiceInitCount - 1;
+        var npcCount    = player.SelfSaveData.IsDealer ? _gameOperation.DiceInitCount - 1 : _gameOperation.DiceInitCount;
 
         // 分配玩家的骰子
         var selfDice = new List<DiceAttribute>();

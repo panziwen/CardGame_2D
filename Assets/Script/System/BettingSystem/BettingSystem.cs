@@ -33,8 +33,8 @@ public class BettingSystem : BaseSystem
 
     public void SetDealer(bool isPlayer)
     {
-        PlayerAtt.IsDealer = isPlayer;
-        NpcAtt.IsDealer    = !isPlayer;
+        PlayerAtt.SelfSaveData.IsDealer = isPlayer;
+        NpcAtt.SelfSaveData.IsDealer    = !isPlayer;
     }
 
     public void SetBlinds(int bb, int sb)

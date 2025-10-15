@@ -10,7 +10,7 @@ public class Character : OBJ
     public  CharacterAttribute Attribute;
     public  CharacterData      Data;
 
-    protected TableSystem       TableSystem;
+    protected TableSystem         TableSystem;
     public    List<CardAttribute> AllPokers => Attribute.HandCards;
 
 

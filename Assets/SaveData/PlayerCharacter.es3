@@ -5,14 +5,15 @@
 			"CharacterName" : "Lucky Girl",
 			"CID" : "CID_1",
 			"History" : [
-				"Mage"
+				"Adventurer"
 			],
 			"CardInHand" : [
 				
 			],
 			"DiceInHand" : [
 				
-			]
+			],
+			"Chips" : 1000
 		}
 	}
 }

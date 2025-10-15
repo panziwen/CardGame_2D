@@ -6,20 +6,19 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterAttribute : BaseSystem
 {
-    private readonly AISystem            _aiSystem;
-    private          CharacterData       _characterData;
-    public           string              CharacterName;       // 角色名称（例如"Player1"、"AI1"）
-    public           List<DiceAttribute> dicePackger = new(); // 骰子
-    public           CharacterAttribute  Enemy;               // 当前正在下注筹码数
-    public           List<CardAttribute> HandCards = new();   // 当前手牌列表
-    public           bool                HasActed;            // 当前回合是否已行动
-    public           ActionType          ActionType;
-    public           bool                HasUsedDice; // 
-    public           bool                IsDealer;    // 是否担任庄家
-    public           int                 Score;       // 当前积分（用于累计得分或升级）
-    public           Character           Self;
-    public           CharacterData       Data                    => Self?.Data;
-    public           bool                AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
+    private readonly AISystem                          _aiSystem;
+    private          CharacterData                     _characterData;
+    public           string                            CharacterName;       // 角色名称（例如"Player1"、"AI1"）
+    public           List<DiceAttribute>               dicePackger = new(); // 骰子
+    public           CharacterAttribute                Enemy;               // 当前正在下注筹码数
+    public           List<CardAttribute>               HandCards = new();   // 当前手牌列表
+    public           bool                              HasUsedDice;         // 
+    public           bool                              HasActed;            // 当前回合是否已行动
+    public           ActionType                        ActionType;
+    public           Character                         Self;
+    public           CharacterData                     Data                    => Self?.Data;
+    public           bool                              AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
+    public           SaveSystemClass.CharacterSaveData SelfSaveData;
 
     public CharacterAttribute(AISystem aiSystem)
     {
@@ -42,7 +41,7 @@ public class CharacterAttribute : BaseSystem
         CharacterName  = _characterData.f_CharacterName;
         Chips          = _characterData.f_Chips;
         HandCards.Clear();
-        Score = 0;
+        SelfSaveData.Score = 0;
         Debug.Log($"{Self.CType.ToString()},角色属性初始化完毕");
         Debug.Log($"角色名字:{characterData.f_CharacterName}");
         Debug.Log($"角色资产:{characterData.f_Chips}");
@@ -141,15 +140,15 @@ public class CharacterAttribute : BaseSystem
     public void ResetForNewGame()
     {
         HandCards.Clear();
-        HasActed   = false;
-        CurrentBet = 0;
-        Score      = 0;
+        HasActed           = false;
+        CurrentBet         = 0;
+        SelfSaveData.Score = 0;
     }
 
     public void ResetForNewRound()
     {
-        Score    = 0;
-        HasActed = ActionType is ActionType.Fold or ActionType.AllIn;
+        SelfSaveData.Score = 0;
+        HasActed           = ActionType is ActionType.Fold or ActionType.AllIn;
     }
 
     public void SetCurrentDice(List<DiceAttribute> dice)

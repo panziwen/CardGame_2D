@@ -2,10 +2,10 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-10-15 10:35:52",
+			"Time" : "25-10-15 10:57:58",
 			"NpcSaveData" : {
-				"CharacterName" : "Mage",
-				"CID" : "CID_15",
+				"CharacterName" : "Adventurer",
+				"CID" : "CID_21",
 				"History" : [
 					"Lucky Girl"
 				],
@@ -14,20 +14,22 @@
 				],
 				"DiceInHand" : [
 					
-				]
+				],
+				"Chips" : 1000
 			},
 			"PlayerSaveData" : {
 				"CharacterName" : "Lucky Girl",
 				"CID" : "CID_1",
 				"History" : [
-					"Mage"
+					"Adventurer"
 				],
 				"CardInHand" : [
 					
 				],
 				"DiceInHand" : [
 					
-				]
+				],
+				"Chips" : 1000
 			},
 			"BigBlind" : 0,
 			"SmallBlind" : 0,

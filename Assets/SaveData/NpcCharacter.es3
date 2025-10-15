@@ -2,8 +2,8 @@
 	"NpcCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : "Mage",
-			"CID" : "CID_15",
+			"CharacterName" : "Adventurer",
+			"CID" : "CID_21",
 			"History" : [
 				"Lucky Girl"
 			],
@@ -12,7 +12,8 @@
 			],
 			"DiceInHand" : [
 				
-			]
+			],
+			"Chips" : 1000
 		}
 	}
 }

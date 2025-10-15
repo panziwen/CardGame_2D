@@ -42,7 +42,7 @@ public class BettingRule : BaseSystem
     private void Dealer()
     {
         // 使用 Unity 的随机系统在 [0, 1] 中随机选择一个庄家
-        if (PlayerAtt.IsDealer == false && NpcAtt.IsDealer == false)
+        if (PlayerAtt.SelfSaveData.IsDealer == false && NpcAtt.SelfSaveData.IsDealer == false)
         {
             var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
             _bettingSystem.SetDealer(isPlayerDealer);
@@ -50,7 +50,7 @@ public class BettingRule : BaseSystem
         }
         else
         {
-            _bettingSystem.SetDealer(!PlayerAtt.IsDealer);
+            _bettingSystem.SetDealer(!PlayerAtt.SelfSaveData.IsDealer);
         }
     }
 
@@ -66,7 +66,7 @@ public class BettingRule : BaseSystem
 
         // 小盲和大盲注分配
         CharacterAttribute smallBlindPlayer, bigBlindPlayer;
-        if (PlayerAtt.IsDealer)
+        if (PlayerAtt.SelfSaveData.IsDealer)
         {
             // 庄家给小盲（德州扑克反之，可以按规则调整）
             smallBlindPlayer = NpcAtt;
@@ -124,7 +124,7 @@ public class BettingRule : BaseSystem
 
         //bug 这里逻辑不完全
         CharacterAttribute curAction;
-        if (PlayerAtt.IsDealer)
+        if (PlayerAtt.SelfSaveData.IsDealer)
         {
             curAction = NpcAtt;
             if (NpcAtt.HasActed && PlayerAtt.HasActed == false) curAction = PlayerAtt;

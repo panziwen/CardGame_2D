@@ -73,7 +73,7 @@ public partial class SaveSystemClass
                 DataStream.I.PlayerAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
                 DataStream.I.NpcAtt.ModifyChips(splitAmount);
                 DataStream.I.NpcAtt.AddChips(SidePot[DataStream.I.NpcAtt.CharacterName]);
-                if (DataStream.I.PlayerAtt.IsDealer)
+                if (PlayerSaveData.IsDealer)
                 {
                     DataStream.I.NpcAtt.AddChips(remainder);
                 }
@@ -101,6 +101,8 @@ public partial class SaveSystemClass
         public List<CardInHand> CardInHand = new();
         public List<DiceInHand> DiceInHand = new(); //todo 考虑是否需要记录每一面的效果如果需要记录则需要修改骰子生成的方法
         public int              Chips      = 1000;
+        public bool             IsDealer;    // 是否担任庄家
+        public int              Score;       // 当前积分（用于累计得分或升级）
         public int              DiceCount => DiceInHand.Count;
 
         // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊

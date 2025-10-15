@@ -20,7 +20,7 @@ public class BetDis : BaseUI
 
     public void Refresh()
     {
-        if (DataStream.I.PlayerAtt.IsDealer)
+        if (DataStream.I.PlayerSaveData.IsDealer)
         {
             dealerName.text    = DataStream.I.PlayerAtt.CharacterName;
             dealerBet.text     = DataStream.I.PlayerAtt.CurrentBet.ToString();
