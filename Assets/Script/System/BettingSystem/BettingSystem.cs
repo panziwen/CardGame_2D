@@ -8,10 +8,10 @@ public class BettingSystem : BaseSystem
 
     private CharacterAttribute PlayerAtt  => DataStream.I.PlayerAtt;
     private CharacterAttribute NpcAtt     => DataStream.I.NpcAtt;
-    public  int              BigBlind   => DataStream.I.CurGameSaveData.BigBlind;
-    public  int              SmallBlind => DataStream.I.CurGameSaveData.SmallBlind;
-    public  int              MinBet     => DataStream.I.CurGameSaveData.LastBet;
-    public  int              MinRaise   => DataStream.I.CurGameSaveData.MinBet;     //最小加注
+    public  int                BigBlind   => DataStream.I.CurGameSaveData.BigBlind;
+    public  int                SmallBlind => DataStream.I.CurGameSaveData.SmallBlind;
+    public  int                MinBet     => DataStream.I.CurGameSaveData.LastBet;
+    public  int                MinRaise   => DataStream.I.CurGameSaveData.MinBet; //最小加注
 
     public void Init(BettingRule bettingRule, TableSystem tableSystem)
     {
