@@ -2,14 +2,16 @@
 {
     public CustomEvent AllIn = new();
 
+    // GameState
     public CustomEvent ChangeGameState    = new();
     public CustomEvent ChoseDealer        = new();
-    public CustomEvent Fold               = new();
     public CustomEvent GetDiceToCharacter = new();
     public CustomEvent NpcDrawCard        = new();
     public CustomEvent OnAnyCardPlayed    = new();
     public CustomEvent OnAnyCardPlayedEnd = new();
 
+    // DiceSystem
+    public CustomEvent Fold                 = new();
     public CustomEvent OnDicePlayed         = new();
     public CustomEvent OnDicePlayedEnd      = new();
     public CustomEvent OnJokerCardPlayed    = new();

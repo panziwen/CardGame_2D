@@ -11,9 +11,9 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     public  Image                TableImage;
     private CharacterData        curData;
     private CharacterTableParent parent;
-    private GameFlowController   gameFlow;
+    private GameFlow   gameFlow;
 
-    public void Init(CharacterData _data, GameFlowController _gameFlow, CharacterTableParent _parent)
+    public void Init(CharacterData _data, GameFlow _gameFlow, CharacterTableParent _parent)
     {
         curData  = _data;
         parent   = _parent;

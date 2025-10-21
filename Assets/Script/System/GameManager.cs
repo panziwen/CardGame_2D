@@ -10,7 +10,7 @@
     public  CardSystem          CardSystem;
     public  DiceRule            DiceRule;
     public  DiceSystem          DiceSystem;
-    public  GameFlowController  GameController;
+    public  GameFlow  Game;
     public  SceneFlowController SceneFlowController;
     public  TableSystem         TableSystem;
 
@@ -45,7 +45,7 @@
         DiceSystem          = new DiceSystem();
         CardRule            = new CardRule();
         CardSystem          = new CardSystem();
-        GameController      = new GameFlowController();
+        Game      = new GameFlow();
     }
 
     private void SaveSystemInit()
@@ -67,8 +67,8 @@
         DiceSystem.Init(TableSystem, DiceRule);
         CardSystem.Init(TableSystem, CardRule, AllGameUseDataSet);
         AI.Connect(BettingSystem);
-        GameController.Init(DiceSystem, CardSystem, TableSystem, BettingSystem);
-        GlobalUIManager.I.Connect(BettingSystem, GameController);
+        Game.Init(DiceSystem, CardSystem, TableSystem, BettingSystem);
+        GlobalUIManager.I.Connect(BettingSystem, Game);
         OBJAnimationUtil.Init(GameOperation);
         Input2DRaycastController.I.Init();
     }

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-public class GameFlowController : BaseSystem //todo 游戏流程调整 与事件重新绑定
+public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑定
 {
     private BettingSystem _bettingSystem;
     private CardSystem    _cardSystem;

@@ -17,7 +17,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  UITransition                transition;
     [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
     public                    BettingSystem               BettingSystem;
-    public                    GameFlowController          GameFlow;
+    public                    GameFlow          GameFlow;
     public                    SceneFlowController         SceneFlow;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet)
@@ -26,7 +26,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         allGameUseDataSet = _allGameUseDataSet;
     }
 
-    public void Connect(BettingSystem _bettingSystem, GameFlowController _gameFlow)
+    public void Connect(BettingSystem _bettingSystem, GameFlow _gameFlow)
     {
         BettingSystem = _bettingSystem;
         bettingPanel.Connect(BettingSystem);

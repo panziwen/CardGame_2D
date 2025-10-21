@@ -6,11 +6,11 @@ using UnityEngine.UI;
 
 public class CharacterTableParent : OBJ
 {
-    private GameFlowController gameFlow;
+    private GameFlow gameFlow;
     private CharacterData      _curData;
     public  CharacterTable     cell;
 
-    public void Connect(CharacterData characterData, GameFlowController _gameFlow)
+    public void Connect(CharacterData characterData, GameFlow _gameFlow)
     {
         _curData = characterData;
         gameFlow = _gameFlow;

@@ -31,7 +31,7 @@ public class CharacterSelectBtn : BaseBtn
         self.onClick.RemoveAllListeners();
     }
 
-    public override void Connect(GameFlowController gameFlow)
+    public override void Connect(GameFlow gameFlow)
     {
         GameFlow = gameFlow;
     }

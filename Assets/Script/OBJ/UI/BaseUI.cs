@@ -5,7 +5,7 @@ public class BaseUI : Mono, ISceneInterface
     public    bool                IsOpen;
     protected Coroutine           _coroutine;
     protected SceneFlowController _flow;
-    public    GameFlowController  GameFlow        { get; set; }
+    public    GameFlow  GameFlow        { get; set; }
     protected GlobalUIManager     GlobalUIManager => GlobalUIManager.I;
 
 
@@ -13,7 +13,7 @@ public class BaseUI : Mono, ISceneInterface
     {
         Show();
         _flow    =   sceneFlowController;
-        GameFlow ??= GameManager.I.GameController;
+        GameFlow ??= GameManager.I.Game;
     }
 
     public virtual void OnSceneExit()

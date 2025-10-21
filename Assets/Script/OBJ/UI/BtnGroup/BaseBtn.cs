@@ -7,7 +7,7 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
 {
     public             Button   self;
     public             TMP_Text Text;
-    public abstract void     Connect(GameFlowController gameFlow);
+    public abstract void     Connect(GameFlow gameFlow);
 
     public void OnPointerClick(PointerEventData eventData)
     {
