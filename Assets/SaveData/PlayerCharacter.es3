@@ -5,15 +5,15 @@
 			"CharacterName" : "Lucky Girl",
 			"CID" : "CID_1",
 			"History" : [
-				"Disguiser"
+				"Survivor"
 			],
 			"CardInHand" : [
 				{
-					"Suits" : 3,
-					"Number" : 3
-				},{
 					"Suits" : 2,
-					"Number" : 6
+					"Number" : 12
+				},{
+					"Suits" : 0,
+					"Number" : 10
 				}
 			],
 			"DiceInHand" : [
@@ -21,12 +21,10 @@
 					"DiceType" : 0
 				},{
 					"DiceType" : 0
-				},{
-					"DiceType" : 0
 				}
 			],
-			"Chips" : 900,
-			"IsDealer" : true,
+			"Chips" : 650,
+			"IsDealer" : false,
 			"Score" : 0
 		}
 	}

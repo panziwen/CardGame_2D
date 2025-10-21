@@ -80,7 +80,8 @@ public enum GameState
     RiverBetting,
     Showdown,
     EndRound,
-    SomeOneAllIn
+    SomeOneAllIn,
+    BornCard,
 }
 
 public enum ActionType

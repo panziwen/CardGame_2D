@@ -3,40 +3,27 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-public class GameFlowController : BaseSystem //todo 游戏流程调整
+public class GameFlowController : BaseSystem //todo 游戏流程调整 与事件重新绑定
 {
-    private AISystem          _aiSystem;
-    private AllGameUseDataSet _allGameUseDataSet;
-    private BettingRule       _bettingRule;
-    private BettingSystem     _bettingSystem;
-    private CardRule          _cardRule;
-    private CardSystem        _cardSystem;
-    private GameState         _currentState = GameState.NotStarted;
-    private DiceSystem        _diceSystem;
-    private GameOperation     _gameOperation;
-    private TableSystem       _tableSystem;
-
-    private CustomEvent ChangeGameState    => DataStream.I.EventCenter.ChangeGameState;
-    private CustomEvent ChoseDealer        => DataStream.I.EventCenter.ChoseDealer;
-    private CustomEvent UseDice            => DataStream.I.EventCenter.UseDice;
-    private CustomEvent GetDiceToCharacter => DataStream.I.EventCenter.GetDiceToCharacter;
-    private CustomEvent AllIn              => DataStream.I.EventCenter.AllIn;
-    private CustomEvent Fold               => DataStream.I.EventCenter.Fold;
+    private BettingSystem _bettingSystem;
+    private CardSystem    _cardSystem;
+    private GameState     _currentState = GameState.NotStarted;
+    private DiceSystem    _diceSystem;
+    private TableSystem   _tableSystem;
+    private CustomEvent   ChangeGameState    => DataStream.I.EventCenter.ChangeGameState;
+    private CustomEvent   ChoseDealer        => DataStream.I.EventCenter.ChoseDealer;
+    private CustomEvent   UseDice            => DataStream.I.EventCenter.UseDice;
+    private CustomEvent   GetDiceToCharacter => DataStream.I.EventCenter.GetDiceToCharacter;
+    private CustomEvent   AllIn              => DataStream.I.EventCenter.AllIn;
+    private CustomEvent   Fold               => DataStream.I.EventCenter.Fold;
 
 
-    public void Init(AISystem          aISystem, CardRule cardRule, BettingRule bettingRule, DiceSystem diceSystem,
-                     CardSystem        cardSystem, TableSystem tableSystem, BettingSystem bettingSystem,
-                     AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
+    public void Init(DiceSystem diceSystem, CardSystem cardSystem, TableSystem tableSystem, BettingSystem bettingSystem)
     {
-        _aiSystem          = aISystem;
-        _cardRule          = cardRule;
-        _bettingRule       = bettingRule;
-        _diceSystem        = diceSystem;
-        _cardSystem        = cardSystem;
-        _tableSystem       = tableSystem;
-        _bettingSystem     = bettingSystem;
-        _allGameUseDataSet = allGameUseDataSet;
-        _gameOperation     = gameOperation;
+        _diceSystem    = diceSystem;
+        _cardSystem    = cardSystem;
+        _tableSystem   = tableSystem;
+        _bettingSystem = bettingSystem;
         EventListener();
         Connect();
     }

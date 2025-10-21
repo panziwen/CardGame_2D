@@ -67,8 +67,7 @@
         DiceSystem.Init(TableSystem, DiceRule);
         CardSystem.Init(TableSystem, CardRule, AllGameUseDataSet);
         AI.Connect(BettingSystem);
-        GameController.Init(AI, CardRule, BettingRule, DiceSystem, CardSystem, TableSystem, BettingSystem,
-                            AllGameUseDataSet, GameOperation);
+        GameController.Init(DiceSystem, CardSystem, TableSystem, BettingSystem);
         GlobalUIManager.I.Connect(BettingSystem, GameController);
         OBJAnimationUtil.Init(GameOperation);
         Input2DRaycastController.I.Init();
