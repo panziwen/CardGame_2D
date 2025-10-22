@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class DataStream : CustomSingleton<DataStream>
 {
-    public EventCenter        EventCenter = new EventCenter();
+    public GameState          CurrentState = GameState.NotStarted;
+    public EventCenter        EventCenter  = new EventCenter();
     public Character          Player;
     public CharacterAttribute PlayerAtt => Player.Attribute;
 

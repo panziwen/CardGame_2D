@@ -7,7 +7,6 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 {
     private BettingSystem _bettingSystem;
     private CardSystem    _cardSystem;
-    private GameState     _currentState = GameState.NotStarted;
     private DiceSystem    _diceSystem;
     private TableSystem   _tableSystem;
     private CustomEvent   ChangeGameState    => DataStream.I.EventCenter.ChangeGameState;
@@ -39,19 +38,19 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     {
         // 玩家或NPC选择All-In，将自己的所有筹码推入底池
         // 确认当前为可下注阶段
-        if (_currentState != GameState.PreFlopBetting &&
-            _currentState != GameState.FlopBetting    &&
-            _currentState != GameState.TurnBetting    &&
-            _currentState != GameState.RiverBetting)
+        if (DataStream.I.CurrentState != GameState.PreFlopBetting &&
+            DataStream.I.CurrentState != GameState.FlopBetting    &&
+            DataStream.I.CurrentState != GameState.TurnBetting    &&
+            DataStream.I.CurrentState != GameState.RiverBetting)
             return;
 
-        _currentState = GameState.SomeOneAllIn;
+        DataStream.I.CurrentState = GameState.SomeOneAllIn;
     }
 
     private void FoldEvent()
     {
         // 玩家弃牌后，直接进入本轮结算
-        _currentState = GameState.SomeOneAllIn;
+        DataStream.I.CurrentState = GameState.SomeOneAllIn;
     }
 
     private void Connect()
@@ -80,27 +79,27 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     public void StartGame()
     {
-        _currentState = GameState.NotStarted;
+        DataStream.I.CurrentState = GameState.NotStarted;
         OnPhaseStart();
     }
 
     private void ChangeNextSteep()
     {
-        switch (_currentState)
+        switch (DataStream.I.CurrentState)
         {
-            case GameState.NotStarted:     _currentState = GameState.StartRound; break;
-            case GameState.StartRound:     _currentState = GameState.DealHoleCards; break;
-            case GameState.DealHoleCards:  _currentState = GameState.PreFlopBetting; break;
-            case GameState.PreFlopBetting: _currentState = GameState.DealFlop; break;
-            case GameState.DealFlop:       _currentState = GameState.FlopBetting; break;
-            case GameState.FlopBetting:    _currentState = GameState.DealTurn; break;
-            case GameState.DealTurn:       _currentState = GameState.TurnBetting; break;
-            case GameState.TurnBetting:    _currentState = GameState.DealRiver; break;
-            case GameState.DealRiver:      _currentState = GameState.RiverBetting; break;
-            case GameState.RiverBetting:   _currentState = GameState.Showdown; break;
-            case GameState.Showdown:       _currentState = GameState.EndRound; break;
-            case GameState.EndRound:       _currentState = GameState.StartRound; break;
-            case GameState.SomeOneAllIn:   _currentState = GameState.Showdown; break;
+            case GameState.NotStarted:     DataStream.I.CurrentState = GameState.StartRound; break;
+            case GameState.StartRound:     DataStream.I.CurrentState = GameState.DealHoleCards; break;
+            case GameState.DealHoleCards:  DataStream.I.CurrentState = GameState.PreFlopBetting; break;
+            case GameState.PreFlopBetting: DataStream.I.CurrentState = GameState.DealFlop; break;
+            case GameState.DealFlop:       DataStream.I.CurrentState = GameState.FlopBetting; break;
+            case GameState.FlopBetting:    DataStream.I.CurrentState = GameState.DealTurn; break;
+            case GameState.DealTurn:       DataStream.I.CurrentState = GameState.TurnBetting; break;
+            case GameState.TurnBetting:    DataStream.I.CurrentState = GameState.DealRiver; break;
+            case GameState.DealRiver:      DataStream.I.CurrentState = GameState.RiverBetting; break;
+            case GameState.RiverBetting:   DataStream.I.CurrentState = GameState.Showdown; break;
+            case GameState.Showdown:       DataStream.I.CurrentState = GameState.EndRound; break;
+            case GameState.EndRound:       DataStream.I.CurrentState = GameState.StartRound; break;
+            case GameState.SomeOneAllIn:   DataStream.I.CurrentState = GameState.Showdown; break;
         }
 
         OnPhaseStart();
@@ -108,7 +107,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void OnPhaseStart()
     {
-        switch (_currentState)
+        switch (DataStream.I.CurrentState)
         {
             case GameState.NotStarted:     InitThisGame(); break;
             case GameState.StartRound:     StartRound(); break;
@@ -144,7 +143,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealHoleCards()
     {
-        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
         _tableSystem.DrawCard();
     }
 
@@ -155,7 +154,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealFlop()
     {
-        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
         _tableSystem.DrawCard();
     }
 
@@ -166,7 +165,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealTurn()
     {
-        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
         _tableSystem.DrawCard();
     }
 
@@ -177,7 +176,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealRiver()
     {
-        _tableSystem.SetBelongTo(_currentState);
+        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
         _tableSystem.DrawCard();
     }
 
@@ -189,8 +188,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private void Showdown()
     {
         UseDice.Invoke(); //node 初步设计非强制
-        _currentState = GameState.Showdown;
-        _tableSystem.SetBelongTo(_currentState);
+        DataStream.I.CurrentState = GameState.Showdown;
+        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
         _tableSystem.FlipAllCard();
         _cardSystem.EndRound();
         CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
