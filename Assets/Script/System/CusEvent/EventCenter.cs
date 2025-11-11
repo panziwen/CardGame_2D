@@ -2,11 +2,16 @@
 {
     public CustomEvent AllIn = new();
 
+    //GameFlow
+    public CustomEvent           ChangeGameState = new();
+    public CustomEvent<BelongTo> DrawCard        = new();
+    public CustomEvent<BelongTo> DrawDice        = new();
+
+
     // GameState
-    public CustomEvent ChangeGameState    = new();
+    public CustomEvent NpcDrawCard        = new();
     public CustomEvent ChoseDealer        = new();
     public CustomEvent GetDiceToCharacter = new();
-    public CustomEvent NpcDrawCard        = new();
     public CustomEvent OnAnyCardPlayed    = new();
     public CustomEvent OnAnyCardPlayedEnd = new();
 

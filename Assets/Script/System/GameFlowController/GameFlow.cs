@@ -9,13 +9,6 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private CardSystem    _cardSystem;
     private DiceSystem    _diceSystem;
     private TableSystem   _tableSystem;
-    private CustomEvent   ChangeGameState    => DataStream.I.EventCenter.ChangeGameState;
-    private CustomEvent   ChoseDealer        => DataStream.I.EventCenter.ChoseDealer;
-    private CustomEvent   UseDice            => DataStream.I.EventCenter.UseDice;
-    private CustomEvent   GetDiceToCharacter => DataStream.I.EventCenter.GetDiceToCharacter;
-    private CustomEvent   AllIn              => DataStream.I.EventCenter.AllIn;
-    private CustomEvent   Fold               => DataStream.I.EventCenter.Fold;
-
 
     public void Init(DiceSystem diceSystem, CardSystem cardSystem, TableSystem tableSystem, BettingSystem bettingSystem)
     {
@@ -29,28 +22,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     protected sealed override void EventListener()
     {
-        ChangeGameState.AddListener(ChangeNextSteep);
-        AllIn.AddListener(AllInEvent);
-        Fold.AddListener(FoldEvent);
-    }
-
-    private void AllInEvent()
-    {
-        // 玩家或NPC选择All-In，将自己的所有筹码推入底池
-        // 确认当前为可下注阶段
-        if (DataStream.I.CurrentState != GameState.PreFlopBetting &&
-            DataStream.I.CurrentState != GameState.FlopBetting    &&
-            DataStream.I.CurrentState != GameState.TurnBetting    &&
-            DataStream.I.CurrentState != GameState.RiverBetting)
-            return;
-
-        DataStream.I.CurrentState = GameState.SomeOneAllIn;
-    }
-
-    private void FoldEvent()
-    {
-        // 玩家弃牌后，直接进入本轮结算
-        DataStream.I.CurrentState = GameState.SomeOneAllIn;
+        GlobalEventCenter.ChangeGameState.AddListener(ChangeNextSteep);
     }
 
     private void Connect()
@@ -130,15 +102,15 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         DataStream.I.EventCenter.TableInit.AddListener(() =>
         {
             CardAndDiceInit();
-            ChangeGameState.Invoke();
+            GlobalEventCenter.ChangeGameState.Invoke();
         });
     }
 
     private void StartRound()
     {
-        ChoseDealer.Invoke();
-        GetDiceToCharacter.Invoke();
-        ChangeGameState.Invoke();
+        GlobalEventCenter.ChoseDealer.Invoke();
+        GlobalEventCenter.GetDiceToCharacter.Invoke();
+        GlobalEventCenter.ChangeGameState.Invoke();
     }
 
     private void DealHoleCards()
@@ -187,12 +159,12 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void Showdown()
     {
-        UseDice.Invoke(); //node 初步设计非强制
+        GlobalEventCenter.UseDice.Invoke(); //node 初步设计非强制
         DataStream.I.CurrentState = GameState.Showdown;
         _tableSystem.SetBelongTo(DataStream.I.CurrentState);
         _tableSystem.FlipAllCard();
         _cardSystem.EndRound();
-        CoroutineHost.I.Run(ChangeGameState.Invoke, 5);
+        CoroutineHost.I.Run(GlobalEventCenter.ChangeGameState.Invoke, 5);
     }
 
     private void EndRound()
@@ -207,7 +179,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         ClearCardsInHand();
         _tableSystem.ReTurn();
         _cardSystem.ReTurn();
-        ChangeGameState.Invoke();
+        GlobalEventCenter.ChangeGameState.Invoke();
 
         void ClearCardsInHand()
         {

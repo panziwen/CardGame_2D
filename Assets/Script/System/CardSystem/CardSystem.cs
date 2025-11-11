@@ -27,6 +27,11 @@ public class CardSystem : BaseSystem
         _allGameUseDataSet = allGameUseDataSet;
     }
 
+    public void DrawCard(BelongTo cardBelongTo)
+    {
+        //bug todo
+    }
+
     public void ReTurn()
     {
         NewGameInit();
