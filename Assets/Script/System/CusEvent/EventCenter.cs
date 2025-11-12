@@ -3,9 +3,9 @@
     public CustomEvent AllIn = new();
 
     //GameFlow
-    public CustomEvent           ChangeGameState = new();
-    public CustomEvent<BelongTo> DrawCard        = new();
-    public CustomEvent<BelongTo> DrawDice        = new();
+    public CustomEvent           OnPhaseCompleted = new CustomEvent();
+    public CustomEvent<BelongTo> DrawCard         = new();
+    public CustomEvent<BelongTo> DrawDice         = new();
 
 
     // GameState

@@ -43,7 +43,7 @@ public class AISystem : BaseSystem
 
         // 轮换行动
         if (DataStream.I.NextState)
-            DataStream.I.EventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
         else
             DataStream.I.EventCenter.RotateAction.Invoke();
     }
@@ -121,7 +121,7 @@ public class AISystem : BaseSystem
         }
 
         // 触发下一个游戏状态
-        DataStream.I.EventCenter.ChangeGameState.Invoke();
+        DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
     }
 
     private void SetAction(Character self, int call, int raise, ActionType action)

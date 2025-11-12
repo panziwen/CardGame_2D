@@ -142,25 +142,25 @@ public class TableSystem : BaseSystem
     {
         if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
         {
-            DataStream.I.EventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
         }
 
         if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            DataStream.I.EventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
         }
 
         if (CurrentState == GameState.DealTurn && PublicCardCells.Count >= 4 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            DataStream.I.EventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
         }
 
         if (CurrentState == GameState.DealRiver && PublicCardCells.Count >= 5 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            DataStream.I.EventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
         }
 
         if (CurrentState == GameState.Showdown && PlayerAtt.HasActed && NpcAtt.HasActed)

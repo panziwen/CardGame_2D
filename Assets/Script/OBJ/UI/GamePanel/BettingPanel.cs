@@ -90,7 +90,7 @@ public class BettingPanel : BaseUI
         {
             ClosePanel();
             if (DataStream.I.NextState)
-                DataStream.I.EventCenter.ChangeGameState.Invoke();
+                DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
             else
                 DataStream.I.EventCenter.RotateAction.Invoke();
         }

@@ -151,7 +151,7 @@ public class BettingSystem : BaseSystem
         var curCharacter = GetCurBetCharacter();
         if (curCharacter == null)
         {
-            DataStream.I.EventCenter.ChangeGameState.Invoke();
+            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
             Debug.Log(new Exception("当前获得下注的人物为空,回合结束"));
             return;
         }

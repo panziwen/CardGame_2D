@@ -9,6 +9,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private CardSystem    _cardSystem;
     private DiceSystem    _diceSystem;
     private TableSystem   _tableSystem;
+    private CustomEvent   ChangeGameState = new();
 
     public void Init(DiceSystem diceSystem, CardSystem cardSystem, TableSystem tableSystem, BettingSystem bettingSystem)
     {
@@ -22,7 +23,10 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     protected sealed override void EventListener()
     {
-        GlobalEventCenter.ChangeGameState.AddListener(ChangeNextSteep);
+        ChangeGameState.AddListener(ChangeNextSteep);
+        GlobalEventCenter.DrawCard.AddListener(DrawCard);
+        GlobalEventCenter.DrawDice.AddListener(DrawDice);
+        GlobalEventCenter.OnPhaseCompleted.AddListener(() => { ChangeGameState.Invoke(); });
     }
 
     private void Connect()
@@ -99,29 +103,37 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private void InitThisGame()
     {
         _tableSystem.CreateTable();
-        DataStream.I.EventCenter.TableInit.AddListener(() =>
+
+        // 防止重复绑定：一次性回调包装
+        void OnTableInitedOnce()
         {
+            GlobalEventCenter.TableInit.RemoveListener(OnTableInitedOnce);
             CardAndDiceInit();
-            GlobalEventCenter.ChangeGameState.Invoke();
-        });
+            ChangeGameState.Invoke();
+        }
+
+        GlobalEventCenter.TableInit.AddListener(OnTableInitedOnce);
     }
 
     private void StartRound()
     {
         GlobalEventCenter.ChoseDealer.Invoke();
         GlobalEventCenter.GetDiceToCharacter.Invoke();
-        GlobalEventCenter.ChangeGameState.Invoke();
+        // 回合开始后交由 DealHoleCards 阶段推进，不在此直接推进多次
+        ChangeGameState.Invoke();
     }
 
     private void DealHoleCards()
     {
         _tableSystem.SetBelongTo(DataStream.I.CurrentState);
+        // 发底牌，完成后由 TableSystem 触发 OnPhaseCompleted
         _tableSystem.DrawCard();
     }
 
     private void PreFlopBetting()
     {
-        DataStream.I.EventCenter.PlaceBet.Invoke(false);
+        // 下注阶段由 BettingSystem 完成后触发 OnPhaseCompleted
+        GlobalEventCenter.PlaceBet.Invoke(false);
     }
 
     private void DealFlop()
@@ -132,7 +144,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void FlopBetting()
     {
-        DataStream.I.EventCenter.PlaceBet.Invoke(false);
+        GlobalEventCenter.PlaceBet.Invoke(false);
     }
 
     private void DealTurn()
@@ -143,7 +155,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void TurnBetting()
     {
-        DataStream.I.EventCenter.PlaceBet.Invoke(false);
+        GlobalEventCenter.PlaceBet.Invoke(false);
     }
 
     private void DealRiver()
@@ -154,17 +166,19 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void RiverBetting()
     {
-        DataStream.I.EventCenter.PlaceBet.Invoke(false);
+        GlobalEventCenter.PlaceBet.Invoke(false);
     }
 
     private void Showdown()
     {
-        GlobalEventCenter.UseDice.Invoke(); //node 初步设计非强制
+        GlobalEventCenter.UseDice.Invoke(); // node 非强制
         DataStream.I.CurrentState = GameState.Showdown;
         _tableSystem.SetBelongTo(DataStream.I.CurrentState);
         _tableSystem.FlipAllCard();
         _cardSystem.EndRound();
-        CoroutineHost.I.Run(GlobalEventCenter.ChangeGameState.Invoke, 5);
+
+        // 由结算完成事件推进，而不是硬编码延时
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
     private void EndRound()
@@ -179,7 +193,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         ClearCardsInHand();
         _tableSystem.ReTurn();
         _cardSystem.ReTurn();
-        GlobalEventCenter.ChangeGameState.Invoke();
+        // 统一使用 OnPhaseCompleted 通知推进到 StartRound
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
 
         void ClearCardsInHand()
         {
@@ -193,6 +208,14 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         _cardSystem.SetDeck();
         _cardSystem.NewGameInit();
         _diceSystem.NewGameInit();
+    }
+
+    private void DrawCard(BelongTo belongTo)
+    {
+    }
+
+    private void DrawDice(BelongTo belongTo)
+    {
     }
 
     #endregion
