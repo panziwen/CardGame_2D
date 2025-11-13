@@ -1,4 +1,5 @@
 ﻿using System;
+using Org.BouncyCastle.Asn1.Crmf;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -24,8 +25,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     protected sealed override void EventListener()
     {
         ChangeGameState.AddListener(ChangeNextSteep);
-        GlobalEventCenter.DrawCard.AddListener(DrawCard);
-        GlobalEventCenter.DrawDice.AddListener(DrawDice);
+        GlobalEventCenter.GameStart.AddListener(StartGame);
         GlobalEventCenter.OnPhaseCompleted.AddListener(() => { ChangeGameState.Invoke(); });
     }
 
@@ -34,9 +34,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         _tableSystem.Connect(_bettingSystem, _cardSystem, _diceSystem);
     }
 
-    #region GameState
-
-    public void ConnectCharacter()
+    private void ConnectCharacter()
     {
         if (DataStream.I.Player == null || DataStream.I.Npc == null)
         {
@@ -49,12 +47,11 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         _tableSystem.SetCharacter();
     }
 
-    #endregion
-
     #region GameFlow
 
-    public void StartGame()
+    private void StartGame()
     {
+        ConnectCharacter();
         DataStream.I.CurrentState = GameState.NotStarted;
         OnPhaseStart();
     }
@@ -100,19 +97,13 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         }
     }
 
+    #endregion
+
+    #region MethodImpl
+
     private void InitThisGame()
     {
-        _tableSystem.CreateTable();
-
-        // 防止重复绑定：一次性回调包装
-        void OnTableInitedOnce()
-        {
-            GlobalEventCenter.TableInit.RemoveListener(OnTableInitedOnce);
-            CardAndDiceInit();
-            ChangeGameState.Invoke();
-        }
-
-        GlobalEventCenter.TableInit.AddListener(OnTableInitedOnce);
+        GlobalEventCenter.StartTableInit.Invoke();
     }
 
     private void StartRound()
@@ -201,21 +192,6 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             DataStream.I.Player.Attribute.HandCards.Clear();
             DataStream.I.Npc.Attribute.HandCards.Clear();
         }
-    }
-
-    private void CardAndDiceInit()
-    {
-        _cardSystem.SetDeck();
-        _cardSystem.NewGameInit();
-        _diceSystem.NewGameInit();
-    }
-
-    private void DrawCard(BelongTo belongTo)
-    {
-    }
-
-    private void DrawDice(BelongTo belongTo)
-    {
     }
 
     #endregion

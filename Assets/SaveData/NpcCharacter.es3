@@ -2,31 +2,19 @@
 	"NpcCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : "Survivor",
-			"CID" : "CID_25",
+			"CharacterName" : "Phantom",
+			"CID" : "CID_30",
 			"History" : [
 				"Lucky Girl"
 			],
 			"CardInHand" : [
-				{
-					"Suits" : 2,
-					"Number" : 6
-				},{
-					"Suits" : 3,
-					"Number" : 2
-				}
+				
 			],
 			"DiceInHand" : [
-				{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				}
+				
 			],
-			"Chips" : 300,
-			"IsDealer" : true,
+			"Chips" : 1000,
+			"IsDealer" : false,
 			"Score" : 0
 		}
 	}

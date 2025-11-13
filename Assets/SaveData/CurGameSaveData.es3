@@ -2,83 +2,51 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-10-20 22:57:34",
+			"Time" : "25-11-13 17:09:51",
 			"NpcSaveData" : {
-				"CharacterName" : "Survivor",
-				"CID" : "CID_25",
+				"CharacterName" : "Phantom",
+				"CID" : "CID_30",
 				"History" : [
 					"Lucky Girl"
 				],
 				"CardInHand" : [
-					{
-						"Suits" : 2,
-						"Number" : 6
-					},{
-						"Suits" : 3,
-						"Number" : 2
-					}
+					
 				],
 				"DiceInHand" : [
-					{
-						"DiceType" : 0
-					},{
-						"DiceType" : 0
-					},{
-						"DiceType" : 0
-					}
+					
 				],
-				"Chips" : 300,
-				"IsDealer" : true,
+				"Chips" : 1000,
+				"IsDealer" : false,
 				"Score" : 0
 			},
 			"PlayerSaveData" : {
 				"CharacterName" : "Lucky Girl",
 				"CID" : "CID_1",
 				"History" : [
-					"Survivor"
+					"Phantom"
 				],
 				"CardInHand" : [
-					{
-						"Suits" : 2,
-						"Number" : 12
-					},{
-						"Suits" : 0,
-						"Number" : 10
-					}
+					
 				],
 				"DiceInHand" : [
-					{
-						"DiceType" : 0
-					},{
-						"DiceType" : 0
-					}
+					
 				],
-				"Chips" : 650,
+				"Chips" : 1000,
 				"IsDealer" : false,
 				"Score" : 0
 			},
-			"BigBlind" : 100,
-			"SmallBlind" : 50,
-			"MainPot" : 1050,
-			"CurrentBet" : 400,
-			"LastBet" : 200,
+			"BigBlind" : 0,
+			"SmallBlind" : 0,
+			"MainPot" : 0,
+			"CurrentBet" : 0,
+			"LastBet" : 0,
 			"PublicCard" : [
 				
 			],
 			"PublicDicePool" : [
-				{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				}
+				
 			],
-			"SidePot" : {"Lucky Girl":0,"Survivor":0
+			"SidePot" : {
 			}
 		}
 	}

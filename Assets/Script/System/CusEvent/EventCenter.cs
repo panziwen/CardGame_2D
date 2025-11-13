@@ -2,10 +2,25 @@
 {
     public CustomEvent AllIn = new();
 
-    //GameFlow
-    public CustomEvent           OnPhaseCompleted = new CustomEvent();
-    public CustomEvent<BelongTo> DrawCard         = new();
-    public CustomEvent<BelongTo> DrawDice         = new();
+    #region GameFlow
+
+    public CustomEvent GameStart = new();
+
+    //GameFlow-Father
+    public CustomEvent OnPhaseCompleted = new();
+
+    //GameFlow-Child
+    public CustomEvent StartTableInit = new();
+    public CustomEvent EndTableInit   = new();
+
+    public CustomEvent StartCardInit = new();
+
+    public CustomEvent StartDiceInit = new();
+
+    public CustomEvent<BelongTo> DrawCard = new();
+    public CustomEvent<BelongTo> DrawDice = new();
+
+    #endregion
 
 
     // GameState
@@ -35,7 +50,6 @@
     public CustomEvent PlayerDrawCard   = new();
     public CustomEvent RefreshCharacter = new();
     public CustomEvent RotateAction     = new();
-    public CustomEvent TableInit        = new();
     public CustomEvent UseDice          = new();
 
     public void Init()

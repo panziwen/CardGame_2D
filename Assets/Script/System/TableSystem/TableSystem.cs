@@ -39,6 +39,7 @@ public class TableSystem : BaseSystem
     {
         _allGameUseDataSet = allGameUseDataSet;
         _gameOperation     = gameOperation;
+        EventListener();
     }
 
     public void SetCharacter()
@@ -66,7 +67,7 @@ public class TableSystem : BaseSystem
             Table.Init(this, _allGameUseDataSet, () =>
             {
                 Table.Show();
-                DataStream.I.EventCenter.TableInit.Invoke();
+                DataStream.I.EventCenter.EndTableInit.Invoke();
             });
     }
 
@@ -315,6 +316,16 @@ public class TableSystem : BaseSystem
 
     protected override void EventListener()
     {
-        throw new NotImplementedException();
+        GlobalEventCenter.StartTableInit.AddListener(CreateTable);
+        GlobalEventCenter.EndTableInit.AddListener(OnTableInitedOnce);
+    }
+
+    // 防止重复绑定：一次性回调包装
+    private void OnTableInitedOnce()
+    {
+        GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
+        GlobalEventCenter.StartCardInit.Invoke();
+        GlobalEventCenter.StartDiceInit.Invoke();
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 }

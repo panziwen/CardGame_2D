@@ -82,7 +82,9 @@ public class DiceSystem : BaseSystem
 
     protected sealed override void EventListener()
     {
-        DataStream.I.EventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
-        DataStream.I.EventCenter.UseDice.AddListener(CharacterUseDice);
+        GlobalEventCenter.StartDiceInit.AddListener(NewGameInit);
+        GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
+        GlobalEventCenter.UseDice.AddListener(CharacterUseDice);
+        GlobalEventCenter.DrawDice.AddListener(DrawDice);
     }
 }

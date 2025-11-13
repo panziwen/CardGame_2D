@@ -25,6 +25,7 @@ public class CardSystem : BaseSystem
         _tableSystem       = tableSystem;
         _cardRule          = cardRule;
         _allGameUseDataSet = allGameUseDataSet;
+        EventListener();
     }
 
     public void DrawCard(BelongTo cardBelongTo)
@@ -37,7 +38,7 @@ public class CardSystem : BaseSystem
         NewGameInit();
     }
 
-    public void NewGameInit()
+    private void NewGameInit()
     {
         _deck.Clear();
         for (var i = 0; i < _decksOfCards; i++)
@@ -122,6 +123,13 @@ public class CardSystem : BaseSystem
 
     protected override void EventListener()
     {
-        throw new NotImplementedException();
+        GlobalEventCenter.StartCardInit.AddListener(CardAndDiceInit);
+        GlobalEventCenter.DrawCard.AddListener(DrawCard);
+    }
+
+    private void CardAndDiceInit()
+    {
+        SetDeck();
+        NewGameInit();
     }
 }

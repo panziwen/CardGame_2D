@@ -18,7 +18,7 @@ public class GameSceneInterfaceInGame : BaseUI
         base.OnSceneEnter(sceneFlowController);
         InitBtn();
         CharacterIconInit();
-        GameFlow.StartGame();
+        GlobalEventCenter.GameStart.Invoke();
         BetDis.InitTxt();
         RefreshData();
     }

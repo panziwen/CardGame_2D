@@ -92,12 +92,8 @@ public class SceneFlowController : BaseSystem
         return str;
     }
 
-    private void BeforeLoadScene()
+    protected virtual void BeforeLoadScene()
     {
-        if (NextScene == AppScene.Game)
-        {
-            GlobalUIManager.GameFlow.ConnectCharacter();
-        }
     }
 
     protected override void EventListener()
