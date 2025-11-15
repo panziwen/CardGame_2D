@@ -110,15 +110,12 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     {
         GlobalEventCenter.ChoseDealer.Invoke();
         GlobalEventCenter.GetDiceToCharacter.Invoke();
-        // 回合开始后交由 DealHoleCards 阶段推进，不在此直接推进多次
-        ChangeGameState.Invoke();
     }
 
     private void DealHoleCards()
     {
-        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
-        // 发底牌，完成后由 TableSystem 触发 OnPhaseCompleted
-        _tableSystem.DrawCard();
+        //todo 
+        GlobalEventCenter.TableCallCard.Invoke();
     }
 
     private void PreFlopBetting()
@@ -129,8 +126,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealFlop()
     {
-        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
-        _tableSystem.DrawCard();
+        GlobalEventCenter.TableCallCard.Invoke();
     }
 
     private void FlopBetting()
@@ -140,8 +136,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealTurn()
     {
-        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
-        _tableSystem.DrawCard();
+        GlobalEventCenter.TableCallCard.Invoke();
     }
 
     private void TurnBetting()
@@ -151,8 +146,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealRiver()
     {
-        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
-        _tableSystem.DrawCard();
+        GlobalEventCenter.TableCallCard.Invoke();
     }
 
     private void RiverBetting()
@@ -164,12 +158,12 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     {
         GlobalEventCenter.UseDice.Invoke(); // node 非强制
         DataStream.I.CurrentState = GameState.Showdown;
-        _tableSystem.SetBelongTo(DataStream.I.CurrentState);
+        GlobalEventCenter.TableCallCard.Invoke();
         _tableSystem.FlipAllCard();
         _cardSystem.EndRound();
 
         // 由结算完成事件推进，而不是硬编码延时
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        ChangeGameState.Invoke();
     }
 
     private void EndRound()
@@ -185,7 +179,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         _tableSystem.ReTurn();
         _cardSystem.ReTurn();
         // 统一使用 OnPhaseCompleted 通知推进到 StartRound
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        ChangeGameState.Invoke();
 
         void ClearCardsInHand()
         {

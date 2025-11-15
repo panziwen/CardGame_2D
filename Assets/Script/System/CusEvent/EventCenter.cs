@@ -17,6 +17,9 @@
 
     public CustomEvent StartDiceInit = new();
 
+    public CustomEvent TableCallCard = new();
+    public CustomEvent TableCallDice = new();
+
     public CustomEvent<BelongTo> DrawCard = new();
     public CustomEvent<BelongTo> DrawDice = new();
 

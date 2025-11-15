@@ -44,11 +44,12 @@ public class DiceSystem : BaseSystem
         return result;
     }
 
-    private void GetDiceToCharacter()
+    private void GetDiceToCharacter() //node 这里可以需要修改
     {
         _diceRule.GetDiceToCharacter(PlayerAtt, out var playerDice, out var npcDice);
         PlayerAtt.SetCurrentDice(playerDice);
         NpcAtt.SetCurrentDice(npcDice);
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
     private void CharacterUseDice()

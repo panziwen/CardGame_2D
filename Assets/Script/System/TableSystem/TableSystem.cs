@@ -71,8 +71,56 @@ public class TableSystem : BaseSystem
             });
     }
 
-    public void DrawCard()
+    private void SetBelongTo(GameState curState)
     {
+        CurrentState = curState;
+
+        switch (CurrentState)
+        {
+            case GameState.DealHoleCards:
+                // 双方都已满两张，直接结束
+                if (PlayerCardCount >= 2 && NpcCardCount >= 2)
+                {
+                    _belongTo = BelongTo.No;
+                    return;
+                }
+
+                // 首次发牌：谁牌少先发谁（常见为玩家先手）
+                if (_lastDealBelongTo.Count == 0)
+                {
+                    _belongTo = PlayerCardCount <= NpcCardCount ? BelongTo.Player : BelongTo.Npc;
+                    return;
+                }
+
+                // 之后交替发牌
+                var last = _lastDealBelongTo.LastOrDefault();
+                _belongTo = last switch
+                {
+                    BelongTo.Player => BelongTo.Npc,
+                    BelongTo.Npc    => BelongTo.Player,
+                    _               => BelongTo.No
+                };
+                return;
+
+            case GameState.DealFlop:
+                _belongTo = PublicCardCells.Count >= 3 ? BelongTo.No : BelongTo.Public;
+                return;
+            case GameState.DealTurn:
+                _belongTo = PublicCardCells.Count >= 4 ? BelongTo.No : BelongTo.Public;
+                return;
+            case GameState.DealRiver:
+            case GameState.Showdown:
+                _belongTo = PublicCardCells.Count >= 5 ? BelongTo.No : BelongTo.Public;
+                return;
+            default:
+                _belongTo = BelongTo.No;
+                return;
+        }
+    }
+
+    private void DrawCard()
+    {
+        SetBelongTo(DataStream.I.CurrentState);
         if (_belongTo == BelongTo.No) return;
         switch (CurrentState)
         {
@@ -193,52 +241,6 @@ public class TableSystem : BaseSystem
         _lastDealBelongTo.Add(_belongTo);
     }
 
-    public void SetBelongTo(GameState curState)
-    {
-        CurrentState = curState;
-
-        switch (CurrentState)
-        {
-            case GameState.DealHoleCards:
-                // 双方都已满两张，直接结束
-                if (PlayerCardCount >= 2 && NpcCardCount >= 2)
-                {
-                    _belongTo = BelongTo.No;
-                    return;
-                }
-
-                // 首次发牌：谁牌少先发谁（常见为玩家先手）
-                if (_lastDealBelongTo.Count == 0)
-                {
-                    _belongTo = PlayerCardCount <= NpcCardCount ? BelongTo.Player : BelongTo.Npc;
-                    return;
-                }
-
-                // 之后交替发牌
-                var last = _lastDealBelongTo.LastOrDefault();
-                _belongTo = last switch
-                {
-                    BelongTo.Player => BelongTo.Npc,
-                    BelongTo.Npc    => BelongTo.Player,
-                    _               => BelongTo.No
-                };
-                return;
-
-            case GameState.DealFlop:
-                _belongTo = PublicCardCells.Count >= 3 ? BelongTo.No : BelongTo.Public;
-                return;
-            case GameState.DealTurn:
-                _belongTo = PublicCardCells.Count >= 4 ? BelongTo.No : BelongTo.Public;
-                return;
-            case GameState.DealRiver:
-            case GameState.Showdown:
-                _belongTo = PublicCardCells.Count >= 5 ? BelongTo.No : BelongTo.Public;
-                return;
-            default:
-                _belongTo = BelongTo.No;
-                return;
-        }
-    }
 
     public void SetBelongToNext(BelongTo belong)
     {
@@ -318,6 +320,7 @@ public class TableSystem : BaseSystem
     {
         GlobalEventCenter.StartTableInit.AddListener(CreateTable);
         GlobalEventCenter.EndTableInit.AddListener(OnTableInitedOnce);
+        GlobalEventCenter.TableCallCard.AddListener(DrawCard);
     }
 
     // 防止重复绑定：一次性回调包装
