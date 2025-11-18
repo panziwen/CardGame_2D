@@ -104,7 +104,6 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private void InitThisGame()
     {
         GlobalEventCenter.StartTableInit.Invoke();
-        //test
     }
 
     private void StartRound()
