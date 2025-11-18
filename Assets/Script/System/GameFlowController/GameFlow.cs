@@ -99,7 +99,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     #endregion
 
-    #region MethodImpl
+    #region EventMethodImpl
 
     private void InitThisGame()
     {
@@ -114,7 +114,6 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealHoleCards()
     {
-        //todo 
         GlobalEventCenter.TableCallCard.Invoke();
     }
 
