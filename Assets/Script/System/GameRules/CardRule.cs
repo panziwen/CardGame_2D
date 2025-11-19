@@ -23,7 +23,7 @@ public class CardRule : BaseSystem
         _tableSystem = tableSystem;
     }
 
-    public void EndRound()
+    private void EndRound()
     {
         if (_tableSystem == null) return;
         var playerCard = _tableSystem.Table?.playerCardBoxParent.allCards;
@@ -335,6 +335,6 @@ public class CardRule : BaseSystem
 
     protected override void EventListener()
     {
-        throw new NotImplementedException();
+        GlobalEventCenter.EndRound.AddListener(EndRound);
     }
 }

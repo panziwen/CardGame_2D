@@ -36,10 +36,10 @@ public class Face : Mono
         number.text = $"{parent.Attribute.Number}";
         suits.sprite = parent.Attribute.Suit switch
         {
-            Suits.Spade   => GM.AllGameUseDataSet.Spade,
-            Suits.Heart   => GM.AllGameUseDataSet.Heart,
-            Suits.Diamond => GM.AllGameUseDataSet.Diamond,
-            Suits.Club    => GM.AllGameUseDataSet.Club,
+            Suits.Spade   => GM.allGameUseDataSet.Spade,
+            Suits.Heart   => GM.allGameUseDataSet.Heart,
+            Suits.Diamond => GM.allGameUseDataSet.Diamond,
+            Suits.Club    => GM.allGameUseDataSet.Club,
             _             => null
         };
         cardIcon.sprite = null;

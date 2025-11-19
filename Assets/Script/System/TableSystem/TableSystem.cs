@@ -78,63 +78,101 @@ public class TableSystem : BaseSystem
         switch (CurrentState)
         {
             case GameState.DealHoleCards:
-                // 双方都已满两张，直接结束
-                if (PlayerCardCount >= 2 && NpcCardCount >= 2)
-                {
-                    _belongTo = BelongTo.No;
-                    return;
-                }
-
-                // 首次发牌：谁牌少先发谁（常见为玩家先手）
-                if (_lastDealBelongTo.Count == 0)
-                {
-                    _belongTo = PlayerCardCount <= NpcCardCount ? BelongTo.Player : BelongTo.Npc;
-                    return;
-                }
-
-                // 之后交替发牌
-                var last = _lastDealBelongTo.LastOrDefault();
-                _belongTo = last switch
-                {
-                    BelongTo.Player => BelongTo.Npc,
-                    BelongTo.Npc    => BelongTo.Player,
-                    _               => BelongTo.No
-                };
+                SetBelongToHoleCards();
                 return;
 
             case GameState.DealFlop:
-                _belongTo = PublicCardCells.Count >= 3 ? BelongTo.No : BelongTo.Public;
-                return;
             case GameState.DealTurn:
-                _belongTo = PublicCardCells.Count >= 4 ? BelongTo.No : BelongTo.Public;
-                return;
             case GameState.DealRiver:
             case GameState.Showdown:
-                _belongTo = PublicCardCells.Count >= 5 ? BelongTo.No : BelongTo.Public;
+                SetBelongToPublicCards();
                 return;
+
             default:
                 _belongTo = BelongTo.No;
                 return;
         }
     }
 
+    /// <summary>
+    /// 决定底牌阶段这一次牌应该发给谁（玩家 / NPC / 不再发）
+    /// </summary>
+    private void SetBelongToHoleCards()
+    {
+        // 双方都已满两张，直接结束
+        if (PlayerCardCount >= 2 && NpcCardCount >= 2)
+        {
+            _belongTo = BelongTo.No;
+            return;
+        }
+
+        // 首次发牌：谁牌少先发谁（常见为玩家先手）
+        if (_lastDealBelongTo.Count == 0)
+        {
+            _belongTo = PlayerCardCount <= NpcCardCount
+                            ? BelongTo.Player
+                            : BelongTo.Npc;
+            return;
+        }
+
+        // 之后交替发牌
+        _belongTo = LastDealBelongTo switch
+        {
+            BelongTo.Player => BelongTo.Npc,
+            BelongTo.Npc    => BelongTo.Player,
+            _               => BelongTo.No
+        };
+    }
+
+    /// <summary>
+    /// 决定公共牌阶段这一张是否还需要发（需要则归 Public，不需要则 No）
+    /// </summary>
+    private void SetBelongToPublicCards()
+    {
+        var targetCount = GetTargetPublicCardCount(CurrentState);
+
+        // 已经达到该阶段需要的公共牌数量，不再发牌
+        _belongTo = PublicCardCells.Count >= targetCount
+                        ? BelongTo.No
+                        : BelongTo.Public;
+    }
+
+    /// <summary>
+    /// 各阶段所需公共牌总数
+    /// </summary>
+    private int GetTargetPublicCardCount(GameState state) => state switch
+    {
+        GameState.DealFlop  => 3,
+        GameState.DealTurn  => 4,
+        GameState.DealRiver => 5,
+        GameState.Showdown  => 5,
+        _                   => 0
+    };
+
+    /// <summary>
+    /// 是否属于发牌阶段（用于 DrawCard 的简单判断）
+    /// </summary>
+    private bool IsDealingState(GameState state) => state is
+                                                        GameState.DealHoleCards or
+                                                        GameState.DealFlop or
+                                                        GameState.DealTurn or
+                                                        GameState.DealRiver or
+                                                        GameState.Showdown;
+
     private void DrawCard()
     {
         SetBelongTo(DataStream.I.CurrentState);
-        if (_belongTo == BelongTo.No) return;
-        switch (CurrentState)
-        {
-            case GameState.DealHoleCards:
-            case GameState.DealFlop:
-            case GameState.DealTurn:
-            case GameState.DealRiver:
-            case GameState.Showdown:
-                var card = CardSystem.DrawCards();
-                SetOwner(card);
-                OBJAnimationUtil.SendCardUI(card, _gameOperation.DealStartPos, card.box.posOrigin,
-                                            AfterDealCheck);
-                break;
-        }
+        if (_belongTo == BelongTo.No || !IsDealingState(CurrentState)) return;
+        GlobalEventCenter.DrawCard.Invoke();
+    }
+
+    public void GetCard(CardCell card)
+    {
+        SetOwner(card);
+        OBJAnimationUtil.SendCardUI(card,
+                                    _gameOperation.DealStartPos,
+                                    card.box.posOrigin,
+                                    AfterDealCheck);
     }
 
     private void AfterDealCheck()
@@ -321,6 +359,7 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.StartTableInit.AddListener(CreateTable);
         GlobalEventCenter.EndTableInit.AddListener(OnTableInitedOnce);
         GlobalEventCenter.TableCallCard.AddListener(DrawCard);
+        GlobalEventCenter.TableGetCard.AddListener(GetCard);
     }
 
     // 防止重复绑定：一次性回调包装

@@ -75,19 +75,4 @@ public class Character : OBJ
         Enemy = enemy;
         Attribute.SetEnemy(Enemy.Attribute);
     }
-
-    public void DrawCard(CardType type = CardType.Poker)
-    {
-        if (type == CardType.Poker)
-        {
-            var card = CardSystem.DrawCards();
-            Attribute.AddCardToHand(card);
-            var b = BelongTo.No;
-            if (IsPlayer)
-                b                       = BelongTo.Player;
-            else if (IsNpc || IsBoss) b = BelongTo.Npc;
-            if (IsPlayer) _GlobalEventCenter.PlayerDrawCard.Invoke();
-            if (IsNpc) _GlobalEventCenter.NpcDrawCard.Invoke();
-        }
-    }
 }

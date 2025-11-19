@@ -10,18 +10,17 @@
     public CustomEvent OnPhaseCompleted = new();
 
     //GameFlow-Child
-    public CustomEvent StartTableInit = new();
-    public CustomEvent EndTableInit   = new();
+    public CustomEvent           StartTableInit = new();
+    public CustomEvent           EndTableInit   = new();
+    public CustomEvent           StartCardInit  = new();
+    public CustomEvent           StartDiceInit  = new();
+    public CustomEvent           TableCallCard  = new();
+    public CustomEvent           TableCallDice  = new();
+    public CustomEvent<CardCell> TableGetCard   = new();
+    public CustomEvent           DrawCard       = new();
+    public CustomEvent           DrawDice       = new();
 
-    public CustomEvent StartCardInit = new();
-
-    public CustomEvent StartDiceInit = new();
-
-    public CustomEvent TableCallCard = new();
-    public CustomEvent TableCallDice = new();
-
-    public CustomEvent<BelongTo> DrawCard = new();
-    public CustomEvent<BelongTo> DrawDice = new();
+    public CustomEvent EndRound = new();
 
     #endregion
 

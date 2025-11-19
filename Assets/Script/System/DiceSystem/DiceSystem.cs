@@ -16,11 +16,6 @@ public class DiceSystem : BaseSystem
         EventListener();
     }
 
-    public void DrawDice(BelongTo cardBelongTo)
-    {
-        //bug todo
-    }
-
     public void NewGameInit()
     {
         _diceRule.CalculateDiceDistribution(DataStream.I.CharacterCount, out var common, out var advanced,
@@ -86,6 +81,6 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.StartDiceInit.AddListener(NewGameInit);
         GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
         GlobalEventCenter.UseDice.AddListener(CharacterUseDice);
-        GlobalEventCenter.DrawDice.AddListener(DrawDice);
+        // GlobalEventCenter.DrawDice.AddListener(DrawDice);
     }
 }

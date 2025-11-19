@@ -159,7 +159,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         DataStream.I.CurrentState = GameState.Showdown;
         GlobalEventCenter.TableCallCard.Invoke();
         _tableSystem.FlipAllCard();
-        _cardSystem.EndRound();
+        GlobalEventCenter.EndRound.Invoke();
+
 
         // 由结算完成事件推进，而不是硬编码延时
         ChangeGameState.Invoke();
@@ -167,7 +168,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void EndRound()
     {
-        if (_tableSystem.CanContinueThisGame == false)
+        if (_tableSystem .CanContinueThisGame == false)
         {
             Debug.Log("Chips is not enough,GameEnd");
             Debug.Log($"Final Winner is {(DataStream.I.Player.Attribute.Chips > DataStream.I.Npc.Attribute.Chips ? DataStream.I.Player.Attribute.CharacterName : DataStream.I.Npc.Attribute.CharacterName)}");
