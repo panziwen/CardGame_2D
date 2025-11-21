@@ -166,7 +166,7 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.DrawCard.Invoke();
     }
 
-    public void GetCard(CardCell card)
+    private void GetCard(CardCell card)
     {
         SetOwner(card);
         OBJAnimationUtil.SendCardUI(card,
