@@ -15,15 +15,21 @@
     public CustomEvent           StartCardInit  = new();
     public CustomEvent           StartDiceInit  = new();
     public CustomEvent           TableCallCard  = new();
-    public CustomEvent           TableCallDice  = new();
     public CustomEvent<CardCell> TableGetCard   = new();
     public CustomEvent           DrawCard       = new();
+    public CustomEvent<int>      SetDeck        = new();
+    public CustomEvent           EndRound       = new();
+    public CustomEvent           TableCallDice  = new();
     public CustomEvent           DrawDice       = new();
-
-    public CustomEvent EndRound = new();
 
     #endregion
 
+
+    #region OBJEvent
+
+    public CustomEvent FlopCard = new();
+
+    #endregion
 
     // GameState
     public CustomEvent NpcDrawCard        = new();

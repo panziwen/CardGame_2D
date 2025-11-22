@@ -128,7 +128,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void PushCard()
     {
-        _GlobalEventCenter.OnAnyCardPlayed.Invoke();
+        GlobalEventCenter.OnAnyCardPlayed.Invoke();
         switch (CardType)
         {
             case CardType.Poker:
@@ -153,7 +153,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void PushEnd()
     {
-        _GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
+        GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
         switch (CardType)
         {
             case CardType.Poker:
@@ -189,6 +189,9 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         SelfEventCenter.OnNoneCardPlayed.AddListener(NoneCardEvent);
         SelfEventCenter.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
+
+        GlobalEventCenter.FlopCard.AddListener(FlipCard);
+        SelfEventCenter.FlopCard.AddListener(FlipCard);
     }
 
     public virtual void ChangePos()

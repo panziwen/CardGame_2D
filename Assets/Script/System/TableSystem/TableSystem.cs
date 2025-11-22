@@ -168,7 +168,10 @@ public class TableSystem : BaseSystem
 
     private void GetCard(CardCell card)
     {
+        _allCardCells.Add(card);
         SetOwner(card);
+
+        //todo 这个后面调整 放在cardcell中
         OBJAnimationUtil.SendCardUI(card,
                                     _gameOperation.DealStartPos,
                                     card.box.posOrigin,
@@ -290,7 +293,7 @@ public class TableSystem : BaseSystem
         DataStream.I.CurGameSaveData.ClearPot(playerScore, npcScore);
     }
 
-    public void FlipAllCard()
+    public void FlipAllCard() //todo 放到卡牌中
     {
         if (PublicCardCells.Count < 5)
         {

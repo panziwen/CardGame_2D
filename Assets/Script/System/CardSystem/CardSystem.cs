@@ -62,10 +62,6 @@ public class CardSystem : BaseSystem
         var card = Object.Instantiate(_allGameUseDataSet.Card);
         card.transform.position = _tableSystem.GameOperation.DealStartPos;
         card.CardInit(data);
-        if (_tableSystem._allCardCells.Contains(card) == false)
-        {
-            _tableSystem._allCardCells.Add(card);
-        }
 
         if (card != null)
         {
@@ -73,14 +69,16 @@ public class CardSystem : BaseSystem
         }
     }
 
-    public void SetDeck(int __deck = 1)
+    private void SetDeck(int __deck = 1)
     {
         _decksOfCards = __deck;
     }
 
 
+    //todo 这里要改
     public void PushCard(CardAttribute cardCell)
     {
+        //todo 这里要改
         if (cardCell == null) return;
         OBJAnimationUtil.FlipAni(cardCell.Parent, () =>
         {
@@ -95,6 +93,7 @@ public class CardSystem : BaseSystem
     {
         GlobalEventCenter.StartCardInit.AddListener(CardAndDiceInit);
         GlobalEventCenter.DrawCard.AddListener(DrawCards);
+        GlobalEventCenter.SetDeck.AddListener(SetDeck);
     }
 
     private void CardAndDiceInit()
