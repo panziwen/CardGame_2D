@@ -8,13 +8,25 @@
 				"Lucky Girl"
 			],
 			"CardInHand" : [
-				
+				{
+					"Suits" : 2,
+					"Number" : 13
+				},{
+					"Suits" : 0,
+					"Number" : 5
+				}
 			],
 			"DiceInHand" : [
-				
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
 			],
-			"Chips" : 1000,
-			"IsDealer" : false,
+			"Chips" : 900,
+			"IsDealer" : true,
 			"Score" : 0
 		}
 	}

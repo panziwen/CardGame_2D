@@ -2,7 +2,7 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-11-22 14:59:49",
+			"Time" : "25-11-22 20:43:03",
 			"NpcSaveData" : {
 				"CharacterName" : "Thief",
 				"CID" : "CID_22",
@@ -10,13 +10,25 @@
 					"Lucky Girl"
 				],
 				"CardInHand" : [
-					
+					{
+						"Suits" : 2,
+						"Number" : 13
+					},{
+						"Suits" : 0,
+						"Number" : 5
+					}
 				],
 				"DiceInHand" : [
-					
+					{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					}
 				],
-				"Chips" : 1000,
-				"IsDealer" : false,
+				"Chips" : 900,
+				"IsDealer" : true,
 				"Score" : 0
 			},
 			"PlayerSaveData" : {
@@ -26,27 +38,47 @@
 					"Thief"
 				],
 				"CardInHand" : [
-					
+					{
+						"Suits" : 2,
+						"Number" : 7
+					},{
+						"Suits" : 1,
+						"Number" : 9
+					}
 				],
 				"DiceInHand" : [
-					
+					{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					}
 				],
-				"Chips" : 1000,
+				"Chips" : 950,
 				"IsDealer" : false,
 				"Score" : 0
 			},
-			"BigBlind" : 0,
-			"SmallBlind" : 0,
-			"MainPot" : 0,
-			"CurrentBet" : 0,
-			"LastBet" : 0,
+			"BigBlind" : 100,
+			"SmallBlind" : 50,
+			"MainPot" : 150,
+			"CurrentBet" : 100,
+			"LastBet" : 50,
 			"PublicCard" : [
 				
 			],
 			"PublicDicePool" : [
-				
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
 			],
-			"SidePot" : {
+			"SidePot" : {"Lucky Girl":0,"Thief":0
 			}
 		}
 	}

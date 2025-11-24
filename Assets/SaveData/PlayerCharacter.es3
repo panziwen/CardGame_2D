@@ -8,12 +8,22 @@
 				"Thief"
 			],
 			"CardInHand" : [
-				
+				{
+					"Suits" : 2,
+					"Number" : 7
+				},{
+					"Suits" : 1,
+					"Number" : 9
+				}
 			],
 			"DiceInHand" : [
-				
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
 			],
-			"Chips" : 1000,
+			"Chips" : 950,
 			"IsDealer" : false,
 			"Score" : 0
 		}
