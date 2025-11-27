@@ -276,4 +276,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     protected virtual void TriggerStay(Collider2D other)
     {
     }
+    public virtual void FlipCard()
+    {
+    }
 }
