@@ -27,7 +27,9 @@
 
     #region OBJEvent
 
-    public CustomEvent FlopCard = new();
+    public CustomEvent FlopCard     = new();
+    public CustomEvent FlopCardUp   = new();
+    public CustomEvent FlopCardDown = new();
 
     #endregion
 

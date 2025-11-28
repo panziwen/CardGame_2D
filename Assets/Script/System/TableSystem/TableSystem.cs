@@ -305,10 +305,12 @@ public class TableSystem : BaseSystem
         }
         else
         {
-            foreach (var o in PlayerAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
-            foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp    == false)) CardSystem.PushCard(o);
-            foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
-                CardSystem.PushCard(card);
+            GlobalEventCenter.FlopCardUp.Invoke();
+
+            // foreach (var o in PlayerAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
+            // foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp    == false)) CardSystem.PushCard(o);
+            // foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
+            //     CardSystem.PushCard(card);
         }
     }
 

@@ -2,18 +2,18 @@
 	"NpcCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : "Thief",
-			"CID" : "CID_22",
+			"CharacterName" : "Silent Observer",
+			"CID" : "CID_29",
 			"History" : [
 				"Lucky Girl"
 			],
 			"CardInHand" : [
 				{
-					"Suits" : 2,
-					"Number" : 13
-				},{
 					"Suits" : 0,
-					"Number" : 5
+					"Number" : 7
+				},{
+					"Suits" : 2,
+					"Number" : 7
 				}
 			],
 			"DiceInHand" : [
@@ -21,12 +21,10 @@
 					"DiceType" : 0
 				},{
 					"DiceType" : 0
-				},{
-					"DiceType" : 0
 				}
 			],
-			"Chips" : 900,
-			"IsDealer" : true,
+			"Chips" : 0,
+			"IsDealer" : false,
 			"Score" : 0
 		}
 	}

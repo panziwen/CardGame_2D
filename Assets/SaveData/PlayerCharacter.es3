@@ -5,15 +5,15 @@
 			"CharacterName" : "Lucky Girl",
 			"CID" : "CID_1",
 			"History" : [
-				"Thief"
+				"Silent Observer"
 			],
 			"CardInHand" : [
 				{
-					"Suits" : 2,
-					"Number" : 7
-				},{
 					"Suits" : 1,
-					"Number" : 9
+					"Number" : 12
+				},{
+					"Suits" : 3,
+					"Number" : 13
 				}
 			],
 			"DiceInHand" : [
@@ -21,10 +21,12 @@
 					"DiceType" : 0
 				},{
 					"DiceType" : 0
+				},{
+					"DiceType" : 0
 				}
 			],
-			"Chips" : 950,
-			"IsDealer" : false,
+			"Chips" : 0,
+			"IsDealer" : true,
 			"Score" : 0
 		}
 	}

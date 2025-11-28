@@ -58,7 +58,7 @@ public class BettingSystem : BaseSystem
         character.HasActed   = true;
         character.ActionType = ActionType.Fold;
         DataStream.I.EventCenter.Fold.Invoke();
-        character.SelfEventCenter.Fold.Invoke();
+        character.Event.Fold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
     }
 
@@ -122,7 +122,7 @@ public class BettingSystem : BaseSystem
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
             DataStream.I.EventCenter.AllIn.Invoke();
-            character.SelfEventCenter.AllIn.Invoke();
+            character.Event.AllIn.Invoke();
             Debug.Log($"{character.CharacterName}AllIn");
         }
     }

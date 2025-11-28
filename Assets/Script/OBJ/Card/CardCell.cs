@@ -27,6 +27,206 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         set => CardFont.IsFaceUp = value;
     }
 
+    public void CardInit(PokerData __pokerData)
+    {
+        Attribute.SetData(__pokerData, this);
+        CardFont.CardInit();
+        draggable2D.Init();
+        CardType = CardType.Poker;
+        if (Attribute.NumberInt is 0 or 999) CardType = CardType.Joker;
+        EventListener();
+    }
+
+    public void CardFontInit()
+    {
+        CardFont.CardInit();
+    }
+
+    public void CardInit(SkillData __magicData, bool __flip, BelongTo __parent)
+    {
+        CardType = CardType.Magic;
+        EventListener();
+    }
+
+    private void FlipCard()
+    {
+        CardFont.FlipCard();
+    }
+
+    private void FlipCardUp()
+    {
+        if (IsFaceUp) return;
+        CardFont.FlipCard();
+    }
+
+    private void FlipCardDown()
+    {
+        if (!IsFaceUp) return;
+        CardFont.FlipCard();
+    }
+
+    public void PushCard()
+    {
+        GlobalEventCenter.OnAnyCardPlayed.Invoke();
+        switch (CardType)
+        {
+            case CardType.Poker:
+                Event.OnPokerCardPlayed.Invoke();
+                break;
+            case CardType.Magic:
+                Event.OnMagicCardPlayed.Invoke();
+                break;
+            case CardType.Joker:
+                Event.OnJokerCardPlayed.Invoke();
+                break;
+            case CardType.None:
+                Event.OnNoneCardPlayed.Invoke();
+                break;
+            default:
+                Debug.LogException(new Exception($"卡牌{Attribute.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
+                break;
+        }
+
+        PushEnd();
+    }
+
+    private void PushEnd()
+    {
+        GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
+        switch (CardType)
+        {
+            case CardType.Poker:
+                Event.OnPokerCardPlayedEnd.Invoke();
+                break;
+            case CardType.Magic:
+                Event.OnMagicCardPlayedEnd.Invoke();
+                break;
+            case CardType.Joker:
+                Event.OnJokerCardPlayedEnd.Invoke();
+                break;
+            case CardType.None:
+                Event.OnNoneCardPlayedEnd.Invoke();
+                break;
+            default:
+                Debug.LogException(new Exception($"卡牌{Attribute.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
+                break;
+        }
+    }
+
+    protected override void EventListener()
+    {
+        base.EventListener();
+
+        Event.OnPokerCardPlayed.AddListener(OnPokerCardEvent);
+        Event.OnPokerCardPlayedEnd.AddListener(OnPokerCardEventEnd);
+
+        Event.OnMagicCardPlayed.AddListener(MagicCardEvent);
+        Event.OnMagicCardPlayedEnd.AddListener(MagicCardEventEnd);
+
+        Event.OnJokerCardPlayed.AddListener(JokerCardEvent);
+        Event.OnJokerCardPlayedEnd.AddListener(JokerCardEventEnd);
+
+        Event.OnNoneCardPlayed.AddListener(NoneCardEvent);
+        Event.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
+
+        GlobalEventCenter.FlopCard.AddListener(FlipCard);
+        Event.FlopCard.AddListener(FlipCard);
+        GlobalEventCenter.FlopCardUp.AddListener(FlipCardUp);
+        Event.FlopCardUp.AddListener(FlipCardUp);
+        GlobalEventCenter.FlopCardDown.AddListener(FlipCardDown);
+        Event.FlopCardDown.AddListener(FlipCardDown);
+    }
+
+    public virtual void ChangePos()
+    {
+        if (owner == BelongTo.Player)
+        {
+            transform.localPosition = new Vector3(transform.position.x, 161, transform.position.z);
+        }
+        else
+        {
+            transform.localPosition = new Vector3(transform.position.x, -161, transform.position.z);
+        }
+    }
+
+    public void ShowAndHide()
+    {
+        CardFont.ShowAndHide();
+    }
+
+    //node 补全
+    private void OnPokerCardEvent()
+    {
+        // FlipCard();
+        Skill?.EventCenter.OnPokerCardPlayed.Invoke();
+    }
+
+    private void OnPokerCardEventEnd()
+    {
+        Skill?.EventCenter.OnPokerCardPlayedEnd.Invoke();
+    }
+
+    private void MagicCardEvent()
+    {
+        Skill?.EventCenter.OnMagicCardPlayed.Invoke();
+    }
+
+    private void MagicCardEventEnd()
+    {
+        Skill?.EventCenter.OnMagicCardPlayedEnd.Invoke();
+    }
+
+    private void JokerCardEvent()
+    {
+        Skill?.EventCenter.OnJokerCardPlayed.Invoke();
+    }
+
+    private void JokerCardEventEnd()
+    {
+        Skill?.EventCenter.OnJokerCardPlayedEnd.Invoke();
+    }
+
+    private void NoneCardEvent()
+    {
+        Skill?.EventCenter.OnNoneCardPlayed.Invoke();
+    }
+
+    private void NoneCardEventEnd()
+    {
+        Skill?.EventCenter.OnNoneCardPlayedEnd.Invoke();
+    }
+
+
+    #region CardTouchAndDrag_Self
+
+    protected virtual void PointerClick(PointerEventData eventData)
+    {
+    }
+
+    protected virtual void PointerEnter(PointerEventData eventData)
+    {
+    }
+
+    protected virtual void PointerExit(PointerEventData eventData)
+    {
+    }
+
+    protected virtual void TriggerEnter(Collider2D other)
+    {
+    }
+
+    protected virtual void TriggerExit(Collider2D other)
+    {
+    }
+
+    protected virtual void TriggerStay(Collider2D other)
+    {
+    }
+
+    #endregion
+
+    #region CardTouchAndDrag_System
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         TriggerEnter(other);
@@ -100,183 +300,5 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         PointerExit(eventData);
     }
 
-    public void CardInit(PokerData __pokerData)
-    {
-        Attribute.SetData(__pokerData, this);
-        CardFont.CardInit();
-        draggable2D.Init();
-        CardType = CardType.Poker;
-        if (Attribute.NumberInt is 0 or 999) CardType = CardType.Joker;
-        EventListener();
-    }
-
-    public void CardFontInit()
-    {
-        CardFont.CardInit();
-    }
-
-    public void CardInit(SkillData __magicData, bool __flip, BelongTo __parent)
-    {
-        CardType = CardType.Magic;
-        EventListener();
-    }
-
-    public void FlipCard()
-    {
-        CardFont.FlipCard();
-    }
-
-    public void PushCard()
-    {
-        GlobalEventCenter.OnAnyCardPlayed.Invoke();
-        switch (CardType)
-        {
-            case CardType.Poker:
-                SelfEventCenter.OnPokerCardPlayed.Invoke();
-                break;
-            case CardType.Magic:
-                SelfEventCenter.OnMagicCardPlayed.Invoke();
-                break;
-            case CardType.Joker:
-                SelfEventCenter.OnJokerCardPlayed.Invoke();
-                break;
-            case CardType.None:
-                SelfEventCenter.OnNoneCardPlayed.Invoke();
-                break;
-            default:
-                Debug.LogException(new Exception($"卡牌{Attribute.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
-                break;
-        }
-
-        PushEnd();
-    }
-
-    private void PushEnd()
-    {
-        GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
-        switch (CardType)
-        {
-            case CardType.Poker:
-                SelfEventCenter.OnPokerCardPlayedEnd.Invoke();
-                break;
-            case CardType.Magic:
-                SelfEventCenter.OnMagicCardPlayedEnd.Invoke();
-                break;
-            case CardType.Joker:
-                SelfEventCenter.OnJokerCardPlayedEnd.Invoke();
-                break;
-            case CardType.None:
-                SelfEventCenter.OnNoneCardPlayedEnd.Invoke();
-                break;
-            default:
-                Debug.LogException(new Exception($"卡牌{Attribute.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
-                break;
-        }
-    }
-
-    protected override void EventListener()
-    {
-        base.EventListener();
-
-        SelfEventCenter.OnPokerCardPlayed.AddListener(OnPokerCardEvent);
-        SelfEventCenter.OnPokerCardPlayedEnd.AddListener(OnPokerCardEventEnd);
-
-        SelfEventCenter.OnMagicCardPlayed.AddListener(MagicCardEvent);
-        SelfEventCenter.OnMagicCardPlayedEnd.AddListener(MagicCardEventEnd);
-
-        SelfEventCenter.OnJokerCardPlayed.AddListener(JokerCardEvent);
-        SelfEventCenter.OnJokerCardPlayedEnd.AddListener(JokerCardEventEnd);
-
-        SelfEventCenter.OnNoneCardPlayed.AddListener(NoneCardEvent);
-        SelfEventCenter.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
-
-        GlobalEventCenter.FlopCard.AddListener(FlipCard);
-        SelfEventCenter.FlopCard.AddListener(FlipCard);
-    }
-
-    public virtual void ChangePos()
-    {
-        if (owner == BelongTo.Player)
-        {
-            transform.localPosition = new Vector3(transform.position.x, 161, transform.position.z);
-        }
-        else
-        {
-            transform.localPosition = new Vector3(transform.position.x, -161, transform.position.z);
-        }
-    }
-
-    public void ShowAndHide()
-    {
-        CardFont.ShowAndHide();
-    }
-
-    //node 补全
-    private void OnPokerCardEvent()
-    {
-        // FlipCard();
-        Skill?.EventCenter.OnPokerCardPlayed.Invoke();
-    }
-
-    private void OnPokerCardEventEnd()
-    {
-        Skill?.EventCenter.OnPokerCardPlayedEnd.Invoke();
-    }
-
-    private void MagicCardEvent()
-    {
-        Skill?.EventCenter.OnMagicCardPlayed.Invoke();
-    }
-
-    private void MagicCardEventEnd()
-    {
-        Skill?.EventCenter.OnMagicCardPlayedEnd.Invoke();
-    }
-
-    private void JokerCardEvent()
-    {
-        Skill?.EventCenter.OnJokerCardPlayed.Invoke();
-    }
-
-    private void JokerCardEventEnd()
-    {
-        Skill?.EventCenter.OnJokerCardPlayedEnd.Invoke();
-    }
-
-    private void NoneCardEvent()
-    {
-        Skill?.EventCenter.OnNoneCardPlayed.Invoke();
-    }
-
-    private void NoneCardEventEnd()
-    {
-        Skill?.EventCenter.OnNoneCardPlayedEnd.Invoke();
-    }
-
-    protected virtual void PointerClick(PointerEventData eventData)
-    {
-    }
-
-    protected virtual void PointerEnter(PointerEventData eventData)
-    {
-    }
-
-    protected virtual void PointerExit(PointerEventData eventData)
-    {
-    }
-
-    protected virtual void TriggerEnter(Collider2D other)
-    {
-    }
-
-    protected virtual void TriggerExit(Collider2D other)
-    {
-    }
-
-    protected virtual void TriggerStay(Collider2D other)
-    {
-    }
-    public virtual void FlipCard()
-    {
-    }
+    #endregion
 }
