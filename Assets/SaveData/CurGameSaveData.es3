@@ -1,0 +1,85 @@
+{
+	"CurGameSaveData" : {
+		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
+		"value" : {
+			"Time" : "25-11-28 11:17:37",
+			"NpcSaveData" : {
+				"CharacterName" : "Silent Observer",
+				"CID" : "CID_29",
+				"History" : [
+					"Lucky Girl"
+				],
+				"CardInHand" : [
+					{
+						"Suits" : 0,
+						"Number" : 7
+					},{
+						"Suits" : 2,
+						"Number" : 7
+					}
+				],
+				"DiceInHand" : [
+					{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					}
+				],
+				"Chips" : 0,
+				"IsDealer" : false,
+				"Score" : 0
+			},
+			"PlayerSaveData" : {
+				"CharacterName" : "Lucky Girl",
+				"CID" : "CID_1",
+				"History" : [
+					"Silent Observer"
+				],
+				"CardInHand" : [
+					{
+						"Suits" : 1,
+						"Number" : 12
+					},{
+						"Suits" : 3,
+						"Number" : 13
+					}
+				],
+				"DiceInHand" : [
+					{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					},{
+						"DiceType" : 0
+					}
+				],
+				"Chips" : 0,
+				"IsDealer" : true,
+				"Score" : 0
+			},
+			"BigBlind" : 100,
+			"SmallBlind" : 50,
+			"MainPot" : 2000,
+			"CurrentBet" : 650,
+			"LastBet" : 200,
+			"PublicCard" : [
+				
+			],
+			"PublicDicePool" : [
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
+			],
+			"SidePot" : {"Lucky Girl":0,"Silent Observer":0
+			}
+		}
+	}
+}

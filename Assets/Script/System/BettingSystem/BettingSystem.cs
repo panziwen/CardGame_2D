@@ -1,0 +1,186 @@
+﻿using System;
+using UnityEngine;
+
+public class BettingSystem : BaseSystem
+{
+    private BettingRule _bettingRule;
+    private TableSystem _tableSystem;
+
+    private CharacterAttribute PlayerAtt  => DataStream.I.PlayerAtt;
+    private CharacterAttribute NpcAtt     => DataStream.I.NpcAtt;
+    public  int                BigBlind   => DataStream.I.CurGameSaveData.BigBlind;
+    public  int                SmallBlind => DataStream.I.CurGameSaveData.SmallBlind;
+    public  int                MinBet     => DataStream.I.CurGameSaveData.LastBet;
+    public  int                MinRaise   => DataStream.I.CurGameSaveData.MinBet; //最小加注
+
+    public void Init(BettingRule bettingRule, TableSystem tableSystem)
+    {
+        _bettingRule = bettingRule;
+        _tableSystem = tableSystem;
+        _bettingRule.Connect(this);
+        EventListener();
+    }
+
+    public void NewGameInit()
+    {
+        DataStream.I.PlayerAtt.ResetForNewGame();
+        DataStream.I.NpcAtt.ResetForNewGame();
+        DataStream.I.EventCenter.RefreshCharacter.Invoke();
+    }
+
+    public void SetDealer(bool isPlayer)
+    {
+        PlayerAtt.SelfSaveData.IsDealer = isPlayer;
+        NpcAtt.SelfSaveData.IsDealer    = !isPlayer;
+    }
+
+    public void SetBlinds(int bb, int sb)
+    {
+        DataStream.I.CurGameSaveData.SetBlinds(bb, sb);
+    }
+
+    public void Check(Character character)
+    {
+        // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
+        // 这里简单实现为标记该玩家已操作
+        var enemy = character.Enemy;
+        if ((enemy.HasActed && enemy.ActionType == ActionType.Check) || enemy.HasActed == false)
+        {
+            character.HasActed = true;
+            Debug.Log($"{character.CharacterName}Check");
+            character.ActionType = ActionType.Check;
+        }
+    }
+
+    public void Fold(Character character)
+    {
+        // Fold 表示弃牌，玩家不参与本轮
+        character.HasActed   = true;
+        character.ActionType = ActionType.Fold;
+        DataStream.I.EventCenter.Fold.Invoke();
+        character.Event.Fold.Invoke();
+        Debug.Log($"{character.CharacterName}Fold");
+    }
+
+    public void Call(Character character, int value)
+    {
+        // Call 表示跟注，把当前下注补齐
+        var betToCall = character.CurrentBet + value;
+        var check     = character.Chips      - value;
+        if (check > 0)
+        {
+            var actualBet = Math.Min(betToCall, character.Chips);
+            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
+            character.Attribute.ModifyChips(-actualBet);
+            character.HasActed   = true;
+            character.ActionType = ActionType.Call;
+            if (actualBet == character.Chips)
+            {
+                character.ActionType = ActionType.AllIn;
+            }
+        }
+        else if (character.Chips > 0)
+        {
+            AllIn(character);
+        }
+
+        Debug.Log($"{character.CharacterName}Call");
+    }
+
+    public void Raise(Character character, int value)
+    {
+        // Raise 表示加注
+        var raiseAmount = value + character.CurrentBet;
+        if (raiseAmount > 0)
+        {
+            var actualBet = Math.Min(raiseAmount, character.Chips);
+            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
+            character.Attribute.ModifyChips(-actualBet);
+            character.ActionType = ActionType.Raise;
+            character.HasActed   = true;
+            if (actualBet == character.Chips)
+            {
+                character.ActionType = ActionType.AllIn;
+            }
+        }
+        else if (character.Chips > 0)
+        {
+            AllIn(character);
+        }
+
+        Debug.Log($"{character.CharacterName}Raise");
+    }
+
+    public void AllIn(Character character)
+    {
+        // All-in 表示把当前所有筹码都投入赌注
+        var allinAmount = character.Chips;
+        if (allinAmount > 0)
+        {
+            DataStream.I.CurGameSaveData.SetCurrentBet(allinAmount);
+            character.Attribute.ModifyChips(-allinAmount);
+            character.HasActed   = true;
+            character.ActionType = ActionType.AllIn;
+            DataStream.I.EventCenter.AllIn.Invoke();
+            character.Event.AllIn.Invoke();
+            Debug.Log($"{character.CharacterName}AllIn");
+        }
+    }
+
+    private void RefreshCharacter()
+    {
+        _bettingRule.RefreshCharacterPackage();
+    }
+
+    /// 本轮下注流程
+    private void StartBettingRound(bool isPreFlop)
+    {
+        // 重置当前下注
+        PlayerAtt.ResetForNewRound();
+        NpcAtt.ResetForNewRound();
+
+        // 正常下注
+        BettingTurn();
+    }
+
+    /// 单人决策流程
+    private void BettingTurn()
+    {
+        if (PlayerAtt == null || NpcAtt == null) return;
+        //获得当前下注的人
+        var curCharacter = GetCurBetCharacter();
+        if (curCharacter == null)
+        {
+            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
+            Debug.Log(new Exception("当前获得下注的人物为空,回合结束"));
+            return;
+        }
+
+        GetActionFor(curCharacter);
+        // 换人下注
+        // _eventCenter.ChangeGameState.Invoke();
+    }
+
+    private void GetActionFor(CharacterAttribute curCharacter)
+    {
+        curCharacter.Bet();
+    }
+
+    private void ChoseDealer()
+    {
+        _bettingRule.ChoseDealer();
+    }
+
+    private CharacterAttribute GetCurBetCharacter()
+    {
+        return _bettingRule.GetCurBetCharacter();
+    }
+
+    protected sealed override void EventListener()
+    {
+        DataStream.I.EventCenter.RotateAction.AddListener(BettingTurn);
+        DataStream.I.EventCenter.ChoseDealer.AddListener(ChoseDealer);
+        DataStream.I.EventCenter.RefreshCharacter.AddListener(RefreshCharacter);
+        DataStream.I.EventCenter.PlaceBet.AddListener(StartBettingRound);
+    }
+}

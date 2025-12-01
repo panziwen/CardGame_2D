@@ -1,0 +1,36 @@
+using UnityEngine;
+
+public class BaseUI : Mono, ISceneInterface
+{
+    public    bool                IsOpen;
+    protected Coroutine           _coroutine;
+    protected SceneFlowController _flow;
+    public    GameFlow            GameFlow          { get; set; }
+    protected GlobalUIManager     GlobalUIManager   => GlobalUIManager.I;
+    protected EventCenter         GlobalEventCenter => DataStream.I.EventCenter;
+
+
+    public virtual void OnSceneEnter(SceneFlowController sceneFlowController)
+    {
+        Show();
+        _flow    =   sceneFlowController;
+        GameFlow ??= GameManager.I.Game;
+    }
+
+    public virtual void OnSceneExit()
+    {
+        Hide();
+    }
+
+    public virtual void Show()
+    {
+        IsOpen = true;
+        gameObject.SetActive(true);
+    }
+
+    public virtual void Hide()
+    {
+        IsOpen = false;
+        gameObject.SetActive(false);
+    }
+}

@@ -1,0 +1,3 @@
+public class CardBack : Face
+{
+}

@@ -1,0 +1,78 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+public class Character : OBJ
+{
+    public  Character          Enemy;
+    private CharacterType      _type = CharacterType.None;
+    public  CharacterAttribute Attribute;
+    public  CharacterData      Data;
+
+    protected TableSystem         TableSystem;
+    public    List<CardAttribute> AllPokers => Attribute.HandCards;
+
+
+    // protected TableView         Table      => TableSystem.Table;//node 如果有用再开
+    protected CardSystem CardSystem    => TableSystem.CardSystem;
+    protected DiceSystem DiceSystem    => TableSystem.DiceSystem;
+    public    bool       IsPlayer      => _type == CharacterType.Player;
+    public    bool       IsNpc         => _type == CharacterType.Npc;
+    public    bool       IsBoss        => _type == CharacterType.Boss;
+    public    string     CharacterName => Attribute.CharacterName;
+
+    public ActionType ActionType
+    {
+        get => Attribute.ActionType;
+        set => Attribute.ActionType = value;
+    }
+
+    public bool HasActed
+    {
+        get => Attribute.HasActed;
+        set => Attribute.HasActed = value;
+    }
+
+    public int CurrentBet => Attribute.CurrentBet;
+
+    public int  Chips       => Attribute.Chips;
+    public int  DiceCount   => Attribute.DiceCount;
+    public bool HasUsedDice => Attribute.HasUsedDice;
+
+    public CharacterType CType
+    {
+        get
+        {
+            if (_type == CharacterType.None)
+            {
+                var data = CSharpExpand.EnumToList<CharacterType>();
+                foreach (var o in data.Where(o => o.ToString() == Data.f_CharacterType))
+                {
+                    _type = o;
+                    if (o == CharacterType.None) Debug.LogException(new Exception("当前角色数据出问题了,请检查表格"));
+
+                    return _type;
+                }
+            }
+
+            return _type;
+        }
+    }
+
+    public void CharacterInit(CharacterData characterData, AISystem aiSystem, TableSystem tableSystem)
+    {
+        TableSystem = tableSystem;
+        Data        = characterData;
+        Debug.Log($"{CType.ToString()},角色初始化");
+        Attribute = new CharacterAttribute(aiSystem);
+        Attribute.Init(Data, this);
+        DontDestroyOnLoad(gameObject);
+    }
+
+    public virtual void ConnectEnemy(Character enemy)
+    {
+        Enemy = enemy;
+        Attribute.SetEnemy(Enemy.Attribute);
+    }
+}

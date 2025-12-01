@@ -1,0 +1,33 @@
+{
+	"PlayerCharacter" : {
+		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
+		"value" : {
+			"CharacterName" : "Lucky Girl",
+			"CID" : "CID_1",
+			"History" : [
+				"Silent Observer"
+			],
+			"CardInHand" : [
+				{
+					"Suits" : 1,
+					"Number" : 12
+				},{
+					"Suits" : 3,
+					"Number" : 13
+				}
+			],
+			"DiceInHand" : [
+				{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				},{
+					"DiceType" : 0
+				}
+			],
+			"Chips" : 0,
+			"IsDealer" : true,
+			"Score" : 0
+		}
+	}
+}
