@@ -10,7 +10,6 @@ public class GameManager : CustomSingleton<GameManager>
     private BettingSystem       _bettingSystem;
     private CardRule            _cardRule;
     private CardSystem          _cardSystem;
-    private DiceRule            _diceRule;
     private DiceSystem          _diceSystem;
     public  GameFlow            Game;
     private SceneFlowController _sceneFlowController;
@@ -44,7 +43,6 @@ public class GameManager : CustomSingleton<GameManager>
         _ai                  = new AISystem();
         _bettingRule         = new BettingRule();
         _bettingSystem       = new BettingSystem();
-        _diceRule            = new DiceRule();
         _diceSystem          = new DiceSystem();
         _cardRule            = new CardRule();
         _cardSystem          = new CardSystem();
@@ -65,9 +63,8 @@ public class GameManager : CustomSingleton<GameManager>
         _ai.Init(_tableSystem);
         _bettingRule.Init();
         _bettingSystem.Init(_bettingRule);
-        _diceRule.Init(_tableSystem, gameOperation);
         _cardRule.Init(_tableSystem);
-        _diceSystem.Init(_tableSystem, _diceRule);
+        _diceSystem.Init(gameOperation);
         _cardSystem.Init(gameOperation, allGameUseDataSet);
         _ai.Connect(_bettingSystem);
         Game.Init();

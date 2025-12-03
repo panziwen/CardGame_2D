@@ -11,15 +11,15 @@ public class TableSystem : BaseSystem
     private List<CardCell>      _allCardCells = new();
     private AllGameUseDataSet   _allGameUseDataSet;
     private GameOperation       _gameOperation;
-    private GameState           CurrentState        { get; set; } = GameState.NotStarted;
-    private int                 PlayerCardCount     => DataStream.I.PlayerAtt.HandCards.Count;
-    private int                 NpcCardCount        => DataStream.I.NpcAtt.HandCards.Count;
-    private CharacterAttribute  PlayerAtt           => DataStream.I.PlayerAtt;
-    private CharacterAttribute  NpcAtt              => DataStream.I.NpcAtt;
-    public  TableView           Table               { get; private set; }
-    public  List<CardAttribute> PublicCardCells     { get; } = new();
-    public  List<DiceAttribute> PublicDiceCells     { get; } = new();
-    public  List<DiceAttribute> UsedDiceCells       { get; } = new();
+    private GameState           CurrentState    { get; set; } = GameState.NotStarted;
+    private int                 PlayerCardCount => DataStream.I.PlayerAtt.HandCards.Count;
+    private int                 NpcCardCount    => DataStream.I.NpcAtt.HandCards.Count;
+    private CharacterAttribute  PlayerAtt       => DataStream.I.PlayerAtt;
+    private CharacterAttribute  NpcAtt          => DataStream.I.NpcAtt;
+    public  TableView           Table           { get; private set; }
+    public  List<CardAttribute> PublicCardCells { get; } = new();
+    public  List<DiceAttribute> PublicDiceCells   = new();
+    public  List<DiceAttribute> UsedDiceCells     = new();
     private List<BelongTo>      _lastDealBelongTo = new();
     private BelongTo            LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
     private BelongTo            _belongTo;
@@ -31,50 +31,16 @@ public class TableSystem : BaseSystem
         EventListener();
     }
 
-
-    public List<DiceAttribute> GetRandomDice(int count = 1)
-    {
-        var result = new List<DiceAttribute>();
-        if (PublicDiceCells.Count <= _gameOperation.PublicPoolDiceMinCount && UsedDiceCells.Any())
-        {
-            PublicDiceCells.AddRange(UsedDiceCells);
-            UsedDiceCells.Clear();
-        }
-
-        for (var i = 0; i < count; i++)
-        {
-            var dice = PublicDiceCells.RandomList().FirstOrDefault();
-            if (dice != null)
-            {
-                result.Add(dice);
-            }
-            else
-            {
-                Debug.LogException(new Exception("Dice is Null,Place Check"));
-            }
-        }
-
-        return result;
-    }
-
     private void SetAllDice(List<DiceAttribute> dices)
     {
-        foreach (var o in dices.Where(o => PublicDiceCells.Contains(o) == false))
-        {
-            PublicDiceCells.Add(o);
-            DataStream.I.AddPublicDice(o);
-        }
-    }
-
-    private void RemovePublicDice(List<DiceAttribute> dices)
-    {
-        foreach (var dice in dices) RemovePublicDice(dice);
+        PublicDiceCells = dices;
     }
 
     private void AddUsedDice(List<DiceAttribute> dices)
     {
         UsedDiceCells.AddRange(dices);
         foreach (var dice in dices) CreateDiceOBJ(dice);
+        Debug.Log($"当前公共骰子剩余数量{PublicDiceCells.Count}\n当前用过的骰子池数量{UsedDiceCells.Count}");
     }
 
     private void CreateDiceOBJ(DiceAttribute diceAttribute)
@@ -309,11 +275,6 @@ public class TableSystem : BaseSystem
         _lastDealBelongTo.Add(_belongTo);
     }
 
-    private void RemovePublicDice(DiceAttribute dice)
-    {
-        PublicDiceCells.Remove(dice);
-        DataStream.I.RemovePublicDice(dice);
-    }
 
     protected override void EventListener()
     {
@@ -327,7 +288,6 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.TableFlipAllCard.AddListener(FlipAllCard);
         GlobalEventCenter.TableReTurn.AddListener(ReTurn);
         GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
-        GlobalEventCenter.TableRemovePublicDice.AddListener(RemovePublicDice);
         GlobalEventCenter.TableSetAllDice.AddListener(SetAllDice);
     }
 
@@ -336,7 +296,7 @@ public class TableSystem : BaseSystem
     {
         GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
-        GlobalEventCenter.StartDiceInit.Invoke();
+        GlobalEventCenter.StartGameDiceSystemInit.Invoke();
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 }

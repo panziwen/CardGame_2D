@@ -13,15 +13,12 @@ public class EventCenter : BaseSystem
 
     //GameFlow-Child
     public CustomEvent StartTableInit = new();
-    public CustomEvent EndTableInit   = new();
-    public CustomEvent StartDiceInit  = new();
     public CustomEvent EndRound       = new();
     public CustomEvent DrawDice       = new();
 
     //TableSystem
     public CustomEvent<CardCell>            TableGetCard          = new();
     public CustomEvent<List<DiceAttribute>> TableGetUsedDice      = new();
-    public CustomEvent<List<DiceAttribute>> TableRemovePublicDice = new();
     public CustomEvent<List<DiceAttribute>> TableSetAllDice       = new();
     public CustomEvent                      TableFlipAllCard      = new();
     public CustomEvent                      TableReTurn           = new();
@@ -29,6 +26,7 @@ public class EventCenter : BaseSystem
     public CustomEvent                      TableAfterDealCheck   = new();
     public CustomEvent                      TableCheckNextState   = new();
     public CustomEvent                      TableNewGameInit      = new();
+    public CustomEvent                      EndTableInit          = new();
     public CustomEvent                      TableCallDice         = new();
 
     //CardSystem
@@ -40,6 +38,11 @@ public class EventCenter : BaseSystem
     public CustomEvent       RefreshCharacter         = new();
     public CustomEvent       BettingSystemNewGameInit = new();
     public CustomEvent<bool> PlaceBet                 = new();
+
+    // DiceSystem
+    public CustomEvent StartGameDiceSystemInit = new();
+    public CustomEvent GetDiceToCharacter      = new();
+    public CustomEvent UseDice                 = new();
 
     #endregion
 
@@ -59,11 +62,9 @@ public class EventCenter : BaseSystem
     // GameState
     public CustomEvent NpcDrawCard        = new();
     public CustomEvent ChoseDealer        = new();
-    public CustomEvent GetDiceToCharacter = new();
     public CustomEvent OnAnyCardPlayed    = new();
     public CustomEvent OnAnyCardPlayedEnd = new();
 
-    // DiceSystem
     public CustomEvent Fold                 = new();
     public CustomEvent OnDicePlayed         = new();
     public CustomEvent OnDicePlayedEnd      = new();
@@ -78,8 +79,6 @@ public class EventCenter : BaseSystem
     public CustomEvent OnTurnStart          = new();
     public CustomEvent PlayerDrawCard       = new();
     public CustomEvent RotateAction         = new();
-
-    public CustomEvent UseDice = new();
 
 
     //DataStream
