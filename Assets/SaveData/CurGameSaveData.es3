@@ -2,10 +2,10 @@
 	"CurGameSaveData" : {
 		"__type" : "SaveSystemClass+CurGameSaveData,Assembly-CSharp",
 		"value" : {
-			"Time" : "25-12-03 10:56:20",
+			"Time" : "25-12-03 13:41:33",
 			"NpcSaveData" : {
-				"CharacterName" : "Prankster",
-				"CID" : "CID_28",
+				"CharacterName" : "Adventurer",
+				"CID" : "CID_21",
 				"History" : [
 					"Lucky Girl"
 				],
@@ -23,7 +23,7 @@
 				"CharacterName" : "Lucky Girl",
 				"CID" : "CID_1",
 				"History" : [
-					"Prankster"
+					"Adventurer"
 				],
 				"CardInHand" : [
 					

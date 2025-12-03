@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-public class CardRule : BaseSystem
+public class GameRule : BaseSystem
 {
     private TableSystem _tableSystem;
 

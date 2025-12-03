@@ -12,8 +12,7 @@ public class CardSystem : BaseSystem
 
     // 标记当前已经发出的牌索引
     private int _deckIndex    = 1;
-    public  int _decksOfCards = 1;
-    // private TableSystem _tableSystem;
+    private int _decksOfCards = 1;
 
     public void Init(GameOperation gameOperation, AllGameUseDataSet allGameUseDataSet)
     {
@@ -21,7 +20,6 @@ public class CardSystem : BaseSystem
         _allGameUseDataSet = allGameUseDataSet;
         EventListener();
     }
-
 
     private void NewGameInit()
     {
@@ -71,16 +69,16 @@ public class CardSystem : BaseSystem
         _decksOfCards = __deck;
     }
 
+    private void CardAndDiceInit()
+    {
+        SetDeck();
+        NewGameInit();
+    }
+
     protected override void EventListener()
     {
         GlobalEventCenter.StartGameCardSystemInit.AddListener(CardAndDiceInit);
         GlobalEventCenter.CardSystemDrawCard.AddListener(DrawCards);
         GlobalEventCenter.CardSystemSetDeck.AddListener(SetDeck);
-    }
-
-    private void CardAndDiceInit()
-    {
-        SetDeck();
-        NewGameInit();
     }
 }

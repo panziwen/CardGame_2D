@@ -17,17 +17,17 @@ public class EventCenter : BaseSystem
     public CustomEvent DrawDice       = new();
 
     //TableSystem
-    public CustomEvent<CardCell>            TableGetCard          = new();
-    public CustomEvent<List<DiceAttribute>> TableGetUsedDice      = new();
-    public CustomEvent<List<DiceAttribute>> TableSetAllDice       = new();
-    public CustomEvent                      TableFlipAllCard      = new();
-    public CustomEvent                      TableReTurn           = new();
-    public CustomEvent                      TableCallCard         = new();
-    public CustomEvent                      TableAfterDealCheck   = new();
-    public CustomEvent                      TableCheckNextState   = new();
-    public CustomEvent                      TableNewGameInit      = new();
-    public CustomEvent                      EndTableInit          = new();
-    public CustomEvent                      TableCallDice         = new();
+    public CustomEvent<CardCell>            TableGetCard        = new();
+    public CustomEvent<List<DiceAttribute>> TableGetUsedDice    = new();
+    public CustomEvent<List<DiceAttribute>> TableSetAllDice     = new();
+    public CustomEvent                      TableFlipAllCard    = new();
+    public CustomEvent                      TableReTurn         = new();
+    public CustomEvent                      TableCallCard       = new();
+    public CustomEvent                      TableAfterDealCheck = new();
+    public CustomEvent                      TableCheckNextState = new();
+    public CustomEvent                      TableNewGameInit    = new();
+    public CustomEvent                      EndTableInit        = new();
+    public CustomEvent                      TableCallDice       = new();
 
     //CardSystem
     public CustomEvent<int> CardSystemSetDeck       = new();
