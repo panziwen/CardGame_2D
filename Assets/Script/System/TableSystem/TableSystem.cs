@@ -8,32 +8,21 @@ using Object = UnityEngine.Object;
 
 public class TableSystem : BaseSystem
 {
-    public  List<CardCell>     _allCardCells = new();
-    private AllGameUseDataSet  _allGameUseDataSet;
-    private BettingSystem      _bettingSystem;
-    private GameOperation      _gameOperation;
-    public  GameState          CurrentState    { get; private set; } = GameState.NotStarted;
-    public  GameOperation      GameOperation   => _gameOperation;
-    private int                PlayerCardCount => DataStream.I.PlayerAtt.HandCards.Count;
-    private int                NpcCardCount    => DataStream.I.NpcAtt.HandCards.Count;
-    public  CharacterAttribute PlayerAtt       => DataStream.I.PlayerAtt;
-    public  CharacterAttribute NpcAtt          => DataStream.I.NpcAtt;
-
-    public TableView           Table           { get; private set; }
-    public List<CardAttribute> PublicCardCells { get; } = new();
-    public List<DiceAttribute> PublicDiceCells { get; } = new();
-
-    public List<DiceAttribute> UsedDiceCells { get; } = new();
-
-
-    public CardSystem CardSystem { get; private set; }
-
-    public DiceSystem DiceSystem { get; private set; }
-
-    public  bool           CanContinueThisGame => DataStream.I.CanContinueThisGame;
-    private List<BelongTo> _lastDealBelongTo = new();
-    private BelongTo       LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
-    private BelongTo       _belongTo;
+    private List<CardCell>      _allCardCells = new();
+    private AllGameUseDataSet   _allGameUseDataSet;
+    private GameOperation       _gameOperation;
+    private GameState           CurrentState        { get; set; } = GameState.NotStarted;
+    private int                 PlayerCardCount     => DataStream.I.PlayerAtt.HandCards.Count;
+    private int                 NpcCardCount        => DataStream.I.NpcAtt.HandCards.Count;
+    private CharacterAttribute  PlayerAtt           => DataStream.I.PlayerAtt;
+    private CharacterAttribute  NpcAtt              => DataStream.I.NpcAtt;
+    public  TableView           Table               { get; private set; }
+    public  List<CardAttribute> PublicCardCells     { get; } = new();
+    public  List<DiceAttribute> PublicDiceCells     { get; } = new();
+    public  List<DiceAttribute> UsedDiceCells       { get; } = new();
+    private List<BelongTo>      _lastDealBelongTo = new();
+    private BelongTo            LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
+    private BelongTo            _belongTo;
 
     public void Init(AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
@@ -42,32 +31,97 @@ public class TableSystem : BaseSystem
         EventListener();
     }
 
-    public void SetCharacter()
+
+    public List<DiceAttribute> GetRandomDice(int count = 1)
     {
-        DataStream.I.CurGameSaveData.Init();
-        _bettingSystem.NewGameInit();
+        var result = new List<DiceAttribute>();
+        if (PublicDiceCells.Count <= _gameOperation.PublicPoolDiceMinCount && UsedDiceCells.Any())
+        {
+            PublicDiceCells.AddRange(UsedDiceCells);
+            UsedDiceCells.Clear();
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            var dice = PublicDiceCells.RandomList().FirstOrDefault();
+            if (dice != null)
+            {
+                result.Add(dice);
+            }
+            else
+            {
+                Debug.LogException(new Exception("Dice is Null,Place Check"));
+            }
+        }
+
+        return result;
     }
 
-    public void Connect(BettingSystem bettingSystem, CardSystem cardSystem, DiceSystem diceSystem)
+    private void SetAllDice(List<DiceAttribute> dices)
     {
-        _bettingSystem = bettingSystem;
-        CardSystem     = cardSystem;
-        DiceSystem     = diceSystem;
+        foreach (var o in dices.Where(o => PublicDiceCells.Contains(o) == false))
+        {
+            PublicDiceCells.Add(o);
+            DataStream.I.AddPublicDice(o);
+        }
     }
 
-    public void CreateDiceOBJ(DiceAttribute diceAttribute)
+    private void RemovePublicDice(List<DiceAttribute> dices)
+    {
+        foreach (var dice in dices) RemovePublicDice(dice);
+    }
+
+    private void AddUsedDice(List<DiceAttribute> dices)
+    {
+        UsedDiceCells.AddRange(dices);
+        foreach (var dice in dices) CreateDiceOBJ(dice);
+    }
+
+    private void CreateDiceOBJ(DiceAttribute diceAttribute)
     {
         if (Table != null) Table.CreateDice(diceAttribute);
     }
 
-    public void CreateTable()
+    private void ReTurn()
+    {
+        Table.DestroyAllCard();
+        PublicCardCells.Clear();
+        _lastDealBelongTo.Clear();
+        _belongTo = BelongTo.No;
+    }
+
+    private void FlipAllCard()
+    {
+        if (PublicCardCells.Count < 5)
+        {
+            _belongTo = BelongTo.Public;
+            for (int i = PublicCardCells.Count; i < 5; i++)
+            {
+                DrawCard();
+            }
+        }
+        else
+        {
+            GlobalEventCenter.FlopCardUpInLine.Invoke();
+        }
+    }
+
+    private void TableNewGameInit()
+    {
+        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
+        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
+        _lastDealBelongTo.Clear();
+        _belongTo = BelongTo.No;
+    }
+
+    private void CreateTable()
     {
         Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (Table != null)
             Table.Init(this, _allGameUseDataSet, () =>
             {
                 Table.Show();
-                DataStream.I.EventCenter.EndTableInit.Invoke();
+                GlobalEventCenter.EndTableInit.Invoke();
             });
     }
 
@@ -163,19 +217,14 @@ public class TableSystem : BaseSystem
     {
         SetBelongTo(DataStream.I.CurrentState);
         if (_belongTo == BelongTo.No || !IsDealingState(CurrentState)) return;
-        GlobalEventCenter.DrawCard.Invoke();
+        GlobalEventCenter.CardSystemDrawCard.Invoke();
     }
 
     private void GetCard(CardCell card)
     {
         _allCardCells.Add(card);
         SetOwner(card);
-
-        //todo 这个后面调整 放在cardcell中
-        OBJAnimationUtil.SendCardUI(card,
-                                    _gameOperation.DealStartPos,
-                                    card.box.posOrigin,
-                                    AfterDealCheck);
+        card.Event.SendCardUI.Invoke();
     }
 
     private void AfterDealCheck()
@@ -185,25 +234,14 @@ public class TableSystem : BaseSystem
         {
             DrawCard();
         }
-        else
+        else //todo 这里调整
         {
             if (CurrentState != GameState.DealHoleCards && LastDealBelongTo == BelongTo.Public)
             {
                 var data = PublicCardCells.Where(d => d.Parent.IsFaceUp == false);
                 foreach (var o in data)
                 {
-                    if (data.LastOrDefault() == o)
-                    {
-                        OBJAnimationUtil.FlipAni(o.Parent, () =>
-                        {
-                            o.Parent.ShowAndHide();
-                            CheckNextState();
-                        });
-                    }
-                    else
-                    {
-                        OBJAnimationUtil.FlipAni(o.Parent, o.Parent.ShowAndHide);
-                    }
+                    o.Parent.Event.FlopCardOne.Invoke(data.LastOrDefault() == o);
                 }
 
                 return;
@@ -212,45 +250,34 @@ public class TableSystem : BaseSystem
             var data2 = PlayerAtt.HandCards.Select(d => d.Parent).ToList();
             foreach (var cardCell in data2)
             {
-                if (data2.LastOrDefault() == cardCell)
-                {
-                    OBJAnimationUtil.FlipAni(cardCell, () =>
-                    {
-                        cardCell.ShowAndHide();
-                        CheckNextState();
-                    });
-                }
-                else
-                {
-                    OBJAnimationUtil.FlipAni(cardCell, cardCell.ShowAndHide);
-                }
+                cardCell.Event.FlopCardOne.Invoke(data2.LastOrDefault() == cardCell);
             }
         }
     }
 
-    public void CheckNextState()
+    private void CheckNextState()
     {
         if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
         {
-            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
+            GlobalEventCenter.OnPhaseCompleted.Invoke();
         }
 
         if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
+            GlobalEventCenter.OnPhaseCompleted.Invoke();
         }
 
         if (CurrentState == GameState.DealTurn && PublicCardCells.Count >= 4 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
+            GlobalEventCenter.OnPhaseCompleted.Invoke();
         }
 
         if (CurrentState == GameState.DealRiver && PublicCardCells.Count >= 5 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
+            GlobalEventCenter.OnPhaseCompleted.Invoke();
         }
 
         if (CurrentState == GameState.Showdown && PlayerAtt.HasActed && NpcAtt.HasActed)
@@ -282,77 +309,6 @@ public class TableSystem : BaseSystem
         _lastDealBelongTo.Add(_belongTo);
     }
 
-
-    public void SetBelongToNext(BelongTo belong)
-    {
-        _belongTo = belong;
-    }
-
-    public void GetChips(float playerScore, int npcScore)
-    {
-        DataStream.I.CurGameSaveData.ClearPot(playerScore, npcScore);
-    }
-
-    public void FlipAllCard() //todo 放到卡牌中
-    {
-        if (PublicCardCells.Count < 5)
-        {
-            _belongTo = BelongTo.Public;
-            for (int i = PublicCardCells.Count; i < 5; i++)
-            {
-                DrawCard();
-            }
-        }
-        else
-        {
-            GlobalEventCenter.FlopCardUp.Invoke();
-
-            // foreach (var o in PlayerAtt.HandCards.Where(d => d.Parent.IsFaceUp == false)) CardSystem.PushCard(o);
-            // foreach (var o in NpcAtt.HandCards.Where(d => d.Parent.IsFaceUp    == false)) CardSystem.PushCard(o);
-            // foreach (var card in PublicCardCells.Where(card => card.Parent.IsFaceUp == false))
-            //     CardSystem.PushCard(card);
-        }
-    }
-
-    public void ReTurn()
-    {
-        Table.DestroyAllCard();
-        PublicCardCells.Clear();
-    }
-
-    public void SetAllDice(List<DiceAttribute> dices)
-    {
-        foreach (var o in dices.Where(o => PublicDiceCells.Contains(o) == false))
-        {
-            PublicDiceCells.Add(o);
-            DataStream.I.AddPublicDice(o);
-        }
-    }
-
-    public List<DiceAttribute> GetRandomDice(int count = 1)
-    {
-        var result = new List<DiceAttribute>();
-        if (PublicDiceCells.Count <= _gameOperation.PublicPoolDiceMinCount && UsedDiceCells.Any())
-        {
-            PublicDiceCells.AddRange(UsedDiceCells);
-            UsedDiceCells.Clear();
-        }
-
-        for (var i = 0; i < count; i++) result.Add(PublicDiceCells.RandomList().FirstOrDefault());
-
-        return result;
-    }
-
-    public void RemovePublicDice(List<DiceAttribute> dices)
-    {
-        foreach (var dice in dices) RemovePublicDice(dice);
-    }
-
-    public void AddUsedDice(List<DiceAttribute> dices)
-    {
-        UsedDiceCells.AddRange(dices);
-    }
-
     private void RemovePublicDice(DiceAttribute dice)
     {
         PublicDiceCells.Remove(dice);
@@ -365,13 +321,21 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.EndTableInit.AddListener(OnTableInitedOnce);
         GlobalEventCenter.TableCallCard.AddListener(DrawCard);
         GlobalEventCenter.TableGetCard.AddListener(GetCard);
+        GlobalEventCenter.TableAfterDealCheck.AddListener(AfterDealCheck);
+        GlobalEventCenter.TableCheckNextState.AddListener(CheckNextState);
+        GlobalEventCenter.TableNewGameInit.AddListener(TableNewGameInit);
+        GlobalEventCenter.TableFlipAllCard.AddListener(FlipAllCard);
+        GlobalEventCenter.TableReTurn.AddListener(ReTurn);
+        GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
+        GlobalEventCenter.TableRemovePublicDice.AddListener(RemovePublicDice);
+        GlobalEventCenter.TableSetAllDice.AddListener(SetAllDice);
     }
 
     // 防止重复绑定：一次性回调包装
     private void OnTableInitedOnce()
     {
         GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
-        GlobalEventCenter.StartCardInit.Invoke();
+        GlobalEventCenter.StartGameCardSystemInit.Invoke();
         GlobalEventCenter.StartDiceInit.Invoke();
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }

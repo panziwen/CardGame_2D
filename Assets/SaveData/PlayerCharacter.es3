@@ -5,28 +5,16 @@
 			"CharacterName" : "Lucky Girl",
 			"CID" : "CID_1",
 			"History" : [
-				"Silent Observer"
+				"Master Strategist"
 			],
 			"CardInHand" : [
-				{
-					"Suits" : 1,
-					"Number" : 12
-				},{
-					"Suits" : 3,
-					"Number" : 13
-				}
+				
 			],
 			"DiceInHand" : [
-				{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				}
+				
 			],
-			"Chips" : 0,
-			"IsDealer" : true,
+			"Chips" : 1000,
+			"IsDealer" : false,
 			"Score" : 0
 		}
 	}

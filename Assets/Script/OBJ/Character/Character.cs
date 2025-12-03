@@ -15,8 +15,6 @@ public class Character : OBJ
 
 
     // protected TableView         Table      => TableSystem.Table;//node 如果有用再开
-    protected CardSystem CardSystem    => TableSystem.CardSystem;
-    protected DiceSystem DiceSystem    => TableSystem.DiceSystem;
     public    bool       IsPlayer      => _type == CharacterType.Player;
     public    bool       IsNpc         => _type == CharacterType.Npc;
     public    bool       IsBoss        => _type == CharacterType.Boss;

@@ -6,32 +6,18 @@ using Object = UnityEngine.Object;
 
 public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑定
 {
-    private BettingSystem _bettingSystem;
-    private CardSystem    _cardSystem;
-    private DiceSystem    _diceSystem;
-    private TableSystem   _tableSystem;
-    private CustomEvent   ChangeGameState = new();
+    private CustomEvent ChangeGameState = new();
 
-    public void Init(DiceSystem diceSystem, CardSystem cardSystem, TableSystem tableSystem, BettingSystem bettingSystem)
+    public void Init()
     {
-        _diceSystem    = diceSystem;
-        _cardSystem    = cardSystem;
-        _tableSystem   = tableSystem;
-        _bettingSystem = bettingSystem;
         EventListener();
-        Connect();
     }
 
     protected sealed override void EventListener()
     {
-        ChangeGameState.AddListener(ChangeNextSteep);
+        ChangeGameState.AddListener(ChangeNextStep);
         GlobalEventCenter.GameStart.AddListener(StartGame);
         GlobalEventCenter.OnPhaseCompleted.AddListener(() => { ChangeGameState.Invoke(); });
-    }
-
-    private void Connect()
-    {
-        _tableSystem.Connect(_bettingSystem, _cardSystem, _diceSystem);
     }
 
     private void ConnectCharacter()
@@ -44,7 +30,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
         DataStream.I.Player.ConnectEnemy(DataStream.I.Npc);
         DataStream.I.Npc.ConnectEnemy(DataStream.I.Player);
-        _tableSystem.SetCharacter();
+        GlobalEventCenter.TableNewGameInit.Invoke();
     }
 
     #region GameFlow
@@ -56,7 +42,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         OnPhaseStart();
     }
 
-    private void ChangeNextSteep()
+    private void ChangeNextStep()
     {
         switch (DataStream.I.CurrentState)
         {
@@ -158,17 +144,16 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         GlobalEventCenter.UseDice.Invoke(); // node 非强制
         DataStream.I.CurrentState = GameState.Showdown;
         GlobalEventCenter.TableCallCard.Invoke();
-        _tableSystem.FlipAllCard();
+        GlobalEventCenter.TableFlipAllCard.Invoke();
+
+        //bug 由结算完成推进
         GlobalEventCenter.EndRound.Invoke();
-
-
-        // 由结算完成事件推进，而不是硬编码延时
-        ChangeGameState.Invoke();
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
     private void EndRound()
     {
-        if (_tableSystem .CanContinueThisGame == false)
+        if (DataStream.I.CanContinueThisGame == false)
         {
             Debug.Log("Chips is not enough,GameEnd");
             Debug.Log($"Final Winner is {(DataStream.I.Player.Attribute.Chips > DataStream.I.Npc.Attribute.Chips ? DataStream.I.Player.Attribute.CharacterName : DataStream.I.Npc.Attribute.CharacterName)}");
@@ -176,10 +161,9 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         }
 
         ClearCardsInHand();
-        _tableSystem.ReTurn();
-        _cardSystem.ReTurn();
-        // 统一使用 OnPhaseCompleted 通知推进到 StartRound
-        ChangeGameState.Invoke();
+        GlobalEventCenter.TableReTurn.Invoke();
+        GlobalEventCenter.StartGameCardSystemInit.Invoke();
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
 
         void ClearCardsInHand()
         {

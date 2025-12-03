@@ -28,6 +28,7 @@ public class GameManager : CustomSingleton<GameManager>
         SaveSystemInit();
         SystemInit();
         UtilityInit();
+        DataStreamInit();
         _hadInit = true;
     }
 
@@ -63,13 +64,13 @@ public class GameManager : CustomSingleton<GameManager>
         _tableSystem.Init(allGameUseDataSet, gameOperation);
         _ai.Init(_tableSystem);
         _bettingRule.Init();
-        _bettingSystem.Init(_bettingRule, _tableSystem);
+        _bettingSystem.Init(_bettingRule);
         _diceRule.Init(_tableSystem, gameOperation);
         _cardRule.Init(_tableSystem);
         _diceSystem.Init(_tableSystem, _diceRule);
-        _cardSystem.Init(_tableSystem, allGameUseDataSet);
+        _cardSystem.Init(gameOperation, allGameUseDataSet);
         _ai.Connect(_bettingSystem);
-        Game.Init(_diceSystem, _cardSystem, _tableSystem, _bettingSystem);
+        Game.Init();
         GlobalUIManager.I.Connect(_bettingSystem, Game);
         OBJAnimationUtil.Init(gameOperation);
         Input2DRaycastController.I.Init();
@@ -78,5 +79,10 @@ public class GameManager : CustomSingleton<GameManager>
     private void UtilityInit()
     {
         CharacterUtility.Init(allGameUseDataSet, _ai, _tableSystem);
+    }
+
+    private void DataStreamInit()
+    {
+        DataStream.I.Init();
     }
 }

@@ -53,15 +53,13 @@ public class DiceSystem : BaseSystem
         var playerDice = PlayerAtt.UseDice();
         if (playerDice != null)
         {
-            _tableSystem.AddUsedDice(new List<DiceAttribute> { playerDice });
-            _tableSystem.CreateDiceOBJ(playerDice);
+            GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { playerDice });
         }
 
         var npcDice = NpcAtt.UseDice();
         if (npcDice != null)
         {
-            _tableSystem.AddUsedDice(new List<DiceAttribute> { npcDice });
-            _tableSystem.CreateDiceOBJ(npcDice);
+            GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { npcDice });
         }
 
         Debug.Log($"当前公共骰子剩余数量{_tableSystem.PublicDiceCells.Count}\n当前用过的骰子池数量{_tableSystem.UsedDiceCells.Count}");
@@ -73,7 +71,7 @@ public class DiceSystem : BaseSystem
         var AllDiceCells = new List<DiceAttribute>(commonDice);
         AllDiceCells.AddRange(advancedDice);
         AllDiceCells.AddRange(rareDice);
-        _tableSystem.SetAllDice(AllDiceCells);
+        GlobalEventCenter.TableSetAllDice.Invoke(AllDiceCells);
     }
 
     protected sealed override void EventListener()

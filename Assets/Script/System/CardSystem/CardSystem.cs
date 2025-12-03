@@ -6,25 +6,22 @@ using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
+    private GameOperation     _gameOperation;
     private AllGameUseDataSet _allGameUseDataSet;
     private List<PokerData>   _deck = new();
 
     // 标记当前已经发出的牌索引
-    private int         _deckIndex    = 1;
-    public  int         _decksOfCards = 1;
-    private TableSystem _tableSystem;
+    private int _deckIndex    = 1;
+    public  int _decksOfCards = 1;
+    // private TableSystem _tableSystem;
 
-    public void Init(TableSystem tableSystem, AllGameUseDataSet allGameUseDataSet)
+    public void Init(GameOperation gameOperation, AllGameUseDataSet allGameUseDataSet)
     {
-        _tableSystem       = tableSystem;
+        _gameOperation     = gameOperation;
         _allGameUseDataSet = allGameUseDataSet;
         EventListener();
     }
 
-    public void ReTurn()
-    {
-        NewGameInit();
-    }
 
     private void NewGameInit()
     {
@@ -60,7 +57,7 @@ public class CardSystem : BaseSystem
 
         var data = _deck[_deckIndex++];
         var card = Object.Instantiate(_allGameUseDataSet.Card);
-        card.transform.position = _tableSystem.GameOperation.DealStartPos;
+        card.DealStartPos = _gameOperation.DealStartPos;
         card.CardInit(data);
 
         if (card != null)
@@ -74,26 +71,11 @@ public class CardSystem : BaseSystem
         _decksOfCards = __deck;
     }
 
-
-    //todo 这里要改
-    public void PushCard(CardAttribute cardCell)
-    {
-        //todo 这里要改
-        if (cardCell == null) return;
-        OBJAnimationUtil.FlipAni(cardCell.Parent, () =>
-        {
-            cardCell.Parent.ShowAndHide();
-            _tableSystem.CheckNextState();
-        });
-        cardCell.Parent.PushCard();
-    }
-
-
     protected override void EventListener()
     {
-        GlobalEventCenter.StartCardInit.AddListener(CardAndDiceInit);
-        GlobalEventCenter.DrawCard.AddListener(DrawCards);
-        GlobalEventCenter.SetDeck.AddListener(SetDeck);
+        GlobalEventCenter.StartGameCardSystemInit.AddListener(CardAndDiceInit);
+        GlobalEventCenter.CardSystemDrawCard.AddListener(DrawCards);
+        GlobalEventCenter.CardSystemSetDeck.AddListener(SetDeck);
     }
 
     private void CardAndDiceInit()

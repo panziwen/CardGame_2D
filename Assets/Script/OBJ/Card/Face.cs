@@ -6,16 +6,17 @@ using UnityEngine.UI;
 
 public class Face : Mono
 {
-    public  Image       bg;
-    public  CardCell    parent;
-    public  TMP_Text    number;
-    public  Image       suits;
-    public  Image       cardIcon;
-    public  Image       infoBG;
-    public  TMP_Text    info;
-    private bool        _isFaceUp;
-    public  GameObject  cardInformation;
-    public  GameManager GM => GameManager.I;
+    protected EventCenter GlobalEventCenter => DataStream.I.EventCenter;
+    public    Image       bg;
+    public    CardCell    parent;
+    public    TMP_Text    number;
+    public    Image       suits;
+    public    Image       cardIcon;
+    public    Image       infoBG;
+    public    TMP_Text    info;
+    private   bool        _isFaceUp;
+    public    GameObject  cardInformation;
+    public    GameManager GM => GameManager.I;
 
     public bool IsFaceUp
     {
@@ -64,9 +65,25 @@ public class Face : Mono
         }
     }
 
-    public void FlipCard()
+    public void FlipCardInLine()
     {
         OBJAnimationUtil.FlipAniInLine(parent, ShowAndHide);
+    }
+
+    public void FlipCardOne(bool lastCard)
+    {
+        if (lastCard)
+        {
+            OBJAnimationUtil.FlipAni(parent, () =>
+            {
+                ShowAndHide();
+                GlobalEventCenter.TableCheckNextState.Invoke();
+            });
+        }
+        else
+        {
+            OBJAnimationUtil.FlipAni(parent, ShowAndHide);
+        }
     }
 
 

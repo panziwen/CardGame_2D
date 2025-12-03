@@ -42,7 +42,7 @@ public class CardRule : BaseSystem
         // 计算各自得分
         var playerScore = EvaluateHand(playerCombination);
         var npcScore    = EvaluateHand(npcCombination);
-        _tableSystem.GetChips(playerScore, npcScore);
+        DataStream.I.CurGameSaveData.ClearPot(playerScore, npcScore);
     }
 
 

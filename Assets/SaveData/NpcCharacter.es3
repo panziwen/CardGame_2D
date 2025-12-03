@@ -2,28 +2,18 @@
 	"NpcCharacter" : {
 		"__type" : "SaveSystemClass+CharacterSaveData,Assembly-CSharp",
 		"value" : {
-			"CharacterName" : "Silent Observer",
-			"CID" : "CID_29",
+			"CharacterName" : "Master Strategist",
+			"CID" : "CID_20",
 			"History" : [
 				"Lucky Girl"
 			],
 			"CardInHand" : [
-				{
-					"Suits" : 0,
-					"Number" : 7
-				},{
-					"Suits" : 2,
-					"Number" : 7
-				}
+				
 			],
 			"DiceInHand" : [
-				{
-					"DiceType" : 0
-				},{
-					"DiceType" : 0
-				}
+				
 			],
-			"Chips" : 0,
+			"Chips" : 1000,
 			"IsDealer" : false,
 			"Score" : 0
 		}

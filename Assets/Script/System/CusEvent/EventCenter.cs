@@ -1,4 +1,6 @@
-﻿public class EventCenter : BaseSystem
+﻿using System.Collections.Generic;
+
+public class EventCenter : BaseSystem
 {
     public CustomEvent AllIn = new();
 
@@ -10,26 +12,47 @@
     public CustomEvent OnPhaseCompleted = new();
 
     //GameFlow-Child
-    public CustomEvent           StartTableInit = new();
-    public CustomEvent           EndTableInit   = new();
-    public CustomEvent           StartCardInit  = new();
-    public CustomEvent           StartDiceInit  = new();
-    public CustomEvent           TableCallCard  = new();
-    public CustomEvent<CardCell> TableGetCard   = new();
-    public CustomEvent           DrawCard       = new();
-    public CustomEvent<int>      SetDeck        = new();
-    public CustomEvent           EndRound       = new();
-    public CustomEvent           TableCallDice  = new();
-    public CustomEvent           DrawDice       = new();
+    public CustomEvent StartTableInit = new();
+    public CustomEvent EndTableInit   = new();
+    public CustomEvent StartDiceInit  = new();
+    public CustomEvent EndRound       = new();
+    public CustomEvent DrawDice       = new();
+
+    //TableSystem
+    public CustomEvent<CardCell>            TableGetCard          = new();
+    public CustomEvent<List<DiceAttribute>> TableGetUsedDice      = new();
+    public CustomEvent<List<DiceAttribute>> TableRemovePublicDice = new();
+    public CustomEvent<List<DiceAttribute>> TableSetAllDice       = new();
+    public CustomEvent                      TableFlipAllCard      = new();
+    public CustomEvent                      TableReTurn           = new();
+    public CustomEvent                      TableCallCard         = new();
+    public CustomEvent                      TableAfterDealCheck   = new();
+    public CustomEvent                      TableCheckNextState   = new();
+    public CustomEvent                      TableNewGameInit      = new();
+    public CustomEvent                      TableCallDice         = new();
+
+    //CardSystem
+    public CustomEvent<int> CardSystemSetDeck       = new();
+    public CustomEvent      StartGameCardSystemInit = new();
+    public CustomEvent      CardSystemDrawCard      = new();
+
+    //BettingSystem
+    public CustomEvent       RefreshCharacter         = new();
+    public CustomEvent       BettingSystemNewGameInit = new();
+    public CustomEvent<bool> PlaceBet                 = new();
 
     #endregion
 
 
     #region OBJEvent
 
-    public CustomEvent FlopCard     = new();
-    public CustomEvent FlopCardUp   = new();
-    public CustomEvent FlopCardDown = new();
+    public CustomEvent       FlopCardInLine     = new();
+    public CustomEvent       FlopCardUpInLine   = new();
+    public CustomEvent       FlopCardDownInLine = new();
+    public CustomEvent<bool> FlopCardOne        = new();
+    public CustomEvent<bool> FlopCardUpOne      = new();
+    public CustomEvent<bool> FlopCardDownOne    = new();
+    public CustomEvent       SendCardUI         = new CustomEvent();
 
     #endregion
 
@@ -50,17 +73,17 @@
     public CustomEvent OnMagicCardPlayedEnd = new();
     public CustomEvent OnNoneCardPlayed     = new();
     public CustomEvent OnNoneCardPlayedEnd  = new();
-
     public CustomEvent OnPokerCardPlayed    = new();
     public CustomEvent OnPokerCardPlayedEnd = new();
     public CustomEvent OnTurnStart          = new();
+    public CustomEvent PlayerDrawCard       = new();
+    public CustomEvent RotateAction         = new();
 
-    public CustomEvent<bool> PlaceBet = new();
+    public CustomEvent UseDice = new();
 
-    public CustomEvent PlayerDrawCard   = new();
-    public CustomEvent RefreshCharacter = new();
-    public CustomEvent RotateAction     = new();
-    public CustomEvent UseDice          = new();
+
+    //DataStream
+    public CustomEvent DS_CurGameSaveDataReset = new();
 
     public void Init()
     {

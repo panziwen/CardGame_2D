@@ -63,7 +63,7 @@ public class DiceRule : BaseSystem
         {
             var dice = _tableSystem.GetRandomDice();
             selfDice.AddRange(dice);
-            _tableSystem.RemovePublicDice(dice);
+            GlobalEventCenter.TableRemovePublicDice.Invoke(dice);
         }
 
         // 分配NPC的骰子
@@ -72,7 +72,7 @@ public class DiceRule : BaseSystem
         {
             var dice = _tableSystem.GetRandomDice();
             enemyDice.AddRange(dice);
-            _tableSystem.RemovePublicDice(dice);
+            GlobalEventCenter.TableRemovePublicDice.Invoke(dice);
         }
 
         playerDice = selfDice;

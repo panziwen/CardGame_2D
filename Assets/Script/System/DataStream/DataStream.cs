@@ -50,6 +50,11 @@ public class DataStream : CustomSingleton<DataStream>
     [HideInInspector]
     public SaveSystemClass.GameSettingSaveData GameSetting = new SaveSystemClass.GameSettingSaveData();
 
+    public void Init()
+    {
+        EventListener();
+    }
+
     public void CreateCharacterSaveData(bool isPlayer)
     {
         if (isPlayer)
@@ -198,5 +203,10 @@ public class DataStream : CustomSingleton<DataStream>
                 curDice.Remove(data.RandomList().FirstOrDefault());
                 break;
         }
+    }
+
+    private void EventListener()
+    {
+        EventCenter.DS_CurGameSaveDataReset.AddListener(CurGameSaveData.Init);
     }
 }

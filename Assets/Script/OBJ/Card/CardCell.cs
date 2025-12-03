@@ -20,6 +20,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public                     Skill         Skill { get; }
     public                     Draggable2D   draggable2D;
     public                     CardType      CardType { get; private set; } = CardType.Poker;
+    public                     Vector3       DealStartPos;
 
     public bool IsFaceUp
     {
@@ -48,21 +49,38 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         EventListener();
     }
 
-    private void FlipCard()
+    private void FlipCardInLine()
     {
-        CardFont.FlipCard();
+        CardFont.FlipCardInLine();
     }
 
-    private void FlipCardUp()
+    private void FlipCardUpInLine()
     {
         if (IsFaceUp) return;
-        CardFont.FlipCard();
+        CardFont.FlipCardInLine();
     }
 
-    private void FlipCardDown()
+    private void FlipCardDownInLine()
     {
         if (!IsFaceUp) return;
-        CardFont.FlipCard();
+        CardFont.FlipCardInLine();
+    }
+
+    private void FlipCardOne(bool lastCard)
+    {
+        CardFont.FlipCardOne(lastCard);
+    }
+
+    private void FlipCardUpOne(bool lastCard)
+    {
+        if (IsFaceUp) return;
+        CardFont.FlipCardOne(lastCard);
+    }
+
+    private void FlipCardDownOne(bool lastCard)
+    {
+        if (!IsFaceUp) return;
+        CardFont.FlipCardOne(lastCard);
     }
 
     public void PushCard()
@@ -89,6 +107,18 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         PushEnd();
     }
+
+    //todo
+    // public void PushCard(CardAttribute cardCell)
+    // {
+    //     if (cardCell == null) return;
+    //     OBJAnimationUtil.FlipAni(cardCell.Parent, () =>
+    //     {
+    //         cardCell.Parent.ShowAndHide();
+    //         //_tableSystem.CheckNextState();
+    //     });
+    //     cardCell.Parent.PushCard();
+    // }
 
     private void PushEnd()
     {
@@ -129,12 +159,21 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         Event.OnNoneCardPlayed.AddListener(NoneCardEvent);
         Event.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
 
-        GlobalEventCenter.FlopCard.AddListener(FlipCard);
-        Event.FlopCard.AddListener(FlipCard);
-        GlobalEventCenter.FlopCardUp.AddListener(FlipCardUp);
-        Event.FlopCardUp.AddListener(FlipCardUp);
-        GlobalEventCenter.FlopCardDown.AddListener(FlipCardDown);
-        Event.FlopCardDown.AddListener(FlipCardDown);
+        GlobalEventCenter.FlopCardInLine.AddListener(FlipCardInLine);
+        Event.FlopCardInLine.AddListener(FlipCardInLine);
+        GlobalEventCenter.FlopCardUpInLine.AddListener(FlipCardUpInLine);
+        Event.FlopCardUpInLine.AddListener(FlipCardUpInLine);
+        GlobalEventCenter.FlopCardDownInLine.AddListener(FlipCardDownInLine);
+        Event.FlopCardDownInLine.AddListener(FlipCardDownInLine);
+
+        GlobalEventCenter.FlopCardOne.AddListener(FlipCardOne);
+        Event.FlopCardOne.AddListener(FlipCardOne);
+        GlobalEventCenter.FlopCardUpOne.AddListener(FlipCardUpOne);
+        Event.FlopCardUpOne.AddListener(FlipCardUpOne);
+        GlobalEventCenter.FlopCardDownOne.AddListener(FlipCardDownOne);
+        Event.FlopCardDownOne.AddListener(FlipCardDownOne);
+
+        Event.SendCardUI.AddListener(SendCardUI);
     }
 
     public virtual void ChangePos()
@@ -196,6 +235,10 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         Skill?.EventCenter.OnNoneCardPlayedEnd.Invoke();
     }
 
+    private void SendCardUI()
+    {
+        OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, GlobalEventCenter.TableAfterDealCheck.Invoke);
+    }
 
     #region CardTouchAndDrag_Self
 
