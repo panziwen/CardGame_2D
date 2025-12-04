@@ -1,8 +1,0 @@
-{
-	"GameSetting" : {
-		"__type" : "SaveSystemClass+GameSettingSaveData,Assembly-CSharp",
-		"value" : {
-			"AutoSave" : true
-		}
-	}
-}
