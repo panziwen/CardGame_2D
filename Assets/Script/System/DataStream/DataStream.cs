@@ -14,6 +14,9 @@ public class DataStream : CustomSingleton<DataStream>
     public Character          Npc;
     public CharacterAttribute NpcAtt => Npc.Attribute;
 
+    public List<(Suits suit, int number)> publicCardsState =>
+        CurGameSaveData.PublicCard.Select(o => (o.Suits, o.Number)).ToList();
+
     public bool CanContinueThisGame =>
         PlayerAtt.Chips >= CurGameSaveData.BigBlind && NpcAtt.Chips >= CurGameSaveData.BigBlind;
 

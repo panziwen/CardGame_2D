@@ -5,14 +5,10 @@ using Object = UnityEngine.Object;
 public static class CharacterUtility
 {
     private static AllGameUseDataSet _allGameUseDataSet;
-    private static AISystem          _aiSystem;
-    private static TableSystem       _tableSystem;
 
-    public static void Init(AllGameUseDataSet allGameUseDataSet, AISystem aiSystem, TableSystem tableSystem)
+    public static void Init(AllGameUseDataSet allGameUseDataSet)
     {
         _allGameUseDataSet = allGameUseDataSet;
-        _aiSystem          = aiSystem;
-        _tableSystem       = tableSystem;
     }
 
     public static Character CreateCharacter(CharacterData data, bool isPlayer)
@@ -27,7 +23,7 @@ public static class CharacterUtility
                 characterPrefab = Object.Instantiate(character.Prefab);
                 //
                 DataStream.I.CreateCharacterSaveData(isPlayer);
-                characterPrefab.CharacterInit(data, _aiSystem, _tableSystem);
+                characterPrefab.CharacterInit(data);
             }
 
             DataStream.I.SetCharacter(characterPrefab);

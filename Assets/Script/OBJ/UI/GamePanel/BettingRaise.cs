@@ -73,7 +73,10 @@ public class BettingRaise : BaseUI
 
     private void ConfirmEvent()
     {
-        _bettingSystem.Raise(DataStream.I.PlayerAtt.Self, _curBet);
+        var self = DataStream.I.PlayerAtt.Self;
+        self.WantToBet = _curBet;
+        GlobalEventCenter.BettingSystemRaise.Invoke(self);
+        // _bettingSystem.Raise(self);
     }
 
     private void BackEvent()

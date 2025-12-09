@@ -5,28 +5,18 @@ using UnityEngine;
 //     NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
 public class AISystem : BaseSystem
 {
-    private BettingSystem _bettingSystem;
-    private TableSystem   _tableSystem;
-
-    public void Init(TableSystem tableSystem)
+    public void Init()
     {
-        _tableSystem = tableSystem;
+        EventListener();
     }
 
-    public void Connect(BettingSystem bettingSystem)
-    {
-        _bettingSystem = bettingSystem;
-    }
-
-    public void AIBet(Character self)
+    // private BettingSystem _bettingSystem;
+    private void AIBet(Character self)
     {
         // 验证桌面是否有效
-        if (!_tableSystem.Table) return;
 
-        var        toCall = _bettingSystem.MinBet;
-        var        toRise = _bettingSystem.MinRaise;
-        float      handStrength;
-        ActionType selfAction;
+        var toCall = DataStream.I.CurGameSaveData.LastBet;
+        var toRise = DataStream.I.CurGameSaveData.MinBet;
 
         // 处理特殊情况：对手已弃牌或全下
         if (self.Enemy.ActionType == ActionType.Fold || self.Enemy.ActionType == ActionType.AllIn)
@@ -36,10 +26,10 @@ public class AISystem : BaseSystem
         }
 
         // 常规情况下的AI决策
-        handStrength = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
+        var handStrength = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
         //node 这里需要给AI添加一个思考时间模拟操作
-        selfAction = Intention(self, handStrength);  // 根据牌力确定意图
-        SetAction(self, toCall, toRise, selfAction); // 执行决定的行动
+        var selfAction = Intention(self, handStrength); // 根据牌力确定意图
+        SetAction(self, toCall, toRise, selfAction);    // 执行决定的行动
 
         // 轮换行动
         if (DataStream.I.NextState)
@@ -48,18 +38,37 @@ public class AISystem : BaseSystem
             DataStream.I.EventCenter.RotateAction.Invoke();
     }
 
-    public bool AIDice(Character self)
+    private void AIUseDice(Character character)
     {
+        //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
+        var useDice = false;
+
         //node 逻辑待完善 还没想好谁先用.
-        //以及后续内容.
-        if (self == null || self.HasUsedDice)
+        // 以及后续内容.
+        if (character == null || character.HasUsedDice)
         {
             Debug.LogWarning("AI尝试掷骰子，但已掷过或角色无效。");
-            return false;
+        }
+        else if (!Use(character))
+        {
+        }
+        else
+        {
+            useDice = true;
         }
 
-        if (!Use(self)) return false;
-        return true;
+        if (useDice)
+        {
+            var dice = character.Attribute.dicePackger.RandomList().FirstOrDefault();
+            Debug.Log($"{character.Attribute.CharacterName}正在使用骰子");
+            if (dice != null)
+            {
+                DataStream.I.RemoveCharacterDice(character.IsPlayer, dice);
+                character.Attribute.dicePackger.Remove(dice);
+                dice.InitDice(character);
+                GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { dice });
+            }
+        }
     }
 
     #region 使用骰子AI逻辑
@@ -89,10 +98,6 @@ public class AISystem : BaseSystem
     }
 
     #endregion
-
-    protected override void EventListener()
-    {
-    }
 
 
     #region 下注AI逻辑
@@ -129,19 +134,26 @@ public class AISystem : BaseSystem
         switch (action)
         {
             case ActionType.Check:
-                _bettingSystem.Check(self);
+                GlobalEventCenter.BettingSystemCheck.Invoke(self);
+                // _bettingSystem.Check(self);
                 break;
             case ActionType.Call:
-                _bettingSystem.Call(self, call);
+                self.WantToBet = call;
+                GlobalEventCenter.BettingSystemCall.Invoke(self);
+                // _bettingSystem.Call(self);
                 break;
             case ActionType.Raise:
-                _bettingSystem.Raise(self, call + raise);
+                self.WantToBet = call + raise;
+                GlobalEventCenter.BettingSystemRaise.Invoke(self);
+                // _bettingSystem.Raise(self);
                 break;
             case ActionType.Fold:
-                _bettingSystem.Fold(self);
+                GlobalEventCenter.BettingSystemFold.Invoke(self);
+                // _bettingSystem.Fold(self);
                 break;
             case ActionType.AllIn:
-                _bettingSystem.AllIn(self);
+                GlobalEventCenter.BettingSystemAllIn.Invoke(self);
+                // _bettingSystem.AllIn(self);
                 break;
             case ActionType.None:
             default:
@@ -153,9 +165,17 @@ public class AISystem : BaseSystem
     private float EvaluateHandStrength(Character self)
     {
         // 结合手牌和公共牌
-        var allCards = new List<CardAttribute>();
-        allCards.AddRange(self.AllPokers);
-        allCards.AddRange(_tableSystem.PublicCardCells);
+        var allCards = new List<SaveSystemClass.CardInHand>();
+        if (self.IsPlayer)
+        {
+            allCards.AddRange(DataStream.I._playerSaveData.CardInHand);
+        }
+        else
+        {
+            allCards.AddRange(DataStream.I._npcSaveData.CardInHand);
+        }
+
+        allCards.AddRange(DataStream.I.CurGameSaveData.PublicCard);
         // 初始化手牌强度
         var handStrength = 0.0f;
         var totalCards   = allCards.Count;
@@ -168,15 +188,15 @@ public class AISystem : BaseSystem
     }
 
     // 翻牌前评估（只有两张手牌时）
-    private float EvaluatePreFlop(List<CardAttribute> cards)
+    private float EvaluatePreFlop(List<SaveSystemClass.CardInHand> cards)
     {
         if (cards.Count < 2) return 0.1f;
 
         // 获取两张手牌
-        var card1    = cards[0].NumberInt;
-        var card2    = cards[1].NumberInt;
-        var suit1    = cards[0].Suit;
-        var suit2    = cards[1].Suit;
+        var card1    = cards[0].Number;
+        var card2    = cards[1].Number;
+        var suit1    = cards[0].Suits;
+        var suit2    = cards[1].Suits;
         var isSuited = suit1 == suit2 && suit1 != Suits.None;
 
         // 将牌面值从小到大排序
@@ -216,7 +236,7 @@ public class AISystem : BaseSystem
     }
 
     // 翻牌后评估（有公共牌时）
-    private float EvaluatePostFlop(List<CardAttribute> allCards)
+    private float EvaluatePostFlop(List<SaveSystemClass.CardInHand> allCards)
     {
         // 统计同花、顺子可能性
         var hasPair         = false;
@@ -228,9 +248,9 @@ public class AISystem : BaseSystem
         var valueCount = new Dictionary<int, int>();
         foreach (var card in allCards)
         {
-            if (!valueCount.ContainsKey(card.NumberInt)) valueCount[card.NumberInt] = 0;
+            if (!valueCount.ContainsKey(card.Number)) valueCount[card.Number] = 0;
 
-            valueCount[card.NumberInt]++;
+            valueCount[card.Number]++;
         }
 
         // 检查对子、三条、四条
@@ -248,10 +268,10 @@ public class AISystem : BaseSystem
         var suitCount = new Dictionary<Suits, int>();
         foreach (var card in allCards)
         {
-            if (card.Suit == Suits.None) continue;
-            if (!suitCount.ContainsKey(card.Suit)) suitCount[card.Suit] = 0;
+            if (card.Suits == Suits.None) continue;
+            if (!suitCount.ContainsKey(card.Suits)) suitCount[card.Suits] = 0;
 
-            suitCount[card.Suit]++;
+            suitCount[card.Suits]++;
         }
 
         // 检查同花或同花听牌
@@ -262,7 +282,7 @@ public class AISystem : BaseSystem
         }
 
         // 3. 检查顺子可能性（简化版）
-        var sortedValues = allCards.Select(c => c.NumberInt).Distinct().OrderBy(v => v).ToList();
+        var sortedValues = allCards.Select(c => c.Number).Distinct().OrderBy(v => v).ToList();
 
         // 检查是否有顺子
         for (var i = 0; i <= sortedValues.Count - 5; i++)
@@ -303,8 +323,8 @@ public class AISystem : BaseSystem
         // 值越低表示越保守，越倾向于弃牌或过牌
         return intention switch
         {
-            < 0.3f  => _bettingSystem.MinBet > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.5f  => _bettingSystem.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.3f  => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.5f  => DataStream.I.CurGameSaveData.MinBet == 0 ? ActionType.Check : ActionType.Call,
             < 0.8f  => ActionType.Call,
             < 0.95f => ActionType.Raise,
             _       => ActionType.AllIn
@@ -312,4 +332,10 @@ public class AISystem : BaseSystem
     }
 
     #endregion
+
+    protected override void EventListener()
+    {
+        GlobalEventCenter.AIBet.AddListener(AIBet);
+        GlobalEventCenter.AIUseDice.AddListener(AIUseDice);
+    }
 }

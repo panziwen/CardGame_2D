@@ -5,20 +5,16 @@ using UnityEngine;
 
 public class Character : OBJ
 {
-    public  Character          Enemy;
-    private CharacterType      _type = CharacterType.None;
-    public  CharacterAttribute Attribute;
-    public  CharacterData      Data;
+    public  Character           Enemy;
+    private CharacterType       _type = CharacterType.None;
+    public  CharacterAttribute  Attribute;
+    public  CharacterData       Data;
+    public  List<CardAttribute> AllPokers => Attribute.HandCards;
 
-    protected TableSystem         TableSystem;
-    public    List<CardAttribute> AllPokers => Attribute.HandCards;
-
-
-    // protected TableView         Table      => TableSystem.Table;//node 如果有用再开
-    public    bool       IsPlayer      => _type == CharacterType.Player;
-    public    bool       IsNpc         => _type == CharacterType.Npc;
-    public    bool       IsBoss        => _type == CharacterType.Boss;
-    public    string     CharacterName => Attribute.CharacterName;
+    public bool   IsPlayer      => _type == CharacterType.Player;
+    public bool   IsNpc         => _type == CharacterType.Npc;
+    public bool   IsBoss        => _type == CharacterType.Boss;
+    public string CharacterName => Attribute.CharacterName;
 
     public ActionType ActionType
     {
@@ -33,6 +29,12 @@ public class Character : OBJ
     }
 
     public int CurrentBet => Attribute.CurrentBet;
+
+    public int WantToBet
+    {
+        get => Attribute.WantToBet;
+        set => Attribute.WantToBet = value;
+    }
 
     public int  Chips       => Attribute.Chips;
     public int  DiceCount   => Attribute.DiceCount;
@@ -58,12 +60,11 @@ public class Character : OBJ
         }
     }
 
-    public void CharacterInit(CharacterData characterData, AISystem aiSystem, TableSystem tableSystem)
+    public void CharacterInit(CharacterData characterData)
     {
-        TableSystem = tableSystem;
-        Data        = characterData;
+        Data = characterData;
         Debug.Log($"{CType.ToString()},角色初始化");
-        Attribute = new CharacterAttribute(aiSystem);
+        Attribute = new CharacterAttribute();
         Attribute.Init(Data, this);
         DontDestroyOnLoad(gameObject);
     }

@@ -171,22 +171,6 @@ public class DiceSystem : BaseSystem
         };
     }
 
-    private void CharacterUseDice()
-    {
-        //node 临时用AI模拟操作流程.
-        var playerDice = PlayerAtt.UseDice();
-        if (playerDice != null)
-        {
-            GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { playerDice });
-        }
-
-        var npcDice = NpcAtt.UseDice();
-        if (npcDice != null)
-        {
-            GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { npcDice });
-        }
-    }
-
     private List<DiceAttribute> GetRandomDice(int count = 1)
     {
         var result = new List<DiceAttribute>();
@@ -231,7 +215,6 @@ public class DiceSystem : BaseSystem
     {
         GlobalEventCenter.StartGameDiceSystemInit.AddListener(NewGameInit);
         GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
-        GlobalEventCenter.UseDice.AddListener(CharacterUseDice);
         // GlobalEventCenter.DrawDice.AddListener(DrawDice);
     }
 }

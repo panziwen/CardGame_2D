@@ -269,6 +269,7 @@ public class TableSystem : BaseSystem
             case BelongTo.Public:
                 Table.publicCardBoxParent.SetCell(card);
                 PublicCardCells.Add(card.Attribute);
+                DataStream.I.SetCardInHand(card.Attribute);
                 break;
         }
 

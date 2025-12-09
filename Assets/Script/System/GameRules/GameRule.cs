@@ -5,8 +5,6 @@ using UnityEngine;
 
 public class GameRule : BaseSystem
 {
-    private TableSystem _tableSystem;
-
     private int RoyalFlush    => DBTool.GetCardPointData(CardPoints.RoyalFlush).f_Point;
     private int StraightFlush => DBTool.GetCardPointData(CardPoints.StraightFlush).f_Point;
     private int FourOfAKind   => DBTool.GetCardPointData(CardPoints.FourOfAKind).f_Point;
@@ -18,17 +16,15 @@ public class GameRule : BaseSystem
     private int Pair          => DBTool.GetCardPointData(CardPoints.Pair).f_Point;
     private int HighCard      => DBTool.GetCardPointData(CardPoints.HighCard).f_Point;
 
-    public void Init(TableSystem tableSystem)
+    public void Init()
     {
-        _tableSystem = tableSystem;
     }
 
     private void EndRound()
     {
-        if (_tableSystem == null) return;
-        var playerCard = _tableSystem.Table?.playerCardBoxParent.allCards;
-        var npcCard    = _tableSystem.Table?.npcCardBoxParent.allCards;
-        var publicCard = _tableSystem.Table?.publicCardBoxParent.allCards;
+        var playerCard = DataStream.I.Player.Attribute.allCardsState;
+        var npcCard    = DataStream.I.Npc.Attribute.allCardsState;
+        var publicCard = DataStream.I.publicCardsState;
 
         // 将玩家手牌和公共牌合并
         var playerCombination = new List<(Suits suit, int number)>();

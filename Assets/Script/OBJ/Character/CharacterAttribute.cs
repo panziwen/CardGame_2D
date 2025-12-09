@@ -6,25 +6,26 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterAttribute : BaseSystem
 {
-    private readonly AISystem            _aiSystem;
-    private          CharacterData       _characterData;
-    public           string              CharacterName;       // 角色名称（例如"Player1"、"AI1"）
-    public           List<DiceAttribute> dicePackger = new(); // 骰子
-    public           CharacterAttribute  Enemy;               // 当前正在下注筹码数
-    public           List<CardAttribute> HandCards = new();   // 当前手牌列表
-    public           bool                HasUsedDice;         // 
-    public           bool                HasActed;            // 当前回合是否已行动
-    public           ActionType          ActionType;
-    public           Character           Self;
-    public           CharacterData       Data                    => Self?.Data;
-    public           bool                AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
+    private CharacterData                  _characterData;
+    public  string                         CharacterName;       // 角色名称（例如"Player1"、"AI1"）
+    public  List<DiceAttribute>            dicePackger = new(); // 骰子
+    public  CharacterAttribute             Enemy;               // 当前正在下注筹码数
+    public  List<CardAttribute>            HandCards = new();   // 当前手牌列表
+    public  bool                           HasUsedDice;         // 
+    public  bool                           HasActed;            // 当前回合是否已行动
+    public  ActionType                     ActionType;
+    public  Character                      Self;
+    public  CharacterData                  Data                    => Self?.Data;
+    public  bool                           AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
+    public  List<(Suits suit, int number)> allCardsState = new List<(Suits suit, int number)>();
+    public  int                            WantToBet;
 
     public SaveSystemClass.CharacterSaveData SelfSaveData =>
         IsPlayer ? DataStream.I.PlayerSaveData : DataStream.I.NpcSaveData;
 
-    public CharacterAttribute(AISystem aiSystem)
+    public CharacterAttribute()
     {
-        _aiSystem = aiSystem;
+        EventListener();
     }
 
     public bool IsPlayer => Self.IsPlayer; // 是否是玩家本身
@@ -69,6 +70,7 @@ public class CharacterAttribute : BaseSystem
             if (HandCards.Contains(card.Attribute) == false)
             {
                 HandCards.Add(card.Attribute);
+                allCardsState.Add((card.Attribute.Suit, card.Attribute.NumberInt));
                 card.owner = IsPlayer ? BelongTo.Player : BelongTo.Npc;
                 DataStream.I.SetCardInHand(card.Attribute);
                 if (card.owner == BelongTo.Npc)
@@ -92,30 +94,32 @@ public class CharacterAttribute : BaseSystem
         if (IsPlayer)
             GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
         else
-            _aiSystem.AIBet(Self);
+            GlobalEventCenter.AIBet.Invoke(Self);
     }
 
-    public DiceAttribute UseDice()
+    private void UseDice()
     {
         //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
-        var useDice = false;
-        if (IsPlayer)
-            useDice = _aiSystem.AIDice(Self);
-        else
-            useDice = _aiSystem.AIDice(Self);
-
-        if (useDice)
-        {
-            var dice = dicePackger.RandomList().FirstOrDefault();
-            Debug.Log($"{CharacterName}正在使用骰子");
-            if (dice == null) return null;
-            DataStream.I.RemoveCharacterDice(Self.IsPlayer, dice);
-            dicePackger.Remove(dice);
-            dice.InitDice(Self);
-            return dice;
-        }
-
-        return null;
+        GlobalEventCenter.AIUseDice.Invoke(Self);
+        // //bug 这里需要调整
+        // var useDice = false;
+        // if (IsPlayer)
+        //     useDice = _aiSystem.AIDice(Self);
+        // else
+        //     useDice = _aiSystem.AIDice(Self);
+        //
+        // if (useDice)
+        // {
+        //     var dice = dicePackger.RandomList().FirstOrDefault();
+        //     Debug.Log($"{CharacterName}正在使用骰子");
+        //     if (dice == null) return null;
+        //     DataStream.I.RemoveCharacterDice(Self.IsPlayer, dice);
+        //     dicePackger.Remove(dice);
+        //     dice.InitDice(Self);
+        //     return dice;
+        // }
+        //
+        // return null;
     }
 
 // 修改筹码数（下注、结算等增减筹码时使用）
@@ -161,7 +165,8 @@ public class CharacterAttribute : BaseSystem
         }
     }
 
-    protected override void EventListener()
+    protected sealed override void EventListener()
     {
+        GlobalEventCenter.CharacterUseDice.AddListener(UseDice);
     }
 }

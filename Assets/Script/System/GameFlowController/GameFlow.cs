@@ -141,7 +141,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void Showdown()
     {
-        GlobalEventCenter.UseDice.Invoke(); // node 非强制
+        //bug 结束和翻牌之间动画有问题
+        GlobalEventCenter.CharacterUseDice.Invoke(); // node 非强制
         DataStream.I.CurrentState = GameState.Showdown;
         GlobalEventCenter.TableCallCard.Invoke();
         GlobalEventCenter.TableFlipAllCard.Invoke();

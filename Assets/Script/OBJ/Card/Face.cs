@@ -15,6 +15,7 @@ public class Face : Mono
     public    Image       infoBG;
     public    TMP_Text    info;
     private   bool        _isFaceUp;
+    private   bool        _isFlipping;
     public    GameObject  cardInformation;
     public    GameManager GM => GameManager.I;
 
@@ -22,6 +23,12 @@ public class Face : Mono
     {
         get => _isFaceUp;
         set => _isFaceUp = value;
+    }
+
+    public bool IsFlipping
+    {
+        get => _isFlipping;
+        set => _isFlipping = value;
     }
 
     [Button]

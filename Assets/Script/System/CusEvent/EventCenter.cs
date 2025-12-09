@@ -35,14 +35,23 @@ public class EventCenter : BaseSystem
     public CustomEvent      CardSystemDrawCard      = new();
 
     //BettingSystem
-    public CustomEvent       RefreshCharacter         = new();
-    public CustomEvent       BettingSystemNewGameInit = new();
-    public CustomEvent<bool> PlaceBet                 = new();
+    public CustomEvent            RefreshCharacter         = new();
+    public CustomEvent            BettingSystemNewGameInit = new();
+    public CustomEvent<bool>      PlaceBet                 = new();
+    public CustomEvent<Character> BettingSystemCheck       = new();
+    public CustomEvent<Character> BettingSystemFold        = new();
+    public CustomEvent<Character> BettingSystemCall        = new();
+    public CustomEvent<Character> BettingSystemRaise       = new();
+    public CustomEvent<Character> BettingSystemAllIn       = new();
 
     // DiceSystem
     public CustomEvent StartGameDiceSystemInit = new();
     public CustomEvent GetDiceToCharacter      = new();
-    public CustomEvent UseDice                 = new();
+    public CustomEvent CharacterUseDice                 = new();
+
+    //AISystem
+    public CustomEvent<Character> AIBet     = new();
+    public CustomEvent<Character> AIUseDice = new();
 
     #endregion
 

@@ -12,10 +12,9 @@ public class CardParent : OBJ
     public CardBox       Cell4;
     public CardBox       Cell5;
 
-    private readonly List<CardBox>                  allBoxes = new();
-    public           List<(Suits suit, int number)> allCards = new();
-    public           int                            CurIndex   => allBoxes.FindAll(d => d.isShow).Count;
-    public           bool                           CanSetCard => CurIndex < allBoxes.Count;
+    private readonly List<CardBox> allBoxes = new();
+    public           int           CurIndex   => allBoxes.FindAll(d => d.isShow).Count;
+    public           bool          CanSetCard => CurIndex < allBoxes.Count;
 
     protected override void FirstInit()
     {
@@ -39,7 +38,6 @@ public class CardParent : OBJ
                 if (o != null) o.cell = null;
             }
 
-        allCards.Clear();
         CloseAll();
     }
 
@@ -66,7 +64,6 @@ public class CardParent : OBJ
         var curBox = Show(CurIndex);
         __cell.box = curBox;
         curBox.SetCell(__cell);
-        allCards.Add((__cell.Attribute.Suit, __cell.Attribute.NumberInt));
     }
 
     public CardBox Show(int i)

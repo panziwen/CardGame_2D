@@ -142,6 +142,7 @@ public static class OBJAnimationUtil
                            // 强制锁定XZ，避免层级/插值导致Z偏移
                            var e = card.transform.localEulerAngles;
                            card.transform.localRotation = Quaternion.Euler(baseX, e.y, baseZ);
+                           card.IsFlipping              = true;
                        })
                   );
         // 后半段：仅改变Y轴，保持XZ
@@ -153,12 +154,14 @@ public static class OBJAnimationUtil
                        {
                            var e = card.transform.localEulerAngles;
                            card.transform.localRotation = Quaternion.Euler(baseX, e.y, baseZ);
+                           card.IsFlipping              = true;
                        })
                   );
         seq.OnComplete(() =>
         {
             card.transform.localRotation = Quaternion.Euler(baseX, endY % 360, baseZ);
             card.IsFaceUp                = !isFront;
+            card.IsFlipping              = false;
             s_FlippingCards.Remove(card);
             action?.Invoke();
         });
@@ -196,6 +199,7 @@ public static class OBJAnimationUtil
                                                ).SetEase(Ease.InQuad)
                        .OnUpdate(() =>
                        {
+                           card.IsFlipping = true;
                            switch (isFront)
                            {
                                // 保证只切换一次正反面
@@ -209,12 +213,13 @@ public static class OBJAnimationUtil
         seq.Append(
                    card.transform.DOLocalRotate(
                                                 new Vector3(0, endY, 0), duration / 2f
-                                               ).SetEase(Ease.OutQuad)
+                                               ).SetEase(Ease.OutQuad).OnUpdate(() => { card.IsFlipping = true; })
                   );
         seq.OnComplete(() =>
         {
             card.transform.localRotation = Quaternion.Euler(0, endY % 360, 0);
             card.IsFaceUp                = !isFront;
+            card.IsFlipping              = true;
             isFlipping                   = false;
             action?.Invoke();
             if (_queue.Count <= 0) return;

@@ -28,6 +28,12 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         set => CardFont.IsFaceUp = value;
     }
 
+    public bool IsFlipping
+    {
+        get => CardFont.IsFlipping;
+        set => CardFont.IsFlipping = value;
+    }
+
     public void CardInit(PokerData __pokerData)
     {
         Attribute.SetData(__pokerData, this);
@@ -56,13 +62,13 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void FlipCardUpInLine()
     {
-        if (IsFaceUp) return;
+        if (IsFaceUp || IsFlipping) return;
         CardFont.FlipCardInLine();
     }
 
     private void FlipCardDownInLine()
     {
-        if (!IsFaceUp) return;
+        if (!IsFaceUp || IsFlipping) return;
         CardFont.FlipCardInLine();
     }
 
@@ -73,13 +79,13 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void FlipCardUpOne(bool lastCard)
     {
-        if (IsFaceUp) return;
+        if (IsFaceUp || IsFlipping) return;
         CardFont.FlipCardOne(lastCard);
     }
 
     private void FlipCardDownOne(bool lastCard)
     {
-        if (!IsFaceUp) return;
+        if (!IsFaceUp || IsFlipping) return;
         CardFont.FlipCardOne(lastCard);
     }
 

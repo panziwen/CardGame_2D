@@ -1,43 +1,23 @@
 ﻿using System;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class BettingSystem : BaseSystem
 {
-    private BettingRule _bettingRule;
-
+    private bool               _thisGameFirst = true;
     private CharacterAttribute PlayerAtt  => DataStream.I.PlayerAtt;
     private CharacterAttribute NpcAtt     => DataStream.I.NpcAtt;
-    public  int                BigBlind   => DataStream.I.CurGameSaveData.BigBlind;
-    public  int                SmallBlind => DataStream.I.CurGameSaveData.SmallBlind;
+    private int                BigBlind   => DataStream.I.CurGameSaveData.BigBlind;
+    private int                SmallBlind => DataStream.I.CurGameSaveData.SmallBlind;
     public  int                MinBet     => DataStream.I.CurGameSaveData.LastBet;
     public  int                MinRaise   => DataStream.I.CurGameSaveData.MinBet; //最小加注
 
-    public void Init(BettingRule bettingRule)
+    public void Init()
     {
-        _bettingRule = bettingRule;
-        _bettingRule.Connect(this);
         EventListener();
     }
 
-    public void NewGameInit()
-    {
-        DataStream.I.PlayerAtt.ResetForNewGame();
-        DataStream.I.NpcAtt.ResetForNewGame();
-        GlobalEventCenter.RefreshCharacter.Invoke();
-    }
-
-    public void SetDealer(bool isPlayer)
-    {
-        PlayerAtt.SelfSaveData.IsDealer = isPlayer;
-        NpcAtt.SelfSaveData.IsDealer    = !isPlayer;
-    }
-
-    public void SetBlinds(int bb, int sb)
-    {
-        DataStream.I.CurGameSaveData.SetBlinds(bb, sb);
-    }
-
-    public void Check(Character character)
+    private void Check(Character character)
     {
         // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
         // 这里简单实现为标记该玩家已操作
@@ -50,7 +30,7 @@ public class BettingSystem : BaseSystem
         }
     }
 
-    public void Fold(Character character)
+    private void Fold(Character character)
     {
         // Fold 表示弃牌，玩家不参与本轮
         character.HasActed   = true;
@@ -60,11 +40,11 @@ public class BettingSystem : BaseSystem
         Debug.Log($"{character.CharacterName}Fold");
     }
 
-    public void Call(Character character, int value)
+    private void Call(Character character)
     {
         // Call 表示跟注，把当前下注补齐
-        var betToCall = character.CurrentBet + value;
-        var check     = character.Chips      - value;
+        var betToCall = character.CurrentBet + character.WantToBet;
+        var check     = character.Chips      - character.WantToBet;
         if (check > 0)
         {
             var actualBet = Math.Min(betToCall, character.Chips);
@@ -85,10 +65,10 @@ public class BettingSystem : BaseSystem
         Debug.Log($"{character.CharacterName}Call");
     }
 
-    public void Raise(Character character, int value)
+    private void Raise(Character character)
     {
         // Raise 表示加注
-        var raiseAmount = value + character.CurrentBet;
+        var raiseAmount = character.WantToBet + character.CurrentBet;
         if (raiseAmount > 0)
         {
             var actualBet = Math.Min(raiseAmount, character.Chips);
@@ -109,7 +89,7 @@ public class BettingSystem : BaseSystem
         Debug.Log($"{character.CharacterName}Raise");
     }
 
-    public void AllIn(Character character)
+    private void AllIn(Character character)
     {
         // All-in 表示把当前所有筹码都投入赌注
         var allinAmount = character.Chips;
@@ -125,9 +105,22 @@ public class BettingSystem : BaseSystem
         }
     }
 
-    private void RefreshCharacter()
+    private void NewGameInit()
     {
-        _bettingRule.RefreshCharacterPackage();
+        DataStream.I.PlayerAtt.ResetForNewGame();
+        DataStream.I.NpcAtt.ResetForNewGame();
+        GlobalEventCenter.RefreshCharacter.Invoke();
+    }
+
+    private void SetDealer(bool isPlayer)
+    {
+        PlayerAtt.SelfSaveData.IsDealer = isPlayer;
+        NpcAtt.SelfSaveData.IsDealer    = !isPlayer;
+    }
+
+    private void SetBlinds(int bb, int sb)
+    {
+        DataStream.I.CurGameSaveData.SetBlinds(bb, sb);
     }
 
     /// 本轮下注流程
@@ -164,23 +157,136 @@ public class BettingSystem : BaseSystem
         curCharacter.Bet();
     }
 
+    /// <summary>
+    ///     随机选择庄家。每局游戏开始前调用一次。
+    ///     在两个玩家之间随机决定谁为庄家，并更新其 IsDealer 状态。
+    /// </summary>
     private void ChoseDealer()
     {
-        _bettingRule.ChoseDealer();
+        // 校验玩家对象是否有效
+        if (PlayerAtt == null || NpcAtt == null)
+        {
+            Debug.LogError("ChoseDealer 失败：_player 或 _npc 未初始化。");
+            return;
+        }
+
+        Dealer();
+        SetBlinds();
+        // TODO: 可在此触发事件通知 UI，如：
+        // EventManager.TriggerEvent("OnDealerChosen", isPlayerDealer ? _player : _npc);
+    }
+
+    private void Dealer()
+    {
+        // 使用 Unity 的随机系统在 [0, 1] 中随机选择一个庄家
+        if (PlayerAtt.SelfSaveData.IsDealer == false && NpcAtt.SelfSaveData.IsDealer == false)
+        {
+            var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
+            SetDealer(isPlayerDealer);
+            Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "NPC")}");
+        }
+        else
+        {
+            SetDealer(!PlayerAtt.SelfSaveData.IsDealer);
+        }
+    }
+
+    private void SetBlinds()
+    {
+        // 校验必需的依赖
+        if (PlayerAtt == null || NpcAtt == null)
+        {
+            Debug.LogError("SetBlinds 失败：_bettingSystem、_player 或 _npc 未初始化。");
+            return;
+        }
+
+
+        // 小盲和大盲注分配
+        CharacterAttribute smallBlindPlayer, bigBlindPlayer;
+        if (PlayerAtt.SelfSaveData.IsDealer)
+        {
+            // 庄家给小盲（德州扑克反之，可以按规则调整）
+            smallBlindPlayer = NpcAtt;
+            bigBlindPlayer   = PlayerAtt;
+        }
+        else
+        {
+            smallBlindPlayer = PlayerAtt;
+            bigBlindPlayer   = NpcAtt;
+        }
+
+        var bigBlind   = 0; // 默认大盲注
+        var smallBlind = 0; // 默认小盲注
+        if (_thisGameFirst)
+        {
+            // 获取小盲和大盲的数值，防止直接硬编码，可以从BettingSystem获取
+            // 若有需要也可自行设置默认值
+            bigBlind   = bigBlindPlayer.Chips / 10; // 默认大盲注
+            smallBlind = bigBlind             / 2;  // 默认小盲注
+            SetBlinds(bigBlind, smallBlind);
+            _thisGameFirst = false;
+        }
+        else
+        {
+            bigBlind   = BigBlind;
+            smallBlind = SmallBlind;
+        }
+
+        // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
+        smallBlindPlayer.ModifyChips(-smallBlind);
+        DataStream.I.CurGameSaveData.SetCurrentBet(smallBlind);
+        bigBlindPlayer.ModifyChips(-bigBlind);
+        DataStream.I.CurGameSaveData.SetCurrentBet(bigBlind);
+        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {SmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {BigBlind}。");
+    }
+
+    private void RefreshCharacterPackage()
+    {
+        _thisGameFirst = true;
     }
 
     private CharacterAttribute GetCurBetCharacter()
     {
-        return _bettingRule.GetCurBetCharacter();
+        if (PlayerAtt == null || NpcAtt == null)
+        {
+            Debug.LogError("GetCurBetCharacter 失败：玩家对象未初始化");
+            return null;
+        }
+
+        if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
+        {
+            Debug.Log("GetCurBetCharacter 有人弃牌,直接开牌");
+            return null;
+        }
+
+        //bug 这里逻辑不完全
+        CharacterAttribute curAction;
+        if (PlayerAtt.SelfSaveData.IsDealer)
+        {
+            curAction = NpcAtt;
+            if (NpcAtt.HasActed && PlayerAtt.HasActed == false) curAction = PlayerAtt;
+        }
+        else
+        {
+            curAction = PlayerAtt;
+            if (NpcAtt.HasActed == false && PlayerAtt.HasActed) curAction = NpcAtt;
+        }
+
+        return curAction;
     }
 
     protected sealed override void EventListener()
     {
         GlobalEventCenter.RotateAction.AddListener(BettingTurn);
         GlobalEventCenter.ChoseDealer.AddListener(ChoseDealer);
-        GlobalEventCenter.RefreshCharacter.AddListener(RefreshCharacter);
+        GlobalEventCenter.RefreshCharacter.AddListener(RefreshCharacterPackage);
         GlobalEventCenter.PlaceBet.AddListener(StartBettingRound);
-
         GlobalEventCenter.BettingSystemNewGameInit.AddListener(NewGameInit);
+
+        GlobalEventCenter.BettingSystemCheck.AddListener(Check);
+        GlobalEventCenter.BettingSystemFold.AddListener(Fold);
+        GlobalEventCenter.BettingSystemCall.AddListener(Call);
+        GlobalEventCenter.BettingSystemRaise.AddListener(Raise);
+        GlobalEventCenter.BettingSystemAllIn.AddListener(AllIn);
     }
 }
