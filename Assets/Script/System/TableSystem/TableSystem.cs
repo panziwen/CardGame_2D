@@ -10,37 +10,35 @@ public class TableSystem : BaseSystem
 {
     private List<CardCell>      _allCardCells = new();
     private AllGameUseDataSet   _allGameUseDataSet;
-    private GameOperation       _gameOperation;
     private GameState           CurrentState    { get; set; } = GameState.NotStarted;
     private int                 PlayerCardCount => DataStream.I.PlayerAtt.HandCards.Count;
     private int                 NpcCardCount    => DataStream.I.NpcAtt.HandCards.Count;
     private CharacterAttribute  PlayerAtt       => DataStream.I.PlayerAtt;
     private CharacterAttribute  NpcAtt          => DataStream.I.NpcAtt;
-    public  TableView           Table           { get; private set; }
-    public  List<CardAttribute> PublicCardCells { get; } = new();
-    public  List<DiceAttribute> PublicDiceCells   = new();
-    public  List<DiceAttribute> UsedDiceCells     = new();
+    private TableView           Table           { get; set; }
+    private List<CardAttribute> PublicCardCells { get; } = new();
+    private List<DiceAttribute> _publicDiceCells  = new();
+    private List<DiceAttribute> _usedDiceCells    = new();
     private List<BelongTo>      _lastDealBelongTo = new();
     private BelongTo            LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
     private BelongTo            _belongTo;
 
-    public void Init(AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
+    public void Init(AllGameUseDataSet allGameUseDataSet)
     {
         _allGameUseDataSet = allGameUseDataSet;
-        _gameOperation     = gameOperation;
         EventListener();
     }
 
     private void SetAllDice(List<DiceAttribute> dices)
     {
-        PublicDiceCells = dices;
+        _publicDiceCells = dices;
     }
 
     private void AddUsedDice(List<DiceAttribute> dices)
     {
-        UsedDiceCells.AddRange(dices);
+        _usedDiceCells.AddRange(dices);
         foreach (var dice in dices) CreateDiceOBJ(dice);
-        Debug.Log($"当前公共骰子剩余数量{PublicDiceCells.Count}\n当前用过的骰子池数量{UsedDiceCells.Count}");
+        Debug.Log($"当前公共骰子剩余数量{_publicDiceCells.Count}\n当前用过的骰子池数量{_usedDiceCells.Count}");
     }
 
     private void CreateDiceOBJ(DiceAttribute diceAttribute)

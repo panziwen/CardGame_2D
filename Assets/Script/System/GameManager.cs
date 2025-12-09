@@ -57,7 +57,7 @@ public class GameManager : CustomSingleton<GameManager>
     {
         GlobalUIManager.I.Init(_sceneFlowController, allGameUseDataSet);
         _sceneFlowController.Init();
-        _tableSystem.Init(allGameUseDataSet, gameOperation);
+        _tableSystem.Init(allGameUseDataSet);
         _ai.Init();
         _bettingSystem.Init();
         _gameRule.Init();
