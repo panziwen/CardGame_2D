@@ -48,7 +48,8 @@ public class BettingSystem : BaseSystem
         {
             var actualBet = Math.Min(betToCall, character.Chips);
             DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
-            character.Attribute.ModifyChips(-actualBet);
+            character.Event.CharacterModifyChips.Invoke(-actualBet);
+            // character.Attribute.ModifyChips(-actualBet);
             character.HasActed   = true;
             character.ActionType = ActionType.Call;
             if (actualBet == character.Chips)
@@ -72,7 +73,8 @@ public class BettingSystem : BaseSystem
         {
             var actualBet = Math.Min(raiseAmount, character.Chips);
             DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
-            character.Attribute.ModifyChips(-actualBet);
+            character.Event.CharacterModifyChips.Invoke(-actualBet);
+            // character.Attribute.ModifyChips(-actualBet);
             character.ActionType = ActionType.Raise;
             character.HasActed   = true;
             if (actualBet == character.Chips)
@@ -95,7 +97,8 @@ public class BettingSystem : BaseSystem
         if (allinAmount > 0)
         {
             DataStream.I.CurGameSaveData.SetCurrentBet(allinAmount);
-            character.Attribute.ModifyChips(-allinAmount);
+            character.Event.CharacterModifyChips.Invoke(-allinAmount);
+            // character.Attribute.ModifyChips(-allinAmount);
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
             GlobalEventCenter.AllIn.Invoke();
@@ -106,8 +109,7 @@ public class BettingSystem : BaseSystem
 
     private void NewGameInit()
     {
-        DataStream.I.PlayerAtt.ResetForNewGame();
-        DataStream.I.NpcAtt.ResetForNewGame();
+        GlobalEventCenter.CharacterNewTurnReset.Invoke();
         GlobalEventCenter.RefreshCharacter.Invoke();
     }
 
@@ -126,8 +128,8 @@ public class BettingSystem : BaseSystem
     private void StartBettingRound(bool isPreFlop)
     {
         // 重置当前下注
-        PlayerAtt.ResetForNewRound();
-        NpcAtt.ResetForNewRound();
+        PlayerAtt.Event.CharacterResetForNewRound.Invoke();
+        NpcAtt.Event.CharacterResetForNewRound.Invoke();
 
         // 正常下注
         BettingTurn();
@@ -232,9 +234,11 @@ public class BettingSystem : BaseSystem
         }
 
         // 记录当前盲注下注——CurrentBet用于后续下注阶段比较
-        smallBlindPlayer.ModifyChips(-smallBlind);
+        smallBlindPlayer.Event.CharacterModifyChips.Invoke(-smallBlind);
+        // smallBlindPlayer.ModifyChips(-smallBlind);
         DataStream.I.CurGameSaveData.SetCurrentBet(smallBlind);
-        bigBlindPlayer.ModifyChips(-bigBlind);
+        bigBlindPlayer.Event.CharacterModifyChips.Invoke(-bigBlind);
+        // bigBlindPlayer.ModifyChips(-bigBlind);
         DataStream.I.CurGameSaveData.SetCurrentBet(bigBlind);
         Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {SmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {BigBlind}。");
     }

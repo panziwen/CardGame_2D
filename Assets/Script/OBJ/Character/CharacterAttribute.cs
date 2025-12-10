@@ -6,6 +6,7 @@ using UnityEngine;
 // 角色数据包，管理如筹码、手牌、积分等基础信息
 public class CharacterAttribute : BaseSystem
 {
+    public  EventCenter                    Event => Self.Event;
     private CharacterData                  _characterData;
     public  string                         CharacterName;       // 角色名称（例如"Player1"、"AI1"）
     public  List<DiceAttribute>            dicePackger = new(); // 骰子
@@ -22,11 +23,6 @@ public class CharacterAttribute : BaseSystem
 
     public SaveSystemClass.CharacterSaveData SelfSaveData =>
         IsPlayer ? DataStream.I.PlayerSaveData : DataStream.I.NpcSaveData;
-
-    public CharacterAttribute()
-    {
-        EventListener();
-    }
 
     public bool IsPlayer => Self.IsPlayer; // 是否是玩家本身
 
@@ -48,6 +44,7 @@ public class CharacterAttribute : BaseSystem
         CharacterName  = _characterData.f_CharacterName;
         HandCards.Clear();
         SelfSaveData.Score = 0;
+        EventListener();
         Debug.Log($"{Self.CType.ToString()},角色属性初始化完毕");
         Debug.Log($"角色名字:{characterData.f_CharacterName}");
         Debug.Log($"角色资产:{characterData.f_Chips}");
@@ -56,6 +53,7 @@ public class CharacterAttribute : BaseSystem
 
     public void Init(SaveSystemClass.CharacterSaveData characterSaveData)
     {
+        EventListener();
     }
 
     public void SetEnemy(CharacterAttribute enemy)
@@ -124,7 +122,7 @@ public class CharacterAttribute : BaseSystem
 
 // 修改筹码数（下注、结算等增减筹码时使用）
 // delta为变更值，可正可负，筹码不会低于0
-    public void ModifyChips(int delta)
+    private void ModifyChips(int delta)
     {
         var oldChips = Chips;
         Chips += delta;
@@ -137,27 +135,19 @@ public class CharacterAttribute : BaseSystem
 
 // 新回合重置手牌和积分
 
-    public void AddChips(int delta)
+    private void AddChips(int delta)
     {
         Chips += delta;
     }
 
-    public void ResetForNewGame()
-    {
-        HandCards.Clear();
-        HasActed           = false;
-        CurrentBet         = 0;
-        SelfSaveData.Score = 0;
-    }
-
-    public void ResetForNewRound()
+    private void ResetForNewRound()
     {
         SelfSaveData.Score = 0;
         HasActed = (ActionType is ActionType.Fold or ActionType.AllIn) ||
                    (Enemy.ActionType is ActionType.Fold);
     }
 
-    public void SetCurrentDice(List<DiceAttribute> dice)
+    private void SetCurrentDice(List<DiceAttribute> dice)
     {
         foreach (var o in dice)
         {
@@ -166,8 +156,22 @@ public class CharacterAttribute : BaseSystem
         }
     }
 
+    private void NewTurnReset()
+    {
+        HandCards.Clear();
+        ActionType         = ActionType.None;
+        HasActed           = false;
+        CurrentBet         = 0;
+        SelfSaveData.Score = 0;
+    }
+
     protected sealed override void EventListener()
     {
         GlobalEventCenter.CharacterUseDice.AddListener(UseDice);
+        GlobalEventCenter.CharacterNewTurnReset.AddListener(NewTurnReset);
+        Event.CharacterAddChips.AddListener(AddChips);
+        Event.CharacterModifyChips.AddListener(ModifyChips);
+        Event.CharacterResetForNewRound.AddListener(ResetForNewRound);
+        Event.CharacterSetCurrentDice.AddListener(SetCurrentDice);
     }
 }

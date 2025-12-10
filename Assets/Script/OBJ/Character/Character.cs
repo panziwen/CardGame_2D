@@ -67,9 +67,15 @@ public class Character : OBJ
         Attribute = new CharacterAttribute();
         Attribute.Init(Data, this);
         DontDestroyOnLoad(gameObject);
+        EventListener();
     }
 
-    public virtual void ConnectEnemy(Character enemy)
+    protected override void EventListener()
+    {
+        Event.CharacterConnectEnemy.AddListener(ConnectEnemy);
+    }
+
+    private void ConnectEnemy(Character enemy)
     {
         Enemy = enemy;
         Attribute.SetEnemy(Enemy.Attribute);

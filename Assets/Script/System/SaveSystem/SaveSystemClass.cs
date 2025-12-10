@@ -55,32 +55,45 @@ public partial class SaveSystemClass
             Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
             if (playerScore > npcScore)
             {
-                DataStream.I.PlayerAtt.AddChips(MainPot);
-                DataStream.I.PlayerAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
+                DataStream.I.Player.Event.CharacterAddChips.Invoke(MainPot);
+                DataStream.I.Player.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Player.CharacterName]);
+                // DataStream.I.PlayerAtt.AddChips(MainPot);
+                // DataStream.I.PlayerAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
                 Debug.Log("玩家胜利！");
             }
             else if (playerScore < npcScore)
             {
-                DataStream.I.NpcAtt.AddChips(MainPot);
-                DataStream.I.NpcAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
+                DataStream.I.Npc.Event.CharacterAddChips.Invoke(MainPot);
+                DataStream.I.Npc.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Npc.CharacterName]);
+                // DataStream.I.NpcAtt.AddChips(MainPot);
+                // DataStream.I.NpcAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
                 Debug.Log("对家胜利！");
             }
             else
             {
                 var splitAmount = MainPot / 2;
                 var remainder   = MainPot % 2;
-                DataStream.I.PlayerAtt.ModifyChips(splitAmount);
-                DataStream.I.PlayerAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
-                DataStream.I.NpcAtt.ModifyChips(splitAmount);
-                DataStream.I.NpcAtt.AddChips(SidePot[DataStream.I.NpcAtt.CharacterName]);
+                DataStream.I.Player.Event.CharacterModifyChips.Invoke(splitAmount);
+                // DataStream.I.PlayerAtt.ModifyChips(splitAmount);
+                DataStream.I.Player.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Player.CharacterName]);
+                DataStream.I.Npc.Event.CharacterModifyChips.Invoke(splitAmount);
+                // DataStream.I.NpcAtt.ModifyChips(splitAmount);
+                DataStream.I.Npc.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Npc.CharacterName]);
+                // DataStream.I.PlayerAtt.ModifyChips(splitAmount);
+                // DataStream.I.PlayerAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
+                // DataStream.I.NpcAtt.ModifyChips(splitAmount);
+                // DataStream.I.NpcAtt.AddChips(SidePot[DataStream.I.NpcAtt.CharacterName]);
                 if (PlayerSaveData.IsDealer)
                 {
-                    DataStream.I.NpcAtt.AddChips(remainder);
+                    DataStream.I.Npc.Event.CharacterAddChips.Invoke(remainder);
+                    // DataStream.I.NpcAtt.AddChips(remainder);
                 }
                 else
                 {
-                    DataStream.I.NpcAtt.AddChips(splitAmount);
-                    DataStream.I.PlayerAtt.AddChips(remainder);
+                    DataStream.I.Npc.Event.CharacterAddChips.Invoke(splitAmount);
+                    DataStream.I.Player.Event.CharacterAddChips.Invoke(remainder);
+                    // DataStream.I.NpcAtt.AddChips(splitAmount);
+                    // DataStream.I.PlayerAtt.AddChips(remainder);
                 }
 
                 Debug.Log("平局");

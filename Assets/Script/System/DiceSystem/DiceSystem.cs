@@ -83,8 +83,10 @@ public class DiceSystem : BaseSystem
     private void GetDiceToCharacter() //node 这里可以需要修改
     {
         GetDiceToCharacter(PlayerAtt, out var playerDice, out var npcDice);
-        PlayerAtt.SetCurrentDice(playerDice);
-        NpcAtt.SetCurrentDice(npcDice);
+        PlayerAtt.Event.CharacterSetCurrentDice.Invoke(playerDice);
+        NpcAtt.Event.CharacterSetCurrentDice.Invoke(npcDice);
+        // PlayerAtt.SetCurrentDice(playerDice);
+        // NpcAtt.SetCurrentDice(npcDice);
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 

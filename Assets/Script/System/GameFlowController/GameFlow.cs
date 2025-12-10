@@ -28,8 +28,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             return;
         }
 
-        DataStream.I.Player.ConnectEnemy(DataStream.I.Npc);
-        DataStream.I.Npc.ConnectEnemy(DataStream.I.Player);
+        DataStream.I.Player.Event.CharacterConnectEnemy.Invoke(DataStream.I.Npc);
+        DataStream.I.Npc.Event.CharacterConnectEnemy.Invoke(DataStream.I.Player);
         GlobalEventCenter.TableNewGameInit.Invoke();
     }
 
@@ -143,7 +143,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     {
         //bug 结束和翻牌之间动画有问题  
         // node  非强制
-        GlobalEventCenter.CharacterUseDice.Invoke(); 
+        GlobalEventCenter.CharacterUseDice.Invoke();
         DataStream.I.CurrentState = GameState.Showdown;
         GlobalEventCenter.TableCallCard.Invoke();
         GlobalEventCenter.TableFlipAllCard.Invoke();
@@ -158,16 +158,11 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             return;
         }
 
-        ClearCardsInHand();
+        GlobalEventCenter.CharacterNewTurnReset.Invoke();
         GlobalEventCenter.TableReTurn.Invoke();
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
+        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
         GlobalEventCenter.OnPhaseCompleted.Invoke();
-
-        void ClearCardsInHand()
-        {
-            DataStream.I.Player.Attribute.HandCards.Clear();
-            DataStream.I.Npc.Attribute.HandCards.Clear();
-        }
     }
 
     #endregion

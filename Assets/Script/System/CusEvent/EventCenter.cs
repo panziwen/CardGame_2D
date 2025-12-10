@@ -9,9 +9,9 @@ public class EventCenter : BaseSystem
     public CustomEvent OnPhaseCompleted = new();
 
     //GameFlow-Child
-    public CustomEvent StartTableInit = new();
-    public CustomEvent GameFlowEndRound       = new();
-    public CustomEvent DrawDice       = new();
+    public CustomEvent StartTableInit   = new();
+    public CustomEvent GameFlowEndRound = new();
+    public CustomEvent DrawDice         = new();
 
     //TableSystem
     public CustomEvent<CardCell>            TableGetCard        = new();
@@ -51,7 +51,13 @@ public class EventCenter : BaseSystem
     public CustomEvent<Character> AIUseDice = new();
 
     //Character
-    public CustomEvent CharacterFold = new();
+    public CustomEvent                      CharacterNewTurnReset     = new();
+    public CustomEvent<Character>           CharacterConnectEnemy     = new();
+    public CustomEvent                      CharacterResetForNewRound = new();
+    public CustomEvent<List<DiceAttribute>> CharacterSetCurrentDice   = new();
+    public CustomEvent<int>                 CharacterAddChips         = new();
+    public CustomEvent<int>                 CharacterModifyChips      = new();
+    public CustomEvent                      CharacterFold             = new();
 
     //DataStream
     public CustomEvent DS_CurGameSaveDataReset = new();
