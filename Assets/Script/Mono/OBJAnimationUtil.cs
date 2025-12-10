@@ -222,7 +222,11 @@ public static class OBJAnimationUtil
             card.IsFlipping              = true;
             isFlipping                   = false;
             action?.Invoke();
-            if (_queue.Count <= 0) return;
+            if (_queue.Count <= 0)
+            {
+                DataStream.I.EventCenter.TableCheckNextState.Invoke();
+                return;
+            }
             var newCard = _queue.Dequeue();
             if (newCard == null || newCard == card) return;
             FlipAniInLine(newCard, newCard.ShowAndHide);

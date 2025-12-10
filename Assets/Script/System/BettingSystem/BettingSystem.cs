@@ -9,8 +9,6 @@ public class BettingSystem : BaseSystem
     private CharacterAttribute NpcAtt     => DataStream.I.NpcAtt;
     private int                BigBlind   => DataStream.I.CurGameSaveData.BigBlind;
     private int                SmallBlind => DataStream.I.CurGameSaveData.SmallBlind;
-    public  int                MinBet     => DataStream.I.CurGameSaveData.LastBet;
-    public  int                MinRaise   => DataStream.I.CurGameSaveData.MinBet; //最小加注
 
     public void Init()
     {
@@ -35,8 +33,9 @@ public class BettingSystem : BaseSystem
         // Fold 表示弃牌，玩家不参与本轮
         character.HasActed   = true;
         character.ActionType = ActionType.Fold;
-        GlobalEventCenter.Fold.Invoke();
-        character.Event.Fold.Invoke();
+        //设置对手也完成操作
+        character.Enemy.HasActed = true;
+        character.Event.CharacterFold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
     }
 

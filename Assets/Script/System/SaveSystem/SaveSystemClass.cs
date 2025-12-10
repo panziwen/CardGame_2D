@@ -89,6 +89,7 @@ public partial class SaveSystemClass
             MainPot                                       = 0;
             SidePot[DataStream.I.PlayerAtt.CharacterName] = 0;
             SidePot[DataStream.I.NpcAtt.CharacterName]    = 0;
+            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
         }
     }
 

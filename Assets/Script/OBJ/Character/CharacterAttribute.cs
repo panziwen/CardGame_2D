@@ -153,7 +153,8 @@ public class CharacterAttribute : BaseSystem
     public void ResetForNewRound()
     {
         SelfSaveData.Score = 0;
-        HasActed           = ActionType is ActionType.Fold or ActionType.AllIn;
+        HasActed = (ActionType is ActionType.Fold or ActionType.AllIn) ||
+                   (Enemy.ActionType is ActionType.Fold);
     }
 
     public void SetCurrentDice(List<DiceAttribute> dice)

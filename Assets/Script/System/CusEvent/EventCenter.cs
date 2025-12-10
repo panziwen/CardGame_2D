@@ -2,10 +2,7 @@
 
 public class EventCenter : BaseSystem
 {
-    public CustomEvent AllIn = new();
-
-    #region GameFlow
-
+    public CustomEvent AllIn     = new();
     public CustomEvent GameStart = new();
 
     //GameFlow-Father
@@ -13,7 +10,7 @@ public class EventCenter : BaseSystem
 
     //GameFlow-Child
     public CustomEvent StartTableInit = new();
-    public CustomEvent EndRound       = new();
+    public CustomEvent GameFlowEndRound       = new();
     public CustomEvent DrawDice       = new();
 
     //TableSystem
@@ -47,26 +44,27 @@ public class EventCenter : BaseSystem
     // DiceSystem
     public CustomEvent StartGameDiceSystemInit = new();
     public CustomEvent GetDiceToCharacter      = new();
-    public CustomEvent CharacterUseDice                 = new();
+    public CustomEvent CharacterUseDice        = new();
 
     //AISystem
     public CustomEvent<Character> AIBet     = new();
     public CustomEvent<Character> AIUseDice = new();
 
-    #endregion
+    //Character
+    public CustomEvent CharacterFold = new();
 
+    //DataStream
+    public CustomEvent DS_CurGameSaveDataReset = new();
 
-    #region OBJEvent
-
+    //OBJEvent
     public CustomEvent       FlopCardInLine     = new();
     public CustomEvent       FlopCardUpInLine   = new();
     public CustomEvent       FlopCardDownInLine = new();
     public CustomEvent<bool> FlopCardOne        = new();
     public CustomEvent<bool> FlopCardUpOne      = new();
     public CustomEvent<bool> FlopCardDownOne    = new();
-    public CustomEvent       SendCardUI         = new CustomEvent();
 
-    #endregion
+    public CustomEvent SendCardUI = new CustomEvent();
 
     // GameState
     public CustomEvent NpcDrawCard        = new();
@@ -74,7 +72,6 @@ public class EventCenter : BaseSystem
     public CustomEvent OnAnyCardPlayed    = new();
     public CustomEvent OnAnyCardPlayedEnd = new();
 
-    public CustomEvent Fold                 = new();
     public CustomEvent OnDicePlayed         = new();
     public CustomEvent OnDicePlayedEnd      = new();
     public CustomEvent OnJokerCardPlayed    = new();
@@ -89,9 +86,6 @@ public class EventCenter : BaseSystem
     public CustomEvent PlayerDrawCard       = new();
     public CustomEvent RotateAction         = new();
 
-
-    //DataStream
-    public CustomEvent DS_CurGameSaveDataReset = new();
 
     public void Init()
     {

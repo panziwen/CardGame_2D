@@ -246,7 +246,12 @@ public class TableSystem : BaseSystem
 
         if (CurrentState == GameState.Showdown && PlayerAtt.HasActed && NpcAtt.HasActed)
         {
-            FlipAllCard();
+            GlobalEventCenter.GameFlowEndRound.Invoke();
+            var data = _allCardCells.Find(d => !d.IsFlipping && !d.IsFaceUp);
+            if (data != null)
+            {
+                FlipAllCard();
+            }
         }
     }
 

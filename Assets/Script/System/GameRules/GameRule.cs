@@ -18,6 +18,7 @@ public class GameRule : BaseSystem
 
     public void Init()
     {
+        EventListener();
     }
 
     private void EndRound()
@@ -331,6 +332,6 @@ public class GameRule : BaseSystem
 
     protected override void EventListener()
     {
-        GlobalEventCenter.EndRound.AddListener(EndRound);
+        GlobalEventCenter.GameFlowEndRound.AddListener(EndRound);
     }
 }
