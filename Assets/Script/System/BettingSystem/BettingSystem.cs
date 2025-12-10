@@ -155,7 +155,7 @@ public class BettingSystem : BaseSystem
 
     private void GetActionFor(CharacterAttribute curCharacter)
     {
-        curCharacter.Bet();
+        curCharacter.Event.CharacterBet.Invoke();
     }
 
     /// <summary>

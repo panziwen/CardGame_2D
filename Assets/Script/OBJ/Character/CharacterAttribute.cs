@@ -61,7 +61,7 @@ public class CharacterAttribute : BaseSystem
         Enemy = enemy;
     }
 
-    public void AddCardToHand(CardCell card)
+    private void AddCardToHand(CardCell card)
     {
         if (card != null)
         {
@@ -87,7 +87,7 @@ public class CharacterAttribute : BaseSystem
         }
     }
 
-    public void Bet()
+    private void Bet()
     {
         if (IsPlayer)
             GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
@@ -173,5 +173,7 @@ public class CharacterAttribute : BaseSystem
         Event.CharacterModifyChips.AddListener(ModifyChips);
         Event.CharacterResetForNewRound.AddListener(ResetForNewRound);
         Event.CharacterSetCurrentDice.AddListener(SetCurrentDice);
+        Event.CharacterBet.AddListener(Bet);
+        Event.CharacterAddCardToHand.AddListener(AddCardToHand);
     }
 }

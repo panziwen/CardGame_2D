@@ -55,6 +55,8 @@ public class EventCenter : BaseSystem
     public CustomEvent<Character>           CharacterConnectEnemy     = new();
     public CustomEvent                      CharacterResetForNewRound = new();
     public CustomEvent<List<DiceAttribute>> CharacterSetCurrentDice   = new();
+    public CustomEvent                      CharacterBet              = new();
+    public CustomEvent<CardCell>            CharacterAddCardToHand    = new();
     public CustomEvent<int>                 CharacterAddChips         = new();
     public CustomEvent<int>                 CharacterModifyChips      = new();
     public CustomEvent                      CharacterFold             = new();
