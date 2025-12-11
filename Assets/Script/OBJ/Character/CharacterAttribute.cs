@@ -36,7 +36,7 @@ public class CharacterAttribute : BaseSystem
 
     public int DiceCount => dicePackger.Count; // 当前积分（用于累计得分或升级）
 
-// 初始化角色属性（创建角色或新游戏开始时调用）
+    // 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self)
     {
         Self           = self;
@@ -120,8 +120,8 @@ public class CharacterAttribute : BaseSystem
         // return null;
     }
 
-// 修改筹码数（下注、结算等增减筹码时使用）
-// delta为变更值，可正可负，筹码不会低于0
+    // 修改筹码数（下注、结算等增减筹码时使用）
+    // delta为变更值，可正可负，筹码不会低于0
     private void ModifyChips(int delta)
     {
         var oldChips = Chips;
@@ -133,7 +133,7 @@ public class CharacterAttribute : BaseSystem
         GlobalUIManager.I.gamePanel_InGame.RefreshData();
     }
 
-// 新回合重置手牌和积分
+    // 新回合重置手牌和积分
 
     private void AddChips(int delta)
     {
