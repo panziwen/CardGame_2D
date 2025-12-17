@@ -22,28 +22,44 @@ public class SceneFlowController : BaseSystem
         GlobalUIManager.transition.FadeIn();
     }
 
+    // ... existing code ...
     public IEnumerator DoLoad()
     {
         var            scene = GetSceneName(NextScene);
         AsyncOperation op    = null;
+
         if (scene != SceneManager.GetActiveScene().name)
         {
             BeforeLoadScene();
+
             op                      = SceneManager.LoadSceneAsync(scene);
             op.allowSceneActivation = false;
-            // while (!op.isDone)
-            //     yield return null;
+
+            // 先把资源加载到 90%（等待“可激活”状态）
             while (op.progress < 0.9f)
                 yield return null;
+
+            // 关键：现在才允许真正切场景
+            op.allowSceneActivation = true;
+
+            // 等待场景真正激活完成
+            while (!op.isDone)
+                yield return null;
+
+            // 可选：等一帧，让新场景里的 Awake/Start/UI 初始化更稳
+            yield return null;
         }
 
         CurrentScene = NextScene;
 
-        // 5. 黑幕遮罩淡出（完全看见新场景！玩家仍然无法操作/界面仍锁定）
-        yield return GlobalUIManager.transition.FadeOut(op);
+        // 新场景已激活完成后，再做 UI/业务切换更合理
+
+        // 最后黑幕淡出：此时“完全看见新场景”
+        yield return GlobalUIManager.transition.FadeOut(null);
 
         // 6. 场景真正进入&解锁，通知游戏业务/外部
     }
+// ... existing code ...
 
     public void NotifySceneReady()
     {

@@ -13,7 +13,6 @@ public class UITransition : BaseUI
     [Button]
     public Coroutine FadeIn(float duration = 0.5f)
     {
-        if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
         return CoroutineHost.I.Run(FadeAlpha(0f, 1f, duration));
     }
 
@@ -34,6 +33,7 @@ public class UITransition : BaseUI
 
         color.a         = from;
         blackMask.color = color;
+        if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
 
         while (elapsed < duration)
         {
