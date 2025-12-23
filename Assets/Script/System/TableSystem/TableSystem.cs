@@ -263,13 +263,13 @@ public class TableSystem : BaseSystem
                 Table.playerCardBoxParent.SetCell(card);
                 PlayerAtt.Event.CharacterAddCardToHand.Invoke(card);
                 // PlayerAtt.AddCardToHand(card);
-                OBJAnimationUtil.AddCard(card);
+                // OBJAnimationUtil.AddCard(card);
                 break;
             case BelongTo.Npc:
                 Table.npcCardBoxParent.SetCell(card);
                 NpcAtt.Event.CharacterAddCardToHand.Invoke(card);
                 // NpcAtt.AddCardToHand(card);
-                OBJAnimationUtil.AddCard(card);
+                // OBJAnimationUtil.AddCard(card);
                 break;
             case BelongTo.Public:
                 Table.publicCardBoxParent.SetCell(card);

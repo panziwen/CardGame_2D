@@ -56,13 +56,13 @@ public class Draggable2D : MonoBehaviour, IClickable, IDraggable
         if (parentCard != null)
         {
             _cardTween?.Kill();
-            _cardTween = OBJAnimationUtil.RotateZ(parentCard, -parentCard.box.transform.rotation.eulerAngles.z);
+            // _cardTween = OBJAnimationUtil.RotateZ(parentCard, -parentCard.box.transform.rotation.eulerAngles.z);
         }
 
         if (parentDice != null)
         {
             _diceTween?.Kill();
-            _diceTween = OBJAnimationUtil.RotateZ(parentCard, -parentCard.box.transform.rotation.eulerAngles.z);
+            // _diceTween = OBJAnimationUtil.RotateZ(parentCard, -parentCard.box.transform.rotation.eulerAngles.z);
         }
 
 
@@ -124,14 +124,14 @@ public class Draggable2D : MonoBehaviour, IClickable, IDraggable
     {
         if (parentCard != null)
         {
-            OBJAnimationUtil.MoveCard(parentCard, parentCard.transform.position, _startPosition);
-            OBJAnimationUtil.RotateZ(parentCard, 0);
+            // OBJAnimationUtil.MoveCard(parentCard, parentCard.transform.position, _startPosition);
+            // OBJAnimationUtil.RotateZ(parentCard, 0);
         }
 
         if (parentDice != null)
         {
-            OBJAnimationUtil.MoveCard(parentCard, parentCard.transform.position, _startPosition);
-            OBJAnimationUtil.RotateZ(parentCard, 0);
+            // OBJAnimationUtil.MoveCard(parentCard, parentCard.transform.position, _startPosition);
+            // OBJAnimationUtil.RotateZ(parentCard, 0);
         }
 
         yield return null;

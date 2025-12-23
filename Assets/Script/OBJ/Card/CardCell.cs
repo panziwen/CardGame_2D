@@ -55,22 +55,22 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         EventListener();
     }
 
-    private void FlipCardInLine()
-    {
-        CardFont.FlipCardInLine();
-    }
+    // private void FlipCardInLine()
+    // {
+    //     CardFont.FlipCardInLine();
+    // }
 
-    private void FlipCardUpInLine()
-    {
-        if (IsFaceUp || IsFlipping) return;
-        CardFont.FlipCardInLine();
-    }
+    // private void FlipCardUpInLine()
+    // {
+    //     if (IsFaceUp || IsFlipping) return;
+    //     CardFont.FlipCardInLine();
+    // }
 
-    private void FlipCardDownInLine()
-    {
-        if (!IsFaceUp || IsFlipping) return;
-        CardFont.FlipCardInLine();
-    }
+    // private void FlipCardDownInLine()
+    // {
+    //     if (!IsFaceUp || IsFlipping) return;
+    //     CardFont.FlipCardInLine();
+    // }
 
     private void FlipCardOne(bool lastCard)
     {
@@ -165,12 +165,12 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         Event.OnNoneCardPlayed.AddListener(NoneCardEvent);
         Event.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
 
-        GlobalEventCenter.FlopCardInLine.AddListener(FlipCardInLine);
-        Event.FlopCardInLine.AddListener(FlipCardInLine);
-        GlobalEventCenter.FlopCardUpInLine.AddListener(FlipCardUpInLine);
-        Event.FlopCardUpInLine.AddListener(FlipCardUpInLine);
-        GlobalEventCenter.FlopCardDownInLine.AddListener(FlipCardDownInLine);
-        Event.FlopCardDownInLine.AddListener(FlipCardDownInLine);
+        // GlobalEventCenter.FlopCardInLine.AddListener(FlipCardInLine);
+        // Event.FlopCardInLine.AddListener(FlipCardInLine);
+        // GlobalEventCenter.FlopCardUpInLine.AddListener(FlipCardUpInLine);
+        // Event.FlopCardUpInLine.AddListener(FlipCardUpInLine);
+        // GlobalEventCenter.FlopCardDownInLine.AddListener(FlipCardDownInLine);
+        // Event.FlopCardDownInLine.AddListener(FlipCardDownInLine);
 
         GlobalEventCenter.FlopCardOne.AddListener(FlipCardOne);
         Event.FlopCardOne.AddListener(FlipCardOne);

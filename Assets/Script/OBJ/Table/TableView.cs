@@ -42,7 +42,7 @@ public class TableView : OBJ
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();
         publicCardBoxParent.DestroyAllCard();
-        OBJAnimationUtil.ClearHand();
+        // OBJAnimationUtil.ClearHand();
     }
 
     public void CreateDice(DiceAttribute diceAttribute)

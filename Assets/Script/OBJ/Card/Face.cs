@@ -72,10 +72,10 @@ public class Face : Mono
         }
     }
 
-    public void FlipCardInLine()
-    {
-        OBJAnimationUtil.FlipAniInLine(parent, ShowAndHide);
-    }
+    // public void FlipCardInLine()
+    // {
+    //     OBJAnimationUtil.FlipAniInLine(parent, ShowAndHide);
+    // }
 
     public void FlipCardOne(bool lastCard)
     {
