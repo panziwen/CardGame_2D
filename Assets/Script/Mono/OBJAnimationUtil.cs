@@ -334,7 +334,7 @@ using UnityEngine;
 //
 //         // 目标欧拉角（仅修改Z，其余沿用当前角度）
 //         Vector3 endEuler = local
-    //                                ? new Vector3(card.transform.localEulerAngles.x, card.transform.localEulerAngles.y,
+//                                ? new Vector3(card.transform.localEulerAngles.x, card.transform.localEulerAngles.y,
 //                                              zAngle)
 //                                : new Vector3(card.transform.eulerAngles.x, card.transform.eulerAngles.y, zAngle);
 //
