@@ -19,7 +19,7 @@ public class EventCenter : BaseSystem
     public CustomEvent<List<DiceAttribute>> TableSetAllDice     = new();
     public CustomEvent                      TableFlipAllCard    = new();
     public CustomEvent                      TableReTurn         = new();
-    public CustomEvent                      TableCallCard       = new();
+    public CustomEvent<GameState>           TableCallCard       = new();
     public CustomEvent                      TableAfterDealCheck = new();
     public CustomEvent                      TableCheckNextState = new();
     public CustomEvent                      TableNewGameInit    = new();

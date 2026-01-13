@@ -23,6 +23,10 @@ public class TableSystem : BaseSystem
     private BelongTo            LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
     private BelongTo            _belongTo;
 
+    private int      _phaseTargetCount;
+    private int      _phaseDealtCount;
+    private BelongTo _currentBelong;
+
     public void Init(AllGameUseDataSet allGameUseDataSet)
     {
         _allGameUseDataSet = allGameUseDataSet;
@@ -61,7 +65,7 @@ public class TableSystem : BaseSystem
             _belongTo = BelongTo.Public;
             for (int i = PublicCardCells.Count; i < 5; i++)
             {
-                DrawCard();
+                DrawOneCard();
             }
         }
         else
@@ -89,99 +93,98 @@ public class TableSystem : BaseSystem
             });
     }
 
-    private void SetBelongTo(GameState curState)
+    //todo need refactor
+    public void StartDealPhase(GameState phase)
     {
-        CurrentState = curState;
+        CurrentState      = phase;
+        _phaseDealtCount  = 0;
+        _phaseTargetCount = GetPhaseTargetCount(phase);
+        _lastDealBelongTo.Clear();
+        _currentBelong = BelongTo.No;
 
-        switch (CurrentState)
-        {
-            case GameState.DealHoleCards:
-                SetBelongToHoleCards();
-                return;
-
-            case GameState.DealFlop:
-            case GameState.DealTurn:
-            case GameState.DealRiver:
-            case GameState.Showdown:
-                SetBelongToPublicCards();
-                return;
-
-            default:
-                _belongTo = BelongTo.No;
-                return;
-        }
+        TryDealNext();
     }
 
-    /// <summary>
-    /// 决定底牌阶段这一次牌应该发给谁（玩家 / NPC / 不再发）
-    /// </summary>
-    private void SetBelongToHoleCards()
+    private int GetPhaseTargetCount(GameState state) => state switch
     {
-        // 双方都已满两张，直接结束
-        if (PlayerCardCount >= 2 && NpcCardCount >= 2)
-        {
-            _belongTo = BelongTo.No;
-            return;
-        }
-
-        // 首次发牌：谁牌少先发谁（常见为玩家先手）
-        if (_lastDealBelongTo.Count == 0)
-        {
-            _belongTo = PlayerCardCount <= NpcCardCount
-                            ? BelongTo.Player
-                            : BelongTo.Npc;
-            return;
-        }
-
-        // 之后交替发牌
-        _belongTo = LastDealBelongTo switch
-        {
-            BelongTo.Player => BelongTo.Npc,
-            BelongTo.Npc    => BelongTo.Player,
-            _               => BelongTo.No
-        };
-    }
-
-    /// <summary>
-    /// 决定公共牌阶段这一张是否还需要发（需要则归 Public，不需要则 No）
-    /// </summary>
-    private void SetBelongToPublicCards()
-    {
-        var targetCount = GetTargetPublicCardCount(CurrentState);
-
-        // 已经达到该阶段需要的公共牌数量，不再发牌
-        _belongTo = PublicCardCells.Count >= targetCount
-                        ? BelongTo.No
-                        : BelongTo.Public;
-    }
-
-    /// <summary>
-    /// 各阶段所需公共牌总数
-    /// </summary>
-    private int GetTargetPublicCardCount(GameState state) => state switch
-    {
-        GameState.DealFlop  => 3,
-        GameState.DealTurn  => 4,
-        GameState.DealRiver => 5,
-        GameState.Showdown  => 5,
-        _                   => 0
+        GameState.DealHoleCards => 4, // 玩家2 + NPC2
+        GameState.DealFlop      => 3,
+        GameState.DealTurn      => 1,
+        GameState.DealRiver     => 1,
+        GameState.Showdown      => 0,
+        _                       => 0
     };
 
-    /// <summary>
-    /// 是否属于发牌阶段（用于 DrawCard 的简单判断）
-    /// </summary>
-    private bool IsDealingState(GameState state) => state is
-                                                        GameState.DealHoleCards or
-                                                        GameState.DealFlop or
-                                                        GameState.DealTurn or
-                                                        GameState.DealRiver or
-                                                        GameState.Showdown;
-
-    private void DrawCard()
+    private void TryDealNext()
     {
-        SetBelongTo(DataStream.I.CurrentState);
-        if (_belongTo == BelongTo.No || !IsDealingState(CurrentState)) return;
+        if (_phaseDealtCount >= _phaseTargetCount)
+        {
+            OnDealPhaseFinished();
+            return;
+        }
+
+        _currentBelong = CalcNextBelong();
+        if (_currentBelong == BelongTo.No)
+        {
+            OnDealPhaseFinished();
+            return;
+        }
+
+        DrawOneCard();
+    }
+
+    private void OnOneCardDealt()
+    {
+        _phaseDealtCount++;
+        _lastDealBelongTo.Add(_currentBelong);
+        TryDealNext();
+    }
+
+
+    private void DrawOneCard()
+    {
         GlobalEventCenter.CardSystemDrawCard.Invoke();
+    }
+
+    private BelongTo CalcNextBelong()
+    {
+        if (CurrentState == GameState.DealHoleCards)
+        {
+            if (PlayerCardCount >= 2 && NpcCardCount >= 2)
+                return BelongTo.No;
+
+            if (_lastDealBelongTo.Count == 0)
+                return PlayerCardCount <= NpcCardCount ? BelongTo.Player : BelongTo.Npc;
+
+            return LastDealBelongTo == BelongTo.Player ? BelongTo.Npc : BelongTo.Player;
+        }
+
+        if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
+        {
+            return BelongTo.Public;
+        }
+
+        return BelongTo.No;
+    }
+
+    private void SetOwner(CardCell card)
+    {
+        switch (_currentBelong)
+        {
+            case BelongTo.Player:
+                Table.playerCardBoxParent.SetCell(card);
+                PlayerAtt.Event.CharacterAddCardToHand.Invoke(card);
+                break;
+            case BelongTo.Npc:
+                Table.npcCardBoxParent.SetCell(card);
+                NpcAtt.Event.CharacterAddCardToHand.Invoke(card);
+                break;
+            case BelongTo.Public:
+                Table.publicCardBoxParent.SetCell(card);
+                PublicCardCells.Add(card.Attribute);
+                DataStream.I.SetCardInHand(card.Attribute);
+                break;
+        }
     }
 
     private void GetCard(CardCell card)
@@ -191,33 +194,6 @@ public class TableSystem : BaseSystem
         card.Event.SendCardUI.Invoke();
     }
 
-    private void AfterDealCheck()
-    {
-        SetBelongTo(CurrentState);
-        if (_belongTo != BelongTo.No)
-        {
-            DrawCard();
-        }
-        else //todo 这里调整
-        {
-            if (CurrentState != GameState.DealHoleCards && LastDealBelongTo == BelongTo.Public)
-            {
-                var data = PublicCardCells.Where(d => d.Parent.IsFaceUp == false);
-                foreach (var o in data)
-                {
-                    o.Parent.Event.FlopCardOne.Invoke(data.LastOrDefault() == o);
-                }
-
-                return;
-            }
-
-            var data2 = PlayerAtt.HandCards.Select(d => d.Parent).ToList();
-            foreach (var cardCell in data2)
-            {
-                cardCell.Event.FlopCardOne.Invoke(data2.LastOrDefault() == cardCell);
-            }
-        }
-    }
 
     private void CheckNextState()
     {
@@ -255,40 +231,18 @@ public class TableSystem : BaseSystem
         }
     }
 
-    private void SetOwner(CardCell card)
+    private void OnDealPhaseFinished()
     {
-        switch (_belongTo)
-        {
-            case BelongTo.Player:
-                Table.playerCardBoxParent.SetCell(card);
-                PlayerAtt.Event.CharacterAddCardToHand.Invoke(card);
-                // PlayerAtt.AddCardToHand(card);
-                // OBJAnimationUtil.AddCard(card);
-                break;
-            case BelongTo.Npc:
-                Table.npcCardBoxParent.SetCell(card);
-                NpcAtt.Event.CharacterAddCardToHand.Invoke(card);
-                // NpcAtt.AddCardToHand(card);
-                // OBJAnimationUtil.AddCard(card);
-                break;
-            case BelongTo.Public:
-                Table.publicCardBoxParent.SetCell(card);
-                PublicCardCells.Add(card.Attribute);
-                DataStream.I.SetCardInHand(card.Attribute);
-                break;
-        }
-
-        _lastDealBelongTo.Add(_belongTo);
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
-
 
     protected override void EventListener()
     {
         GlobalEventCenter.StartTableInit.AddListener(CreateTable);
         GlobalEventCenter.EndTableInit.AddListener(OnTableInitedOnce);
-        GlobalEventCenter.TableCallCard.AddListener(DrawCard);
+        GlobalEventCenter.TableCallCard.AddListener(StartDealPhase);
         GlobalEventCenter.TableGetCard.AddListener(GetCard);
-        GlobalEventCenter.TableAfterDealCheck.AddListener(AfterDealCheck);
+        GlobalEventCenter.TableAfterDealCheck.AddListener(OnOneCardDealt);
         GlobalEventCenter.TableCheckNextState.AddListener(CheckNextState);
         GlobalEventCenter.TableNewGameInit.AddListener(TableNewGameInit);
         GlobalEventCenter.TableFlipAllCard.AddListener(FlipAllCard);

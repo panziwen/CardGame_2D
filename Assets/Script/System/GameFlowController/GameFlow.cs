@@ -100,7 +100,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealHoleCards()
     {
-        GlobalEventCenter.TableCallCard.Invoke();
+        GlobalEventCenter.TableCallCard.Invoke(DataStream.I.CurrentState);
     }
 
     private void PreFlopBetting()
@@ -111,7 +111,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealFlop()
     {
-        GlobalEventCenter.TableCallCard.Invoke();
+        GlobalEventCenter.TableCallCard.Invoke(DataStream.I.CurrentState);
     }
 
     private void FlopBetting()
@@ -121,7 +121,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealTurn()
     {
-        GlobalEventCenter.TableCallCard.Invoke();
+        GlobalEventCenter.TableCallCard.Invoke(DataStream.I.CurrentState);
     }
 
     private void TurnBetting()
@@ -131,7 +131,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void DealRiver()
     {
-        GlobalEventCenter.TableCallCard.Invoke();
+        GlobalEventCenter.TableCallCard.Invoke(DataStream.I.CurrentState);
     }
 
     private void RiverBetting()
@@ -145,7 +145,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         // node  非强制
         GlobalEventCenter.CharacterUseDice.Invoke();
         DataStream.I.CurrentState = GameState.Showdown;
-        GlobalEventCenter.TableCallCard.Invoke();
+        GlobalEventCenter.TableCallCard.Invoke(DataStream.I.CurrentState);
         GlobalEventCenter.TableFlipAllCard.Invoke();
     }
 
