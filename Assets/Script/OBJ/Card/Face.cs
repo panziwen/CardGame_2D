@@ -72,25 +72,13 @@ public class Face : Mono
         }
     }
 
-    // public void FlipCardInLine()
-    // {
-    //     OBJAnimationUtil.FlipAniInLine(parent, ShowAndHide);
-    // }
-
-    public void FlipCardOne(bool lastCard)
+    public void FlipCardOne()
     {
-        if (lastCard)
+        OBJAnimationUtil.FlipAni(parent, () =>
         {
-            OBJAnimationUtil.FlipAni(parent, () =>
-            {
-                ShowAndHide();
-                GlobalEventCenter.TableCheckNextState.Invoke();
-            });
-        }
-        else
-        {
-            OBJAnimationUtil.FlipAni(parent, ShowAndHide);
-        }
+            ShowAndHide();
+            GlobalEventCenter.TableAfterDealCheck.Invoke();
+        });
     }
 
 

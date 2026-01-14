@@ -70,7 +70,7 @@ public class TableSystem : BaseSystem
         }
         else
         {
-            GlobalEventCenter.FlopCardUpInLine.Invoke();
+            // GlobalEventCenter.FlopCardUpInLine.Invoke();
         }
     }
 
@@ -174,6 +174,7 @@ public class TableSystem : BaseSystem
 
     private void SetOwner(CardCell card)
     {
+        card.owner = _currentBelong;
         switch (_currentBelong)
         {
             case BelongTo.Player:

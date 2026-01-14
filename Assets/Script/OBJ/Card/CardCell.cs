@@ -55,38 +55,21 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         EventListener();
     }
 
-    // private void FlipCardInLine()
-    // {
-    //     CardFont.FlipCardInLine();
-    // }
-
-    // private void FlipCardUpInLine()
-    // {
-    //     if (IsFaceUp || IsFlipping) return;
-    //     CardFont.FlipCardInLine();
-    // }
-
-    // private void FlipCardDownInLine()
-    // {
-    //     if (!IsFaceUp || IsFlipping) return;
-    //     CardFont.FlipCardInLine();
-    // }
-
-    private void FlipCardOne(bool lastCard)
+    private void FlipCardOne()
     {
-        CardFont.FlipCardOne(lastCard);
+        CardFont.FlipCardOne();
     }
 
-    private void FlipCardUpOne(bool lastCard)
+    private void FlipCardUpOne()
     {
         if (IsFaceUp || IsFlipping) return;
-        CardFont.FlipCardOne(lastCard);
+        CardFont.FlipCardOne();
     }
 
-    private void FlipCardDownOne(bool lastCard)
+    private void FlipCardDownOne()
     {
         if (!IsFaceUp || IsFlipping) return;
-        CardFont.FlipCardOne(lastCard);
+        CardFont.FlipCardOne();
     }
 
     public void PushCard()
@@ -113,18 +96,6 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         PushEnd();
     }
-
-    //todo
-    // public void PushCard(CardAttribute cardCell)
-    // {
-    //     if (cardCell == null) return;
-    //     OBJAnimationUtil.FlipAni(cardCell.Parent, () =>
-    //     {
-    //         cardCell.Parent.ShowAndHide();
-    //         //_tableSystem.CheckNextState();
-    //     });
-    //     cardCell.Parent.PushCard();
-    // }
 
     private void PushEnd()
     {
@@ -243,7 +214,15 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void SendCardUI()
     {
-        OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, GlobalEventCenter.TableAfterDealCheck.Invoke);
+        if (owner is BelongTo.Player or BelongTo.Public)
+        {
+            OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, Event.FlopCardUpOne.Invoke);
+        }
+        else
+        {
+            OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin,
+                                        GlobalEventCenter.TableAfterDealCheck.Invoke);
+        }
     }
 
     #region CardTouchAndDrag_Self

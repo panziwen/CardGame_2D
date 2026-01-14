@@ -65,12 +65,9 @@ public class EventCenter : BaseSystem
     public CustomEvent DS_CurGameSaveDataReset = new();
 
     //OBJEvent
-    public CustomEvent       FlopCardInLine     = new();
-    public CustomEvent       FlopCardUpInLine   = new();
-    public CustomEvent       FlopCardDownInLine = new();
-    public CustomEvent<bool> FlopCardOne        = new();
-    public CustomEvent<bool> FlopCardUpOne      = new();
-    public CustomEvent<bool> FlopCardDownOne    = new();
+    public CustomEvent FlopCardOne     = new();
+    public CustomEvent FlopCardUpOne   = new();
+    public CustomEvent FlopCardDownOne = new();
 
     public CustomEvent SendCardUI = new CustomEvent();
 
