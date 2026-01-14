@@ -93,8 +93,7 @@ public class TableSystem : BaseSystem
             });
     }
 
-    //todo need refactor
-    public void StartDealPhase(GameState phase)
+    private void StartDealPhase(GameState phase)
     {
         CurrentState      = phase;
         _phaseDealtCount  = 0;
@@ -140,7 +139,6 @@ public class TableSystem : BaseSystem
         TryDealNext();
     }
 
-
     private void DrawOneCard()
     {
         GlobalEventCenter.CardSystemDrawCard.Invoke();
@@ -167,6 +165,13 @@ public class TableSystem : BaseSystem
         return BelongTo.No;
     }
 
+    private void GetCard(CardCell card)
+    {
+        _allCardCells.Add(card);
+        SetOwner(card);
+        card.Event.SendCardUI.Invoke();
+    }
+
     private void SetOwner(CardCell card)
     {
         switch (_currentBelong)
@@ -187,42 +192,35 @@ public class TableSystem : BaseSystem
         }
     }
 
-    private void GetCard(CardCell card)
-    {
-        _allCardCells.Add(card);
-        SetOwner(card);
-        card.Event.SendCardUI.Invoke();
-    }
-
-
     private void CheckNextState()
     {
         if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
         {
-            GlobalEventCenter.OnPhaseCompleted.Invoke();
+            OnDealPhaseFinished();
         }
 
         if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            GlobalEventCenter.OnPhaseCompleted.Invoke();
+            OnDealPhaseFinished();
         }
 
         if (CurrentState == GameState.DealTurn && PublicCardCells.Count >= 4 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            GlobalEventCenter.OnPhaseCompleted.Invoke();
+            OnDealPhaseFinished();
         }
 
         if (CurrentState == GameState.DealRiver && PublicCardCells.Count >= 5 &&
             PublicCardCells.Any(d => d.Parent.IsFaceUp))
         {
-            GlobalEventCenter.OnPhaseCompleted.Invoke();
+            OnDealPhaseFinished();
         }
 
         if (CurrentState == GameState.Showdown && PlayerAtt.HasActed && NpcAtt.HasActed)
         {
-            GlobalEventCenter.GameFlowEndRound.Invoke();
+            OnDealPhaseFinished();
+
             var data = _allCardCells.Find(d => !d.IsFlipping && !d.IsFaceUp);
             if (data != null)
             {
@@ -251,7 +249,6 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.TableSetAllDice.AddListener(SetAllDice);
     }
 
-    // 防止重复绑定：一次性回调包装
     private void OnTableInitedOnce()
     {
         GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
