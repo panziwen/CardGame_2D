@@ -123,33 +123,20 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     protected override void EventListener()
     {
         base.EventListener();
-
         Event.OnPokerCardPlayed.AddListener(OnPokerCardEvent);
         Event.OnPokerCardPlayedEnd.AddListener(OnPokerCardEventEnd);
-
         Event.OnMagicCardPlayed.AddListener(MagicCardEvent);
         Event.OnMagicCardPlayedEnd.AddListener(MagicCardEventEnd);
-
         Event.OnJokerCardPlayed.AddListener(JokerCardEvent);
         Event.OnJokerCardPlayedEnd.AddListener(JokerCardEventEnd);
-
         Event.OnNoneCardPlayed.AddListener(NoneCardEvent);
         Event.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
-
-        // GlobalEventCenter.FlopCardInLine.AddListener(FlipCardInLine);
-        // Event.FlopCardInLine.AddListener(FlipCardInLine);
-        // GlobalEventCenter.FlopCardUpInLine.AddListener(FlipCardUpInLine);
-        // Event.FlopCardUpInLine.AddListener(FlipCardUpInLine);
-        // GlobalEventCenter.FlopCardDownInLine.AddListener(FlipCardDownInLine);
-        // Event.FlopCardDownInLine.AddListener(FlipCardDownInLine);
-
         GlobalEventCenter.FlopCardOne.AddListener(FlipCardOne);
         Event.FlopCardOne.AddListener(FlipCardOne);
         GlobalEventCenter.FlopCardUpOne.AddListener(FlipCardUpOne);
         Event.FlopCardUpOne.AddListener(FlipCardUpOne);
         GlobalEventCenter.FlopCardDownOne.AddListener(FlipCardDownOne);
         Event.FlopCardDownOne.AddListener(FlipCardDownOne);
-
         Event.SendCardUI.AddListener(SendCardUI);
     }
 
