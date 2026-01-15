@@ -10,12 +10,10 @@ public class TableView : OBJ
     public  CardParent        npcCardBoxParent;
     public  bool              isShow;
     private AllGameUseDataSet _allGameUseData;
-    private TableSystem       _tableSystem;
 
-    public void Init(TableSystem tableSystem, AllGameUseDataSet allGameUseData,
-                     Action      onInitComplete = null)
+    public void Init(AllGameUseDataSet allGameUseData,
+                     Action            onInitComplete = null)
     {
-        _tableSystem    = tableSystem;
         _allGameUseData = allGameUseData;
         CoroutineHost.I.Run(InitRoutine(onInitComplete));
     }
@@ -27,15 +25,28 @@ public class TableView : OBJ
         if (playerCardBoxParent != null)
         {
             playerCardBoxParent.centerAngle = 90f; // Bottom center facing up
-            playerCardBoxParent.isFlipped = false;
+            playerCardBoxParent.isFlipped   = false;
+            // Radius can be adjusted so the "arc" starts below the screen/anchor
+            // If radius is 500 and fanOffset.y is -500, the center of the circle is at (0, -500)
+            // and the cards will appear near (0,0) fanned out.
+            // Using different radiusX and radiusY to make it spread more horizontally
+            playerCardBoxParent.radiusX = 500f;
+            playerCardBoxParent.radiusY = 161f;
             playerCardBoxParent.UpdateCellsLayout();
         }
 
         if (npcCardBoxParent != null)
         {
             npcCardBoxParent.centerAngle = 270f; // Top center facing down
-            npcCardBoxParent.isFlipped = true; // Symmetrical flip
+            npcCardBoxParent.isFlipped   = true; // Symmetrical flip
+            npcCardBoxParent.radiusX     = 500f;
+            npcCardBoxParent.radiusY     = -161f;
             npcCardBoxParent.UpdateCellsLayout();
+        }
+
+        if (publicCardBoxParent != null)
+        {
+            publicCardBoxParent.enableFanLayout = false;
         }
 
         HideAll();
@@ -46,13 +57,19 @@ public class TableView : OBJ
 
     public void HideAll()
     {
-        playerCardBoxParent.CloseAll();
-        npcCardBoxParent.CloseAll();
-        publicCardBoxParent.CloseAll();
+        publicCardBoxParent.Show();
+        playerCardBoxParent.Show();
+        npcCardBoxParent.Show();
+        playerCardBoxParent.CloseAllCell();
+        npcCardBoxParent.CloseAllCell();
+        publicCardBoxParent.CloseAllCell();
     }
 
     public void DestroyAllCard()
     {
+        publicCardBoxParent.Hide();
+        playerCardBoxParent.Hide();
+        npcCardBoxParent.Hide();
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();
         publicCardBoxParent.DestroyAllCard();
@@ -67,9 +84,9 @@ public class TableView : OBJ
 
     public void ShowAll()
     {
-        playerCardBoxParent.ShowAll();
-        npcCardBoxParent.ShowAll();
-        publicCardBoxParent.ShowAll();
+        playerCardBoxParent.ShowAllCell();
+        npcCardBoxParent.ShowAllCell();
+        publicCardBoxParent.ShowAllCell();
     }
 
     public void Hide()

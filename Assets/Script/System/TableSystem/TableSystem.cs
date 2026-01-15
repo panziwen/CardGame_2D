@@ -68,10 +68,6 @@ public class TableSystem : BaseSystem
                 DrawOneCard();
             }
         }
-        else
-        {
-            // GlobalEventCenter.FlopCardUpInLine.Invoke();
-        }
     }
 
     private void TableNewGameInit()
@@ -86,7 +82,7 @@ public class TableSystem : BaseSystem
     {
         Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (Table != null)
-            Table.Init(this, _allGameUseDataSet, () =>
+            Table.Init(_allGameUseDataSet, () =>
             {
                 Table.Show();
                 GlobalEventCenter.EndTableInit.Invoke();

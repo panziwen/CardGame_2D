@@ -11,12 +11,14 @@ public class CardParent : OBJ
     public CardBox       Cell3;
     public CardBox       Cell4;
     public CardBox       Cell5;
-    
-    [Header("Fan Layout Settings")]
-    public float radius = 500f;
-    public float angleStep = 10f;
-    public float centerAngle = 90f; // 90 is top center
-    public bool isFlipped = false;
+
+    [Header("Fan Layout Settings")] public bool    enableFanLayout = true;
+    public                                 float   radiusX         = 500f;
+    public                                 float   radiusY         = 500f;
+    public                                 float   angleStep       = 10f;
+    public                                 float   centerAngle     = 90f; // 90 is top center
+    public                                 bool    isFlipped       = false;
+    public                                 Vector2 fanOffset       = Vector2.zero; // Offset from pivot
 
     private readonly List<CardBox> allBoxes = new();
     public           int           CurIndex   => allBoxes.FindAll(d => d.isShow).Count;
@@ -30,7 +32,7 @@ public class CardParent : OBJ
         allBoxes.Add(Cell3);
         allBoxes.Add(Cell4);
         allBoxes.Add(Cell5);
-        
+
         UpdateCellsLayout();
 
         foreach (var o in allBoxes)
@@ -42,6 +44,8 @@ public class CardParent : OBJ
     [Button]
     public void UpdateCellsLayout()
     {
+        if (!enableFanLayout) return;
+
         if (allBoxes.Count == 0)
         {
             allBoxes.Add(Cell1);
@@ -59,18 +63,17 @@ public class CardParent : OBJ
             // Calculate angle for this cell
             // Center the cells around centerAngle
             float offset = (i - (count - 1) / 2f) * angleStep;
-            float angle = centerAngle + (isFlipped ? -offset : offset);
+            float angle  = centerAngle + (isFlipped ? -offset : offset);
 
-            float rad = angle * Mathf.Deg2Rad;
-            Vector2 pos = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * radius;
-            
-            // Adjust position relative to the pivot/center if needed
-            // Here we assume the CardParent's origin is the center of the circle
+            float   rad = angle * Mathf.Deg2Rad;
+            Vector2 pos = new Vector2(Mathf.Cos(rad) * radiusX, Mathf.Sin(rad) * radiusY);
+
+            // Adjust position relative to the pivot/center + offset
             RectTransform rect = allBoxes[i].GetComponent<RectTransform>();
-            rect.anchoredPosition = pos;
+            rect.anchoredPosition = pos + fanOffset;
 
             // Rotation to face outwards or inwards
-            float rotationAngle = angle - 90f; 
+            float rotationAngle = angle - 90f;
             rect.localRotation = Quaternion.Euler(0, 0, rotationAngle);
         }
     }
@@ -84,10 +87,21 @@ public class CardParent : OBJ
                 if (o != null) o.cell = null;
             }
 
-        CloseAll();
+        CloseAllCell();
     }
 
-    public void CloseAll()
+    public void Show()
+    {
+        gameObject.SetActive(true);
+        FirstInit();
+    }
+
+    public void Hide()
+    {
+        gameObject.SetActive(false);
+    }
+
+    public void CloseAllCell()
     {
         Cell1.Hide();
         Cell2.Hide();
@@ -96,7 +110,7 @@ public class CardParent : OBJ
         Cell5.Hide();
     }
 
-    public void ShowAll()
+    public void ShowAllCell()
     {
         Cell1.Show();
         Cell2.Show();
@@ -112,7 +126,7 @@ public class CardParent : OBJ
         curBox.SetCell(__cell);
     }
 
-    public CardBox Show(int i)
+    private CardBox Show(int i)
     {
         return i switch
         {

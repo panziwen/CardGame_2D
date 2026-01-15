@@ -12,7 +12,8 @@ public class CardBox : OBJ
 
     public void PosInit()
     {
-        posOrigin = GetComponent<RectTransform>().anchoredPosition;
+        var pos = GetComponent<RectTransform>().anchoredPosition;
+        posOrigin.x = pos.x;
     }
 
     public void SetCell(CardCell __cell)
