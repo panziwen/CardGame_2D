@@ -144,11 +144,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     {
         if (owner == BelongTo.Player)
         {
-            transform.localPosition = new Vector3(transform.position.x, 161, transform.position.z);
+            transform.localPosition = new Vector3(transform.position.x, 0, transform.position.z);
         }
         else
         {
-            transform.localPosition = new Vector3(transform.position.x, -161, transform.position.z);
+            transform.localPosition = new Vector3(transform.position.x, 0, transform.position.z);
         }
     }
 

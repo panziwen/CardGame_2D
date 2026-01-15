@@ -11,6 +11,12 @@ public class CardParent : OBJ
     public CardBox       Cell3;
     public CardBox       Cell4;
     public CardBox       Cell5;
+    
+    [Header("Fan Layout Settings")]
+    public float radius = 500f;
+    public float angleStep = 10f;
+    public float centerAngle = 90f; // 90 is top center
+    public bool isFlipped = false;
 
     private readonly List<CardBox> allBoxes = new();
     public           int           CurIndex   => allBoxes.FindAll(d => d.isShow).Count;
@@ -18,14 +24,54 @@ public class CardParent : OBJ
 
     protected override void FirstInit()
     {
+        allBoxes.Clear();
         allBoxes.Add(Cell1);
         allBoxes.Add(Cell2);
         allBoxes.Add(Cell3);
         allBoxes.Add(Cell4);
         allBoxes.Add(Cell5);
+        
+        UpdateCellsLayout();
+
         foreach (var o in allBoxes)
         {
             o.PosInit();
+        }
+    }
+
+    [Button]
+    public void UpdateCellsLayout()
+    {
+        if (allBoxes.Count == 0)
+        {
+            allBoxes.Add(Cell1);
+            allBoxes.Add(Cell2);
+            allBoxes.Add(Cell3);
+            allBoxes.Add(Cell4);
+            allBoxes.Add(Cell5);
+        }
+
+        int count = allBoxes.Count;
+        for (int i = 0; i < count; i++)
+        {
+            if (allBoxes[i] == null) continue;
+
+            // Calculate angle for this cell
+            // Center the cells around centerAngle
+            float offset = (i - (count - 1) / 2f) * angleStep;
+            float angle = centerAngle + (isFlipped ? -offset : offset);
+
+            float rad = angle * Mathf.Deg2Rad;
+            Vector2 pos = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * radius;
+            
+            // Adjust position relative to the pivot/center if needed
+            // Here we assume the CardParent's origin is the center of the circle
+            RectTransform rect = allBoxes[i].GetComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+
+            // Rotation to face outwards or inwards
+            float rotationAngle = angle - 90f; 
+            rect.localRotation = Quaternion.Euler(0, 0, rotationAngle);
         }
     }
 
