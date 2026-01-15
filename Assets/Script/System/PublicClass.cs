@@ -173,23 +173,19 @@ public class DiceFace : BaseSystem
     {
         if (_skillData != null)
         {
-            var curSkill = SkillLibrary.GenSKillByCellName(_skillData.f_SkillName);
-            _skill = curSkill;
-            if (_skill is DiceSkill diceSkill)
+            _skill = SkillLibrary.GenSKillByCellName(_skillData);
+            if (_skill != null)
             {
-                diceSkill.SetEventCenter(_eventCenter);
-                diceSkill.Owner     = parent.Owner;
-                diceSkill.SkillData = _skillData;
+                _skill.Setup(_skillData, parent.Owner, _eventCenter);
             }
         }
 
-        _skill?.SkillInit();
         hadInit = true;
     }
 
     public void DiceRollEnd()
     {
-        _skill?.EventCenter.OnDicePlayed.Invoke();
+        _skill?.Execute();
     }
 
     protected override void EventListener()

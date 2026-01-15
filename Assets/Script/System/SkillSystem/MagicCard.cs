@@ -1,21 +1,25 @@
 ﻿public class MagicCard : Skill
 {
-    protected override void Init()
+    protected override void OnInit()
     {
-        if (EventCenter != null)
+        if (GlobalEventCenter != null)
         {
-            EventCenter.OnMagicCardPlayed.AddListener(Effect);
-            EventCenter.OnMagicCardPlayedEnd.AddListener(UnLoad);
+            GlobalEventCenter.OnMagicCardPlayed.AddListener(Execute);
         }
     }
 
-    protected override void Effect()
+    protected override void OnEffect()
     {
-        base.Effect();
+        // 子类重写此方法实现具体效果
+        // 效果执行完后通常会自动卸载（如果是单次效果）
+        Unload();
     }
 
-    protected override void UnLoad()
+    protected override void OnUnload()
     {
-        base.UnLoad();
+        if (GlobalEventCenter != null)
+        {
+            GlobalEventCenter.OnMagicCardPlayed.RemoveListener(Execute);
+        }
     }
 }

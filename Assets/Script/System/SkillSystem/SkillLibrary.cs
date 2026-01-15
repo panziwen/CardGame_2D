@@ -2,5 +2,8 @@
 {
     public class BaseSkill : Skill
     {
+        protected override void OnEffect()
+        {
+        }
     }
 }

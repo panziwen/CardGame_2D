@@ -1,47 +1,40 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
 public abstract partial class SkillLibrary
 {
+    private static readonly Dictionary<string, Type> SkillTypeCache = new();
+
     public static Skill GenSKillByCellName(string cellName)
     {
         var skillCellData = DBTool.GetSkillData(cellName);
         if (skillCellData == null)
-            // Debug.LogException(new Exception("找不到" + cellName + "表格"));
             return null;
 
-        if (string.IsNullOrEmpty(cellName))
-        {
-            Debug.LogException(new Exception("找不到" + skillCellData.f_SkillName + " 的skill"));
-            return null;
-        }
-
-        var skillClass = GetSkillClassTypeByName(cellName);
-        if (skillClass != null)
-        {
-            var skill = Activator.CreateInstance(skillClass) as Skill;
-            return skill;
-        }
-
-        Debug.LogError("找不到对应的Skill类:" + cellName);
-        return null;
+        return GenSKillByCellName(skillCellData);
     }
 
     public static Skill GenSKillByCellName(SkillData skillData)
     {
         if (skillData == null)
-            // Debug.LogException(new Exception("找不到" + cellName + "表格"));
             return null;
 
         var skillClass = GetSkillClassTypeByName(skillData.f_SkillName);
         if (skillClass != null)
         {
-            var skill = Activator.CreateInstance(skillClass) as Skill;
-            return skill;
+            try
+            {
+                var skill = Activator.CreateInstance(skillClass) as Skill;
+                return skill;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"实例化Skill失败: {skillData.f_SkillName}. Error: {e.Message}");
+            }
         }
 
-        Debug.LogError("找不到对应的Skill类:" + skillData.f_SkillName);
         return null;
     }
 
@@ -49,15 +42,34 @@ public abstract partial class SkillLibrary
     {
         if (string.IsNullOrEmpty(skillName))
         {
-            Debug.LogError("传入的SKillName为空！");
+            Debug.LogError("传入的SkillName为空！");
             return null;
         }
 
-        var result =
-            typeof(SkillLibrary).GetNestedType(skillName,
-                                               BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
-                                               BindingFlags.DeclaredOnly);
-        if (result == null) Debug.LogError($"对于输入的卡牌名称【{skillName}】，在RuneIndex的内部类中没有找到同名的类！");
+        if (SkillTypeCache.TryGetValue(skillName, out var cachedType))
+        {
+            return cachedType;
+        }
+
+        // 先尝试从 SkillLibrary 的内部类中查找
+        var result = typeof(SkillLibrary).GetNestedType(skillName,
+                                                        BindingFlags.Public | BindingFlags.NonPublic |
+                                                        BindingFlags.Instance | BindingFlags.DeclaredOnly);
+
+        // 如果内部类没找到，尝试在当前程序集中查找同名的类
+        if (result == null)
+        {
+            result = Assembly.GetExecutingAssembly().GetType(skillName);
+        }
+
+        if (result != null)
+        {
+            SkillTypeCache[skillName] = result;
+        }
+        else
+        {
+            Debug.LogError($"对于输入的卡牌名称【{skillName}】，未能找到对应的Skill类！");
+        }
 
         return result;
     }

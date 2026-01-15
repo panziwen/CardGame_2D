@@ -2,41 +2,45 @@
 
 public class DiceSkill : Skill
 {
-    protected override void Init()
+    protected override void OnInit()
     {
-        base.Init();
-        EventCenter.OnDicePlayed.AddListener(Effect);
-        EventCenter.OnDicePlayedEnd.AddListener(UnLoad);
+        if (GlobalEventCenter != null)
+        {
+            GlobalEventCenter.OnDicePlayed.AddListener(Execute);
+        }
         DiceInit();
     }
 
-    protected sealed override void Effect()
+    protected sealed override void OnEffect()
     {
-        base.Effect();
         DiceEffect();
-        EventCenter.OnDicePlayedEnd.Invoke();
+        // 骰子技能通常在触发后发送结束事件
+        GlobalEventCenter?.OnDicePlayedEnd.Invoke();
+        // 如果是触发即卸载的技能，可以在这里调用 Unload()
+        // 但有些骰子技能可能持续生效，取决于具体逻辑
     }
 
-    protected sealed override void UnLoad()
+    protected override void OnUnload()
     {
-        base.UnLoad();
+        if (GlobalEventCenter != null)
+        {
+            GlobalEventCenter.OnDicePlayed.RemoveListener(Execute);
+        }
         DiceUnload();
     }
 
-
     protected virtual void DiceInit()
     {
-        Debug.Log("骰子技能初始化");
+        Debug.Log($"骰子技能初始化: {SkillName}");
     }
 
     protected virtual void DiceEffect()
     {
-        Debug.Log("骰子技能触发");
-        Debug.Log($"{Owner.Attribute.CharacterName}触发骰子技能{SkillName}");
+        Debug.Log($"{Owner?.Attribute?.CharacterName} 触发骰子技能: {SkillName}");
     }
 
     protected virtual void DiceUnload()
     {
-        Debug.Log("骰子技能效果卸载");
+        Debug.Log($"骰子技能卸载: {SkillName}");
     }
 }

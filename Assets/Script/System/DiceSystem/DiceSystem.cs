@@ -25,6 +25,7 @@ public class DiceSystem : BaseSystem
         var advancedDice = GetDice(advanced, DiceRarity.Advanced);
         var rareDice     = GetDice(rare,     DiceRarity.Rare);
         CreateAllDicePackage(commonDice, advancedDice, rareDice);
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
     private void CalculateDiceDistribution(
@@ -55,16 +56,17 @@ public class DiceSystem : BaseSystem
     private void CreateAllDicePackage(List<DiceAttribute> commonDice, List<DiceAttribute> advancedDice,
                                       List<DiceAttribute> rareDice)
     {
-        var AllDiceCells = new List<DiceAttribute>(commonDice);
-        AllDiceCells.AddRange(advancedDice);
-        AllDiceCells.AddRange(rareDice);
-        foreach (var o in AllDiceCells.Where(o => PublicDiceCells.Contains(o) == false))
+        var allDiceCells = new List<DiceAttribute>(commonDice);
+        allDiceCells.AddRange(advancedDice);
+        allDiceCells.AddRange(rareDice);
+        
+        foreach (var o in allDiceCells.Where(o => PublicDiceCells.Contains(o) == false))
         {
             PublicDiceCells.Add(o);
             DataStream.I.AddPublicDice(o);
         }
 
-        GlobalEventCenter.TableSetAllDice.Invoke(AllDiceCells);
+        GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
     }
 
     private List<DiceAttribute> GetDice(int count, DiceRarity type)
@@ -80,13 +82,29 @@ public class DiceSystem : BaseSystem
         return result;
     }
 
-    private void GetDiceToCharacter() //node 这里可以需要修改
+    private void GetDiceToCharacter()
     {
         GetDiceToCharacter(PlayerAtt, out var playerDice, out var npcDice);
+        
+        // 分配给玩家
+        foreach (var dice in playerDice)
+        {
+            dice.InitDice(DataStream.I.Player);
+            DataStream.I.AddCharacterDice(true, dice);
+        }
         PlayerAtt.Event.CharacterSetCurrentDice.Invoke(playerDice);
+        
+        // 分配给NPC
+        foreach (var dice in npcDice)
+        {
+            dice.InitDice(DataStream.I.Npc);
+            DataStream.I.AddCharacterDice(false, dice);
+        }
         NpcAtt.Event.CharacterSetCurrentDice.Invoke(npcDice);
-        // PlayerAtt.SetCurrentDice(playerDice);
-        // NpcAtt.SetCurrentDice(npcDice);
+        
+        // 同步公共池状态到TableSystem
+        GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
+        
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
@@ -210,7 +228,6 @@ public class DiceSystem : BaseSystem
     {
         PublicDiceCells.Remove(dice);
         DataStream.I.RemovePublicDice(dice);
-        GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
     }
 
     protected sealed override void EventListener()

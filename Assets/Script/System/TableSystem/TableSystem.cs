@@ -251,6 +251,5 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
         GlobalEventCenter.StartGameDiceSystemInit.Invoke();
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 }

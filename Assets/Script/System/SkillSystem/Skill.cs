@@ -6,29 +6,51 @@
     public EventCenter EventCenter { get; } = new();
 
     public string        SkillName     => SkillData.f_SkillName;
-    public TriggerTiming TriggerTiming { get; }
+    public TriggerTiming TriggerTiming { get; protected set; }
+    public TriggerTiming UnloadTiming  { get; protected set; }
 
-    public TriggerTiming UnloadTiming { get; }
+    public bool IsInitialized { get; private set; }
 
-    public void SkillInit()
+    /// <summary>
+    /// 初始化技能并设置上下文
+    /// </summary>
+    public void Setup(SkillData data, Character owner, EventCenter globalEventCenter)
     {
-        Init();
+        SkillData         = data;
+        Owner             = owner;
+        GlobalEventCenter = globalEventCenter;
+
+        if (!IsInitialized)
+        {
+            OnInit();
+            IsInitialized = true;
+        }
     }
 
-    public void SetEventCenter(EventCenter eventCenter)
+    /// <summary>
+    /// 执行技能效果
+    /// </summary>
+    public void Execute()
     {
-        GlobalEventCenter = eventCenter;
+        OnEffect();
     }
 
-    protected virtual void Init()
+    /// <summary>
+    /// 卸载技能
+    /// </summary>
+    public void Unload()
+    {
+        OnUnload();
+        IsInitialized = false;
+    }
+
+    protected virtual void OnInit()
     {
     }
 
-    protected virtual void Effect()
-    {
-    }
+    protected abstract void OnEffect();
 
-    protected virtual void UnLoad()
+    protected virtual void OnUnload()
     {
     }
 }
