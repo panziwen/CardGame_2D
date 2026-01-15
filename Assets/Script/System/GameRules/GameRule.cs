@@ -58,18 +58,16 @@ public class GameRule : BaseSystem
         if (allCards == null || allCards.Count < 5)
             return 0;
 
-        // 2. 根据具体需求，可先将 CardCell 转为便于计算的数据结构，比如:
-        //   - (牌面值, 花色)
-        //   - 将牌面值 A(1 or 14?), J, Q, K 统一数值化
-        // 在此先假设已经有类似值可以直接获取
+        // 2. 将卡牌转为统一数值系统（A 映射为 14）
         List<(int value, Suits suit)> parsedCards = new();
         foreach (var c in allCards)
-            // 这里示例假设你能从 CardCell 获取 Value (1~13) 和 Suits (None, Spade, Heart, etc.)
-            // 如果你的项目中定义不同，需要自行取对应字段
-            parsedCards.Add((c.number, c.suit));
+        {
+            var val = c.number;
+            if (val == 1) val = 14; // 将 A 统一为 14
+            parsedCards.Add((val, c.suit));
+        }
 
-        // 3. 取出最优 5 张组合。手动遍历所有 5 张组合也可行（C(7,5)=21种），对于德扑来说这是常见做法。
-        //    下面仅演示结构，你需先写一个获取所有 5 张子组合的方法：
+        // 3. 取出最优 5 张组合。
         var allFiveCardCombos = GetAllFiveCardCombinations(parsedCards);
 
         var bestScore = 0;
@@ -130,16 +128,16 @@ public class GameRule : BaseSystem
     /// </summary>
     private int CalculateFiveCardsScore(List<(int value, Suits suit)> fiveCards)
     {
-        // 将 5 张牌按从大到小排序（假定 A 的数值 >= K 的数值）
+        // 将 5 张牌按从大到小排序
         fiveCards.Sort((a, b) => b.value.CompareTo(a.value));
 
         // 花色检测
         var isFlush = CheckIsFlush(fiveCards);
 
-        // 顺子检测，并顺便获取顺子最高牌值
+        // 顺子检测
         var isStraight = CheckIsStraight(fiveCards, out var straightHigh);
 
-        // 统计每个牌值出现次数，比如 {牌值->出现次数}
+        // 统计每个牌值出现次数
         var valueCount = new Dictionary<int, int>();
         foreach (var c in fiveCards)
         {
@@ -148,186 +146,139 @@ public class GameRule : BaseSystem
             valueCount[c.value]++;
         }
 
-        // 根据出现次数拆分，例如：
-        // 四条：有一个牌值出现4次
-        // 葫芦：有一个牌值出现3次，另一个牌值出现2次
-        // 三条：有一个牌值出现3次，余下各不同
-        // 两对：有两个牌值分别出现2次
-        // 对子：有一个牌值出现2次
-        // 高牌：上述都不满足时
-
-        // 记录最大重复形式，比如(4条,3条,2条)
+        // 记录重复形式
         var isFourOfKind  = valueCount.ContainsValue(4);
         var isThreeOfKind = valueCount.ContainsValue(3);
-        var pairCount     = 0; // 记录有多少“对子”
-        foreach (var pair in valueCount.Values)
-            if (pair == 2)
-                pairCount++;
+        var pairs         = valueCount.Where(kvp => kvp.Value == 2).Select(kvp => kvp.Key).OrderByDescending(v => v).ToList();
+        var pairCount     = pairs.Count;
 
-        var isFullHouse = isThreeOfKind && pairCount > 0; // 三条 + 对子
+        var isFullHouse = isThreeOfKind && pairCount > 0;
 
         // ============= 牌型判定顺序（从大到小） =============
-        // 1. 皇家同花顺（最高顺子 + 同花 + 最高牌为A）
-        //    这里简化为：如果是顺子+同花，且最高牌是14（A视为14），视为皇家同花顺
-        if (isStraight && isFlush)
+        
+        // 1. 皇家同花顺 (A-K-Q-J-10 同花)
+        if (isStraight && isFlush && straightHigh == 14)
         {
-            if (straightHigh == 14) return RoyalFlush + straightHigh; // 皇家同花顺
-
-            if (straightHigh == 13 && fiveCards.Exists(d => d.value == 1)) return RoyalFlush + straightHigh; // 皇家同花顺
+            return RoyalFlush;
         }
 
         // 2. 同花顺
-        if (isStraight && isFlush) return StraightFlush + straightHigh; // 同花顺
+        if (isStraight && isFlush)
+        {
+            return StraightFlush + straightHigh;
+        }
 
         // 3. 四条
         if (isFourOfKind)
         {
-            // 找到“四条”的那张牌值
-            var fourValue = 0;
-            var kicker    = 0;
-            foreach (var kvp in valueCount)
-                if (kvp.Value == 4)
-                    fourValue = kvp.Key;
-                else
-                    kicker = Mathf.Max(kicker, kvp.Key); // 剩余那一张牌当做kicker
-
-            return FourOfAKind + fourValue * 100 + kicker;
+            var fourValue = valueCount.First(kvp => kvp.Value == 4).Key;
+            var kicker    = valueCount.First(kvp => kvp.Value == 1).Key;
+            return FourOfAKind + fourValue * 15 + kicker;
         }
 
-        // 4. 葫芦（三条+对子）
+        // 4. 葫芦 (三条 + 对子)
         if (isFullHouse)
         {
-            var tripleValue = 0;
-            var pairValue   = 0;
-            foreach (var kvp in valueCount)
-                if (kvp.Value == 3)
-                    tripleValue = kvp.Key;
-                else if (kvp.Value == 2)
-                    pairValue = Mathf.Max(pairValue, kvp.Key);
-
-            return FullHouse + tripleValue * 100 + pairValue;
+            var tripleValue = valueCount.First(kvp => kvp.Value == 3).Key;
+            var pairValue   = pairs[0];
+            return FullHouse + tripleValue * 15 + pairValue;
         }
 
         // 5. 同花
         if (isFlush)
         {
-            // 同花时，把五张牌从大到小依次加入分值
-            // 例如最高卡 * (14^4) + 第二高 * (14^3) + ...
+            // 使用 15 进制确保高位权重
             var score = Flush;
-            var power = 1;
-            // 我们采用 14 进位拆分，也可用更简单或更复杂的方式
-            for (var i = fiveCards.Count - 1; i >= 0; i--)
+            for (var i = 0; i < 5; i++)
             {
-                score += fiveCards[i].value * power;
-                power *= 14;
+                score += fiveCards[i].value * (int)Mathf.Pow(15, 4 - i);
             }
-
             return score;
         }
 
         // 6. 顺子
-        if (isStraight) return Straight + straightHigh;
+        if (isStraight)
+        {
+            return Straight + straightHigh;
+        }
 
         // 7. 三条
         if (isThreeOfKind)
         {
-            // 找到三条和剩余两个Kicker
-            var tripleValue = 0;
-            var kickers     = new List<int>();
-            foreach (var kvp in valueCount)
-                if (kvp.Value == 3)
-                    tripleValue = kvp.Key;
-                else
-                    kickers.Add(kvp.Key);
-
-            // 按降序对kicker排序 
-            kickers.Sort((a, b) => b.CompareTo(a));
-            // 示例计算：基础分 + 三条牌值*10000 + kicker1*100 + kicker2
-            var result                    = ThreeOfAKind + tripleValue * 10000;
-            if (kickers.Count > 0) result += kickers[0] * 100;
-            if (kickers.Count > 1) result += kickers[1];
-            return result;
+            var tripleValue = valueCount.First(kvp => kvp.Value == 3).Key;
+            var kickers     = valueCount.Where(kvp => kvp.Value == 1).Select(kvp => kvp.Key).OrderByDescending(v => v).ToList();
+            return ThreeOfAKind + tripleValue * 225 + kickers[0] * 15 + kickers[1];
         }
 
         // 8. 两对
         if (pairCount == 2)
         {
-            // 找到两个对子与剩余Kicker
-            var pairValues = new List<int>();
-            var kicker     = 0;
-            foreach (var kvp in valueCount)
-                if (kvp.Value == 2)
-                    pairValues.Add(kvp.Key);
-                else if (kvp.Value == 1)
-                    kicker = kvp.Key; // 只会有一个单张
-
-            // 对子大小由高到低
-            pairValues.Sort((a, b) => b.CompareTo(a));
-            // 计算示例： 200000 + 大对*10000 + 小对*100 + kicker
-            return TwoPair + pairValues[0] * 10000 + pairValues[1] * 100 + kicker;
+            var kicker = valueCount.First(kvp => kvp.Value == 1).Key;
+            return TwoPair + pairs[0] * 225 + pairs[1] * 15 + kicker;
         }
 
         // 9. 对子
         if (pairCount == 1)
         {
-            var pairValue = 0;
-            // 剩余三张单牌（kickers）
-            var singleValues = new List<int>();
-            foreach (var kvp in valueCount)
-                if (kvp.Value == 2)
-                    pairValue = kvp.Key;
-                else if (kvp.Value == 1)
-                    singleValues.Add(kvp.Key);
-
-            // 将三张单牌从大到小排序
-            singleValues.Sort((a, b) => b.CompareTo(a));
-
-            // 计算示例：100000 + pairValue*14^3 + kicker1*14^2 + kicker2*14^1 + kicker3
-            var result = Pair;
-            var power  = 1;
-            // 先加对子
-            result += pairValue * (int)Mathf.Pow(14, 3);
-            // 再加kickers
-            for (var i = 0; i < singleValues.Count; i++) result += singleValues[i] * (int)Mathf.Pow(14, 2 - i);
-
-            return result;
+            var pairValue    = pairs[0];
+            var singleValues = valueCount.Where(kvp => kvp.Value == 1).Select(kvp => kvp.Key).OrderByDescending(v => v).ToList();
+            var score        = Pair + pairValue * (int)Mathf.Pow(15, 3);
+            for (var i = 0; i < singleValues.Count; i++)
+            {
+                score += singleValues[i] * (int)Mathf.Pow(15, 2 - i);
+            }
+            return score;
         }
 
         // 10. 高牌
-        // 没有任何组合时，根据五张牌由大到小累加，保证高牌之间也有区分度
         {
-            var baseScore = HighCard;
-            var power     = 1;
-            // 从最小到最大依次加入
-            for (var i = fiveCards.Count - 1; i >= 0; i--)
+            var score = HighCard;
+            for (var i = 0; i < 5; i++)
             {
-                baseScore += fiveCards[i].value * power;
-                power     *= 14;
+                score += fiveCards[i].value * (int)Mathf.Pow(15, 4 - i);
             }
-
-            return baseScore; // 基础分0 + 高牌权重
+            return score;
         }
     }
 
     // 判断是否同花
     private bool CheckIsFlush(List<(int value, Suits suit)> cards)
     {
-        // 若 5 张牌花色相同即同花
-        if (cards.Count <= 0) return false;
-        var firstSuit = cards.First().suit;
+        if (cards.Count == 0) return false;
+        var firstSuit = cards[0].suit;
         return cards.All(c => c.suit == firstSuit);
     }
 
     // 判断是否顺子并输出顺子中最大牌值
     private bool CheckIsStraight(List<(int value, Suits suit)> cards, out int highest)
     {
-        highest = cards[0].value;
-        for (var i = 0; i < cards.Count - 1; i++)
-            // 如果相邻两张牌值不连续（示例仅支持一般顺子），则返回 false
+        // 假设已经按降序排列
+        // 正常顺子检查 (例如: 14, 13, 12, 11, 10)
+        bool isNormal = true;
+        for (int i = 0; i < cards.Count - 1; i++)
+        {
             if (cards[i].value - 1 != cards[i + 1].value)
-                return false;
+            {
+                isNormal = false;
+                break;
+            }
+        }
 
-        return true;
+        if (isNormal)
+        {
+            highest = cards[0].value;
+            return true;
+        }
+
+        // 特殊顺子检查: A-2-3-4-5 (在数值中表现为 14, 5, 4, 3, 2)
+        if (cards[0].value == 14 && cards[1].value == 5 && cards[2].value == 4 && cards[3].value == 3 && cards[4].value == 2)
+        {
+            highest = 5; // A-5 顺子中 5 是最高牌
+            return true;
+        }
+
+        highest = 0;
+        return false;
     }
 
     protected override void EventListener()

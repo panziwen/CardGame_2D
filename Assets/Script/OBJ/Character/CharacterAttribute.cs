@@ -16,6 +16,7 @@ public class CharacterAttribute : BaseSystem
     public  bool                           HasActed;            // 当前回合是否已行动
     public  ActionType                     ActionType;
     public  Character                      Self;
+    public  AILevel                        AILevel = AILevel.Junior;
     public  CharacterData                  Data                    => Self?.Data;
     public  bool                           AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
     public  List<(Suits suit, int number)> allCardsState = new List<(Suits suit, int number)>();

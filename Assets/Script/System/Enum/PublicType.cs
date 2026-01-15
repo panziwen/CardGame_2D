@@ -102,6 +102,14 @@ public enum CharacterType
     Boss
 }
 
+public enum AILevel
+{
+    Junior,
+    Intermediate,
+    Senior,
+    Boss
+}
+
 public enum AppScene
 {
     Title,

@@ -40,6 +40,12 @@ public class Character : OBJ
     public int  DiceCount   => Attribute.DiceCount;
     public bool HasUsedDice => Attribute.HasUsedDice;
 
+    public AILevel AILevel
+    {
+        get => Attribute.AILevel;
+        set => Attribute.AILevel = value;
+    }
+
     public CharacterType CType
     {
         get
@@ -66,6 +72,18 @@ public class Character : OBJ
         Debug.Log($"{CType.ToString()},角色初始化");
         Attribute = new CharacterAttribute();
         Attribute.Init(Data, this);
+
+        // 根据角色类型设置默认AI等级
+        if (IsBoss)
+        {
+            AILevel = AILevel.Boss;
+        }
+        else if (IsNpc)
+        {
+            // 这里可以根据Data中的某些字段进一步细分，目前默认为Junior
+            AILevel = AILevel.Junior;
+        }
+
         DontDestroyOnLoad(gameObject);
         EventListener();
     }

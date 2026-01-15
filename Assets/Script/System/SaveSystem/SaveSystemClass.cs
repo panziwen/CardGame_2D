@@ -48,7 +48,7 @@ public partial class SaveSystemClass
             MainPot    += CurrentBet;
         }
 
-        public void ClearPot(float playerScore, int npcScore)
+        public void ClearPot(int playerScore, int npcScore)
         {
             //node 临时留测试结果用
             // 输出调试信息或后续游戏逻辑

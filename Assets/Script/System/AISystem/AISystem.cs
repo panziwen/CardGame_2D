@@ -28,8 +28,8 @@ public class AISystem : BaseSystem
         // 常规情况下的AI决策
         var handStrength = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
         //node 这里需要给AI添加一个思考时间模拟操作
-        var selfAction = Intention(self, handStrength); // 根据牌力确定意图
-        SetAction(self, toCall, toRise, selfAction);    // 执行决定的行动
+        var selfAction = GetActionByLevel(self, handStrength); // 根据级别和牌力确定意图
+        SetAction(self, toCall, toRise, selfAction);           // 执行决定的行动
 
         // 轮换行动
         if (DataStream.I.NextState)
@@ -37,6 +37,101 @@ public class AISystem : BaseSystem
         else
             DataStream.I.EventCenter.RotateAction.Invoke();
     }
+
+    private ActionType GetActionByLevel(Character self, float handStrength)
+    {
+        return self.AILevel switch
+        {
+            AILevel.Junior       => JuniorIntention(self, handStrength),
+            AILevel.Intermediate => IntermediateIntention(self, handStrength),
+            AILevel.Senior       => SeniorIntention(self, handStrength),
+            AILevel.Boss         => BossIntention(self, handStrength),
+            _                    => Intention(self, handStrength)
+        };
+    }
+
+    #region 不同等级的AI决策逻辑
+
+    // 初级AI：完全基于阈值，比较保守，容易预测
+    private ActionType JuniorIntention(Character self, float handStrength)
+    {
+        return handStrength switch
+        {
+            < 0.4f  => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.6f  => DataStream.I.CurGameSaveData.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.85f => ActionType.Call,
+            < 0.95f => ActionType.Raise,
+            _       => ActionType.AllIn
+        };
+    }
+
+    // 中级AI：加入少许随机扰动，使其不那么容易被完全看透
+    private ActionType IntermediateIntention(Character self, float handStrength)
+    {
+        var randomFactor = Random.Range(-0.05f, 0.05f);
+        var strength     = handStrength + randomFactor;
+
+        return strength switch
+        {
+            < 0.35f => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.55f => DataStream.I.CurGameSaveData.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.8f  => ActionType.Call,
+            < 0.93f => ActionType.Raise,
+            _       => ActionType.AllIn
+        };
+    }
+
+    // 高级AI：更激进，会根据对手行为调整（如果对手表现弱则加注唬人）
+    private ActionType SeniorIntention(Character self, float handStrength)
+    {
+        // 模拟更复杂的逻辑
+        var isBluffing = false;
+        if (handStrength < 0.3f && Random.value < 0.15f) // 15%几率在烂牌时诈唬
+        {
+            isBluffing = true;
+        }
+
+        if (isBluffing) return ActionType.Raise;
+
+        return handStrength switch
+        {
+            < 0.3f  => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.5f  => ActionType.Call,
+            < 0.75f => Random.value < 0.3f ? ActionType.Raise : ActionType.Call,
+            < 0.9f  => ActionType.Raise,
+            _       => ActionType.AllIn
+        };
+    }
+
+    // Boss级AI：高度激进且聪明，结合诈唬、陷阱和精准计算
+    private ActionType BossIntention(Character self, float handStrength)
+    {
+        // Boss可能会根据当前筹码量调整
+        var chipAdvantage = (float)self.Chips / (self.Enemy.Chips + 1);
+
+        // 如果筹码占优，更倾向于施压
+        if (chipAdvantage > 2.0f && handStrength > 0.4f)
+        {
+            if (Random.value < 0.4f) return ActionType.Raise;
+        }
+
+        // 陷阱逻辑：强牌时偶尔只是跟注，诱导对手投入更多
+        if (handStrength > 0.85f && Random.value < 0.2f)
+        {
+            return ActionType.Call;
+        }
+
+        return handStrength switch
+        {
+            < 0.25f => DataStream.I.CurGameSaveData.MinBet > 50 ? ActionType.Fold : ActionType.Call, // 没好牌也可能跟小注
+            < 0.45f => ActionType.Call,
+            < 0.7f  => ActionType.Raise,
+            < 0.9f  => ActionType.Raise,
+            _       => ActionType.AllIn
+        };
+    }
+
+    #endregion
 
     private void AIUseDice(Character character)
     {
@@ -78,14 +173,28 @@ public class AISystem : BaseSystem
         // 简单AI逻辑：如果有骰子可用，则掷骰子
         if (self.DiceCount > 0)
         {
-            Debug.Log($"{self.CharacterName} AI自动掷骰子。");
-            // 根据手牌强度决定是否使用骰子
+            Debug.Log($"{self.CharacterName} AI({self.AILevel})自动掷骰子。");
+            // 根据AI等级和手牌强度决定是否使用骰子
             var handStrength = EvaluateHandStrength(self);
-            // 例如：手牌强度小于0.5时尝试使用骰子
-            if (handStrength < 0.5f)
+            
+            var useThreshold = self.AILevel switch
             {
-                Debug.Log($"{self.CharacterName} 由于手牌较弱，AI决定使用骰子。");
-                // 这里可以添加骰子使用逻辑
+                AILevel.Junior       => 0.4f,
+                AILevel.Intermediate => 0.5f,
+                AILevel.Senior       => 0.6f,
+                AILevel.Boss         => 0.7f,
+                _                    => 0.5f
+            };
+
+            // Boss 如果处于劣势会更倾向于用骰子
+            if (self.AILevel == AILevel.Boss && self.Chips < self.Enemy.Chips)
+            {
+                useThreshold += 0.1f;
+            }
+
+            if (handStrength < useThreshold)
+            {
+                Debug.Log($"{self.CharacterName} 由于手牌强度({handStrength:F2})低于阈值({useThreshold:F2})，AI决定使用骰子。");
                 return true;
             }
 
@@ -318,9 +427,7 @@ public class AISystem : BaseSystem
 
     private ActionType Intention(Character self, float intention)
     {
-        // intention值范围应该在0.0到1.0之间，代表AI行动的激进程度
-        // 值越高表示越激进，越倾向于加注或跟注
-        // 值越低表示越保守，越倾向于弃牌或过牌
+        // 这是一个通用的基础逻辑，如果AI等级没有匹配到特定逻辑时使用
         return intention switch
         {
             < 0.3f  => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
