@@ -14,28 +14,51 @@ public class AISystem : BaseSystem
     private void AIBet(Character self)
     {
         // 验证桌面是否有效
-
-        var toCall = DataStream.I.CurGameSaveData.LastBet;
-        var toRise = DataStream.I.CurGameSaveData.MinBet;
-
+        var enemy = self.Enemy;
+        var toCall = enemy.CurrentBet - self.Attribute.CurrentBet;
+        
         // 处理特殊情况：对手已弃牌或全下
-        if (self.Enemy.ActionType == ActionType.Fold || self.Enemy.ActionType == ActionType.AllIn)
+        if (enemy.ActionType == ActionType.Fold || enemy.ActionType == ActionType.AllIn)
         {
-            HandleSpecialCase(self, toCall, toRise);
+            if (enemy.ActionType == ActionType.Fold)
+            {
+                // 对手弃牌，我方直接获胜，不需要操作，但为了流程完整可以 Check
+                SetAction(self, toCall, 0, ActionType.Check);
+            }
+            else
+            {
+                // 对手 All In，我方只能 Call 或 Fold
+                var handStrength = EvaluateHandStrength(self);
+                var action = handStrength > 0.6f ? ActionType.Call : ActionType.Fold;
+                SetAction(self, toCall, 0, action);
+            }
+            
+            // 轮换行动
+            FinishBettingTurn();
             return;
         }
 
         // 常规情况下的AI决策
-        var handStrength = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
+        var handStrengthEval = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
         //node 这里需要给AI添加一个思考时间模拟操作
-        var selfAction = GetActionByLevel(self, handStrength); // 根据级别和牌力确定意图
-        SetAction(self, toCall, toRise, selfAction);           // 执行决定的行动
+        var selfAction = GetActionByLevel(self, handStrengthEval); // 根据级别和牌力确定意图
+        
+        // 如果意图是 Raise，决定加多少
+        var minRaise = 20; // 假设最小加注额
+        if (selfAction == ActionType.Raise)
+        {
+            self.Attribute.WantToBet = minRaise; 
+        }
 
+        SetAction(self, toCall, minRaise, selfAction);           // 执行决定的行动
+
+        FinishBettingTurn();
+    }
+
+    private void FinishBettingTurn()
+    {
         // 轮换行动
-        if (DataStream.I.NextState)
-            DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
-        else
-            DataStream.I.EventCenter.RotateAction.Invoke();
+        GlobalEventCenter.RotateAction.Invoke();
     }
 
     private ActionType GetActionByLevel(Character self, float handStrength)
@@ -136,32 +159,17 @@ public class AISystem : BaseSystem
     private void AIUseDice(Character character)
     {
         //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
-        var useDice = false;
-
-        //node 逻辑待完善 还没想好谁先用.
-        // 以及后续内容.
-        if (character == null || character.HasUsedDice)
+        if (character == null || character.Attribute.HasUsedDice)
         {
-            Debug.LogWarning("AI尝试掷骰子，但已掷过或角色无效。");
-        }
-        else if (!Use(character))
-        {
-        }
-        else
-        {
-            useDice = true;
+            return;
         }
 
-        if (useDice)
+        if (Use(character))
         {
             var dice = character.Attribute.dicePackger.RandomList().FirstOrDefault();
-            Debug.Log($"{character.Attribute.CharacterName}正在使用骰子");
             if (dice != null)
             {
-                DataStream.I.RemoveCharacterDice(character.IsPlayer, dice);
-                character.Attribute.dicePackger.Remove(dice);
-                dice.InitDice(character);
-                GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { dice });
+                character.Attribute.ExecuteUseDice(dice);
             }
         }
     }

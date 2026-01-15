@@ -20,7 +20,7 @@ public class DataStream : CustomSingleton<DataStream>
     public bool CanContinueThisGame =>
         PlayerAtt.Chips >= CurGameSaveData.BigBlind && NpcAtt.Chips >= CurGameSaveData.BigBlind;
 
-    public bool NextState      => PlayerAtt.HasActed && NpcAtt.HasActed;
+    public bool NextState      => PlayerAtt.HasActed && NpcAtt.HasActed && PlayerAtt.CurrentBet == NpcAtt.CurrentBet;
     public int  CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
 
     [HideInInspector] public SaveSystemClass.CurGameSaveData CurGameSaveData = new SaveSystemClass.CurGameSaveData();

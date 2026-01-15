@@ -98,27 +98,36 @@ public class CharacterAttribute : BaseSystem
 
     private void UseDice()
     {
-        //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
-        GlobalEventCenter.AIUseDice.Invoke(Self);
-        // //bug 这里需要调整
-        // var useDice = false;
-        // if (IsPlayer)
-        //     useDice = _aiSystem.AIDice(Self);
-        // else
-        //     useDice = _aiSystem.AIDice(Self);
-        //
-        // if (useDice)
-        // {
-        //     var dice = dicePackger.RandomList().FirstOrDefault();
-        //     Debug.Log($"{CharacterName}正在使用骰子");
-        //     if (dice == null) return null;
-        //     DataStream.I.RemoveCharacterDice(Self.IsPlayer, dice);
-        //     dicePackger.Remove(dice);
-        //     dice.InitDice(Self);
-        //     return dice;
-        // }
-        //
-        // return null;
+        if (HasUsedDice) return;
+
+        if (IsPlayer)
+        {
+            // 玩家手动决定是否使用骰子，这里触发 UI 或 简单的逻辑
+            // 假设我们现在直接用第一个骰子（仅作演示，实际应由 UI 选择）
+            if (dicePackger.Count > 0)
+            {
+                var dice = dicePackger[0];
+                ExecuteUseDice(dice);
+            }
+        }
+        else
+        {
+            GlobalEventCenter.AIUseDice.Invoke(Self);
+        }
+    }
+
+    public void ExecuteUseDice(DiceAttribute dice)
+    {
+        if (dice == null) return;
+        
+        Debug.Log($"{CharacterName}正在使用骰子: {dice.Sides}面");
+        DataStream.I.RemoveCharacterDice(IsPlayer, dice);
+        dicePackger.Remove(dice);
+        dice.InitDice(Self);
+        HasUsedDice = true;
+        
+        // 骰子使用后可能产生效果，比如改变手牌、增加点数等
+        GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { dice });
     }
 
     // 修改筹码数（下注、结算等增减筹码时使用）
