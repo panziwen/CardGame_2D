@@ -168,11 +168,18 @@ public class CharacterAttribute : BaseSystem
 
     private void NewTurnReset()
     {
+        Debug.Log($"{CharacterName} 正在重置新回合属性...");
         HandCards.Clear();
+        allCardsState.Clear();
+        if (SelfSaveData != null)
+        {
+            SelfSaveData.CardInHand.Clear();
+            SelfSaveData.Score = 0;
+        }
         ActionType         = ActionType.None;
         HasActed           = false;
         CurrentBet         = 0;
-        SelfSaveData.Score = 0;
+        HasUsedDice        = false;
     }
 
     protected sealed override void EventListener()

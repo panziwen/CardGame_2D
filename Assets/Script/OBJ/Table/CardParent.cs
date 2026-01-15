@@ -121,7 +121,18 @@ public class CardParent : OBJ
 
     public void SetCell(CardCell __cell)
     {
-        var curBox = Show(CurIndex);
+        var boxIndex = CurIndex;
+        if (boxIndex >= allBoxes.Count)
+        {
+            Debug.LogError($"CardParent {gameObject.name} is full! Cannot add more cards. CurIndex: {boxIndex}, Max: {allBoxes.Count}");
+            return;
+        }
+        var curBox = Show(boxIndex);
+        if (curBox == null)
+        {
+            Debug.LogError($"CardParent {gameObject.name} failed to get CardBox at index {boxIndex}.");
+            return;
+        }
         __cell.box = curBox;
         curBox.SetCell(__cell);
     }

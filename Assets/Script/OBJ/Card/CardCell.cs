@@ -201,6 +201,12 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void SendCardUI()
     {
+        if (box == null)
+        {
+            Debug.LogError($"CardCell {gameObject.name} (owner: {owner}) has no box assigned when calling SendCardUI. Waiting for box assignment.");
+            return;
+        }
+
         if (owner is BelongTo.Player or BelongTo.Public)
         {
             OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, Event.FlopCardUpOne.Invoke);

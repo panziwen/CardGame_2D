@@ -147,6 +147,10 @@ public class DataStream : CustomSingleton<DataStream>
 
     public void AddPublicDice(DiceAttribute dice)
     {
+        if (CurGameSaveData.PublicDicePool.Any(d => d.DiceType == dice.DiceType))
+        {
+             // 避免重复添加相同的骰子引用，或者根据业务逻辑处理
+        }
         CurGameSaveData.PublicDicePool.Add(new SaveSystemClass.DiceInHand()
         {
             DiceType = dice.DiceType,
@@ -155,57 +159,36 @@ public class DataStream : CustomSingleton<DataStream>
 
     public void RemovePublicDice(DiceAttribute dice)
     {
-        var data = CurGameSaveData.PublicDicePool.FindAll(d => d.DiceType == dice.DiceType);
-        if (data.Count == 0)
+        var data = CurGameSaveData.PublicDicePool.FirstOrDefault(d => d.DiceType == dice.DiceType);
+        if (data == null)
         {
             Debug.LogException(new Exception($"存档中无{dice.DiceType}的骰子,请检查代码"));
             return;
         }
 
-        if (data.Count == 1)
-        {
-            CurGameSaveData.PublicDicePool.Remove(data);
-            return;
-        }
-
-        CurGameSaveData.PublicDicePool.Remove(data.RandomList().FirstOrDefault());
+        CurGameSaveData.PublicDicePool.Remove(data);
     }
 
     public void AddCharacterDice(bool player, DiceAttribute dice)
     {
-        if (player)
+        var diceList = player ? PlayerSaveData.DiceInHand : NpcSaveData.DiceInHand;
+        diceList.Add(new SaveSystemClass.DiceInHand()
         {
-            PlayerSaveData.DiceInHand.Add(new SaveSystemClass.DiceInHand()
-            {
-                DiceType = dice.DiceType,
-            });
-        }
-        else
-        {
-            NpcSaveData.DiceInHand.Add(new SaveSystemClass.DiceInHand()
-            {
-                DiceType = dice.DiceType,
-            });
-        }
+            DiceType = dice.DiceType,
+        });
     }
 
     public void RemoveCharacterDice(bool player, DiceAttribute dice)
     {
         var curDice = player ? PlayerSaveData.DiceInHand : NpcSaveData.DiceInHand;
         if (curDice.Count == 0) return;
-        var data = curDice.FindAll(d => d.DiceType == dice.DiceType);
-        switch (data.Count)
+        var data = curDice.FirstOrDefault(d => d.DiceType == dice.DiceType);
+        if (data == null)
         {
-            case 0:
-                Debug.LogException(new Exception($"存档中无{dice.DiceType}的骰子,请检查代码"));
-                return;
-            case 1:
-                curDice.Remove(data);
-                return;
-            default:
-                curDice.Remove(data.RandomList().FirstOrDefault());
-                break;
+            Debug.LogException(new Exception($"存档中无{dice.DiceType}的骰子,请检查代码"));
+            return;
         }
+        curDice.Remove(data);
     }
 
     private void EventListener()

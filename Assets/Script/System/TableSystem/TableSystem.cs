@@ -53,9 +53,11 @@ public class TableSystem : BaseSystem
     private void ReTurn()
     {
         Table.DestroyAllCard();
+        _allCardCells.Clear();
         PublicCardCells.Clear();
         _lastDealBelongTo.Clear();
         _belongTo = BelongTo.No;
+        OBJAnimationUtil.ClearHand(); // 清理动画工具中的卡牌缓存
     }
 
     private void FlipAllCard()
@@ -165,7 +167,14 @@ public class TableSystem : BaseSystem
     {
         _allCardCells.Add(card);
         SetOwner(card);
-        card.Event.SendCardUI.Invoke();
+        if (card.box != null)
+        {
+            card.Event.SendCardUI.Invoke();
+        }
+        else
+        {
+            Debug.LogError($"Card {card.Attribute.ID} could not be assigned to a box for owner {_currentBelong}. CurrentState: {CurrentState}");
+        }
     }
 
     private void SetOwner(CardCell card)
