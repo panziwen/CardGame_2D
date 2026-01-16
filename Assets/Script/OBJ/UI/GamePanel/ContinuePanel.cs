@@ -9,6 +9,7 @@ public class ContinuePanel : BaseUI
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
+        base.OnSceneEnter(sceneFlowController);
         if (continueButton != null)
         {
             continueButton.onClick.RemoveListener(OnContinueClicked);
@@ -44,6 +45,7 @@ public class ContinuePanel : BaseUI
 
     private void OnExitClicked()
     {
-        GlobalUIManager.SceneFlow.LoadScene(AppScene.Title);
+        Hide();
+        GlobalUIManager.SceneFlow.LoadScene(AppScene.Table);
     }
 }

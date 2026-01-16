@@ -84,6 +84,7 @@ public class SceneFlowController : BaseSystem
             case AppScene.Game:
                 GlobalUIManager.HideBG();
                 GlobalUIManager.gamePanel_InGame.OnSceneEnter(this);
+                GlobalUIManager.continuePanel.OnSceneEnter(this);
                 break;
             case AppScene.Table:
                 GlobalUIManager.HideBG();

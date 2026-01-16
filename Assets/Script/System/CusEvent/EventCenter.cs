@@ -29,6 +29,7 @@ public class EventCenter : BaseSystem
     public CustomEvent<int> CardSystemSetDeck       = new();
     public CustomEvent      StartGameCardSystemInit = new();
     public CustomEvent      CardSystemDrawCard      = new();
+    public CustomEvent      BornCard                = new();
 
     //BettingSystem
     public CustomEvent            RefreshCharacter         = new();
