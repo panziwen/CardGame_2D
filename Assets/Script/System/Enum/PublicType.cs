@@ -115,7 +115,7 @@ public enum AppScene
     Title,
     Start,
     CharacterSelect,
-    Table,
+    World,
     Game,
 }
 

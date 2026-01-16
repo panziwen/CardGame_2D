@@ -62,7 +62,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             case AppScene.Start:           startPanel.Show(); break;
             case AppScene.CharacterSelect: characterSelectPanel.Show(); break;
             case AppScene.Game:            gamePanel_InGame.Show(); break;
-            case AppScene.Table:           break;
+            case AppScene.World:           break;
         }
 
         // 隐藏过渡面板

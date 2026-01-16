@@ -86,7 +86,7 @@ public class SceneFlowController : BaseSystem
                 GlobalUIManager.gamePanel_InGame.OnSceneEnter(this);
                 GlobalUIManager.continuePanel.OnSceneEnter(this);
                 break;
-            case AppScene.Table:
+            case AppScene.World:
                 GlobalUIManager.HideBG();
                 GlobalUIManager.npcTablePanel.OnSceneEnter(this);
                 GlobalUIManager.gamePanel_NotInGame.OnSceneEnter(this);
@@ -102,7 +102,7 @@ public class SceneFlowController : BaseSystem
             AppScene.Start           => "Game_Start",
             AppScene.CharacterSelect => "Game_CharacterSelect",
             AppScene.Game            => "Game_Game",
-            AppScene.Table           => "Game_Table",
+            AppScene.World           => "Game_Table",
             _                        => throw new ArgumentOutOfRangeException(nameof(target), target, null)
         };
 

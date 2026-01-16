@@ -46,6 +46,6 @@ public class ContinuePanel : BaseUI
     private void OnExitClicked()
     {
         Hide();
-        GlobalUIManager.SceneFlow.LoadScene(AppScene.Table);
+        GlobalUIManager.SceneFlow.LoadScene(AppScene.World);
     }
 }
