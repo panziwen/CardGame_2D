@@ -27,6 +27,7 @@ public class EventCenter : BaseSystem
 
     //CardSystem
     public CustomEvent<int> CardSystemSetDeck       = new();
+    public CustomEvent                      CardSystemBurnCard    = new();
     public CustomEvent      StartGameCardSystemInit = new();
     public CustomEvent      CardSystemDrawCard      = new();
     public CustomEvent      BornCard                = new();

@@ -64,6 +64,21 @@ public class CardSystem : BaseSystem
         }
     }
 
+    private void BurnOneCard()
+    {
+        if (_deckIndex >= _deck.Count)
+        {
+            NewGameInit();
+        }
+
+        // 不实例化卡牌，直接丢弃一张牌（烧卡）
+        if (_deckIndex < _deck.Count)
+        {
+            var burned = _deck[_deckIndex++];
+            Debug.Log($"Burned card: {burned.f_Suits}-{burned.f_Number} (index {_deckIndex - 1})");
+        }
+    }
+
     private void SetDeck(int __deck = 1)
     {
         _decksOfCards = __deck;
@@ -79,6 +94,7 @@ public class CardSystem : BaseSystem
     {
         GlobalEventCenter.StartGameCardSystemInit.AddListener(CardAndDiceInit);
         GlobalEventCenter.CardSystemDrawCard.AddListener(DrawCards);
+        GlobalEventCenter.CardSystemBurnCard.AddListener(BurnOneCard);
         GlobalEventCenter.CardSystemSetDeck.AddListener(SetDeck);
     }
 }
