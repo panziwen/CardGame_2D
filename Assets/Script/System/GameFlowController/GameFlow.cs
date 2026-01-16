@@ -5,6 +5,9 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 {
     private CustomEvent ChangeGameState = new();
 
+    // 记录触发 SomeOneAllIn 时的原始阶段，用于决定接下来应该发哪些公共牌
+    private GameState _allInOriginState = GameState.NotStarted;
+
     public void Init()
     {
         EventListener();
@@ -57,7 +60,28 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             case GameState.RiverBetting:   DataStream.I.CurrentState = GameState.Showdown; break;
             case GameState.Showdown:       DataStream.I.CurrentState = GameState.EndRound; break;
             case GameState.EndRound:       DataStream.I.CurrentState = GameState.StartRound; break;
-            case GameState.SomeOneAllIn:   DataStream.I.CurrentState = GameState.DealFlop; break;
+            case GameState.SomeOneAllIn:
+                // 根据触发 AllIn 时的原始阶段决定下一步应该发哪一轮公共牌
+                switch (_allInOriginState)
+                {
+                    case GameState.PreFlopBetting:
+                        DataStream.I.CurrentState = GameState.DealFlop;
+                        break;
+                    case GameState.FlopBetting:
+                        DataStream.I.CurrentState = GameState.DealTurn;
+                        break;
+                    case GameState.TurnBetting:
+                        DataStream.I.CurrentState = GameState.DealRiver;
+                        break;
+                    case GameState.RiverBetting:
+                        DataStream.I.CurrentState = GameState.Showdown;
+                        break;
+                    default:
+                        DataStream.I.CurrentState = GameState.DealFlop;
+                        break;
+                }
+
+                break;
         }
 
         OnPhaseStart();
@@ -153,6 +177,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         }
 
         // 标记处于 All In 状态流程
+        // 记录触发 AllIn 时的原始阶段，以便后续正确推进发牌阶段
+        _allInOriginState         = DataStream.I.CurrentState;
         DataStream.I.CurrentState = GameState.SomeOneAllIn;
         // ChangeGameState.Invoke();
     }

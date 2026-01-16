@@ -33,13 +33,13 @@ public class BettingSystem : BaseSystem
         // Fold 表示弃牌，玩家不参与本轮
         character.HasActed   = true;
         character.ActionType = ActionType.Fold;
-        
+
         // 设置对手也完成操作，以便结束下注环节
         character.Enemy.HasActed = true;
-        
+
         character.Event.CharacterFold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
-        
+
         // 弃牌后立即进入结算或下一阶段
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
@@ -47,16 +47,16 @@ public class BettingSystem : BaseSystem
     private void Call(Character character)
     {
         // Call 表示跟注，把当前下注补齐
-        var enemy     = character.Enemy;
-        var diff      = enemy.CurrentBet - character.CurrentBet;
-        
-        if (diff > 0)
+        var enemy = character.Enemy;
+        var diff  = enemy.CurrentBet - character.CurrentBet;
+
+        if (diff > 0 && character.WantToBet >= diff)
         {
-            var actualBet = Math.Min(diff, character.Chips);
+            var actualBet = Math.Min(character.WantToBet, character.Chips);
             character.Event.CharacterModifyChips.Invoke(-actualBet);
+            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
             character.HasActed   = true;
-            character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Call;
-            
+            character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Call;
             if (character.ActionType == ActionType.AllIn)
             {
                 GlobalEventCenter.AllIn.Invoke();
@@ -77,22 +77,23 @@ public class BettingSystem : BaseSystem
     {
         // Raise 表示加注
         // character.WantToBet 是玩家输入的总下注额，应该包含要跟的数额和额外加的数额
-        var enemy = character.Enemy;
+        var enemy             = character.Enemy;
         var totalAmountNeeded = character.WantToBet; // 假设 WantToBet 已经是要下注的总额（相对于本轮开始时）
-        
+
         // 实际上在 UI 中，Raise 可能是“加注到多少”或者“额外加多少”
         // 根据现有代码：var raiseAmount = character.WantToBet + character.CurrentBet;
         // 看来 WantToBet 是额外增加的数额
-        
+
         var totalToBet = character.WantToBet + (enemy.CurrentBet - character.CurrentBet);
-        
+
         if (totalToBet > 0)
         {
             var actualBet = Math.Min(totalToBet, character.Chips);
             character.Event.CharacterModifyChips.Invoke(-actualBet);
+            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
             character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Raise;
             character.HasActed   = true;
-            
+
             // 加注后，对手需要再次行动
             enemy.HasActed = false;
 
@@ -166,7 +167,7 @@ public class BettingSystem : BaseSystem
         if (PlayerAtt == null || NpcAtt == null) return;
         // 获得当前下注的人
         var curCharacter = GetCurBetCharacter();
-        
+
         if (curCharacter == null)
         {
             // 如果已经没有人可以下注（本轮结束）
@@ -259,11 +260,11 @@ public class BettingSystem : BaseSystem
         // 记录当前盲注下注
         smallBlindPlayer.Event.CharacterModifyChips.Invoke(-smallBlind);
         bigBlindPlayer.Event.CharacterModifyChips.Invoke(-bigBlind);
-        
+
         // 盲注阶段结束后，需要重置 HasActed，因为 PreFlop 还要正常行动
         // 在德州扑克中，PreFlop 小盲先行动，大盲最后行动（如果是两人局）
         smallBlindPlayer.HasActed = false;
-        bigBlindPlayer.HasActed = false;
+        bigBlindPlayer.HasActed   = false;
 
         Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {smallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {bigBlind}。");
     }
@@ -302,31 +303,33 @@ public class BettingSystem : BaseSystem
             return null;
         }
 
-        // 决定谁该行动
-        // 如果是第一轮（PreFlop）且没人行动过（除了盲注），大盲位最后行动
-        // 这里简化逻辑：谁的 CurrentBet 低谁行动；如果相等，庄家的对手先行动（非 PreFlop）或小盲先行动。
-        
+        // 如果有玩家的下注低于最高下注，则该玩家需要补上（跟注或全下）
         if (PlayerAtt.CurrentBet < maxBet) return PlayerAtt;
-        if (NpcAtt.CurrentBet < maxBet) return NpcAtt;
+        if (NpcAtt.CurrentBet    < maxBet) return NpcAtt;
 
-        // 下注相等的情况下，看谁还没行动
-        if (!PlayerAtt.HasActed && !NpcAtt.HasActed)
+        // 到这里说明两者 CurrentBet 相等，考虑 check 的情况与行动顺序
+        // 如果有人还没行动，优先让未行动的人行动；并且如果对手已 Check，当前未行动者可直接 Check
+        if (!PlayerAtt.HasActed || !NpcAtt.HasActed)
         {
-            // 谁先开始？通常是非庄家先开始（在 Flop/Turn/River），
-            // 但在 PreFlop 是庄家先开始（如果是两人局，小盲是庄家，大盲是对手）
-            // 这里的业务逻辑定义：PlayerAtt.SelfSaveData.IsDealer
-            return PlayerAtt.SelfSaveData.IsDealer ? NpcAtt : PlayerAtt;
+            // 对手已经做出 Check，当前未行动者可以直接 Check
+            if (!PlayerAtt.HasActed && NpcAtt.HasActed && NpcAtt.ActionType == ActionType.Check)
+                return PlayerAtt;
+
+            if (!NpcAtt.HasActed && PlayerAtt.HasActed && PlayerAtt.ActionType == ActionType.Check)
+                return NpcAtt;
+
+            // 如果都未行动，按照庄家规则决定先手（非 PreFlop: 非庄家先；此处统一使用 PlayerAtt.SelfSaveData.IsDealer 规则）
+            if (!PlayerAtt.HasActed && !NpcAtt.HasActed)
+                return PlayerAtt.SelfSaveData.IsDealer ? NpcAtt : PlayerAtt;
+
+            // 只有一人未行动，则该人行动
+            if (!PlayerAtt.HasActed) return PlayerAtt;
+            if (!NpcAtt.HasActed) return NpcAtt;
         }
 
-        if (!PlayerAtt.HasActed) return PlayerAtt;
-        if (!NpcAtt.HasActed) return NpcAtt;
-
-        // 如果逻辑走到这里，说明可能出现了意料之外的状态（例如下注不平但都HasActed=true，但这在Call/Raise逻辑中应该被处理了）
-        // 为了安全起见，如果还是无法确定，且下注不平，让少的人行动
+        // 兜底：如果下注不等但之前未被捕获，让下注较少者行动
         if (PlayerAtt.CurrentBet != NpcAtt.CurrentBet)
-        {
             return PlayerAtt.CurrentBet < NpcAtt.CurrentBet ? PlayerAtt : NpcAtt;
-        }
 
         return null;
     }

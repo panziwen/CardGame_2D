@@ -14,9 +14,9 @@ public class AISystem : BaseSystem
     private void AIBet(Character self)
     {
         // 验证桌面是否有效
-        var enemy = self.Enemy;
+        var enemy  = self.Enemy;
         var toCall = enemy.CurrentBet - self.Attribute.CurrentBet;
-        
+
         // 处理特殊情况：对手已弃牌或全下
         if (enemy.ActionType == ActionType.Fold || enemy.ActionType == ActionType.AllIn)
         {
@@ -29,10 +29,10 @@ public class AISystem : BaseSystem
             {
                 // 对手 All In，我方只能 Call 或 Fold
                 var handStrength = EvaluateHandStrength(self);
-                var action = handStrength > 0.6f ? ActionType.Call : ActionType.Fold;
+                var action       = handStrength > 0.6f ? ActionType.Call : ActionType.Fold;
                 SetAction(self, toCall, 0, action);
             }
-            
+
             // 轮换行动
             FinishBettingTurn();
             return;
@@ -42,15 +42,15 @@ public class AISystem : BaseSystem
         var handStrengthEval = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
         //node 这里需要给AI添加一个思考时间模拟操作
         var selfAction = GetActionByLevel(self, handStrengthEval); // 根据级别和牌力确定意图
-        
+
         // 如果意图是 Raise，决定加多少
-        var minRaise = 20; // 假设最小加注额
+        var minRaise = DataStream.I.CurGameSaveData.MinBet; // 假设最小加注额
         if (selfAction == ActionType.Raise)
         {
-            self.Attribute.WantToBet = minRaise; 
+            self.Attribute.WantToBet = minRaise;
         }
 
-        SetAction(self, toCall, minRaise, selfAction);           // 执行决定的行动
+        SetAction(self, toCall, minRaise, selfAction); // 执行决定的行动
 
         FinishBettingTurn();
     }
@@ -78,10 +78,15 @@ public class AISystem : BaseSystem
     // 初级AI：完全基于阈值，比较保守，容易预测
     private ActionType JuniorIntention(Character self, float handStrength)
     {
+        var isPreFlop = DataStream.I.CurGameSaveData.PublicCard.Count == 0;
         return handStrength switch
         {
-            < 0.4f  => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.6f  => DataStream.I.CurGameSaveData.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.4f => DataStream.I.CurGameSaveData.MinBet > 0
+                          ? ActionType.Fold
+                          : (isPreFlop ? ActionType.Call : ActionType.Check),
+            < 0.6f => DataStream.I.CurGameSaveData.MinBet == 0
+                          ? (isPreFlop ? ActionType.Call : ActionType.Check)
+                          : ActionType.Call,
             < 0.85f => ActionType.Call,
             < 0.95f => ActionType.Raise,
             _       => ActionType.AllIn
@@ -94,10 +99,15 @@ public class AISystem : BaseSystem
         var randomFactor = Random.Range(-0.05f, 0.05f);
         var strength     = handStrength + randomFactor;
 
+        var isPreFlop = DataStream.I.CurGameSaveData.PublicCard.Count == 0;
         return strength switch
         {
-            < 0.35f => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.55f => DataStream.I.CurGameSaveData.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.35f => DataStream.I.CurGameSaveData.MinBet > 0
+                           ? ActionType.Fold
+                           : (isPreFlop ? ActionType.Call : ActionType.Check),
+            < 0.55f => DataStream.I.CurGameSaveData.MinBet == 0
+                           ? (isPreFlop ? ActionType.Call : ActionType.Check)
+                           : ActionType.Call,
             < 0.8f  => ActionType.Call,
             < 0.93f => ActionType.Raise,
             _       => ActionType.AllIn
@@ -116,9 +126,12 @@ public class AISystem : BaseSystem
 
         if (isBluffing) return ActionType.Raise;
 
+        var isPreFlop = DataStream.I.CurGameSaveData.PublicCard.Count == 0;
         return handStrength switch
         {
-            < 0.3f  => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.3f => DataStream.I.CurGameSaveData.MinBet > 0
+                          ? ActionType.Fold
+                          : (isPreFlop ? ActionType.Call : ActionType.Check),
             < 0.5f  => ActionType.Call,
             < 0.75f => Random.value < 0.3f ? ActionType.Raise : ActionType.Call,
             < 0.9f  => ActionType.Raise,
@@ -144,9 +157,10 @@ public class AISystem : BaseSystem
             return ActionType.Call;
         }
 
+        var isPreFlop = DataStream.I.CurGameSaveData.PublicCard.Count == 0;
         return handStrength switch
         {
-            < 0.25f => DataStream.I.CurGameSaveData.MinBet > 50 ? ActionType.Fold : ActionType.Call, // 没好牌也可能跟小注
+            < 0.25f => DataStream.I.CurGameSaveData.MinBet > 50 ? ActionType.Fold : ActionType.Call,
             < 0.45f => ActionType.Call,
             < 0.7f  => ActionType.Raise,
             < 0.9f  => ActionType.Raise,
@@ -184,7 +198,7 @@ public class AISystem : BaseSystem
             Debug.Log($"{self.CharacterName} AI({self.AILevel})自动掷骰子。");
             // 根据AI等级和手牌强度决定是否使用骰子
             var handStrength = EvaluateHandStrength(self);
-            
+
             var useThreshold = self.AILevel switch
             {
                 AILevel.Junior       => 0.4f,

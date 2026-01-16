@@ -37,13 +37,15 @@ public partial class SaveSystemClass
             if (DataStream.I.PlayerAtt != null)
                 SidePot.Add(DataStream.I.PlayerAtt.CharacterName, 0);
             if (DataStream.I.NpcAtt != null)
-                SidePot.Add(DataStream.I.NpcAtt.CharacterName,    0);
+                SidePot.Add(DataStream.I.NpcAtt.CharacterName, 0);
         }
 
         public void SetBlinds(int bb, int sb)
         {
             BigBlind   = bb;
             SmallBlind = sb;
+            LastBet    = SmallBlind;
+            CurrentBet = BigBlind;
         }
 
         public void SetCurrentBet(int bet)

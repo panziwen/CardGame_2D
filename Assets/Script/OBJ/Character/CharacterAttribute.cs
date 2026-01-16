@@ -91,7 +91,15 @@ public class CharacterAttribute : BaseSystem
     private void Bet()
     {
         if (IsPlayer)
+        {
+            if (Enemy.HasActed && DataStream.I.CurrentState == GameState.PreFlopBetting)
+            {
+                HasActed = true;
+                GlobalEventCenter.RotateAction.Invoke();
+            }
+
             GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
+        }
         else
             GlobalEventCenter.AIBet.Invoke(Self);
     }
@@ -119,13 +127,13 @@ public class CharacterAttribute : BaseSystem
     public void ExecuteUseDice(DiceAttribute dice)
     {
         if (dice == null) return;
-        
+
         Debug.Log($"{CharacterName}正在使用骰子: {dice.Sides}面");
         DataStream.I.RemoveCharacterDice(IsPlayer, dice);
         dicePackger.Remove(dice);
         dice.InitDice(Self);
         HasUsedDice = true;
-        
+
         // 骰子使用后可能产生效果，比如改变手牌、增加点数等
         GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { dice });
     }
@@ -139,7 +147,7 @@ public class CharacterAttribute : BaseSystem
         if (Chips < 0) Chips = 0;
         var actualDelta      = Chips - oldChips; // 实际变化量
         // 如果是下注（减少筹码），CurrentBet 增加实际减少的数量
-        if (actualDelta < 0) CurrentBet = -actualDelta;
+        if (actualDelta < 0) CurrentBet += -actualDelta;
         GlobalUIManager.I.gamePanel_InGame.RefreshData();
     }
 
@@ -155,6 +163,7 @@ public class CharacterAttribute : BaseSystem
         SelfSaveData.Score = 0;
         HasActed = (ActionType is ActionType.Fold or ActionType.AllIn) ||
                    (Enemy.ActionType is ActionType.Fold);
+        CurrentBet = 0;
     }
 
     private void SetCurrentDice(List<DiceAttribute> dice)
@@ -176,10 +185,11 @@ public class CharacterAttribute : BaseSystem
             SelfSaveData.CardInHand.Clear();
             SelfSaveData.Score = 0;
         }
-        ActionType         = ActionType.None;
-        HasActed           = false;
-        CurrentBet         = 0;
-        HasUsedDice        = false;
+
+        ActionType  = ActionType.None;
+        HasActed    = false;
+        CurrentBet  = 0;
+        HasUsedDice = false;
     }
 
     protected sealed override void EventListener()

@@ -124,6 +124,7 @@ public class TableSystem : BaseSystem
                 {
                     OnDealPhaseFinished();
                 }
+
                 // 否则等待 TableAfterDealCheck (来自 FlipAni 的回调) 再次触发此方法
                 return;
             }
@@ -261,12 +262,13 @@ public class TableSystem : BaseSystem
         if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
         {
             var publicCards = _allCardCells.Where(c => c.owner == BelongTo.Public).ToList();
-            if (publicCards.Count < GetPublicTargetCount(CurrentState) || 
+            if (publicCards.Count < GetPublicTargetCount(CurrentState) ||
                 publicCards.Any(c => !c.IsFaceUp || c.IsFlipping))
             {
                 return;
             }
         }
+
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
@@ -277,7 +279,6 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.TableCallCard.AddListener(StartDealPhase);
         GlobalEventCenter.TableGetCard.AddListener(GetCard);
         GlobalEventCenter.TableAfterDealCheck.AddListener(OnOneCardDealt);
-        GlobalEventCenter.TableCheckNextState.AddListener(CheckNextState);
         GlobalEventCenter.TableNewGameInit.AddListener(TableNewGameInit);
         GlobalEventCenter.TableFlipAllCard.AddListener(FlipAllCard);
         GlobalEventCenter.TableReTurn.AddListener(ReTurn);
