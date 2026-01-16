@@ -208,13 +208,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         }
 
         GlobalEventCenter.GameFlowEndRound.Invoke();
-        return;
         GlobalEventCenter.DS_CurGameSaveDataReset.Invoke(); // 先重置基础存档数据
-        GlobalEventCenter.CharacterNewTurnReset.Invoke();   // 再重置角色属性（会用到存档数据引用）
-        GlobalEventCenter.TableReTurn.Invoke();
-        GlobalEventCenter.StartGameCardSystemInit.Invoke();
-        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
-        ChangeGameState.Invoke();
     }
 
     #endregion

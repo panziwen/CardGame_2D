@@ -12,6 +12,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  TableSceneInterface         npcTablePanel;
     [SerializeField]  public  GameSceneInterfaceInGame    gamePanel_InGame;
     [SerializeField]  public  GameSceneInterfaceNotInGame gamePanel_NotInGame;
+    [SerializeField]  public  ContinuePanel               continuePanel;
     [SerializeField]  public  BettingPanel                bettingPanel;
     [SerializeField]  public  BettingRaise                bettingRaise;
     [SerializeField]  public  UITransition                transition;
