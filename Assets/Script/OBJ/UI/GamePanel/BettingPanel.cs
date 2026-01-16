@@ -89,10 +89,7 @@ public class BettingPanel : BaseUI
         if (self.HasActed)
         {
             ClosePanel();
-            if (DataStream.I.NextState)
-                DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
-            else
-                DataStream.I.EventCenter.RotateAction.Invoke();
+            GlobalEventCenter.RotateAction.Invoke();
         }
     }
 }

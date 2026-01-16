@@ -15,19 +15,9 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         ChangeGameState.AddListener(ChangeNextStep);
         GlobalEventCenter.GameStart.AddListener(StartGame);
         GlobalEventCenter.OnPhaseCompleted.AddListener(() => { ChangeGameState.Invoke(); });
-        GlobalEventCenter.AllIn.AddListener(OnSomeoneAllIn);
+        GlobalEventCenter.AllIn.AddListener(SomeOneAllIn);
     }
 
-    private void OnSomeoneAllIn()
-    {
-        // 只有在投注阶段有人 All In 时才切换状态
-        if (DataStream.I.CurrentState is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting)
-        {
-            DataStream.I.CurrentState = GameState.SomeOneAllIn;
-            // 延迟一点触发或者直接进入下一步
-            OnPhaseStart();
-        }
-    }
 
     private void ConnectCharacter()
     {
@@ -153,7 +143,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     {
         // 如果有人 All In，我们需要跳过剩余的投注阶段，直接发完所有的公共牌
         // 德州扑克中，如果 PreFlop 有人 All In，则发 Flop -> Turn -> River -> Showdown
-        
+
         // 如果是在 RiverBetting 时 All In，后面没有发牌阶段了，直接进入 Showdown
         if (DataStream.I.CurrentState == GameState.RiverBetting)
         {
@@ -162,9 +152,9 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             return;
         }
 
-        // 这里的跳转逻辑已经在 ChangeNextStep 中通过 case GameState.SomeOneAllIn 进行了设置
-        // 调用 OnPhaseCompleted 会触发 ChangeGameState (ChangeNextStep)
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        // 标记处于 All In 状态流程
+        DataStream.I.CurrentState = GameState.SomeOneAllIn;
+        // ChangeGameState.Invoke();
     }
 
     private void Showdown()
@@ -172,11 +162,11 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         // 比牌阶段：先让玩家/AI决定是否使用骰子
         // 这里可以加入一个专门的阶段处理骰子
         GlobalEventCenter.CharacterUseDice.Invoke();
-        
+
         // 延迟一点发剩余公共牌并翻开
         GlobalEventCenter.TableCallCard.Invoke(DataStream.I.CurrentState);
         GlobalEventCenter.TableFlipAllCard.Invoke();
-        
+
         // 如果有人弃牌了，结算逻辑可能需要区分
         // 这里触发结算事件（假设后面有系统处理结算）
         // GlobalEventCenter.DoSettlement.Invoke();
@@ -192,12 +182,13 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         }
 
         GlobalEventCenter.GameFlowEndRound.Invoke();
-        return;GlobalEventCenter.DS_CurGameSaveDataReset.Invoke(); // 先重置基础存档数据
+        return;
+        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke(); // 先重置基础存档数据
         GlobalEventCenter.CharacterNewTurnReset.Invoke();   // 再重置角色属性（会用到存档数据引用）
         GlobalEventCenter.TableReTurn.Invoke();
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
         GlobalEventCenter.BettingSystemNewGameInit.Invoke();
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        ChangeGameState.Invoke();
     }
 
     #endregion

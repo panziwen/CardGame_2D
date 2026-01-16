@@ -116,6 +116,18 @@ public class TableSystem : BaseSystem
     {
         if (_phaseDealtCount >= _phaseTargetCount)
         {
+            // 如果是在发公共牌，需要检查是否所有牌都翻开并停止翻转
+            if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
+            {
+                if (PublicCardCells.Count >= GetPublicTargetCount(CurrentState) &&
+                    _allCardCells.Where(c => c.owner == BelongTo.Public).All(c => c.IsFaceUp && !c.IsFlipping))
+                {
+                    OnDealPhaseFinished();
+                }
+                // 否则等待 TableAfterDealCheck (来自 FlipAni 的回调) 再次触发此方法
+                return;
+            }
+
             OnDealPhaseFinished();
             return;
         }
@@ -129,6 +141,14 @@ public class TableSystem : BaseSystem
 
         DrawOneCard();
     }
+
+    private int GetPublicTargetCount(GameState state) => state switch
+    {
+        GameState.DealFlop  => 3,
+        GameState.DealTurn  => 4,
+        GameState.DealRiver => 5,
+        _                   => 0
+    };
 
     private void OnOneCardDealt()
     {
@@ -206,19 +226,19 @@ public class TableSystem : BaseSystem
         }
 
         if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
-            PublicCardCells.Any(d => d.Parent.IsFaceUp))
+            _allCardCells.Where(c => c.owner == BelongTo.Public).All(c => c.IsFaceUp && !c.IsFlipping))
         {
             OnDealPhaseFinished();
         }
 
         if (CurrentState == GameState.DealTurn && PublicCardCells.Count >= 4 &&
-            PublicCardCells.Any(d => d.Parent.IsFaceUp))
+            _allCardCells.Where(c => c.owner == BelongTo.Public).All(c => c.IsFaceUp && !c.IsFlipping))
         {
             OnDealPhaseFinished();
         }
 
         if (CurrentState == GameState.DealRiver && PublicCardCells.Count >= 5 &&
-            PublicCardCells.Any(d => d.Parent.IsFaceUp))
+            _allCardCells.Where(c => c.owner == BelongTo.Public).All(c => c.IsFaceUp && !c.IsFlipping))
         {
             OnDealPhaseFinished();
         }
@@ -237,6 +257,16 @@ public class TableSystem : BaseSystem
 
     private void OnDealPhaseFinished()
     {
+        // 增加防御性检查，确保公共牌发完且翻开
+        if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
+        {
+            var publicCards = _allCardCells.Where(c => c.owner == BelongTo.Public).ToList();
+            if (publicCards.Count < GetPublicTargetCount(CurrentState) || 
+                publicCards.Any(c => !c.IsFaceUp || c.IsFlipping))
+            {
+                return;
+            }
+        }
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 

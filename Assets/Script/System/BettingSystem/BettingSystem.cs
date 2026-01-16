@@ -298,6 +298,7 @@ public class BettingSystem : BaseSystem
         // 如果两人都已行动且下注相等，本轮结束
         if (PlayerAtt.HasActed && NpcAtt.HasActed && PlayerAtt.CurrentBet == NpcAtt.CurrentBet)
         {
+            Debug.Log($"下注结束: PlayerActed={PlayerAtt.HasActed}, NpcActed={NpcAtt.HasActed}, PlayerBet={PlayerAtt.CurrentBet}, NpcBet={NpcAtt.CurrentBet}");
             return null;
         }
 
@@ -319,6 +320,13 @@ public class BettingSystem : BaseSystem
 
         if (!PlayerAtt.HasActed) return PlayerAtt;
         if (!NpcAtt.HasActed) return NpcAtt;
+
+        // 如果逻辑走到这里，说明可能出现了意料之外的状态（例如下注不平但都HasActed=true，但这在Call/Raise逻辑中应该被处理了）
+        // 为了安全起见，如果还是无法确定，且下注不平，让少的人行动
+        if (PlayerAtt.CurrentBet != NpcAtt.CurrentBet)
+        {
+            return PlayerAtt.CurrentBet < NpcAtt.CurrentBet ? PlayerAtt : NpcAtt;
+        }
 
         return null;
     }
