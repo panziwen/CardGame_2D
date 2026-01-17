@@ -119,7 +119,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private void StartRound()
     {
         GlobalEventCenter.ChoseDealer.Invoke();
-        GlobalEventCenter.ChoseDealer.Invoke();
+        GlobalEventCenter.TableShow.Invoke();
         GlobalEventCenter.GetDiceToCharacter.Invoke();
     }
 

@@ -16,6 +16,13 @@ public class TableView : OBJ
     {
         _allGameUseData = allGameUseData;
         CoroutineHost.I.Run(InitRoutine(onInitComplete));
+        GlobalEventCenter.TableShow.RemoveAllListeners();
+        GlobalEventCenter.TableShow.AddListener(() =>
+        {
+            publicCardBoxParent.Show();
+            playerCardBoxParent.Show();
+            npcCardBoxParent.Show();
+        });
     }
 
     private IEnumerator InitRoutine(Action onInitComplete)
@@ -84,9 +91,6 @@ public class TableView : OBJ
 
     public void ShowAll()
     {
-        publicCardBoxParent.Show();
-        playerCardBoxParent.Show();
-        npcCardBoxParent.Show();
         playerCardBoxParent.ShowAllCell();
         npcCardBoxParent.ShowAllCell();
         publicCardBoxParent.ShowAllCell();
