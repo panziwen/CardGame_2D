@@ -33,15 +33,11 @@ public class BettingSystem : BaseSystem
         // Fold 表示弃牌，玩家不参与本轮
         character.HasActed   = true;
         character.ActionType = ActionType.Fold;
-
-        // 设置对手也完成操作，以便结束下注环节
-        character.Enemy.HasActed = true;
-
+        
+        // 触发弃牌事件（不要在这里直接触发 OnPhaseCompleted，
+        // 否则可能导致 GameFlow 被推进多次或跳过阶段）
         character.Event.CharacterFold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
-
-        // 弃牌后立即进入结算或下一阶段
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
     private void Call(Character character)
