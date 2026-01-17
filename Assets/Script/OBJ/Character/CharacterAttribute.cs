@@ -145,10 +145,18 @@ public class CharacterAttribute : BaseSystem
         var oldChips = Chips;
         Chips += delta;
         if (Chips < 0) Chips = 0;
-        var actualDelta      = Chips - oldChips; // 实际变化量
+        var actualDelta = Chips - oldChips; // 实际变化量
+
+        Debug.Log($"ModifyChips called on {CharacterName}: delta={delta}, oldChips={oldChips}, newChips={Chips}, actualDelta={actualDelta}");
+
         // 如果是下注（减少筹码），CurrentBet 增加实际减少的数量
-        if (actualDelta < 0) CurrentBet += -actualDelta;
-        GlobalUIManager.I.gamePanel_InGame.RefreshData();
+        if (actualDelta < 0)
+        {
+            CurrentBet += -actualDelta;
+            Debug.Log($"Updated CurrentBet for {CharacterName}: CurrentBet={CurrentBet}");
+        }
+
+        GlobalUIManager.I.gamePanel_InGame?.RefreshData();
     }
 
     // 新回合重置手牌和积分

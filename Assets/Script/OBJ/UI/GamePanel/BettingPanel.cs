@@ -63,6 +63,9 @@ public class BettingPanel : BaseUI
 
     private void CallEvent()
     {
+        // 设置为需要补齐的注额（对手当前下注 - 我已下注）
+        var toCall = Math.Max(0, self.Enemy.CurrentBet - self.CurrentBet);
+        self.WantToBet = toCall;
         SetAction(ActionType.Call);
     }
 

@@ -44,26 +44,33 @@ public class BettingSystem : BaseSystem
     {
         // Call 表示跟注，把当前下注补齐
         var enemy = character.Enemy;
-        var diff  = enemy.CurrentBet - character.CurrentBet;
+        var diff = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
 
-        if (diff > 0 && character.WantToBet >= diff)
+        // 如果没有需要跟注的数额，视为 Check
+        if (diff == 0)
         {
-            var actualBet = Math.Min(character.WantToBet, character.Chips);
-            character.Event.CharacterModifyChips.Invoke(-actualBet);
-            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
-            character.HasActed   = true;
-            character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Call;
-            if (character.ActionType == ActionType.AllIn)
-            {
-                GlobalEventCenter.AllIn.Invoke();
-                character.Event.AllIn.Invoke();
-            }
-        }
-        else
-        {
-            // 如果已经平了或者更高，Check
             Check(character);
             return;
+        }
+
+        // 期望跟注数优先使用 character.WantToBet（UI 已设置为 toCall），否则使用 diff
+        var intended = Math.Max(diff, character.WantToBet);
+        var actualBet = Math.Min(intended, character.Chips);
+
+        // 调试日志：记录下注前后状态
+        Debug.Log($"{character.CharacterName} attempting to Call: intended={intended}, actualBet={actualBet}, beforeChips={character.Chips}");
+
+        // 扣除筹码并记录到池中
+        character.Event.CharacterModifyChips.Invoke(-actualBet);
+        DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
+        Debug.Log($"{character.CharacterName} after Call: chips={character.Chips}, CurrentBet={character.CurrentBet}");
+
+        character.HasActed   = true;
+        character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Call;
+        if (character.ActionType == ActionType.AllIn)
+        {
+            GlobalEventCenter.AllIn.Invoke();
+            character.Event.AllIn.Invoke();
         }
 
         Debug.Log($"{character.CharacterName}Call");
@@ -82,28 +89,30 @@ public class BettingSystem : BaseSystem
 
         var totalToBet = character.WantToBet + (enemy.CurrentBet - character.CurrentBet);
 
-        if (totalToBet > 0)
-        {
-            var actualBet = Math.Min(totalToBet, character.Chips);
-            character.Event.CharacterModifyChips.Invoke(-actualBet);
-            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
-            character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Raise;
-            character.HasActed   = true;
-
-            // 加注后，对手需要再次行动
-            enemy.HasActed = false;
-
-            if (character.ActionType == ActionType.AllIn)
+            if (totalToBet > 0)
             {
-                GlobalEventCenter.AllIn.Invoke();
-                character.Event.AllIn.Invoke();
+                var actualBet = Math.Min(totalToBet, character.Chips);
+                Debug.Log($"{character.CharacterName} attempting to Raise: totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
+                character.Event.CharacterModifyChips.Invoke(-actualBet);
+                DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
+                Debug.Log($"{character.CharacterName} after Raise: chips={character.Chips}, CurrentBet={character.CurrentBet}");
+                character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Raise;
+                character.HasActed   = true;
+
+                // 加注后，对手需要再次行动
+                enemy.HasActed = false;
+
+                if (character.ActionType == ActionType.AllIn)
+                {
+                    GlobalEventCenter.AllIn.Invoke();
+                    character.Event.AllIn.Invoke();
+                }
             }
-        }
-        else
-        {
-            Call(character);
-            return;
-        }
+            else
+            {
+                Call(character);
+                return;
+            }
 
         Debug.Log($"{character.CharacterName}Raise");
     }
