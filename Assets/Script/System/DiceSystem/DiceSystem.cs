@@ -59,7 +59,7 @@ public class DiceSystem : BaseSystem
         var allDiceCells = new List<DiceAttribute>(commonDice);
         allDiceCells.AddRange(advancedDice);
         allDiceCells.AddRange(rareDice);
-        
+
         foreach (var o in allDiceCells.Where(o => PublicDiceCells.Contains(o) == false))
         {
             PublicDiceCells.Add(o);
@@ -85,26 +85,28 @@ public class DiceSystem : BaseSystem
     private void GetDiceToCharacter()
     {
         GetDiceToCharacter(PlayerAtt, out var playerDice, out var npcDice);
-        
+
         // 分配给玩家
         foreach (var dice in playerDice)
         {
             dice.InitDice(DataStream.I.Player);
             DataStream.I.AddCharacterDice(true, dice);
         }
+
         PlayerAtt.Event.CharacterSetCurrentDice.Invoke(playerDice);
-        
+
         // 分配给NPC
         foreach (var dice in npcDice)
         {
             dice.InitDice(DataStream.I.Npc);
             DataStream.I.AddCharacterDice(false, dice);
         }
+
         NpcAtt.Event.CharacterSetCurrentDice.Invoke(npcDice);
-        
+
         // 同步公共池状态到TableSystem
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
-        
+
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
@@ -209,7 +211,7 @@ public class DiceSystem : BaseSystem
             }
             else
             {
-                Debug.LogException(new Exception("Dice is Null,Place Check"));
+                Debug.LogError("Dice is Null,Place Check");
             }
         }
 

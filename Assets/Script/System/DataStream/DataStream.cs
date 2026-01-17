@@ -149,8 +149,9 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (CurGameSaveData.PublicDicePool.Any(d => d.DiceType == dice.DiceType))
         {
-             // 避免重复添加相同的骰子引用，或者根据业务逻辑处理
+            // 避免重复添加相同的骰子引用，或者根据业务逻辑处理
         }
+
         CurGameSaveData.PublicDicePool.Add(new SaveSystemClass.DiceInHand()
         {
             DiceType = dice.DiceType,
@@ -162,7 +163,7 @@ public class DataStream : CustomSingleton<DataStream>
         var data = CurGameSaveData.PublicDicePool.FirstOrDefault(d => d.DiceType == dice.DiceType);
         if (data == null)
         {
-            Debug.LogException(new Exception($"存档中无{dice.DiceType}的骰子,请检查代码"));
+            Debug.LogError($"存档中无{dice.DiceType}的骰子,请检查代码");
             return;
         }
 
@@ -188,6 +189,7 @@ public class DataStream : CustomSingleton<DataStream>
             Debug.LogException(new Exception($"存档中无{dice.DiceType}的骰子,请检查代码"));
             return;
         }
+
         curDice.Remove(data);
     }
 
