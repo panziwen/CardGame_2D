@@ -226,43 +226,6 @@ public class TableSystem : BaseSystem
         }
     }
 
-    private void CheckNextState()
-    {
-        if (CurrentState == GameState.DealHoleCards && PlayerAtt.AllCardInHandHadChecked)
-        {
-            OnDealPhaseFinished();
-        }
-
-        if (CurrentState == GameState.DealFlop && PublicCardCells.Count >= 3 &&
-            _allCardCells.Where(c => c.owner == BelongTo.Public).All(c => c.IsFaceUp && !c.IsFlipping))
-        {
-            OnDealPhaseFinished();
-        }
-
-        if (CurrentState == GameState.DealTurn && PublicCardCells.Count >= 4 &&
-            _allCardCells.Where(c => c.owner == BelongTo.Public).All(c => c.IsFaceUp && !c.IsFlipping))
-        {
-            OnDealPhaseFinished();
-        }
-
-        if (CurrentState == GameState.DealRiver && PublicCardCells.Count >= 5 &&
-            _allCardCells.Where(c => c.owner == BelongTo.Public).All(c => c.IsFaceUp && !c.IsFlipping))
-        {
-            OnDealPhaseFinished();
-        }
-
-        if (CurrentState == GameState.Showdown && PlayerAtt.HasActed && NpcAtt.HasActed)
-        {
-            OnDealPhaseFinished();
-
-            var data = _allCardCells.Find(d => !d.IsFlipping && !d.IsFaceUp);
-            if (data != null)
-            {
-                FlipAllCard();
-            }
-        }
-    }
-
     private void OnDealPhaseFinished()
     {
         // 增加防御性检查，确保公共牌发完且翻开
@@ -298,5 +261,6 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
         GlobalEventCenter.StartGameDiceSystemInit.Invoke();
+        GlobalEventCenter.TableShow.AddListener(Table.ShowAll);
     }
 }

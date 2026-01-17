@@ -11,6 +11,36 @@ public class BettingPanel : BaseUI
     private                  Character self => DataStream.I.Player;
     // private                  BettingSystem _bettingSystem;
 
+    public override void Show()
+    {
+        base.Show();
+        UpdateButtonsByState();
+    }
+
+    private void UpdateButtonsByState()
+    {
+        if (self == null || self.Enemy == null) return;
+
+        var myBet    = self.Attribute.CurrentBet;
+        var enemyBet = self.Enemy.Attribute.CurrentBet;
+        var toCall   = enemyBet - myBet;
+
+        // Check 仅在无需补注时可见
+        Check.gameObject.SetActive(toCall <= 0);
+
+        // Call 仅在需要补注且有筹码时可见
+        Call.gameObject.SetActive(toCall > 0 && self.Chips > 0);
+
+        // Raise 仅在有多于跟注筹码时可见（可加注）
+        Raise.gameObject.SetActive(self.Chips > Math.Max(0, toCall));
+
+        // Fold 在有需要跟注时可见（也可视为始终可见，这里只在有下注需应对时显示）
+        Fold.gameObject.SetActive(toCall > 0);
+
+        // AllIn 仅在有筹码时可见
+        AllIn.gameObject.SetActive(self.Chips > 0);
+    }
+
     protected override void Init()
     {
         base.Init();

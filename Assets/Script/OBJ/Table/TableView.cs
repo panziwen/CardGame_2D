@@ -57,9 +57,9 @@ public class TableView : OBJ
 
     public void HideAll()
     {
-        publicCardBoxParent.Show();
-        playerCardBoxParent.Show();
-        npcCardBoxParent.Show();
+        publicCardBoxParent.Hide();
+        playerCardBoxParent.Hide();
+        npcCardBoxParent.Hide();
         playerCardBoxParent.CloseAllCell();
         npcCardBoxParent.CloseAllCell();
         publicCardBoxParent.CloseAllCell();
@@ -84,6 +84,9 @@ public class TableView : OBJ
 
     public void ShowAll()
     {
+        publicCardBoxParent.Show();
+        playerCardBoxParent.Show();
+        npcCardBoxParent.Show();
         playerCardBoxParent.ShowAllCell();
         npcCardBoxParent.ShowAllCell();
         publicCardBoxParent.ShowAllCell();

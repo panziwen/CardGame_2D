@@ -41,6 +41,7 @@ public class ContinuePanel : BaseUI
         GlobalEventCenter.TableReTurn.Invoke();
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
         GlobalEventCenter.BettingSystemNewGameInit.Invoke();
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
     private void OnExitClicked()

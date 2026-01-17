@@ -23,11 +23,12 @@ public class EventCenter : BaseSystem
     public CustomEvent                      TableAfterDealCheck = new();
     public CustomEvent                      TableNewGameInit    = new();
     public CustomEvent                      EndTableInit        = new();
+    public CustomEvent                      TableShow           = new();
     public CustomEvent                      TableCallDice       = new();
 
     //CardSystem
     public CustomEvent<int> CardSystemSetDeck       = new();
-    public CustomEvent                      CardSystemBurnCard    = new();
+    public CustomEvent      CardSystemBurnCard      = new();
     public CustomEvent      StartGameCardSystemInit = new();
     public CustomEvent      CardSystemDrawCard      = new();
     public CustomEvent      BornCard                = new();
