@@ -29,11 +29,9 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        Debug.Log("进入");
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        Debug.Log("推出");
     }
 }

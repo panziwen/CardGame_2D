@@ -115,7 +115,6 @@ public class TableSystem : BaseSystem
         GameState.DealFlop      => 3,
         GameState.DealTurn      => 1,
         GameState.DealRiver     => 1,
-        GameState.Showdown      => 0,
         _                       => 0
     };
 
