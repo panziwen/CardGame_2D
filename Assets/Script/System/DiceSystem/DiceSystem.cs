@@ -204,15 +204,15 @@ public class DiceSystem : BaseSystem
 
         for (var i = 0; i < count; i++)
         {
-            var dice = PublicDiceCells.RandomList().FirstOrDefault();
-            if (dice != null)
+            if (PublicDiceCells.Count == 0)
             {
-                result.Add(dice);
+                Debug.LogError("No public dice available to draw.");
+                break;
             }
-            else
-            {
-                Debug.LogError("Dice is Null,Place Check");
-            }
+
+            var idx = Random.Range(0, PublicDiceCells.Count);   
+            var dice = PublicDiceCells[idx];
+            result.Add(dice);
         }
 
         return result;
@@ -226,6 +226,31 @@ public class DiceSystem : BaseSystem
         }
     }
 
+    // 从公共池抽取骰子并标记为已使用，通知 TableSystem 创建骰子对象
+    private void DrawDice()
+    {
+        DrawDice(1);
+    }
+
+    private void DrawDice(int count)
+    {
+        var dices = GetRandomDice(count);
+        if (dices == null || dices.Count == 0)
+        {
+            GlobalEventCenter.OnPhaseCompleted.Invoke();
+            return;
+        }
+
+        // 从公共池移除并加入已用池
+        RemovePublicDice(dices);
+        UsedDiceCells.AddRange(dices);
+
+        // 让 Table 创建骰子对象并展示
+        GlobalEventCenter.TableGetUsedDice.Invoke(dices);
+
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
+    }
+
     private void RemovePublicDice(DiceAttribute dice)
     {
         PublicDiceCells.Remove(dice);
@@ -236,6 +261,6 @@ public class DiceSystem : BaseSystem
     {
         GlobalEventCenter.StartGameDiceSystemInit.AddListener(NewGameInit);
         GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
-        // GlobalEventCenter.DrawDice.AddListener(DrawDice);
+        GlobalEventCenter.DrawDice.AddListener(DrawDice);
     }
 }

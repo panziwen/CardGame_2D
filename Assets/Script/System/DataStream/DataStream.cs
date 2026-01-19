@@ -193,8 +193,18 @@ public class DataStream : CustomSingleton<DataStream>
         curDice.Remove(data);
     }
 
+    private void DestroyCharacterOBJ()
+    {
+        if (Npc != null)
+        {
+            Destroy(Npc.gameObject);
+            Npc = null;
+        }
+    }
+
     private void EventListener()
     {
         EventCenter.DS_CurGameSaveDataReset.AddListener(CurGameSaveData.Init);
+        EventCenter.DS_BackToWorld.AddListener(DestroyCharacterOBJ);
     }
 }
