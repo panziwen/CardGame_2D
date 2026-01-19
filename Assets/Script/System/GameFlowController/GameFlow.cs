@@ -105,6 +105,10 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             case GameState.EndRound:       EndRound(); break;
             case GameState.SomeOneAllIn:   SomeOneAllIn(); break;
         }
+
+        GlobalUIManager.gamePanel_InGame.BetDis.RefreshDice();
+        GlobalUIManager.gamePanel_InGame.PlayerIcon.RefreshData();
+        GlobalUIManager.gamePanel_InGame.NpcIcon.RefreshData();
     }
 
     #endregion
