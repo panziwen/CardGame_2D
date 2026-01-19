@@ -32,8 +32,16 @@ namespace SkillSystem
                         exist.stacks += stacks;
                 }
 
-                // 重置持续时间到默认（如果 defaultDuration <=0 则保持无限）
-                exist.remainingDuration = def.defaultDuration <= 0 ? -1 : def.defaultDuration;
+                // 重置所有启用轴的持续时间到定义的默认值
+                if ((def.durationTypes & BuffDurationType.ByRound) == BuffDurationType.ByRound)
+                    exist.remainingRoundDuration = def.defaultRoundDuration <= 0 ? -1 : def.defaultRoundDuration;
+                if ((def.durationTypes & BuffDurationType.ByGameState) == BuffDurationType.ByGameState)
+                    exist.remainingGameStateDuration = def.defaultGameStateDuration <= 0 ? -1 : def.defaultGameStateDuration;
+                if ((def.durationTypes & BuffDurationType.ByMatch) == BuffDurationType.ByMatch)
+                    exist.remainingMatchDuration = def.defaultMatchDuration <= 0 ? -1 : def.defaultMatchDuration;
+                if ((def.durationTypes & BuffDurationType.ByTurn) == BuffDurationType.ByTurn)
+                    exist.remainingTurnDuration = def.defaultTurnDuration <= 0 ? -1 : def.defaultTurnDuration;
+
                 def.OnApply(gameObject, exist);
                 return exist;
             }
@@ -77,39 +85,55 @@ namespace SkillSystem
         }
 
         /// <summary>
-        /// 按“大回合”推进：遍历所有按 ByRound 的 buff，减少 remainingDuration 并在到期时移除。
+        /// 按“大回合”推进：调用此方法以减少所有按 ByRound 的 buff 的剩余 round 时长。
         /// 调用时机请由游戏主循环或回合控制器调用（例如每个大回合结束时）。
         /// </summary>
-        public void TickByRound()
+        public void TickByRound(int amount = 1)
         {
-            TickInternal(BuffDurationType.ByRound);
+            TickInternal(BuffDurationType.ByRound, amount);
         }
 
         /// <summary>
-        /// 按“游戏状态”推进：遍历所有按 ByGameState 的 buff，减少 remainingDuration 并在到期时移除。
-        /// 例如每次 Bet、每次 Draw 等事件触发时调用。
+        /// 按“游戏状态”推进：例如每次 Bet、每次 Draw 等事件触发时调用。
         /// </summary>
-        public void TickByGameState()
+        public void TickByGameState(int amount = 1)
         {
-            TickInternal(BuffDurationType.ByGameState);
+            TickInternal(BuffDurationType.ByGameState, amount);
         }
 
-        private void TickInternal(BuffDurationType tickType)
+        /// <summary>
+        /// 按“比赛/牌局”推进：当一场牌局结束并进入下一场时调用（用于像“接下来的几场牌局”这样的效果）。
+        /// </summary>
+        public void TickByMatch(int amount = 1)
+        {
+            TickInternal(BuffDurationType.ByMatch, amount);
+        }
+
+        /// <summary>
+        /// 按“回合/步”推进：回合内细粒度推进（可选）。
+        /// </summary>
+        public void TickByTurn(int amount = 1)
+        {
+            TickInternal(BuffDurationType.ByTurn, amount);
+        }
+
+        private void TickInternal(BuffDurationType tickType, int amount = 1)
         {
             // 使用倒序遍历以便安全移除
             for (int i = activeBuffs.Count - 1; i >= 0; i--)
             {
                 var inst = activeBuffs[i];
                 if (inst.definition == null) continue;
-                if (inst.definition.durationType != tickType) continue;
+                if ((inst.definition.durationTypes & tickType) != tickType) continue;
 
-                // 调用 OnTick 回调
+                // 对应轴触发 OnTick（默认实现为空）
                 inst.definition.OnTick(gameObject, inst);
 
-                if (inst.remainingDuration == -1) continue; // 无限时长
+                // 如果该轴是有限的，则减少
+                inst.Reduce(tickType, amount);
 
-                inst.remainingDuration -= 1;
-                if (inst.remainingDuration <= 0)
+                // 如果实例认为已到期（参见 BuffInstance.IsExpired），则移除
+                if (inst.IsExpired())
                 {
                     inst.definition.OnRemove(gameObject, inst);
                     activeBuffs.RemoveAt(i);
