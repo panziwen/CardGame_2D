@@ -12,12 +12,11 @@ public class BuffSkill : Skill
     [Tooltip("要应用的 Buff 定义（ScriptableObject）")]
     public BuffDefinition BuffDefinition;
 
-    [Tooltip("初始层数")]
-    public int InitialStacks = 1;
+    [Tooltip("初始层数")] public int InitialStacks = 1;
 
     // 记录被应用的实例和目标 manager，方便在 Unload 时清理
     private BuffInstance _instance;
-    private BuffManager _targetManager;
+    private BuffManager  _targetManager;
 
     protected override void OnInit()
     {
@@ -30,7 +29,8 @@ public class BuffSkill : Skill
         var go = ResolveOwnerGameObject();
         if (go == null)
         {
-            Debug.LogWarning("BuffSkill: 无法解析 Owner 的 GameObject，跳过应用 Buff。请使用 ApplyTo(GameObject) 手动应用。", this);
+            Debug.LogException(new
+                                   Exception("BuffSkill: 无法解析 Owner 的 GameObject，跳过应用 Buff。请使用 ApplyTo(GameObject) 手动应用。"));
             return;
         }
 
@@ -43,7 +43,7 @@ public class BuffSkill : Skill
         if (_targetManager != null && _instance != null && _instance.definition != null)
         {
             _targetManager.RemoveBuff(_instance.definition.buffId);
-            _instance = null;
+            _instance      = null;
             _targetManager = null;
         }
     }
@@ -55,12 +55,12 @@ public class BuffSkill : Skill
     public BuffInstance ApplyTo(GameObject target, int stacks = -1)
     {
         if (BuffDefinition == null) throw new InvalidOperationException("BuffDefinition 未设置");
-        if (stacks <= 0) stacks = InitialStacks;
+        if (stacks         <= 0) stacks = InitialStacks;
 
-        var mgr = target.GetComponent<BuffManager>();
+        var mgr              = target.GetComponent<BuffManager>();
         if (mgr == null) mgr = target.AddComponent<BuffManager>();
 
-        _instance = mgr.AddBuff(BuffDefinition, stacks);
+        _instance      = mgr.AddBuff(BuffDefinition, stacks);
         _targetManager = mgr;
         return _instance;
     }
@@ -76,9 +76,10 @@ public class BuffSkill : Skill
         var removed = mgr.RemoveBuff(BuffDefinition.buffId);
         if (removed && _targetManager == mgr)
         {
-            _instance = null;
+            _instance      = null;
             _targetManager = null;
         }
+
         return removed;
     }
 
@@ -93,7 +94,7 @@ public class BuffSkill : Skill
         if (Owner is Component comp) return comp.gameObject;
 
         // 反射尝试获取名为 "gameObject" 的属性
-        var t = Owner.GetType();
+        var t    = Owner.GetType();
         var prop = t.GetProperty("gameObject");
         if (prop != null)
         {
