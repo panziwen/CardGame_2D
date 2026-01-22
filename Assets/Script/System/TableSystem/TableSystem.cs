@@ -97,10 +97,9 @@ public class TableSystem : BaseSystem
         _phaseDealtCount  = 0;
         _phaseTargetCount = GetPhaseTargetCount(phase);
         _lastDealBelongTo.Clear();
-        _currentBelong = BelongTo.No;
-
-        // 在发牌阶段开始前，根据阶段类型进行烧卡（Burn card）处理
-        // 一般德州规则在发 Flop/Turn/River 前各烧一张牌
+        _currentBelong        = BelongTo.No;
+        PlayerAtt.HasUsedDice = false;
+        NpcAtt.HasUsedDice    = false;
         if (phase == GameState.DealFlop || phase == GameState.DealTurn || phase == GameState.DealRiver)
         {
             GlobalEventCenter.CardSystemBurnCard.Invoke();

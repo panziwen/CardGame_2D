@@ -293,6 +293,12 @@ public class DiceSystem : BaseSystem
 
     private CharacterAttribute GetCurUseDiceCharacter()
     {
+        if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
+        {
+            Debug.Log("GetCurBetCharacter 有人弃牌,直接开牌");
+            return null;
+        }
+
         if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
             return null;
         if (!PlayerAtt.HasUsedDice || !NpcAtt.HasUsedDice)

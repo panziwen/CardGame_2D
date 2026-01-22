@@ -110,11 +110,12 @@ public class CharacterAttribute : BaseSystem
 
         if (IsPlayer)
         {
+            HasUsedDice = true;
             // 玩家手动决定是否使用骰子，这里触发 UI 或 简单的逻辑
             // 假设我们现在直接用第一个骰子（仅作演示，实际应由 UI 选择）
             if (dicePackger.Count > 0)
             {
-                var dice = dicePackger[0];
+                var dice = dicePackger.FirstOrDefault();
                 ExecuteUseDice(dice);
             }
         }
@@ -126,7 +127,6 @@ public class CharacterAttribute : BaseSystem
 
     public void ExecuteUseDice(DiceAttribute dice)
     {
-        HasUsedDice = true;
         if (dice == null) return;
         Debug.Log($"{CharacterName}正在使用骰子: {dice.Sides}面");
         DataStream.I.RemoveCharacterDice(IsPlayer, dice);
