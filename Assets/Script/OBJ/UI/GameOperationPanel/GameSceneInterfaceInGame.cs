@@ -50,6 +50,7 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void DiceEvent()
     {
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
     private void MagicCardEvent()

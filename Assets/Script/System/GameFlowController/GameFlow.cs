@@ -134,8 +134,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void PreFlopBetting()
     {
-        // 下注阶段由 BettingSystem 完成后触发 OnPhaseCompleted
-        GlobalEventCenter.PlaceBet.Invoke(false);
+        GlobalEventCenter.PlaceBet.Invoke();
     }
 
     private void DealFlop()
@@ -145,7 +144,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void FlopBetting()
     {
-        GlobalEventCenter.PlaceBet.Invoke(false);
+        GlobalEventCenter.DiceTurn.Invoke();
     }
 
     private void DealTurn()
@@ -155,7 +154,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void TurnBetting()
     {
-        GlobalEventCenter.PlaceBet.Invoke(false);
+        GlobalEventCenter.DiceTurn.Invoke();
     }
 
     private void DealRiver()
@@ -165,7 +164,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void RiverBetting()
     {
-        GlobalEventCenter.PlaceBet.Invoke(false);
+        GlobalEventCenter.DiceTurn.Invoke();
     }
 
     private void SomeOneAllIn()
@@ -190,17 +189,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void Showdown()
     {
-        // 比牌阶段：先让玩家/AI决定是否使用骰子
-        // 这里可以加入一个专门的阶段处理骰子
-        GlobalEventCenter.CharacterUseDice.Invoke();
-
-        // 延迟一点发剩余公共牌并翻开
         GlobalEventCenter.TableCallCard.Invoke(DataStream.I.CurrentState);
         GlobalEventCenter.TableFlipAllCard.Invoke();
-
-        // 如果有人弃牌了，结算逻辑可能需要区分
-        // 这里触发结算事件（假设后面有系统处理结算）
-        // GlobalEventCenter.DoSettlement.Invoke();
     }
 
     private void EndRound()

@@ -210,7 +210,7 @@ public class DiceSystem : BaseSystem
                 break;
             }
 
-            var idx = Random.Range(0, PublicDiceCells.Count);   
+            var idx  = Random.Range(0, PublicDiceCells.Count);
             var dice = PublicDiceCells[idx];
             result.Add(dice);
         }
@@ -257,10 +257,60 @@ public class DiceSystem : BaseSystem
         DataStream.I.RemovePublicDice(dice);
     }
 
+    private void CharacterUseDice()
+    {
+        if (PlayerAtt == null || NpcAtt == null) return;
+
+        // 如果双方都已使用骰子，本阶段结束
+        if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
+        {
+            GlobalEventCenter.PlaceBet.Invoke();
+            return;
+        }
+
+        // 选择当前要使用骰子的角色：优先让未使用骰子的玩家行动
+        CharacterAttribute cur = GetCurUseDiceCharacter();
+        if (cur == null)
+        {
+            GlobalEventCenter.PlaceBet.Invoke();
+            return;
+        }
+
+        // 触发该角色的使用骰子流程（玩家为 UI/手动，NPC 会通过 AI 系统执行）
+        cur.Event.CharacterUseDice.Invoke();
+
+        // 通知技能系统开始处理骰子效果
+        GlobalEventCenter.OnDicePlayed.Invoke();
+        // 一些技能会在执行后触发 OnDicePlayedEnd；为了保证流程前进，尝试触发结束事件。
+        GlobalEventCenter.OnDicePlayedEnd.Invoke();
+
+        // 如果双方已用完则进入下一阶段，否则继续骰子回合
+        if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
+            GlobalEventCenter.PlaceBet.Invoke();
+        else
+            GlobalEventCenter.DiceTurn.Invoke();
+    }
+
+    private CharacterAttribute GetCurUseDiceCharacter()
+    {
+        if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
+            return null;
+        if (!PlayerAtt.HasUsedDice || !NpcAtt.HasUsedDice)
+        {
+            if (!PlayerAtt.HasUsedDice && !NpcAtt.HasUsedDice)
+                return PlayerAtt.SelfSaveData.IsDealer ? NpcAtt : PlayerAtt;
+            if (!PlayerAtt.HasUsedDice) return PlayerAtt;
+            if (!NpcAtt.HasUsedDice) return NpcAtt;
+        }
+
+        return null;
+    }
+
     protected sealed override void EventListener()
     {
         GlobalEventCenter.StartGameDiceSystemInit.AddListener(NewGameInit);
         GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
         GlobalEventCenter.DrawDice.AddListener(DrawDice);
+        GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
     }
 }

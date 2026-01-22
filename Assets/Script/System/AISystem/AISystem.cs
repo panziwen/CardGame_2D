@@ -186,6 +186,8 @@ public class AISystem : BaseSystem
                 character.Attribute.ExecuteUseDice(dice);
             }
         }
+
+        character.Attribute.HasUsedDice = true;
     }
 
     #region 使用骰子AI逻辑

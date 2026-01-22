@@ -33,7 +33,7 @@ public class BettingSystem : BaseSystem
         // Fold 表示弃牌，玩家不参与本轮
         character.HasActed   = true;
         character.ActionType = ActionType.Fold;
-        
+
         // 触发弃牌事件（不要在这里直接触发 OnPhaseCompleted，
         // 否则可能导致 GameFlow 被推进多次或跳过阶段）
         character.Event.CharacterFold.Invoke();
@@ -44,7 +44,7 @@ public class BettingSystem : BaseSystem
     {
         // Call 表示跟注，把当前下注补齐
         var enemy = character.Enemy;
-        var diff = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
+        var diff  = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
 
         // 如果没有需要跟注的数额，视为 Check
         if (diff == 0)
@@ -54,7 +54,7 @@ public class BettingSystem : BaseSystem
         }
 
         // 期望跟注数优先使用 character.WantToBet（UI 已设置为 toCall），否则使用 diff
-        var intended = Math.Max(diff, character.WantToBet);
+        var intended  = Math.Max(diff, character.WantToBet);
         var actualBet = Math.Min(intended, character.Chips);
 
         // 调试日志：记录下注前后状态
@@ -89,30 +89,30 @@ public class BettingSystem : BaseSystem
 
         var totalToBet = character.WantToBet + (enemy.CurrentBet - character.CurrentBet);
 
-            if (totalToBet > 0)
-            {
-                var actualBet = Math.Min(totalToBet, character.Chips);
-                Debug.Log($"{character.CharacterName} attempting to Raise: totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
-                character.Event.CharacterModifyChips.Invoke(-actualBet);
-                DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
-                Debug.Log($"{character.CharacterName} after Raise: chips={character.Chips}, CurrentBet={character.CurrentBet}");
-                character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Raise;
-                character.HasActed   = true;
+        if (totalToBet > 0)
+        {
+            var actualBet = Math.Min(totalToBet, character.Chips);
+            Debug.Log($"{character.CharacterName} attempting to Raise: totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
+            character.Event.CharacterModifyChips.Invoke(-actualBet);
+            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
+            Debug.Log($"{character.CharacterName} after Raise: chips={character.Chips}, CurrentBet={character.CurrentBet}");
+            character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Raise;
+            character.HasActed   = true;
 
-                // 加注后，对手需要再次行动
-                enemy.HasActed = false;
+            // 加注后，对手需要再次行动
+            enemy.HasActed = false;
 
-                if (character.ActionType == ActionType.AllIn)
-                {
-                    GlobalEventCenter.AllIn.Invoke();
-                    character.Event.AllIn.Invoke();
-                }
-            }
-            else
+            if (character.ActionType == ActionType.AllIn)
             {
-                Call(character);
-                return;
+                GlobalEventCenter.AllIn.Invoke();
+                character.Event.AllIn.Invoke();
             }
+        }
+        else
+        {
+            Call(character);
+            return;
+        }
 
         Debug.Log($"{character.CharacterName}Raise");
     }
@@ -152,7 +152,7 @@ public class BettingSystem : BaseSystem
     }
 
     /// 本轮下注流程
-    private void StartBettingRound(bool isPreFlop)
+    private void StartBettingRound()
     {
         // 重置当前下注
         PlayerAtt.Event.CharacterResetForNewRound.Invoke();

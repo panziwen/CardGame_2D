@@ -36,7 +36,7 @@ public class EventCenter : BaseSystem
     //BettingSystem
     public CustomEvent            RefreshCharacter         = new();
     public CustomEvent            BettingSystemNewGameInit = new();
-    public CustomEvent<bool>      PlaceBet                 = new();
+    public CustomEvent            PlaceBet                 = new();
     public CustomEvent<Character> BettingSystemCheck       = new();
     public CustomEvent<Character> BettingSystemFold        = new();
     public CustomEvent<Character> BettingSystemCall        = new();
@@ -46,6 +46,7 @@ public class EventCenter : BaseSystem
     // DiceSystem
     public CustomEvent StartGameDiceSystemInit = new();
     public CustomEvent GetDiceToCharacter      = new();
+    public CustomEvent DiceTurn                = new();
     public CustomEvent CharacterUseDice        = new();
 
     //AISystem

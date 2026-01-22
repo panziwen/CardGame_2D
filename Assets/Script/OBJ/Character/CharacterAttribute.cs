@@ -126,14 +126,12 @@ public class CharacterAttribute : BaseSystem
 
     public void ExecuteUseDice(DiceAttribute dice)
     {
+        HasUsedDice = true;
         if (dice == null) return;
-
         Debug.Log($"{CharacterName}正在使用骰子: {dice.Sides}面");
         DataStream.I.RemoveCharacterDice(IsPlayer, dice);
         dicePackger.Remove(dice);
         dice.InitDice(Self);
-        HasUsedDice = true;
-
         // 骰子使用后可能产生效果，比如改变手牌、增加点数等
         GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { dice });
     }
@@ -145,7 +143,7 @@ public class CharacterAttribute : BaseSystem
         var oldChips = Chips;
         Chips += delta;
         if (Chips < 0) Chips = 0;
-        var actualDelta = Chips - oldChips; // 实际变化量
+        var actualDelta      = Chips - oldChips; // 实际变化量
 
         Debug.Log($"ModifyChips called on {CharacterName}: delta={delta}, oldChips={oldChips}, newChips={Chips}, actualDelta={actualDelta}");
 
@@ -202,7 +200,6 @@ public class CharacterAttribute : BaseSystem
 
     protected sealed override void EventListener()
     {
-        GlobalEventCenter.CharacterUseDice.AddListener(UseDice);
         GlobalEventCenter.CharacterNewTurnReset.AddListener(NewTurnReset);
         Event.CharacterAddChips.AddListener(AddChips);
         Event.CharacterModifyChips.AddListener(ModifyChips);
@@ -210,5 +207,6 @@ public class CharacterAttribute : BaseSystem
         Event.CharacterSetCurrentDice.AddListener(SetCurrentDice);
         Event.CharacterBet.AddListener(Bet);
         Event.CharacterAddCardToHand.AddListener(AddCardToHand);
+        Event.CharacterUseDice.AddListener(UseDice);
     }
 }
