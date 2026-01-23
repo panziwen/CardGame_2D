@@ -17,9 +17,8 @@ public class CharacterAttribute : BaseSystem
     public  ActionType                     ActionType;
     public  Character                      Self;
     public  AILevel                        AILevel = AILevel.Junior;
-    public  CharacterData                  Data                    => Self?.Data;
-    public  bool                           AllCardInHandHadChecked => HandCards.All(o => o.Parent.IsFaceUp);
-    public  List<(Suits suit, int number)> allCardsState = new List<(Suits suit, int number)>();
+    public  CharacterData                  Data => Self?.Data;
+    public  List<(Suits suit, int number)> allCardsState = new();
     public  int                            WantToBet;
 
     public SaveSystemClass.CharacterSaveData SelfSaveData =>
