@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 2315740927919625791}
   - component: {fileID: 1435330179697391666}
   - component: {fileID: 5234410396732505537}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Sub
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -148,7 +148,7 @@ GameObject:
   - component: {fileID: 1473638713279538798}
   - component: {fileID: 9201276939505377811}
   - component: {fileID: 5352563656963591783}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Bet
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -284,7 +284,7 @@ GameObject:
   - component: {fileID: 6725963776849175264}
   - component: {fileID: 2101046075104079007}
   - component: {fileID: 7876911169726659768}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Back
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -419,7 +419,7 @@ GameObject:
   - component: {fileID: 4018475928512600941}
   - component: {fileID: 2704243474913180805}
   - component: {fileID: 5633016308872279096}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -553,7 +553,7 @@ GameObject:
   - component: {fileID: 7650880643996965160}
   - component: {fileID: 5035413667130716588}
   - component: {fileID: 2961317091332059833}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -689,7 +689,7 @@ GameObject:
   - component: {fileID: 2355402144961974523}
   - component: {fileID: 8729983440567298005}
   - component: {fileID: 4352697254967827249}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Confirm
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -824,7 +824,7 @@ GameObject:
   - component: {fileID: 7184022141338427612}
   - component: {fileID: 6957279609276878332}
   - component: {fileID: 8188976707526066778}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Number
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -958,7 +958,7 @@ GameObject:
   - component: {fileID: 6650171837467574150}
   - component: {fileID: 38971925258500091}
   - component: {fileID: 8858339182738378694}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1094,13 +1094,13 @@ GameObject:
   - component: {fileID: 3552064787165777527}
   - component: {fileID: 6424069786681967661}
   - component: {fileID: 7280902058028752173}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: BettingRaise
-  m_TagString: Untagged
+  m_TagString: UI
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2211624183461182185
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1108,7 +1108,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7072528269325987968}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1219,7 +1219,7 @@ GameObject:
   - component: {fileID: 4655476596549791115}
   - component: {fileID: 5300087082444037326}
   - component: {fileID: 5295638444282627413}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1355,7 +1355,7 @@ GameObject:
   - component: {fileID: 1191914958710940550}
   - component: {fileID: 3670404443806594145}
   - component: {fileID: 2709411203852948310}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Add
   m_TagString: Untagged
   m_Icon: {fileID: 0}

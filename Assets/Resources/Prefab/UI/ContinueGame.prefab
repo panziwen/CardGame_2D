@@ -12,13 +12,13 @@ GameObject:
   - component: {fileID: 312511057580623747}
   - component: {fileID: 4877505657853637759}
   - component: {fileID: 3040810574315638158}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: ContinueGame
-  m_TagString: Untagged
+  m_TagString: UI
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &7803152577595408609
 RectTransform:
   m_ObjectHideFlags: 0
@@ -91,8 +91,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   IsOpen: 0
-  continueButton: {fileID: 854619844650999261}
-  exitButton: {fileID: 8057911500035905175}
+  continueButton: {fileID: 5664677861358739769}
+  exitButton: {fileID: 2282042356318291632}
 --- !u!1 &1238808902272507225
 GameObject:
   m_ObjectHideFlags: 0
@@ -104,7 +104,7 @@ GameObject:
   - component: {fileID: 3630053974760806275}
   - component: {fileID: 4284797405608863430}
   - component: {fileID: 4289391176571436893}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -238,7 +238,7 @@ GameObject:
   - component: {fileID: 1789753141055169312}
   - component: {fileID: 3970621923407907748}
   - component: {fileID: 6621328993863960753}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -374,7 +374,7 @@ GameObject:
   - component: {fileID: 5929842484619553523}
   - component: {fileID: 854619844650999261}
   - component: {fileID: 5664677861358739769}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Continue
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -511,7 +511,7 @@ GameObject:
   - component: {fileID: 3435250342434904296}
   - component: {fileID: 8057911500035905175}
   - component: {fileID: 2282042356318291632}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Exit
   m_TagString: Untagged
   m_Icon: {fileID: 0}

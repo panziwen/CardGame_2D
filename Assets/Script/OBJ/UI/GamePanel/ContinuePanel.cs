@@ -4,22 +4,22 @@ using UnityEngine.UI;
 
 public class ContinuePanel : BaseUI
 {
-    public Button continueButton;
-    public Button exitButton;
+    public TitleBtn continueButton;
+    public TitleBtn exitButton;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
         if (continueButton != null)
         {
-            continueButton.onClick.RemoveListener(OnContinueClicked);
-            continueButton.onClick.AddListener(OnContinueClicked);
+            continueButton.self.onClick.RemoveListener(OnContinueClicked);
+            continueButton.self.onClick.AddListener(OnContinueClicked);
         }
 
         if (exitButton != null)
         {
-            exitButton.onClick.RemoveListener(OnExitClicked);
-            exitButton.onClick.AddListener(OnExitClicked);
+            exitButton.self.onClick.RemoveListener(OnExitClicked);
+            exitButton.self.onClick.AddListener(OnExitClicked);
         }
 
         GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);

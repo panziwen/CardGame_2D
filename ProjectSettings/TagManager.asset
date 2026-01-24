@@ -6,6 +6,7 @@ TagManager:
   tags:
   - Card
   - Dice
+  - UI
   layers:
   - Default
   - TransparentFX
