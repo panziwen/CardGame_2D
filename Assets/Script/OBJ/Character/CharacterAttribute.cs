@@ -106,14 +106,15 @@ public class CharacterAttribute : BaseSystem
     private void UseDice()
     {
         if (HasUsedDice) return;
-
         if (IsPlayer)
         {
-            HasUsedDice = true;
-            // 玩家手动决定是否使用骰子，这里触发 UI 或 简单的逻辑
-            // 假设我们现在直接用第一个骰子（仅作演示，实际应由 UI 选择）
             if (dicePackger.Count > 0)
             {
+                GlobalUIManager.I.gamePanel_InGame.EnableDiceBtn();
+                GlobalUIManager.gamePanel_InGame.dice.self.onClick.RemoveAllListeners();
+                GlobalUIManager.gamePanel_InGame.dice.self.onClick.AddListener(() => { Debug.LogError("点击使用骰子"); });
+                Debug.Log("轮到玩家使用骰子");
+                return;
                 var dice = dicePackger.FirstOrDefault();
                 ExecuteUseDice(dice);
             }

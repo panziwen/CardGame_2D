@@ -16,6 +16,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  BettingPanel                bettingPanel;
     [SerializeField]  public  BettingRaise                bettingRaise;
     [SerializeField]  public  UITransition                transition;
+    [SerializeField]  public  DicePanel                   dicePanel;
     [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
     public                    SceneFlowController         SceneFlow;
 

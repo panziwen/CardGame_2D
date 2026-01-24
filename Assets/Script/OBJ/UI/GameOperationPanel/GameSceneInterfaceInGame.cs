@@ -4,14 +4,13 @@ using UnityEngine.UI;
 
 public class GameSceneInterfaceInGame : BaseUI
 {
-    public CharacterIcon PlayerIcon;
-    public CharacterIcon NpcIcon;
-
-    private                  int      _totalOperation;
-    [SerializeField] private TitleBtn dice;
-    [SerializeField] private TitleBtn magicCard;
-    [SerializeField] private TitleBtn betting;
-    public                   BetDis   BetDis;
+    public  CharacterIcon PlayerIcon;
+    public  CharacterIcon NpcIcon;
+    private int           _totalOperation;
+    public  TitleBtn      dice;
+    public  TitleBtn      magicCard;
+    public  TitleBtn      betting;
+    public  BetDis        BetDis;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -31,6 +30,8 @@ public class GameSceneInterfaceInGame : BaseUI
         dice.self.onClick.AddListener(DiceEvent);
         magicCard.self.onClick.AddListener(MagicCardEvent);
         betting.self.onClick.AddListener(BettingEvent);
+        GlobalEventCenter.OnPhaseCompleted.RemoveListener(DisableDiceBtn);
+        GlobalEventCenter.OnPhaseCompleted.AddListener(DisableDiceBtn);
     }
 
     public void RefreshData()
@@ -50,7 +51,7 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void DiceEvent()
     {
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        GlobalEventCenter.DiceTurn.Invoke();
     }
 
     private void MagicCardEvent()
@@ -67,5 +68,15 @@ public class GameSceneInterfaceInGame : BaseUI
         {
             GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
         }
+    }
+
+    public void EnableDiceBtn()
+    {
+        dice.self.enabled = true;
+    }
+
+    private void DisableDiceBtn()
+    {
+        dice.self.enabled = false;
     }
 }
