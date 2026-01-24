@@ -278,12 +278,13 @@ public class DiceSystem : BaseSystem
 
         // 触发该角色的使用骰子流程（玩家为 UI/手动，NPC 会通过 AI 系统执行）
         cur.Event.CharacterUseDice.Invoke();
-
+        //node 这里需要调整
         // 通知技能系统开始处理骰子效果
         GlobalEventCenter.OnDicePlayed.Invoke();
+        //node 这里需要调整
         // 一些技能会在执行后触发 OnDicePlayedEnd；为了保证流程前进，尝试触发结束事件。
         GlobalEventCenter.OnDicePlayedEnd.Invoke();
-
+        //node 这里需要调整
         // 如果双方已用完则进入下一阶段，否则继续骰子回合
         if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
             GlobalEventCenter.PlaceBet.Invoke();

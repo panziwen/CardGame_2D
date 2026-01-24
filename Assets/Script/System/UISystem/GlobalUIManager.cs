@@ -81,6 +81,10 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 bettingRaise.Show();
                 bettingRaise.SetBet();
                 break;
+            case SceneInterfacePanel.DicePanel:
+                dicePanel.SetDice(DataStream.I.PlayerAtt.dicePackger);
+                dicePanel.Show();
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
         }
@@ -95,6 +99,9 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 break;
             case SceneInterfacePanel.BettingRaise:
                 bettingRaise.Hide();
+                break;
+            case SceneInterfacePanel.DicePanel:
+                dicePanel.Hide();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);

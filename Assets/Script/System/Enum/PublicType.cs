@@ -123,4 +123,5 @@ public enum SceneInterfacePanel
 {
     BettingPanel,
     BettingRaise,
+    DicePanel,
 }
