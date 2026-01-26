@@ -5,15 +5,19 @@ public class EventCenter : BaseSystem
     public CustomEvent AllIn     = new();
     public CustomEvent GameStart = new();
 
-    //GameFlow-Father
+    // Flow control
     public CustomEvent OnPhaseCompleted = new();
-
-    //GameFlow-Child
-    public CustomEvent StartTableInit   = new();
     public CustomEvent GameFlowEndRound = new();
-    public CustomEvent DrawDice         = new();
 
-    //TableSystem
+    // Init / Game start
+    public CustomEvent StartTableInit   = new();
+    public CustomEvent TableNewGameInit = new();
+    public CustomEvent StartGameCardSystemInit = new();
+    public CustomEvent StartGameDiceSystemInit = new();
+    public CustomEvent BettingSystemNewGameInit = new();
+
+    // Table system
+    public CustomEvent TableShow           = new();
     public CustomEvent<CardCell>            TableGetCard        = new();
     public CustomEvent<List<DiceAttribute>> TableGetUsedDice    = new();
     public CustomEvent<List<DiceAttribute>> TableSetAllDice     = new();
@@ -21,21 +25,17 @@ public class EventCenter : BaseSystem
     public CustomEvent                      TableReTurn         = new();
     public CustomEvent<GameState>           TableCallCard       = new();
     public CustomEvent                      TableAfterDealCheck = new();
-    public CustomEvent                      TableNewGameInit    = new();
     public CustomEvent                      EndTableInit        = new();
-    public CustomEvent                      TableShow           = new();
     public CustomEvent                      TableCallDice       = new();
 
-    //CardSystem
+    // Card system
     public CustomEvent<int> CardSystemSetDeck       = new();
-    public CustomEvent      CardSystemBurnCard      = new();
-    public CustomEvent      StartGameCardSystemInit = new();
     public CustomEvent      CardSystemDrawCard      = new();
+    public CustomEvent      CardSystemBurnCard      = new();
     public CustomEvent      BornCard                = new();
 
-    //BettingSystem
+    // Betting system
     public CustomEvent            RefreshCharacter         = new();
-    public CustomEvent            BettingSystemNewGameInit = new();
     public CustomEvent            PlaceBet                 = new();
     public CustomEvent<Character> BettingSystemCheck       = new();
     public CustomEvent<Character> BettingSystemFold        = new();
@@ -43,17 +43,17 @@ public class EventCenter : BaseSystem
     public CustomEvent<Character> BettingSystemRaise       = new();
     public CustomEvent<Character> BettingSystemAllIn       = new();
 
-    // DiceSystem
-    public CustomEvent StartGameDiceSystemInit = new();
-    public CustomEvent GetDiceToCharacter      = new();
-    public CustomEvent DiceTurn                = new();
-    public CustomEvent CharacterUseDice        = new();
+    // Dice system
+    public CustomEvent DrawDice         = new();
+    public CustomEvent DiceTurn         = new();
+    public CustomEvent GetDiceToCharacter = new();
+    public CustomEvent CharacterUseDice = new();
 
-    //AISystem
+    // AI system
     public CustomEvent<Character> AIBet     = new();
     public CustomEvent<Character> AIUseDice = new();
 
-    //Character
+    // Character
     public CustomEvent                      CharacterNewTurnReset     = new();
     public CustomEvent<Character>           CharacterConnectEnemy     = new();
     public CustomEvent                      CharacterResetForNewRound = new();
@@ -64,20 +64,20 @@ public class EventCenter : BaseSystem
     public CustomEvent<int>                 CharacterModifyChips      = new();
     public CustomEvent                      CharacterFold             = new();
 
-    //DataStream
+    // Data stream
     public CustomEvent DS_CurGameSaveDataReset = new();
     public CustomEvent DS_BackToWorld          = new();
 
-    //OBJEvent
+    // Object events
     public CustomEvent FlopCardOne     = new();
     public CustomEvent FlopCardUpOne   = new();
     public CustomEvent FlopCardDownOne = new();
-
     public CustomEvent SendCardUI = new CustomEvent();
 
-    // GameState
+    // Game state / notifications
     public CustomEvent NpcDrawCard        = new();
     public CustomEvent ChoseDealer        = new();
+    public CustomEvent PlayerDrawCard     = new();
     public CustomEvent OnAnyCardPlayed    = new();
     public CustomEvent OnAnyCardPlayedEnd = new();
 
@@ -92,7 +92,6 @@ public class EventCenter : BaseSystem
     public CustomEvent OnPokerCardPlayed    = new();
     public CustomEvent OnPokerCardPlayedEnd = new();
     public CustomEvent OnTurnStart          = new();
-    public CustomEvent PlayerDrawCard       = new();
     public CustomEvent RotateAction         = new();
 
 
