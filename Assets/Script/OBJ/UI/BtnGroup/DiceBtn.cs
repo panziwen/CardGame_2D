@@ -13,7 +13,6 @@ public class DiceBtn : TitleBtn
 
     private void EventoClick()
     {
-        //todo
-        // _dicePanel.取消Btn
+        _dicePanel.SetChooseDice(_dice);
     }
 }

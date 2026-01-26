@@ -280,16 +280,16 @@ public class DiceSystem : BaseSystem
         cur.Event.CharacterUseDice.Invoke();
         //node 这里需要调整
         // 通知技能系统开始处理骰子效果
-        GlobalEventCenter.OnDicePlayed.Invoke();
+        // GlobalEventCenter.OnDicePlayed.Invoke();
         //node 这里需要调整
         // 一些技能会在执行后触发 OnDicePlayedEnd；为了保证流程前进，尝试触发结束事件。
-        GlobalEventCenter.OnDicePlayedEnd.Invoke();
+        // GlobalEventCenter.OnDicePlayedEnd.Invoke();
         //node 这里需要调整
         // 如果双方已用完则进入下一阶段，否则继续骰子回合
-        if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
-            GlobalEventCenter.PlaceBet.Invoke();
-        else
-            GlobalEventCenter.DiceTurn.Invoke();
+        // if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
+        //     GlobalEventCenter.PlaceBet.Invoke();
+        // else
+        //     GlobalEventCenter.DiceTurn.Invoke();
     }
 
     private CharacterAttribute GetCurUseDiceCharacter()

@@ -188,6 +188,7 @@ public class AISystem : BaseSystem
         }
 
         character.Attribute.HasUsedDice = true;
+        GlobalEventCenter.DiceTurn.Invoke();
     }
 
     #region 使用骰子AI逻辑
