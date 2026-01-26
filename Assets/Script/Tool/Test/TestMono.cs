@@ -5,14 +5,7 @@ using UnityEngine;
 
 public class TestMono : BaseUI
 {
-    public  ProximaInspector ProximaInspector;
-    private bool             inited;
-
-    private void Awake()
-    {
-        inited = false;
-        DontDestroyOnLoad(gameObject);
-    }
+    public ProximaInspector ProximaInspector;
 
     [Button]
     [BoxGroup("测试携程")]
