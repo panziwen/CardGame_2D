@@ -1,4 +1,5 @@
-﻿using UnityEngine.Serialization;
+﻿using Proxima;
+using UnityEngine.Serialization;
 
 public class GameManager : CustomSingleton<GameManager>
 {

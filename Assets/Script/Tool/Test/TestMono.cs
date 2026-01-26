@@ -1,10 +1,12 @@
 ﻿using System.Collections;
+using Proxima;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
 public class TestMono : BaseUI
 {
-    private bool inited;
+    public  ProximaInspector ProximaInspector;
+    private bool             inited;
 
     private void Awake()
     {

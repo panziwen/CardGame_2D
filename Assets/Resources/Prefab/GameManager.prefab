@@ -54,7 +54,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4478529363746158280}
   - component: {fileID: 8326685941976492229}
-  - component: {fileID: 3702875516735053710}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -93,36 +92,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   allGameUseDataSet: {fileID: 11400000, guid: 1a058cbd27ba01640823c394b99e89cb, type: 2}
   gameOperation: {fileID: 11400000, guid: 111d933951276ca49959c3213dc4cf08, type: 2}
---- !u!114 &3702875516735053710
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4000189326528134989}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e277581af68d4604da056e460b819656, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _displayName: 
-  _port: 7759
-  _password: CardGame
-  _useHttps: 0
-  _certificate: {fileID: 0}
-  _certificatePassword: 
-  _runOnEnable: 1
-  _logBufferSize: 1000
-  _instantiateStatusUI: 1
-  _instantiateConnectUI: 0
-  _dontDestroyOnLoad: 1
-  _setRunInBackground: 1
-  _connectionType: 1
-  _serverUrl: 
-  _debugUrl: http://127.0.0.1:5173
-  _appId: 0
-  _uniqueName: 
-  _uploadLogs: 0
+  DebugInspector: {fileID: 0}
 --- !u!1 &6480592575444357868
 GameObject:
   m_ObjectHideFlags: 0
