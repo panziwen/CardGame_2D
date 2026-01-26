@@ -95,6 +95,7 @@ MonoBehaviour:
   IsOpen: 0
   content: {fileID: 997906841353273320}
   diceBtn: {fileID: -6609796011133121546, guid: 54b00a6b4bf471248a0dbf825e467ef0, type: 3}
+  "\u4F7F\u7528Btn": {fileID: 1478885384282387676}
   "\u5173\u95ED\u9762\u677FBtn": {fileID: 6006038805034345051}
   "\u53D6\u6D88Btn": {fileID: 6727346055786007653}
 --- !u!1 &1788015542676143673
@@ -772,7 +773,7 @@ RectTransform:
   m_Father: {fileID: 106577830171160567}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 20, y: 20}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -1103,7 +1104,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4480903004577900509
 RectTransform:
   m_ObjectHideFlags: 0

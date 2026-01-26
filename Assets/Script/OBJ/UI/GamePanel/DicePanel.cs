@@ -39,8 +39,16 @@ public class DicePanel : BaseUI
 
     private void UseDice()
     {
-        if (curDice != null)
+        if (curDice == null) return;
+        var player = DataStream.I.PlayerAtt;
+        if (player != null)
         {
+            player.ExecuteUseDice(curDice);
+            player.HasUsedDice = true;
         }
+
+        Hide();
+        GlobalUIManager.gamePanel_InGame.EnableDiceBtn();
+        GlobalEventCenter.DiceTurn.Invoke();
     }
 }

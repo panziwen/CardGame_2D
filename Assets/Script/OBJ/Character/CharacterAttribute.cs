@@ -111,13 +111,7 @@ public class CharacterAttribute : BaseSystem
             if (dicePackger.Count > 0)
             {
                 GlobalUIManager.I.gamePanel_InGame.EnableDiceBtn();
-                GlobalUIManager.gamePanel_InGame.dice.self.onClick.RemoveAllListeners();
-                GlobalUIManager.gamePanel_InGame.dice.self.onClick.AddListener(() => { Debug.LogError("点击使用骰子"); });
-                Debug.Log("轮到玩家使用骰子");
                 GlobalUIManager.ShowPanel(SceneInterfacePanel.DicePanel);
-                return;
-                var dice = dicePackger.FirstOrDefault();
-                ExecuteUseDice(dice);
             }
         }
         else
