@@ -1,10 +1,13 @@
 ﻿using Proxima;
 using UnityEngine.Serialization;
+using System.IO;
+using UnityEngine;
 
 public class GameManager : CustomSingleton<GameManager>
 {
     public  AllGameUseDataSet   allGameUseDataSet;
     public  GameOperation       gameOperation;
+    public  TestMono            debug;
     private bool                _hadInit;
     private AISystem            _ai;
     private BettingSystem       _bettingSystem;
@@ -28,6 +31,7 @@ public class GameManager : CustomSingleton<GameManager>
         SystemInit();
         UtilityInit();
         DataStreamInit();
+        DebugMode();
         _hadInit = true;
     }
 
@@ -77,5 +81,17 @@ public class GameManager : CustomSingleton<GameManager>
     private void DataStreamInit()
     {
         DataStream.I.Init();
+    }
+
+    private void DebugMode()
+    {
+        string debugFilePath = Path.Combine(Application.dataPath, "Debug.txt");
+        if (File.Exists(debugFilePath))
+        {
+            if (debug != null)
+            {
+                debug.gameObject.SetActive(true);
+            }
+        }
     }
 }
