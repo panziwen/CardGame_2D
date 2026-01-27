@@ -93,6 +93,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   allGameUseDataSet: {fileID: 11400000, guid: 1a058cbd27ba01640823c394b99e89cb, type: 2}
   gameOperation: {fileID: 11400000, guid: 111d933951276ca49959c3213dc4cf08, type: 2}
+  debug: {fileID: 1013558179656101888}
 --- !u!1 &6480592575444357868
 GameObject:
   m_ObjectHideFlags: 0
