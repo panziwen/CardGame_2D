@@ -20,6 +20,7 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void Awake()
     {
+        DebugMode();
         if (_hadInit == false) GameInit();
     }
 
@@ -31,7 +32,6 @@ public class GameManager : CustomSingleton<GameManager>
         SystemInit();
         UtilityInit();
         DataStreamInit();
-        DebugMode();
         _hadInit = true;
     }
 
