@@ -51,12 +51,14 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void DiceEvent()
     {
-        if (dice)
+        if (GlobalUIManager.dicePanel.IsOpen)
         {
-            
+            GlobalUIManager.Close(SceneInterfacePanel.DicePanel);
         }
-        GlobalUIManager.ShowPanel(SceneInterfacePanel.DicePanel);
-        GlobalUIManager.Close(SceneInterfacePanel.DicePanel);
+        else
+        {
+            GlobalUIManager.ShowPanel(SceneInterfacePanel.DicePanel);
+        }
     }
 
     private void MagicCardEvent()

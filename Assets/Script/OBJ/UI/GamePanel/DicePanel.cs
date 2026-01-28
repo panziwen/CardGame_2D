@@ -32,9 +32,26 @@ public class DicePanel : BaseUI
         关闭面板Btn.self.onClick.RemoveAllListeners();
         取消Btn.self.onClick.RemoveAllListeners();
         使用Btn.self.onClick.RemoveAllListeners();
-        关闭面板Btn.self.onClick.AddListener(Hide);
+        关闭面板Btn.self.onClick.AddListener(DisPlay);
         使用Btn.self.onClick.AddListener(UseDice);
-        取消Btn.self.onClick.AddListener(() => { GlobalEventCenter.CharacterUseDice.Invoke(); });
+        取消Btn.self.onClick.AddListener(() =>
+        {
+            DataStream.I.PlayerAtt.HasUsedDice = true;
+            GlobalEventCenter.DiceTurn.Invoke();
+            Hide();
+        });
+    }
+
+    private void DisPlay()
+    {
+        if (IsOpen)
+        {
+            Hide();
+        }
+        else
+        {
+            Show();
+        }
     }
 
     private void UseDice()
