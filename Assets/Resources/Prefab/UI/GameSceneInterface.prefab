@@ -441,10 +441,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 2461261095246775161}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 2476.3362, y: 1392.9391}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5566924809473159073
 CanvasRenderer:
@@ -5039,15 +5039,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 997906841353273320, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0.00020933487
+      value: 0.0007297592
       objectReference: {fileID: 0}
     - target: {fileID: 2143293385899811501, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchorMax.x
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2143293385899811501, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7077740844331400003, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_Size
@@ -5055,15 +5055,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8371703687257523283, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchorMax.x
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8371703687257523283, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8371703687257523283, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_SizeDelta.x
-      value: -17
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8775975551964335586, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_Pivot.x
