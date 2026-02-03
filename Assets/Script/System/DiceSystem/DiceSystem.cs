@@ -12,6 +12,22 @@ public class DiceSystem : BaseSystem
     private List<DiceAttribute> PublicDiceCells = new();
     private List<DiceAttribute> UsedDiceCells   = new();
 
+    // 权重表为静态只读，便于修改与复用
+    private static readonly Dictionary<DiceType, float> CommonDiceWeight = new()
+    {
+        { DiceType.D4, 0.7f }, { DiceType.D6, 0.3f }
+    };
+
+    private static readonly Dictionary<DiceType, float> AdvancedDiceWeight = new()
+    {
+        { DiceType.D8, 0.6f }, { DiceType.D10, 0.4f }
+    };
+
+    private static readonly Dictionary<DiceType, float> RareDiceWeight = new()
+    {
+        { DiceType.D12, 0.65f }, { DiceType.D20, 0.35f }
+    };
+
     public void Init(GameOperation gameOperation)
     {
         _gameOperation = gameOperation;
@@ -21,11 +37,54 @@ public class DiceSystem : BaseSystem
     private void NewGameInit()
     {
         CalculateDiceDistribution(DataStream.I.CharacterCount, out var common, out var advanced, out var rare);
-        var commonDice   = GetDice(common,   DiceRarity.Common);
-        var advancedDice = GetDice(advanced, DiceRarity.Advanced);
-        var rareDice     = GetDice(rare,     DiceRarity.Rare);
+        var commonDice   = GenerateDice(common,   DiceRarity.Common);
+        var advancedDice = GenerateDice(advanced, DiceRarity.Advanced);
+        var rareDice     = GenerateDice(rare,     DiceRarity.Rare);
         CreateAllDicePackage(commonDice, advancedDice, rareDice);
         GlobalEventCenter.OnPhaseCompleted.Invoke();
+    }
+
+    private List<DiceAttribute> GenerateDice(int count, DiceRarity rarity)
+    {
+        var result = new List<DiceAttribute>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var type = GetRandomDiceTypeForRarity(rarity);
+            var d = new DiceAttribute
+            {
+                DiceType = type,
+                Sides    = SidesForDiceType(type)
+            };
+            result.Add(d);
+        }
+
+        return result;
+    }
+
+    private DiceType GetRandomDiceTypeForRarity(DiceRarity rarity)
+    {
+        return rarity switch
+        {
+            DiceRarity.Common   => GetRandomDiceTypeByWeight(CommonDiceWeight),
+            DiceRarity.Advanced => GetRandomDiceTypeByWeight(AdvancedDiceWeight),
+            DiceRarity.Rare     => GetRandomDiceTypeByWeight(RareDiceWeight),
+            _                   => GetRandomDiceTypeByWeight(CommonDiceWeight),
+        };
+    }
+
+    private int SidesForDiceType(DiceType dice)
+    {
+        return dice switch
+        {
+            DiceType.D4   => 4,
+            DiceType.D6   => 6,
+            DiceType.D8   => 8,
+            DiceType.D10  => 10,
+            DiceType.D12  => 12,
+            DiceType.D20  => 20,
+            DiceType.D100 => 100,
+            _             => 4,
+        };
     }
 
     private void CalculateDiceDistribution(
@@ -69,19 +128,6 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
     }
 
-    private List<DiceAttribute> GetDice(int count, DiceRarity type)
-    {
-        var result = new List<DiceAttribute>();
-        for (var i = 0; i < count; i++)
-        {
-            var d = new DiceAttribute();
-            d.Sides = SetNewDice(type);
-            result.Add(d);
-        }
-
-        return result;
-    }
-
     private void GetDiceToCharacter()
     {
         GetDiceToCharacter(PlayerAtt, out var playerDice, out var npcDice);
@@ -108,27 +154,6 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
 
         GlobalEventCenter.OnPhaseCompleted.Invoke();
-    }
-
-    private int SetNewDice(DiceRarity rarity)
-    {
-        var dice = rarity switch
-        {
-            DiceRarity.Common => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
-            {
-                { DiceType.D4, 0.7f }, { DiceType.D6, 0.3f } // D4概率70%，D6概率30%
-            }),
-            DiceRarity.Advanced => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
-            {
-                { DiceType.D8, 0.6f }, { DiceType.D10, 0.4f }
-            }),
-            DiceRarity.Rare => GetRandomDiceTypeByWeight(new Dictionary<DiceType, float>
-            {
-                { DiceType.D12, 0.65f }, { DiceType.D20, 0.35f }
-            }),
-            _ => throw new ArgumentOutOfRangeException(nameof(rarity), rarity, null)
-        };
-        return Side(dice);
     }
 
     private void GetDiceToCharacter(CharacterAttribute      player, out List<DiceAttribute> playerDice,
@@ -176,21 +201,6 @@ public class DiceSystem : BaseSystem
 
         // 防止因浮点数精度问题遗漏
         return diceWeight.Last().Key;
-    }
-
-    private int Side(DiceType dice)
-    {
-        return dice switch
-        {
-            DiceType.D4   => 4,
-            DiceType.D6   => 6,
-            DiceType.D8   => 8,
-            DiceType.D10  => 10,
-            DiceType.D12  => 12,
-            DiceType.D20  => 20,
-            DiceType.D100 => 100,
-            _             => throw new ArgumentOutOfRangeException()
-        };
     }
 
     private List<DiceAttribute> GetRandomDice(int count = 1)
