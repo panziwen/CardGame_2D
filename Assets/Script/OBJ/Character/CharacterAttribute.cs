@@ -96,8 +96,10 @@ public class CharacterAttribute : BaseSystem
                 HasActed = true;
                 GlobalEventCenter.RotateAction.Invoke();
             }
-
-            GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
+            else
+            {
+                GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
+            }
         }
         else
             GlobalEventCenter.AIBet.Invoke(Self);
