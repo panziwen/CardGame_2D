@@ -25,7 +25,7 @@ public class DiceCell : OBJ
 
     private void Roll()
     {
-        transform.DORotate(new Vector3(0f, 0f, 360f), 1f, RotateMode.FastBeyond360)
+        transform.DORotate(new Vector3(0f, 0f, 360f), GameOperation.I.DiceRollTime, RotateMode.FastBeyond360)
                  .SetEase(Ease.Linear)
                  .OnComplete(SetDiceVale);
     }

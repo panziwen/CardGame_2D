@@ -7,15 +7,9 @@ using UnityEngine;
 
 public static class OBJAnimationUtil
 {
-    private static          GameOperation                        _gameOperation;
     private static          Dictionary<BelongTo, List<CardCell>> characterCards  = new();
     public static           float                                duration        = 0.5f; // 翻转耗时
     private static readonly HashSet<CardCell>                    s_FlippingCards = new();
-
-    public static void Init(GameOperation gameOperation)
-    {
-        _gameOperation = gameOperation;
-    }
 
     /// <summary>
     /// 单张卡牌翻转动画（保持 XZ 轴锁定）
@@ -69,9 +63,9 @@ public static class OBJAnimationUtil
     public static Tween SendCardUI(CardCell card,                Vector2 from, Vector2 to, Action onArrived = null,
                                    float    moveDuration = 0.5f, float   arcHeight = 60f)
     {
-        if (from == Vector2.zero && _gameOperation != null)
+        if (from == Vector2.zero && GameOperation.I != null)
         {
-            from = _gameOperation.DealStartPos;
+            from = GameOperation.I.DealStartPos;
         }
 
         if (card == null || card.box == null) return null;
@@ -155,7 +149,7 @@ public static class OBJAnimationUtil
         if (owner == BelongTo.Public) return;
 
         var count      = cards.Count;
-        var op         = _gameOperation != null ? _gameOperation : GameOperation.I;
+        var op         = GameOperation.I;
         var maxAngle   = op.maxAngle;
         var duration   = op.CardDuration;
         var angleStep  = count > 1 ? maxAngle / (count - 1) : 0f;

@@ -43,6 +43,9 @@ public class GameOperation : CusScriptableObject
     public int DiceInitCount = 3;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
+    public float DiceRollTime = 1f;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
     public int PublicPoolDiceMinCount = 3;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Animation")]

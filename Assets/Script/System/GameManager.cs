@@ -69,7 +69,6 @@ public class GameManager : CustomSingleton<GameManager>
         _diceSystem.Init(gameOperation);
         _cardSystem.Init(gameOperation, allGameUseDataSet);
         Game.Init();
-        OBJAnimationUtil.Init(gameOperation);
         Input2DRaycastController.I.Init();
     }
 
