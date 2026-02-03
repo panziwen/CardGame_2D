@@ -32,7 +32,7 @@ public class DiceAttribute : BaseSystem
         for (var i = 0; i < Sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化
-            var face = new DiceFace(i + 1, DataStream.I.EventCenter);
+            var face = new DiceFace(i + 1);
             DiceFaces.Add(face);
         }
 
@@ -91,7 +91,7 @@ public class DiceAttribute : BaseSystem
 
 public class DiceFace : BaseSystem
 {
-    private readonly EventCenter _eventCenter;
+    private readonly EventCenter _eventCenter = new EventCenter();
     private          Skill       _skill;
 
     private SkillData _skillData;
@@ -111,9 +111,8 @@ public class DiceFace : BaseSystem
         TriggerTiming = TriggerTiming.None;
     }
 
-    public DiceFace(int __faceValue, EventCenter eventCenter, TriggerTiming __triggerTiming = TriggerTiming.None)
+    public DiceFace(int __faceValue, TriggerTiming __triggerTiming = TriggerTiming.None)
     {
-        _eventCenter  = eventCenter;
         FaceValue     = __faceValue;
         TriggerTiming = __triggerTiming;
     }

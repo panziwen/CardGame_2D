@@ -34,6 +34,8 @@ public class DiceSystem : BaseSystem
         EventListener();
     }
 
+    #region DiceInit
+
     private void NewGameInit()
     {
         CalculateDiceDistribution(DataStream.I.CharacterCount, out var common, out var advanced, out var rare);
@@ -42,6 +44,31 @@ public class DiceSystem : BaseSystem
         var rareDice     = GenerateDice(rare,     DiceRarity.Rare);
         CreateAllDicePackage(commonDice, advancedDice, rareDice);
         GlobalEventCenter.OnPhaseCompleted.Invoke();
+    }
+
+    private void CalculateDiceDistribution(
+        int     playerCount,
+        out int commonDice,
+        out int advancedDice,
+        out int rareDice,
+        float   r_common   = 0.6f,
+        float   r_advanced = 0.3f)
+    {
+        var total = CalculateTotalDice(playerCount);
+
+        // 为了防止浮点误差，最后一个用“总数减前两者”
+        commonDice   = (int)Math.Floor(total * r_common);
+        advancedDice = (int)Math.Floor(total * r_advanced);
+        rareDice     = total - commonDice - advancedDice;
+    }
+
+    private int CalculateTotalDice(int playerCount, int minTotal = 10)
+    {
+        if (playerCount <= 0) return minTotal;
+        var a     = 1.5;
+        var b     = 2.0;
+        var total = (int)(a * playerCount + b * Math.Sqrt(playerCount));
+        return Math.Max(total, minTotal);
     }
 
     private List<DiceAttribute> GenerateDice(int count, DiceRarity rarity)
@@ -87,29 +114,21 @@ public class DiceSystem : BaseSystem
         };
     }
 
-    private void CalculateDiceDistribution(
-        int     playerCount,
-        out int commonDice,
-        out int advancedDice,
-        out int rareDice,
-        float   r_common   = 0.6f,
-        float   r_advanced = 0.3f)
+    private DiceType GetRandomDiceTypeByWeight(Dictionary<DiceType, float> diceWeight)
     {
-        var total = CalculateTotalDice(playerCount);
+        if (diceWeight == null || diceWeight.Count == 0)
+            throw new ArgumentException("类型和权重数组不可为空，且长度必须相等");
+        var rand       = Random.value;
+        var cumulative = 0f;
+        foreach (var o in diceWeight)
+        {
+            cumulative += o.Value;
+            if (rand < cumulative)
+                return o.Key;
+        }
 
-        // 为了防止浮点误差，最后一个用“总数减前两者”
-        commonDice   = (int)Math.Floor(total * r_common);
-        advancedDice = (int)Math.Floor(total * r_advanced);
-        rareDice     = total - commonDice - advancedDice;
-    }
-
-    private int CalculateTotalDice(int playerCount, int minTotal = 10)
-    {
-        if (playerCount <= 0) return minTotal;
-        var a     = 1.5;
-        var b     = 2.0;
-        var total = (int)(a * playerCount + b * Math.Sqrt(playerCount));
-        return Math.Max(total, minTotal);
+        // 防止因浮点数精度问题遗漏
+        return diceWeight.Last().Key;
     }
 
     private void CreateAllDicePackage(List<DiceAttribute> commonDice, List<DiceAttribute> advancedDice,
@@ -127,6 +146,10 @@ public class DiceSystem : BaseSystem
 
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
     }
+
+    #endregion
+
+    #region CharacterUseDice
 
     private void GetDiceToCharacter()
     {
@@ -186,23 +209,6 @@ public class DiceSystem : BaseSystem
         npcDice    = enemyDice;
     }
 
-    private DiceType GetRandomDiceTypeByWeight(Dictionary<DiceType, float> diceWeight)
-    {
-        if (diceWeight == null || diceWeight.Count == 0)
-            throw new ArgumentException("类型和权重数组不可为空，且长度必须相等");
-        var rand       = Random.value;
-        var cumulative = 0f;
-        foreach (var o in diceWeight)
-        {
-            cumulative += o.Value;
-            if (rand < cumulative)
-                return o.Key;
-        }
-
-        // 防止因浮点数精度问题遗漏
-        return diceWeight.Last().Key;
-    }
-
     private List<DiceAttribute> GetRandomDice(int count = 1)
     {
         var result = new List<DiceAttribute>();
@@ -236,7 +242,10 @@ public class DiceSystem : BaseSystem
         }
     }
 
-    // 从公共池抽取骰子并标记为已使用，通知 TableSystem 创建骰子对象
+    #endregion
+
+    #region Event
+
     private void DrawDice()
     {
         DrawDice(1);
@@ -310,6 +319,8 @@ public class DiceSystem : BaseSystem
 
         return null;
     }
+
+    #endregion
 
     protected sealed override void EventListener()
     {

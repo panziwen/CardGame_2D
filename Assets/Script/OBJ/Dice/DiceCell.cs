@@ -1,7 +1,9 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
+using DG.Tweening;
 
 public class DiceCell : OBJ
 {
@@ -9,23 +11,23 @@ public class DiceCell : OBJ
     public  Image          valueBg;
     public  TMP_Text       value;
     private DiceFace       _curFace = new();
-    private DiceAttribute    _diceAttribute;
+    private DiceAttribute  _diceAttribute;
     public  Draggable2D    draggable2D;
     public  BelongTo       owner;
 
     public void Init(DiceAttribute attribute)
     {
         _diceAttribute = attribute;
-        owner        = _diceAttribute.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
+        owner          = _diceAttribute.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
         gameObject.SetActive(false);
         Roll();
     }
 
     private void Roll()
     {
-        //node 播放动画
-        //node 动画结束后
-        SetDiceVale();
+        transform.DORotate(new Vector3(0f, 0f, 360f), 1f, RotateMode.FastBeyond360)
+                 .SetEase(Ease.Linear)
+                 .OnComplete(SetDiceVale);
     }
 
     private void SetDiceVale()

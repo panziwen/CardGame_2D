@@ -36,6 +36,7 @@ public class TableSystem : BaseSystem
     private void SetAllDice(List<DiceAttribute> dices)
     {
         _publicDiceCells = dices;
+        //todo
     }
 
     private void AddUsedDice(List<DiceAttribute> dices)
