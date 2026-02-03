@@ -10,14 +10,14 @@ public class EventCenter : BaseSystem
     public CustomEvent GameFlowEndRound = new();
 
     // Init / Game start
-    public CustomEvent StartTableInit   = new();
-    public CustomEvent TableNewGameInit = new();
-    public CustomEvent StartGameCardSystemInit = new();
-    public CustomEvent StartGameDiceSystemInit = new();
+    public CustomEvent StartTableInit           = new();
+    public CustomEvent TableNewGameInit         = new();
+    public CustomEvent StartGameCardSystemInit  = new();
+    public CustomEvent StartGameDiceSystemInit  = new();
     public CustomEvent BettingSystemNewGameInit = new();
 
     // Table system
-    public CustomEvent TableShow           = new();
+    public CustomEvent                      TableShow           = new();
     public CustomEvent<CardCell>            TableGetCard        = new();
     public CustomEvent<List<DiceAttribute>> TableGetUsedDice    = new();
     public CustomEvent<List<DiceAttribute>> TableSetAllDice     = new();
@@ -29,25 +29,30 @@ public class EventCenter : BaseSystem
     public CustomEvent                      TableCallDice       = new();
 
     // Card system
-    public CustomEvent<int> CardSystemSetDeck       = new();
-    public CustomEvent      CardSystemDrawCard      = new();
-    public CustomEvent      CardSystemBurnCard      = new();
-    public CustomEvent      BornCard                = new();
+    public CustomEvent<int> CardSystemSetDeck  = new();
+    public CustomEvent      CardSystemDrawCard = new();
+    public CustomEvent      CardSystemBurnCard = new();
+    public CustomEvent      BornCard           = new();
 
     // Betting system
-    public CustomEvent            RefreshCharacter         = new();
-    public CustomEvent            PlaceBet                 = new();
-    public CustomEvent<Character> BettingSystemCheck       = new();
-    public CustomEvent<Character> BettingSystemFold        = new();
-    public CustomEvent<Character> BettingSystemCall        = new();
-    public CustomEvent<Character> BettingSystemRaise       = new();
-    public CustomEvent<Character> BettingSystemAllIn       = new();
+    public CustomEvent            RefreshCharacter   = new();
+    public CustomEvent            PlaceBet           = new();
+    public CustomEvent<Character> BettingSystemCheck = new();
+    public CustomEvent<Character> BettingSystemFold  = new();
+    public CustomEvent<Character> BettingSystemCall  = new();
+    public CustomEvent<Character> BettingSystemRaise = new();
+    public CustomEvent<Character> BettingSystemAllIn = new();
 
     // Dice system
-    public CustomEvent DrawDice         = new();
-    public CustomEvent DiceTurn         = new();
-    public CustomEvent GetDiceToCharacter = new();
-    public CustomEvent CharacterUseDice = new();
+    public CustomEvent            DrawDice           = new();
+    public CustomEvent            DiceTurn           = new();
+    public CustomEvent            GetDiceToCharacter = new();
+    public CustomEvent            CharacterUseDice   = new();
+    public CustomEvent<DiceSkill> DiceSkillEffect    = new();
+
+    public CustomEvent BeforeDiceSkillEff = new();
+    public CustomEvent OnDiceSkillEff = new();
+    public CustomEvent AfterDiceSkillEff  = new();
 
     // AI system
     public CustomEvent<Character> AIBet     = new();
@@ -72,7 +77,7 @@ public class EventCenter : BaseSystem
     public CustomEvent FlopCardOne     = new();
     public CustomEvent FlopCardUpOne   = new();
     public CustomEvent FlopCardDownOne = new();
-    public CustomEvent SendCardUI = new CustomEvent();
+    public CustomEvent SendCardUI      = new CustomEvent();
 
     // Game state / notifications
     public CustomEvent NpcDrawCard        = new();
@@ -92,8 +97,12 @@ public class EventCenter : BaseSystem
     public CustomEvent OnPokerCardPlayed    = new();
     public CustomEvent OnPokerCardPlayedEnd = new();
     public CustomEvent OnTurnStart          = new();
-    public CustomEvent RotateAction         = new();
 
+    public CustomEvent RotateAction = new();
+
+    //SkillSystem
+    public CustomEvent SkillEff    = new();
+    public CustomEvent SkillEffEnd = new();
 
     public void Init()
     {

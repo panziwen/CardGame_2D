@@ -25,12 +25,14 @@
             OnInit();
             IsInitialized = true;
         }
+
+        EventListener();
     }
 
     /// <summary>
     /// 执行技能效果
     /// </summary>
-    public void Execute()
+    protected void Execute()
     {
         OnEffect();
     }
@@ -38,7 +40,7 @@
     /// <summary>
     /// 卸载技能
     /// </summary>
-    public void Unload()
+    protected void Unload()
     {
         OnUnload();
         IsInitialized = false;
@@ -52,5 +54,11 @@
 
     protected virtual void OnUnload()
     {
+    }
+
+    private void EventListener()
+    {
+        EventCenter.SkillEff.AddListener(Execute);
+        EventCenter.SkillEffEnd.AddListener(Unload);
     }
 }

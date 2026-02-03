@@ -186,9 +186,12 @@ public class AISystem : BaseSystem
                 character.Attribute.ExecuteUseDice(dice);
             }
         }
+        else
+        {
+            GlobalEventCenter.DiceTurn.Invoke();
+        }
 
         character.Attribute.HasUsedDice = true;
-        GlobalEventCenter.DiceTurn.Invoke();
     }
 
     #region 使用骰子AI逻辑

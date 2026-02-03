@@ -129,7 +129,7 @@ public class DiceFace : BaseSystem
         SkillInit();
     }
 
-    public void SkillInit()
+    private void SkillInit()
     {
         if (_skillData != null)
         {
@@ -143,9 +143,9 @@ public class DiceFace : BaseSystem
         hadInit = true;
     }
 
-    public void DiceRollEnd()
+    public DiceSkill DiceRollEnd()
     {
-        _skill?.Execute();
+        return _skill as DiceSkill;
     }
 
     protected override void EventListener()

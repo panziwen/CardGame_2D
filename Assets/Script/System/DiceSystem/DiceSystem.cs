@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.VisualScripting;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -244,6 +245,24 @@ public class DiceSystem : BaseSystem
 
     #endregion
 
+    #region DiceSkill
+
+    private void DiceSkillEffect(DiceSkill skill)
+    {
+        if (skill != null)
+        {
+            GlobalEventCenter.BeforeDiceSkillEff.Invoke();
+            skill.EventCenter.SkillEff.Invoke();
+            GlobalEventCenter.OnDiceSkillEff.Invoke();
+            skill.EventCenter.SkillEffEnd.Invoke();
+            GlobalEventCenter.AfterDiceSkillEff.Invoke();
+        }
+
+        GlobalEventCenter.DiceTurn.Invoke();
+    }
+
+    #endregion
+
     #region Event
 
     private void DrawDice()
@@ -328,5 +347,6 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
         GlobalEventCenter.DrawDice.AddListener(DrawDice);
         GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
+        GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
     }
 }

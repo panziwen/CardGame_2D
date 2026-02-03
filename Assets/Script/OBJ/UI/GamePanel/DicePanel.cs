@@ -51,6 +51,5 @@ public class DicePanel : BaseUI
 
         Hide();
         GlobalUIManager.gamePanel_InGame.EnableDiceBtn();
-        GlobalEventCenter.DiceTurn.Invoke();
     }
 }

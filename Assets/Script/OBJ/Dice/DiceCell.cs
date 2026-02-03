@@ -33,9 +33,7 @@ public class DiceCell : OBJ
     private void SetDiceVale()
     {
         _curFace = _diceAttribute.GetValue();
-        _curFace.DiceRollEnd();
-        Debug.Log($"当前骰子为{_diceAttribute.Sides}面骰子");
-        Debug.Log($"触发骰子第{_curFace.FaceValue}面");
+        GlobalEventCenter.DiceSkillEffect.Invoke(_curFace.DiceRollEnd());
     }
 
     protected override void FirstInit()
