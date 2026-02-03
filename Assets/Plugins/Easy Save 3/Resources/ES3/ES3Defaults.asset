@@ -43,8 +43,6 @@ MonoBehaviour:
     - Lofelt.NiceVibrations.Demo
     - MoreMountains.Tools
     - Proxima
-    - SingularityGroup.HotReload.Runtime
-    - SingularityGroup.HotReload.Runtime.Public
     - Sirenix.OdinInspector.Modules.Unity.Addressables
     - Sirenix.OdinInspector.Modules.UnityLocalization
     showAdvancedSettings: 0

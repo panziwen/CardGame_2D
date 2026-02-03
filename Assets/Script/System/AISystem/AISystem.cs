@@ -178,6 +178,7 @@ public class AISystem : BaseSystem
             return;
         }
 
+        character.Attribute.HasUsedDice = true;
         if (Use(character))
         {
             var dice = character.Attribute.dicePackger.RandomList().FirstOrDefault();
@@ -190,8 +191,6 @@ public class AISystem : BaseSystem
         {
             GlobalEventCenter.DiceTurn.Invoke();
         }
-
-        character.Attribute.HasUsedDice = true;
     }
 
     #region 使用骰子AI逻辑

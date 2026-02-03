@@ -4,28 +4,16 @@ public class DiceSkill : Skill
 {
     protected override void OnInit()
     {
-        if (GlobalEventCenter != null)
-        {
-            GlobalEventCenter.OnDicePlayed.AddListener(Execute);
-        }
         DiceInit();
     }
 
     protected sealed override void OnEffect()
     {
         DiceEffect();
-        // 骰子技能通常在触发后发送结束事件
-        GlobalEventCenter?.OnDicePlayedEnd.Invoke();
-        // 如果是触发即卸载的技能，可以在这里调用 Unload()
-        // 但有些骰子技能可能持续生效，取决于具体逻辑
     }
 
     protected override void OnUnload()
     {
-        if (GlobalEventCenter != null)
-        {
-            GlobalEventCenter.OnDicePlayed.RemoveListener(Execute);
-        }
         DiceUnload();
     }
 

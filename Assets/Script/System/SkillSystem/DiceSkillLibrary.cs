@@ -4,14 +4,17 @@
     {
         protected override void DiceInit()
         {
+            base.DiceInit();
         }
 
         protected override void DiceEffect()
         {
+            base.DiceEffect();
         }
 
         protected override void DiceUnload()
         {
+            base.DiceUnload();
         }
     }
 

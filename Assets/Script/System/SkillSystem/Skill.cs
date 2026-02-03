@@ -1,19 +1,17 @@
 ﻿public abstract class Skill
 {
-    public EventCenter GlobalEventCenter;
-    public Character   Owner;
-    public SkillData   SkillData;
-    public EventCenter EventCenter { get; } = new();
+    protected EventCenter GlobalEventCenter;
+    protected Character   Owner;
+    private   SkillData   SkillData;
+    public    EventCenter EventCenter { get; } = new();
 
-    public string        SkillName     => SkillData.f_SkillName;
-    public TriggerTiming TriggerTiming { get; protected set; }
-    public TriggerTiming UnloadTiming  { get; protected set; }
+    protected string        SkillName     => SkillData.f_SkillName;
+    public    TriggerTiming TriggerTiming { get; protected set; }
+    public    TriggerTiming UnloadTiming  { get; protected set; }
 
-    public bool IsInitialized { get; private set; }
+    private bool IsInitialized { get; set; }
 
-    /// <summary>
     /// 初始化技能并设置上下文
-    /// </summary>
     public void Setup(SkillData data, Character owner, EventCenter globalEventCenter)
     {
         SkillData         = data;
@@ -29,21 +27,18 @@
         EventListener();
     }
 
-    /// <summary>
     /// 执行技能效果
-    /// </summary>
     protected void Execute()
     {
         OnEffect();
     }
 
-    /// <summary>
     /// 卸载技能
-    /// </summary>
     protected void Unload()
     {
         OnUnload();
         IsInitialized = false;
+        UnloadEffect();
     }
 
     protected virtual void OnInit()
@@ -54,6 +49,12 @@
 
     protected virtual void OnUnload()
     {
+    }
+
+    protected virtual void UnloadEffect()
+    {
+        EventCenter.SkillEff.RemoveListener(Execute);
+        EventCenter.SkillEffEnd.RemoveListener(Unload);
     }
 
     private void EventListener()
