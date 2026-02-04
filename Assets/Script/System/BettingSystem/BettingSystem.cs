@@ -57,16 +57,19 @@ public class BettingSystem : BaseSystem
         var intended  = Math.Max(diff, character.WantToBet);
         var actualBet = Math.Min(intended, character.Chips);
 
-        // 调试日志：记录下注前后状态
         Debug.Log($"{character.CharacterName} attempting to Call: intended={intended}, actualBet={actualBet}, beforeChips={character.Chips}");
 
-        // 扣除筹码并记录到池中
+        // 记录旧的 CurrentBet，扣除筹码后再把实际贡献上报到池子
+        var oldCurrentBet = character.CurrentBet;
         character.Event.CharacterModifyChips.Invoke(-actualBet);
-        DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
-        Debug.Log($"{character.CharacterName} after Call: chips={character.Chips}, CurrentBet={character.CurrentBet}");
+        var contributed = character.CurrentBet - oldCurrentBet; // 实际贡献（考虑 all-in 或受限筹码）
+        if (contributed > 0)
+            DataStream.I.CurGameSaveData.SetCurrentBet(contributed);
+
+        Debug.Log($"{character.CharacterName} after Call: chips={character.Chips}, CurrentBet={character.CurrentBet}, contributed={contributed}");
 
         character.HasActed   = true;
-        character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Call;
+        character.ActionType = contributed == character.Chips ? ActionType.AllIn : ActionType.Call;
         if (character.ActionType == ActionType.AllIn)
         {
             GlobalEventCenter.AllIn.Invoke();
@@ -93,10 +96,15 @@ public class BettingSystem : BaseSystem
         {
             var actualBet = Math.Min(totalToBet, character.Chips);
             Debug.Log($"{character.CharacterName} attempting to Raise: totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
+
+            var oldCurrentBet = character.CurrentBet;
             character.Event.CharacterModifyChips.Invoke(-actualBet);
-            DataStream.I.CurGameSaveData.SetCurrentBet(actualBet);
-            Debug.Log($"{character.CharacterName} after Raise: chips={character.Chips}, CurrentBet={character.CurrentBet}");
-            character.ActionType = actualBet == character.Chips ? ActionType.AllIn : ActionType.Raise;
+            var contributed = character.CurrentBet - oldCurrentBet;
+            if (contributed > 0)
+                DataStream.I.CurGameSaveData.SetCurrentBet(contributed);
+
+            Debug.Log($"{character.CharacterName} after Raise: chips={character.Chips}, CurrentBet={character.CurrentBet}, contributed={contributed}");
+            character.ActionType = contributed == character.Chips ? ActionType.AllIn : ActionType.Raise;
             character.HasActed   = true;
 
             // 加注后，对手需要再次行动
@@ -123,14 +131,17 @@ public class BettingSystem : BaseSystem
         var allinAmount = character.Chips;
         if (allinAmount > 0)
         {
-            DataStream.I.CurGameSaveData.SetCurrentBet(allinAmount);
+            var oldCurrentBet = character.CurrentBet;
             character.Event.CharacterModifyChips.Invoke(-allinAmount);
-            // character.Attribute.ModifyChips(-allinAmount);
+            var contributed = character.CurrentBet - oldCurrentBet;
+            if (contributed > 0)
+                DataStream.I.CurGameSaveData.SetCurrentBet(contributed);
+
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
             GlobalEventCenter.AllIn.Invoke();
             character.Event.AllIn.Invoke();
-            Debug.Log($"{character.CharacterName}AllIn");
+            Debug.Log($"{character.CharacterName}AllIn contributed={contributed}");
         }
     }
 
@@ -238,9 +249,17 @@ public class BettingSystem : BaseSystem
             smallBlind = SmallBlind;
         }
 
-        // 记录当前盲注下注
+        // 记录当前盲注下注（先记录旧下注，扣筹码，再把实际贡献上报到池）
+        var oldSmallBet = smallBlindPlayer.CurrentBet;
+        var oldBigBet   = bigBlindPlayer.CurrentBet;
+
         smallBlindPlayer.Event.CharacterModifyChips.Invoke(-smallBlind);
         bigBlindPlayer.Event.CharacterModifyChips.Invoke(-bigBlind);
+
+        var smallContrib = smallBlindPlayer.CurrentBet - oldSmallBet;
+        var bigContrib   = bigBlindPlayer.CurrentBet - oldBigBet;
+        if (smallContrib > 0) DataStream.I.CurGameSaveData.SetCurrentBet(smallContrib);
+        if (bigContrib > 0)   DataStream.I.CurGameSaveData.SetCurrentBet(bigContrib);
 
         // 盲注阶段结束后，需要重置 HasActed，因为 PreFlop 还要正常行动
         // 在德州扑克中，PreFlop 小盲先行动，大盲最后行动（如果是两人局）
