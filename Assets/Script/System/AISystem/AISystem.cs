@@ -58,7 +58,7 @@ public class AISystem : BaseSystem
     private void FinishBettingTurn()
     {
         // 轮换行动
-        GlobalEventCenter.RotateAction.Invoke();
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
     }
 
     private ActionType GetActionByLevel(Character self, float handStrength)
@@ -189,7 +189,7 @@ public class AISystem : BaseSystem
         }
         else
         {
-            GlobalEventCenter.DiceTurn.Invoke();
+            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
         }
     }
 

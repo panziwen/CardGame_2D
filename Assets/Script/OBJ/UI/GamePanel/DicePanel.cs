@@ -34,7 +34,7 @@ public class DicePanel : BaseUI
         取消Btn.self.onClick.AddListener(() =>
         {
             DataStream.I.PlayerAtt.HasUsedDice = true;
-            GlobalEventCenter.DiceTurn.Invoke();
+            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
             Hide();
         });
     }

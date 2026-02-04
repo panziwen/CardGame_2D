@@ -94,7 +94,7 @@ public class CharacterAttribute : BaseSystem
             if (Enemy.HasActed && DataStream.I.CurrentState == GameState.PreFlopBetting)
             {
                 HasActed = true;
-                GlobalEventCenter.RotateAction.Invoke();
+                GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
             }
             else
             {

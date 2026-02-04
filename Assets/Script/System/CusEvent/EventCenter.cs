@@ -35,20 +35,20 @@ public class EventCenter : BaseSystem
     public CustomEvent      BornCard           = new();
 
     // Betting system
-    public CustomEvent            RefreshCharacter   = new();
-    public CustomEvent            PlaceBet           = new();
-    public CustomEvent<Character> BettingSystemCheck = new();
-    public CustomEvent<Character> BettingSystemFold  = new();
-    public CustomEvent<Character> BettingSystemCall  = new();
-    public CustomEvent<Character> BettingSystemRaise = new();
-    public CustomEvent<Character> BettingSystemAllIn = new();
+    public CustomEvent                     RefreshCharacter   = new();
+    public CustomEvent<CharacterAttribute> PlaceBet           = new();
+    public CustomEvent<Character>          BettingSystemCheck = new();
+    public CustomEvent<Character>          BettingSystemFold  = new();
+    public CustomEvent<Character>          BettingSystemCall  = new();
+    public CustomEvent<Character>          BettingSystemRaise = new();
+    public CustomEvent<Character>          BettingSystemAllIn = new();
 
     // Dice system
-    public CustomEvent            DrawDice           = new();
-    public CustomEvent            DiceTurn           = new();
-    public CustomEvent            GetDiceToCharacter = new();
-    public CustomEvent            CharacterUseDice   = new();
-    public CustomEvent<DiceSkill> DiceSkillEffect    = new();
+    public CustomEvent                     DrawDice           = new();
+    public CustomEvent<CharacterAttribute> DiceTurn           = new();
+    public CustomEvent                     GetDiceToCharacter = new();
+    public CustomEvent                     CharacterUseDice   = new();
+    public CustomEvent<DiceSkill>          DiceSkillEffect    = new();
 
     public CustomEvent BeforeDiceSkillEff = new();
     public CustomEvent OnDiceSkillEff     = new();
@@ -94,17 +94,17 @@ public class EventCenter : BaseSystem
     public CustomEvent OnNoneCardPlayedEnd  = new();
     public CustomEvent OnPokerCardPlayed    = new();
     public CustomEvent OnPokerCardPlayedEnd = new();
-    public CustomEvent RotateAction         = new();
 
     //SkillSystem
     public CustomEvent SkillEff    = new();
     public CustomEvent SkillEffEnd = new();
 
     //TurnFlow
-    public CustomEvent<TurnPhase> OnPhaseEnter;
-    public CustomEvent<TurnPhase> OnPhaseExit;
-    public CustomEvent<int>       OnTurnStart;
-    public CustomEvent<int>       OnTurnEnd;
+    public CustomEvent<TurnPhaseExternal> TurnStart           = new();
+    public CustomEvent                    OnTurnStart         = new();
+    public CustomEvent                    OnTurnEnd           = new();
+    public CustomEvent<TurnPhaseExternal> TurnEnd             = new();
+    public CustomEvent<CharacterAttribute> TurnActionCompleted = new();
 
     public void Init()
     {

@@ -77,11 +77,11 @@ public class BettingRaise : BaseUI
         self.WantToBet = _curBet;
         GlobalEventCenter.BettingSystemRaise.Invoke(self);
         // _bettingSystem.Raise(self);
-        
+
         if (self.HasActed)
         {
             ClosePanel();
-            GlobalEventCenter.RotateAction.Invoke();
+            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
         }
     }
 

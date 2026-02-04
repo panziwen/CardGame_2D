@@ -258,7 +258,7 @@ public class DiceSystem : BaseSystem
             GlobalEventCenter.AfterDiceSkillEff.Invoke();
         }
 
-        GlobalEventCenter.DiceTurn.Invoke();
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
     }
 
     #endregion
@@ -295,48 +295,10 @@ public class DiceSystem : BaseSystem
         DataStream.I.RemovePublicDice(dice);
     }
 
-    private void CharacterUseDice()
+    private void CharacterUseDice(CharacterAttribute characterAttribute)
     {
         if (PlayerAtt == null || NpcAtt == null) return;
-
-        // 如果双方都已使用骰子，本阶段结束
-        if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
-        {
-            GlobalEventCenter.PlaceBet.Invoke();
-            return;
-        }
-
-        // 选择当前要使用骰子的角色：优先让未使用骰子的玩家行动
-        CharacterAttribute cur = GetCurUseDiceCharacter();
-        if (cur == null)
-        {
-            GlobalEventCenter.PlaceBet.Invoke();
-            return;
-        }
-
-        // 触发该角色的使用骰子流程（玩家为 UI/手动，NPC 会通过 AI 系统执行）
-        cur.Event.CharacterUseDice.Invoke();
-    }
-
-    private CharacterAttribute GetCurUseDiceCharacter()
-    {
-        if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
-        {
-            Debug.Log("GetCurBetCharacter 有人弃牌,直接开牌");
-            return null;
-        }
-
-        if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
-            return null;
-        if (!PlayerAtt.HasUsedDice || !NpcAtt.HasUsedDice)
-        {
-            if (!PlayerAtt.HasUsedDice && !NpcAtt.HasUsedDice)
-                return PlayerAtt.SelfSaveData.IsDealer ? NpcAtt : PlayerAtt;
-            if (!PlayerAtt.HasUsedDice) return PlayerAtt;
-            if (!NpcAtt.HasUsedDice) return NpcAtt;
-        }
-
-        return null;
+        characterAttribute.Event.CharacterUseDice.Invoke();
     }
 
     #endregion

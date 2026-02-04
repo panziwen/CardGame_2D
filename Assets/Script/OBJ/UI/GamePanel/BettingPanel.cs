@@ -122,7 +122,7 @@ public class BettingPanel : BaseUI
         if (self.HasActed)
         {
             ClosePanel();
-            GlobalEventCenter.RotateAction.Invoke();
+            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
         }
     }
 }

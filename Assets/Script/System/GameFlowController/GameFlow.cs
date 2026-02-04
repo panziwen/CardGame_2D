@@ -19,8 +19,23 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         GlobalEventCenter.GameStart.AddListener(StartGame);
         GlobalEventCenter.OnPhaseCompleted.AddListener(() => { ChangeGameState.Invoke(); });
         GlobalEventCenter.AllIn.AddListener(SomeOneAllIn);
+        GlobalEventCenter.TurnEnd.AddListener(TurnEnd);
     }
 
+    private void TurnEnd(TurnPhaseExternal turnPhaseExternal)
+    {
+        switch (turnPhaseExternal)
+        {
+            case TurnPhaseExternal.Betting:
+                ChangeGameState.Invoke();
+                break;
+            case TurnPhaseExternal.Dice:
+                GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting); break;
+            case TurnPhaseExternal.None:
+            default:
+                break;
+        }
+    }
 
     private void ConnectCharacter()
     {
@@ -134,7 +149,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void PreFlopBetting()
     {
-        GlobalEventCenter.PlaceBet.Invoke();
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
     }
 
     private void DealFlop()
@@ -144,7 +159,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void FlopBetting()
     {
-        GlobalEventCenter.DiceTurn.Invoke();
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
     }
 
     private void DealTurn()
@@ -154,7 +169,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void TurnBetting()
     {
-        GlobalEventCenter.DiceTurn.Invoke();
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
     }
 
     private void DealRiver()
@@ -164,7 +179,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void RiverBetting()
     {
-        GlobalEventCenter.DiceTurn.Invoke();
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
     }
 
     private void SomeOneAllIn()
