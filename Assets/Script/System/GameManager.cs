@@ -17,6 +17,7 @@ public class GameManager : CustomSingleton<GameManager>
     public  GameFlow            Game;
     private SceneFlowController _sceneFlowController;
     private TableSystem         _tableSystem;
+    private TurnFlow            _turnFlow;
 
     private void Awake()
     {
@@ -49,6 +50,7 @@ public class GameManager : CustomSingleton<GameManager>
         _diceSystem          = new DiceSystem();
         _gameRule            = new GameRule();
         _cardSystem          = new CardSystem();
+        _turnFlow            = new TurnFlow();
         Game                 = new GameFlow();
     }
 
@@ -68,6 +70,7 @@ public class GameManager : CustomSingleton<GameManager>
         _gameRule.Init();
         _diceSystem.Init(gameOperation);
         _cardSystem.Init(gameOperation, allGameUseDataSet);
+        _turnFlow.Init();
         Game.Init();
         Input2DRaycastController.I.Init();
     }
