@@ -125,3 +125,13 @@ public enum SceneInterfacePanel
     BettingRaise,
     DicePanel,
 }
+
+public enum TurnPhase
+{
+    None,
+    StartTurn,
+    Input,
+    Skill,
+    Action,
+    EndTurn
+}

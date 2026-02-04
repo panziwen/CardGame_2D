@@ -51,7 +51,7 @@ public class EventCenter : BaseSystem
     public CustomEvent<DiceSkill> DiceSkillEffect    = new();
 
     public CustomEvent BeforeDiceSkillEff = new();
-    public CustomEvent OnDiceSkillEff = new();
+    public CustomEvent OnDiceSkillEff     = new();
     public CustomEvent AfterDiceSkillEff  = new();
 
     // AI system
@@ -94,13 +94,17 @@ public class EventCenter : BaseSystem
     public CustomEvent OnNoneCardPlayedEnd  = new();
     public CustomEvent OnPokerCardPlayed    = new();
     public CustomEvent OnPokerCardPlayedEnd = new();
-    public CustomEvent OnTurnStart          = new();
-
-    public CustomEvent RotateAction = new();
+    public CustomEvent RotateAction         = new();
 
     //SkillSystem
     public CustomEvent SkillEff    = new();
     public CustomEvent SkillEffEnd = new();
+
+    //TurnFlow
+    public CustomEvent<TurnPhase> OnPhaseEnter;
+    public CustomEvent<TurnPhase> OnPhaseExit;
+    public CustomEvent<int>       OnTurnStart;
+    public CustomEvent<int>       OnTurnEnd;
 
     public void Init()
     {
