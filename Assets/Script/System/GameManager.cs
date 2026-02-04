@@ -87,13 +87,11 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void DebugMode()
     {
-        string debugFilePath = Path.Combine(Application.dataPath, "Debug.txt");
-        if (File.Exists(debugFilePath))
+        var debugFilePath = Path.Combine(Application.dataPath, "Debug.txt");
+        if (!File.Exists(debugFilePath)) return;
+        if (debug != null)
         {
-            if (debug != null)
-            {
-                debug.gameObject.SetActive(true);
-            }
+            debug.gameObject.SetActive(true);
         }
     }
 }
