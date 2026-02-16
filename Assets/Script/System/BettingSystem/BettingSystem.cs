@@ -15,17 +15,28 @@ public class BettingSystem : BaseSystem
         EventListener();
     }
 
+    private void CompleteBettingAction(Character character)
+    {
+        if (character?.Attribute == null) return;
+        GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
+    }
+
     private void Check(Character character)
     {
         // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
-        // 这里简单实现为标记该玩家已操作
-        var enemy = character.Enemy;
-        if ((enemy.HasActed && enemy.ActionType == ActionType.Check) || enemy.HasActed == false)
+        var enemy  = character.Enemy;
+        var toCall = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
+        if (toCall > 0)
         {
-            character.HasActed = true;
-            Debug.Log($"{character.CharacterName}Check");
-            character.ActionType = ActionType.Check;
+            // 不能 Check 时，自动转为 Call
+            Call(character);
+            return;
         }
+
+        character.HasActed = true;
+        Debug.Log($"{character.CharacterName}Check");
+        character.ActionType = ActionType.Check;
+        CompleteBettingAction(character);
     }
 
     private void Fold(Character character)
@@ -38,6 +49,7 @@ public class BettingSystem : BaseSystem
         // 否则可能导致 GameFlow 被推进多次或跳过阶段）
         character.Event.CharacterFold.Invoke();
         Debug.Log($"{character.CharacterName}Fold");
+        CompleteBettingAction(character);
     }
 
     private void Call(Character character)
@@ -53,8 +65,7 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        // 期望跟注数优先使用 character.WantToBet（UI 已设置为 toCall），否则使用 diff
-        var intended  = Math.Max(diff, character.WantToBet);
+        var intended  = diff;
         var actualBet = Math.Min(intended, character.Chips);
 
         Debug.Log($"{character.CharacterName} attempting to Call: intended={intended}, actualBet={actualBet}, beforeChips={character.Chips}");
@@ -64,12 +75,12 @@ public class BettingSystem : BaseSystem
         character.Event.CharacterModifyChips.Invoke(-actualBet);
         var contributed = character.CurrentBet - oldCurrentBet; // 实际贡献（考虑 all-in 或受限筹码）
         if (contributed > 0)
-            DataStream.I.CurGameSaveData.SetCurrentBet(contributed);
+            DataStream.I.CurGameSaveData.AddToPot(contributed);
 
         Debug.Log($"{character.CharacterName} after Call: chips={character.Chips}, CurrentBet={character.CurrentBet}, contributed={contributed}");
 
         character.HasActed   = true;
-        character.ActionType = contributed == character.Chips ? ActionType.AllIn : ActionType.Call;
+        character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Call;
         if (character.ActionType == ActionType.AllIn)
         {
             GlobalEventCenter.AllIn.Invoke();
@@ -77,20 +88,19 @@ public class BettingSystem : BaseSystem
         }
 
         Debug.Log($"{character.CharacterName}Call");
+        CompleteBettingAction(character);
     }
 
     private void Raise(Character character)
     {
         // Raise 表示加注
-        // character.WantToBet 是玩家输入的总下注额，应该包含要跟的数额和额外加的数额
+        // character.WantToBet 是玩家输入的“加注金额”（不包含要跟注的部分）
         var enemy             = character.Enemy;
-        var totalAmountNeeded = character.WantToBet; // 假设 WantToBet 已经是要下注的总额（相对于本轮开始时）
-
-        // 实际上在 UI 中，Raise 可能是“加注到多少”或者“额外加多少”
-        // 根据现有代码：var raiseAmount = character.WantToBet + character.CurrentBet;
-        // 看来 WantToBet 是额外增加的数额
-
-        var totalToBet = character.WantToBet + (enemy.CurrentBet - character.CurrentBet);
+        var toCall            = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
+        var minRaise          = DataStream.I.CurGameSaveData.MinRaise;
+        var desiredRaise      = Math.Max(0, character.WantToBet);
+        var raiseAmount       = Math.Max(desiredRaise, minRaise);
+        var totalToBet        = toCall + raiseAmount;
 
         if (totalToBet > 0)
         {
@@ -101,10 +111,20 @@ public class BettingSystem : BaseSystem
             character.Event.CharacterModifyChips.Invoke(-actualBet);
             var contributed = character.CurrentBet - oldCurrentBet;
             if (contributed > 0)
-                DataStream.I.CurGameSaveData.SetCurrentBet(contributed);
+                DataStream.I.CurGameSaveData.AddToPot(contributed);
+
+            // 更新本轮最高下注（按德州扑克最小加注规则）
+            var prevRoundBet = DataStream.I.CurGameSaveData.CurrentBet;
+            var newRoundBet  = character.CurrentBet;
+            if (newRoundBet > prevRoundBet)
+            {
+                var raiseSize   = newRoundBet - prevRoundBet;
+                var isFullRaise = raiseSize >= minRaise;
+                DataStream.I.CurGameSaveData.UpdateCurrentBet(newRoundBet, isFullRaise);
+            }
 
             Debug.Log($"{character.CharacterName} after Raise: chips={character.Chips}, CurrentBet={character.CurrentBet}, contributed={contributed}");
-            character.ActionType = contributed == character.Chips ? ActionType.AllIn : ActionType.Raise;
+            character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Raise;
             character.HasActed   = true;
 
             // 加注后，对手需要再次行动
@@ -123,25 +143,49 @@ public class BettingSystem : BaseSystem
         }
 
         Debug.Log($"{character.CharacterName}Raise");
+        CompleteBettingAction(character);
     }
 
     private void AllIn(Character character)
     {
         // All-in 表示把当前所有筹码都投入赌注
         var allinAmount = character.Chips;
+        if (allinAmount <= 0)
+        {
+            character.HasActed   = true;
+            character.ActionType = ActionType.AllIn;
+            CompleteBettingAction(character);
+            return;
+        }
+
         if (allinAmount > 0)
         {
             var oldCurrentBet = character.CurrentBet;
             character.Event.CharacterModifyChips.Invoke(-allinAmount);
             var contributed = character.CurrentBet - oldCurrentBet;
             if (contributed > 0)
-                DataStream.I.CurGameSaveData.SetCurrentBet(contributed);
+                DataStream.I.CurGameSaveData.AddToPot(contributed);
+
+            // 可能是 All-in 加注，更新本轮最高下注
+            var prevRoundBet = DataStream.I.CurGameSaveData.CurrentBet;
+            var newRoundBet  = character.CurrentBet;
+            if (newRoundBet > prevRoundBet)
+            {
+                var minRaise   = DataStream.I.CurGameSaveData.MinRaise;
+                var raiseSize  = newRoundBet - prevRoundBet;
+                var isFullRaise = raiseSize >= minRaise;
+                DataStream.I.CurGameSaveData.UpdateCurrentBet(newRoundBet, isFullRaise);
+
+                // 加注后对手需要再次行动
+                character.Enemy.HasActed = false;
+            }
 
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
             GlobalEventCenter.AllIn.Invoke();
             character.Event.AllIn.Invoke();
             Debug.Log($"{character.CharacterName}AllIn contributed={contributed}");
+            CompleteBettingAction(character);
         }
     }
 
@@ -257,9 +301,9 @@ public class BettingSystem : BaseSystem
         bigBlindPlayer.Event.CharacterModifyChips.Invoke(-bigBlind);
 
         var smallContrib = smallBlindPlayer.CurrentBet - oldSmallBet;
-        var bigContrib   = bigBlindPlayer.CurrentBet - oldBigBet;
-        if (smallContrib > 0) DataStream.I.CurGameSaveData.SetCurrentBet(smallContrib);
-        if (bigContrib > 0)   DataStream.I.CurGameSaveData.SetCurrentBet(bigContrib);
+        var bigContrib   = bigBlindPlayer.CurrentBet   - oldBigBet;
+        if (smallContrib > 0) DataStream.I.CurGameSaveData.AddToPot(smallContrib);
+        if (bigContrib   > 0) DataStream.I.CurGameSaveData.AddToPot(bigContrib);
 
         // 盲注阶段结束后，需要重置 HasActed，因为 PreFlop 还要正常行动
         // 在德州扑克中，PreFlop 小盲先行动，大盲最后行动（如果是两人局）

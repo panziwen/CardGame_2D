@@ -94,11 +94,12 @@ public class BettingPanel : BaseUI
         switch (action)
         {
             case ActionType.Check:
+                ClosePanel();
                 GlobalEventCenter.BettingSystemCheck.Invoke(self);
                 // _bettingSystem.Check(self);
                 break;
             case ActionType.Call:
-                self.WantToBet = DataStream.I.CurGameSaveData.LastBet;
+                ClosePanel();
                 GlobalEventCenter.BettingSystemCall.Invoke(self);
                 // _bettingSystem.Call(self);
                 break;
@@ -107,22 +108,18 @@ public class BettingPanel : BaseUI
                 GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingRaise);
                 break;
             case ActionType.Fold:
+                ClosePanel();
                 GlobalEventCenter.BettingSystemFold.Invoke(self);
                 // _bettingSystem.Fold(self);
                 break;
             case ActionType.AllIn:
+                ClosePanel();
                 GlobalEventCenter.BettingSystemAllIn.Invoke(self);
                 // _bettingSystem.AllIn(self);
                 break;
             case ActionType.None:
             default:
                 break;
-        }
-
-        if (self.HasActed)
-        {
-            ClosePanel();
-            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
         }
     }
 }

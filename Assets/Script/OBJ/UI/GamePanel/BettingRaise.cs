@@ -30,7 +30,7 @@ public class BettingRaise : BaseUI
 
     public void SetBet()
     {
-        _minBet  = DataStream.I.CurGameSaveData.MinBet;
+        _minBet  = DataStream.I.CurGameSaveData.MinRaise;
         _curBet  = _minBet;
         txt.text = _minBet >= self.Chips ? self.Chips.ToString() : _curBet.ToString();
     }
@@ -74,15 +74,10 @@ public class BettingRaise : BaseUI
     private void ConfirmEvent()
     {
         var self = DataStream.I.PlayerAtt.Self;
+        ClosePanel();
         self.WantToBet = _curBet;
         GlobalEventCenter.BettingSystemRaise.Invoke(self);
         // _bettingSystem.Raise(self);
-
-        if (self.HasActed)
-        {
-            ClosePanel();
-            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
-        }
     }
 
     private void BackEvent()

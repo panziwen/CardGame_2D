@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -9,20 +9,24 @@ public partial class SaveSystemClass
     public class CurGameSaveData
     {
         public string            Time;
-        public CharacterSaveData NpcSaveData;    //角色存档
-        public CharacterSaveData PlayerSaveData; //角色存档
-        public int               BigBlind;       // 大盲注金额
-        public int               SmallBlind;     // 小盲注金额
-        public int               MainPot;        // 主池总额
+        public CharacterSaveData NpcSaveData;    //瑙掕壊瀛樻。
+        public CharacterSaveData PlayerSaveData; //瑙掕壊瀛樻。
+        public int               BigBlind;       // 澶х洸娉ㄩ噾锟?
+        public int               SmallBlind;     // 灏忕洸娉ㄩ噾锟?
+        public int               MainPot;        // 涓绘睜鎬婚
         public int               CurrentBet;     // 当前本轮最高下注
-        public int               LastBet;        //上一次下注
+        public int               LastBet;        // 锟斤拷一锟斤拷锟斤拷注
+        public int               LastRaiseSize;  // 涓婁竴娆″姞娉ㄧ殑灏哄锛堢敤浜庢渶灏忓姞娉級
 
         public List<CardInHand> PublicCard     = new();
-        public List<DiceInHand> PublicDicePool = new(); //todo 考虑是否需要记录每一面的效果如果需要记录则需要修改骰子生成的方法
+        public List<DiceInHand> PublicDicePool = new(); //todo 鑰冭檻鏄惁闇€瑕佽褰曟瘡涓€闈㈢殑鏁堟灉濡傛灉闇€瑕佽褰曞垯闇€瑕佷慨鏀归瀛愮敓鎴愮殑鏂规硶
 
-        // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊
-        public int                     MinBet => CurrentBet - LastBet; //最小下注
-        public Dictionary<string, int> SidePot = new();                // 边池总额
+        // public Dictionary<Suits, int>  PublicCard = new(); //todo 榄旀硶鍗r鎶€鑳藉晩
+        // MinBet: 鐢ㄤ簬鍒ゆ柇鏄惁鏈夎璺熸敞鐨勬儏鍐碉紙涓嶇敤浜庤绠楁渶灏忓姞娉級
+        // MinRaise: 用于计算最小加注金额
+        public int                     MinBet   => CurrentBet == 0 ? 0 : Math.Max(BigBlind, LastRaiseSize);
+        public int                     MinRaise => Math.Max(BigBlind, LastRaiseSize);
+        public Dictionary<string, int> SidePot = new();                // 杈规睜鎬婚
 
         public void Init()
         {
@@ -30,6 +34,7 @@ public partial class SaveSystemClass
             BigBlind   = 0;
             LastBet    = 0;
             CurrentBet = 0;
+            LastRaiseSize = 0;
             MainPot    = 0;
             PublicCard.Clear();
             PublicDicePool.Clear();
@@ -44,29 +49,53 @@ public partial class SaveSystemClass
         {
             BigBlind   = bb;
             SmallBlind = sb;
-            LastBet    = SmallBlind;
+            LastBet    = 0;
             CurrentBet = BigBlind;
+            LastRaiseSize = BigBlind;
+        }
+
+        public void ResetBettingRound()
+        {
+            LastBet       = 0;
+            CurrentBet    = 0;
+            LastRaiseSize = BigBlind;
+        }
+
+        public void AddToPot(int amount)
+        {
+            if (amount <= 0) return;
+            MainPot += amount;
+        }
+
+        public void UpdateCurrentBet(int newCurrentBet, bool isFullRaise)
+        {
+            if (newCurrentBet <= CurrentBet) return;
+            if (isFullRaise)
+            {
+                LastBet       = CurrentBet;
+                LastRaiseSize = newCurrentBet - CurrentBet;
+            }
+
+            CurrentBet = newCurrentBet;
         }
 
         public void SetCurrentBet(int bet)
         {
-            LastBet    =  CurrentBet;
-            CurrentBet =  bet;
-            MainPot    += CurrentBet;
+            UpdateCurrentBet(bet, true);
         }
 
         public void ClearPot(int playerScore, int npcScore)
         {
-            //node 临时留测试结果用
-            // 输出调试信息或后续游戏逻辑
-            Debug.Log($"玩家牌型得分: {playerScore}, 对家牌型得分: {npcScore}");
+            //node 涓存椂鐣欐祴璇曠粨鏋滅敤
+            // 杈撳嚭璋冭瘯淇℃伅鎴栧悗缁父鎴忛€昏緫
+            Debug.Log($"鐜╁鐗屽瀷寰楀垎: {playerScore}, 瀵瑰鐗屽瀷寰楀垎: {npcScore}");
             if (playerScore > npcScore)
             {
                 DataStream.I.Player.Event.CharacterAddChips.Invoke(MainPot);
                 DataStream.I.Player.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Player.CharacterName]);
                 // DataStream.I.PlayerAtt.AddChips(MainPot);
                 // DataStream.I.PlayerAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
-                Debug.Log("玩家胜利！");
+                Debug.Log("鐜╁鑳滃埄");
             }
             else if (playerScore < npcScore)
             {
@@ -74,7 +103,7 @@ public partial class SaveSystemClass
                 DataStream.I.Npc.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Npc.CharacterName]);
                 // DataStream.I.NpcAtt.AddChips(MainPot);
                 // DataStream.I.NpcAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
-                Debug.Log("对家胜利！");
+                Debug.Log("瀵瑰鑳滃埄");
             }
             else
             {
@@ -103,7 +132,7 @@ public partial class SaveSystemClass
                     // DataStream.I.PlayerAtt.AddChips(remainder);
                 }
 
-                Debug.Log("平局");
+                Debug.Log("骞冲眬");
             }
 
             MainPot                                       = 0;
@@ -120,13 +149,13 @@ public partial class SaveSystemClass
         public string           CID;
         public List<string>     History    = new();
         public List<CardInHand> CardInHand = new();
-        public List<DiceInHand> DiceInHand = new(); //todo 考虑是否需要记录每一面的效果如果需要记录则需要修改骰子生成的方法
+        public List<DiceInHand> DiceInHand = new(); //todo 鑰冭檻鏄惁闇€瑕佽褰曟瘡涓€闈㈢殑鏁堟灉濡傛灉闇€瑕佽褰曞垯闇€瑕佷慨鏀归瀛愮敓鎴愮殑鏂规硶
         public int              Chips      = 1000;
-        public bool             IsDealer; // 是否担任庄家
-        public int              Score;    // 当前积分（用于累计得分或升级）
+        public bool             IsDealer; // 鏄惁鎷呬换搴勫
+        public int              Score;    // 褰撳墠绉垎锛堢敤浜庣疮璁″緱鍒嗘垨鍗囩骇锟?
         public int              DiceCount => DiceInHand.Count;
 
-        // public Dictionary<Suits, int>  PublicCard = new(); //todo 魔法卡or技能啊
+        // public Dictionary<Suits, int>  PublicCard = new(); //todo 榄旀硶鍗r鎶€鑳藉晩
 
         public void SetData(CharacterData characterData)
         {
@@ -176,3 +205,7 @@ public partial class SaveSystemClass
         public DiceType DiceType;
     }
 }
+
+
+
+

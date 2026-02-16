@@ -7,7 +7,7 @@ using UnityEngine;
 public class CharacterAttribute : BaseSystem
 {
     public  EventCenter                    Event => Self.Event;
-    private CharacterData                  _characterData;
+    private CharacterData                  _characterData;  
     public  string                         CharacterName;       // 角色名称（例如"Player1"、"AI1"）
     public  List<DiceAttribute>            dicePackger = new(); // 骰子
     public  CharacterAttribute             Enemy;               // 当前正在下注筹码数
@@ -91,15 +91,7 @@ public class CharacterAttribute : BaseSystem
     {
         if (IsPlayer)
         {
-            if (Enemy.HasActed && DataStream.I.CurrentState == GameState.PreFlopBetting)
-            {
-                HasActed = true;
-                GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
-            }
-            else
-            {
-                GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
-            }
+            GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
         }
         else
             GlobalEventCenter.AIBet.Invoke(Self);

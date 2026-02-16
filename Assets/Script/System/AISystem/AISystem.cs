@@ -15,7 +15,7 @@ public class AISystem : BaseSystem
     {
         // 验证桌面是否有效
         var enemy  = self.Enemy;
-        var toCall = enemy.CurrentBet - self.Attribute.CurrentBet;
+        var toCall = Mathf.Max(0, enemy.CurrentBet - self.Attribute.CurrentBet);
 
         // 处理特殊情况：对手已弃牌或全下
         if (enemy.ActionType == ActionType.Fold || enemy.ActionType == ActionType.AllIn)
@@ -33,60 +33,41 @@ public class AISystem : BaseSystem
                 SetAction(self, toCall, 0, action);
             }
 
-            // 轮换行动
-            FinishBettingTurn();
             return;
         }
 
         // 常规情况下的AI决策
         var handStrengthEval = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
         //node 这里需要给AI添加一个思考时间模拟操作
-        var selfAction = GetActionByLevel(self, handStrengthEval); // 根据级别和牌力确定意图
+        var selfAction = GetActionByLevel(self, handStrengthEval, toCall); // 根据级别和牌力确定意图
 
-        // 如果意图是 Raise，决定加多少
-        var minRaise = DataStream.I.CurGameSaveData.MinBet; // 假设最小加注额
-        if (selfAction == ActionType.Raise)
-        {
-            self.Attribute.WantToBet = minRaise;
-        }
+        // 最小加注额
+        var minRaise = DataStream.I.CurGameSaveData.MinRaise;
 
         SetAction(self, toCall, minRaise, selfAction); // 执行决定的行动
-
-        FinishBettingTurn();
     }
 
-    private void FinishBettingTurn()
-    {
-        // 轮换行动
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
-    }
-
-    private ActionType GetActionByLevel(Character self, float handStrength)
+    private ActionType GetActionByLevel(Character self, float handStrength, int toCall)
     {
         return self.AILevel switch
         {
-            AILevel.Junior       => JuniorIntention(self, handStrength),
-            AILevel.Intermediate => IntermediateIntention(self, handStrength),
-            AILevel.Senior       => SeniorIntention(self, handStrength),
-            AILevel.Boss         => BossIntention(self, handStrength),
-            _                    => Intention(self, handStrength)
+            AILevel.Junior       => JuniorIntention(self, handStrength, toCall),
+            AILevel.Intermediate => IntermediateIntention(self, handStrength, toCall),
+            AILevel.Senior       => SeniorIntention(self, handStrength, toCall),
+            AILevel.Boss         => BossIntention(self, handStrength, toCall),
+            _                    => Intention(self, handStrength, toCall)
         };
     }
 
     #region 不同等级的AI决策逻辑
 
     // 初级AI：完全基于阈值，比较保守，容易预测
-    private ActionType JuniorIntention(Character self, float handStrength)
+    private ActionType JuniorIntention(Character self, float handStrength, int toCall)
     {
-        var isPreFlop = DataStream.I.CurGameSaveData.PublicCard.Count == 0;
         return handStrength switch
         {
-            < 0.4f => DataStream.I.CurGameSaveData.MinBet > 0
-                          ? ActionType.Fold
-                          : (isPreFlop ? ActionType.Call : ActionType.Check),
-            < 0.6f => DataStream.I.CurGameSaveData.MinBet == 0
-                          ? (isPreFlop ? ActionType.Call : ActionType.Check)
-                          : ActionType.Call,
+            < 0.4f  => toCall > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.6f  => toCall <= 0 ? ActionType.Check : ActionType.Call,
             < 0.85f => ActionType.Call,
             < 0.95f => ActionType.Raise,
             _       => ActionType.AllIn
@@ -94,20 +75,15 @@ public class AISystem : BaseSystem
     }
 
     // 中级AI：加入少许随机扰动，使其不那么容易被完全看透
-    private ActionType IntermediateIntention(Character self, float handStrength)
+    private ActionType IntermediateIntention(Character self, float handStrength, int toCall)
     {
         var randomFactor = Random.Range(-0.05f, 0.05f);
         var strength     = handStrength + randomFactor;
 
-        var isPreFlop = DataStream.I.CurGameSaveData.PublicCard.Count == 0;
         return strength switch
         {
-            < 0.35f => DataStream.I.CurGameSaveData.MinBet > 0
-                           ? ActionType.Fold
-                           : (isPreFlop ? ActionType.Call : ActionType.Check),
-            < 0.55f => DataStream.I.CurGameSaveData.MinBet == 0
-                           ? (isPreFlop ? ActionType.Call : ActionType.Check)
-                           : ActionType.Call,
+            < 0.35f => toCall > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.55f => toCall <= 0 ? ActionType.Check : ActionType.Call,
             < 0.8f  => ActionType.Call,
             < 0.93f => ActionType.Raise,
             _       => ActionType.AllIn
@@ -115,7 +91,7 @@ public class AISystem : BaseSystem
     }
 
     // 高级AI：更激进，会根据对手行为调整（如果对手表现弱则加注唬人）
-    private ActionType SeniorIntention(Character self, float handStrength)
+    private ActionType SeniorIntention(Character self, float handStrength, int toCall)
     {
         // 模拟更复杂的逻辑
         var isBluffing = false;
@@ -126,12 +102,11 @@ public class AISystem : BaseSystem
 
         if (isBluffing) return ActionType.Raise;
 
-        var isPreFlop = DataStream.I.CurGameSaveData.PublicCard.Count == 0;
         return handStrength switch
         {
-            < 0.3f => DataStream.I.CurGameSaveData.MinBet > 0
+            < 0.3f => toCall > 0
                           ? ActionType.Fold
-                          : (isPreFlop ? ActionType.Call : ActionType.Check),
+                          : ActionType.Check,
             < 0.5f  => ActionType.Call,
             < 0.75f => Random.value < 0.3f ? ActionType.Raise : ActionType.Call,
             < 0.9f  => ActionType.Raise,
@@ -140,7 +115,7 @@ public class AISystem : BaseSystem
     }
 
     // Boss级AI：高度激进且聪明，结合诈唬、陷阱和精准计算
-    private ActionType BossIntention(Character self, float handStrength)
+    private ActionType BossIntention(Character self, float handStrength, int toCall)
     {
         // Boss可能会根据当前筹码量调整
         var chipAdvantage = (float)self.Chips / (self.Enemy.Chips + 1);
@@ -157,10 +132,9 @@ public class AISystem : BaseSystem
             return ActionType.Call;
         }
 
-        var isPreFlop = DataStream.I.CurGameSaveData.PublicCard.Count == 0;
         return handStrength switch
         {
-            < 0.25f => DataStream.I.CurGameSaveData.MinBet > 50 ? ActionType.Fold : ActionType.Call,
+            < 0.25f => toCall > 50 ? ActionType.Fold : ActionType.Call,
             < 0.45f => ActionType.Call,
             < 0.7f  => ActionType.Raise,
             < 0.9f  => ActionType.Raise,
@@ -256,7 +230,7 @@ public class AISystem : BaseSystem
             {
                 // 对手全下，需要决定是否跟注
                 var handStrength = EvaluateHandStrength(self);
-                var selfAction   = Intention(self, handStrength);
+                var selfAction   = Intention(self, handStrength, toCall);
                 SetAction(self, toCall, toRise, selfAction);
             }
         }
@@ -279,7 +253,7 @@ public class AISystem : BaseSystem
                 // _bettingSystem.Call(self);
                 break;
             case ActionType.Raise:
-                self.WantToBet = call + raise;
+                self.WantToBet = raise;
                 GlobalEventCenter.BettingSystemRaise.Invoke(self);
                 // _bettingSystem.Raise(self);
                 break;
@@ -452,13 +426,13 @@ public class AISystem : BaseSystem
         return 0.3f;
     }
 
-    private ActionType Intention(Character self, float intention)
+    private ActionType Intention(Character self, float intention, int toCall)
     {
         // 这是一个通用的基础逻辑，如果AI等级没有匹配到特定逻辑时使用
         return intention switch
         {
-            < 0.3f  => DataStream.I.CurGameSaveData.MinBet > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.5f  => DataStream.I.CurGameSaveData.MinBet == 0 ? ActionType.Check : ActionType.Call,
+            < 0.3f  => toCall > 0 ? ActionType.Fold : ActionType.Check,
+            < 0.5f  => toCall <= 0 ? ActionType.Check : ActionType.Call,
             < 0.8f  => ActionType.Call,
             < 0.95f => ActionType.Raise,
             _       => ActionType.AllIn
