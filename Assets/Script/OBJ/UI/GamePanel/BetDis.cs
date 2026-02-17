@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using TMPro;
-using UnityEngine.Serialization;
 
 public class BetDis : BaseUI
 {
+    private const string MainPotLabel = "\u5F53\u524D\u4E3B\u6C60:";
+
     public TMP_Text total;
     public TMP_Text dealerName;
     public TMP_Text dealerBet;
@@ -10,9 +12,25 @@ public class BetDis : BaseUI
     public TMP_Text notDealerBet;
     public TMP_Text diceCount;
 
+    private void OnEnable()
+    {
+        GlobalEventCenter.TableSetAllDice.RemoveListener(OnTableSetAllDice);
+        GlobalEventCenter.TableSetAllDice.AddListener(OnTableSetAllDice);
+        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
+        GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(RefreshDice);
+        RefreshDice();
+    }
+
+    private void OnDisable()
+    {
+        if (DataStream.I == null) return;
+        GlobalEventCenter.TableSetAllDice.RemoveListener(OnTableSetAllDice);
+        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
+    }
+
     public void InitTxt()
     {
-        total.text         = "当前主池:" + "0";
+        total.text         = MainPotLabel + "0";
         dealerName.text    = "";
         dealerBet.text     = "0";
         notDealerName.text = "";
@@ -37,11 +55,18 @@ public class BetDis : BaseUI
             dealerBet.text     = DataStream.I.NpcAtt.CurrentBet.ToString();
         }
 
-        total.text = "当前主池:" + $"{DataStream.I.CurGameSaveData.MainPot}";
+        total.text = MainPotLabel + $"{DataStream.I.CurGameSaveData.MainPot}";
+        RefreshDice();
     }
 
     public void RefreshDice()
     {
-        diceCount.text = DataStream.I.CurGameSaveData.PublicDicePool.Count.ToString();
+        var pool = DataStream.I?.CurGameSaveData?.PublicDicePool;
+        diceCount.text = (pool?.Count ?? 0).ToString();
+    }
+
+    private void OnTableSetAllDice(List<DiceAttribute> _)
+    {
+        RefreshDice();
     }
 }

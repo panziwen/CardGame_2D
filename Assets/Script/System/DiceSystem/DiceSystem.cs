@@ -142,9 +142,9 @@ public class DiceSystem : BaseSystem
         foreach (var o in allDiceCells.Where(o => PublicDiceCells.Contains(o) == false))
         {
             PublicDiceCells.Add(o);
-            DataStream.I.AddPublicDice(o);
         }
 
+        SyncPublicDicePool();
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
     }
 
@@ -217,10 +217,10 @@ public class DiceSystem : BaseSystem
             {
                 if (usedDice == null || PublicDiceCells.Contains(usedDice)) continue;
                 PublicDiceCells.Add(usedDice);
-                DataStream.I.AddPublicDice(usedDice);
             }
 
             UsedDiceCells.Clear();
+            SyncPublicDicePool();
             GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
         }
 
@@ -314,8 +314,10 @@ public class DiceSystem : BaseSystem
 
     private void RemovePublicDice(DiceAttribute dice)
     {
-        PublicDiceCells.Remove(dice);
-        DataStream.I.RemovePublicDice(dice);
+        if (PublicDiceCells.Remove(dice))
+        {
+            SyncPublicDicePool();
+        }
     }
 
     private void CharacterUseDice(CharacterAttribute characterAttribute)
@@ -335,6 +337,18 @@ public class DiceSystem : BaseSystem
         }
     }
 
+    private void SyncPublicDicePool()
+    {
+        var pool = DataStream.I.CurGameSaveData.PublicDicePool;
+        pool.Clear();
+
+        foreach (var dice in PublicDiceCells)
+        {
+            if (dice == null) continue;
+            pool.Add(new SaveSystemClass.DiceInHand { DiceType = dice.DiceType });
+        }
+    }
+
     #endregion
 
     protected sealed override void EventListener()
@@ -345,6 +359,7 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
         GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
         GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
+        GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(SyncPublicDicePool);
     }
 
     private static SkillTriggerContext BuildDiceSkillContext(TriggerTiming timing, DiceSkill skill)
