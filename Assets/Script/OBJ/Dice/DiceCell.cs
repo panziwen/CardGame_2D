@@ -32,7 +32,15 @@ public class DiceCell : OBJ
 
     private void SetDiceVale()
     {
-        _curFace = _diceAttribute.GetValue();
+        _curFace = _diceAttribute?.GetValue();
+        Refresh();
+
+        if (_curFace == null)
+        {
+            GlobalEventCenter.DiceSkillEffect.Invoke(null);
+            return;
+        }
+
         GlobalEventCenter.DiceSkillEffect.Invoke(_curFace.DiceRollEnd());
     }
 
@@ -43,9 +51,8 @@ public class DiceCell : OBJ
 
     private void Refresh()
     {
-        var data = _diceAttribute.GetValue();
-        if (data != null)
-            value.text = data.FaceValue.ToString();
+        if (_curFace != null)
+            value.text = _curFace.FaceValue.ToString();
         else
             value.text = 0.ToString();
     }

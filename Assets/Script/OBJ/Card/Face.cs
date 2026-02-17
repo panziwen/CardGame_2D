@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
@@ -40,7 +39,9 @@ public class Face : Mono
     public void CardInit()
     {
         _isFaceUp = false;
+        _isFlipping = false;
         Hide();
+        bg.sprite = parent.backSprite;
         number.text = $"{parent.Attribute.Number}";
         suits.sprite = parent.Attribute.Suit switch
         {
@@ -52,11 +53,6 @@ public class Face : Mono
         };
         cardIcon.sprite = null;
         info.text       = $"测试{TempTest()}{parent.Attribute.Number}";
-        if (parent.owner == BelongTo.Npc)
-        {
-            parent.gameObject.transform.localEulerAngles = new Vector3(0, 1800, 0);
-        }
-
         return;
 
         string TempTest()
@@ -76,7 +72,6 @@ public class Face : Mono
     {
         OBJAnimationUtil.FlipAni(parent, () =>
         {
-            ShowAndHide();
             GlobalEventCenter.TableAfterDealCheck.Invoke();
         });
     }

@@ -15,9 +15,14 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public                     BelongTo      owner;
     private                    int           _originIndex;
     private                    Tween         backTween;
-    private                    Vector3       originalPosition;
+    private                    bool          _isDragging;
+    private                    Vector2       _dragLocalOffset;
+    private                    RectTransform _dragRect;
+    private                    RectTransform _dragParentRect;
+    private                    Skill         _skill;
+    private                    SkillData     _skillData;
     public                     CardAttribute Attribute = new();
-    public                     Skill         Skill { get; }
+    public                     Skill         Skill => _skill;
     public                     Draggable2D   draggable2D;
     public                     CardType      CardType { get; private set; } = CardType.Poker;
     public                     Vector3       DealStartPos;
@@ -36,11 +41,18 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void CardInit(PokerData __pokerData)
     {
+        _skill     = null;
+        _skillData = null;
         Attribute.SetData(__pokerData, this);
         CardFont.CardInit();
         draggable2D.Init();
         CardType = CardType.Poker;
-        if (Attribute.NumberInt is 0 or 999) CardType = CardType.Joker;
+        if (Attribute.NumberInt is 0 or 999)
+        {
+            CardType   = CardType.Joker;
+            _skillData = GetDefaultCardSkillData();
+        }
+
         EventListener();
     }
 
@@ -51,7 +63,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void CardInit(SkillData __magicData, bool __flip, BelongTo __parent)
     {
-        CardType = CardType.Magic;
+        _skill     = null;
+        _skillData = __magicData;
+        CardType   = CardType.Magic;
+        owner      = __parent;
+        _skillData ??= GetDefaultCardSkillData();
         EventListener();
     }
 
@@ -74,6 +90,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void PushCard()
     {
+        PrepareSkill();
         GlobalEventCenter.OnAnyCardPlayed.Invoke();
         switch (CardType)
         {
@@ -90,7 +107,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                 Event.OnNoneCardPlayed.Invoke();
                 break;
             default:
-                Debug.LogException(new Exception($"卡牌{Attribute.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
+                Debug.LogException(new Exception(
+                    $"Card {GetCardLogId()} type {CardType} is out of supported range. Please check call site."));
                 break;
         }
 
@@ -115,7 +133,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                 Event.OnNoneCardPlayedEnd.Invoke();
                 break;
             default:
-                Debug.LogException(new Exception($"卡牌{Attribute.ID}卡牌类型为{CardType}超出现有具有效果的卡牌,请检查调用"));
+                Debug.LogException(new Exception(
+                    $"Card {GetCardLogId()} type {CardType} is out of supported range. Please check call site."));
                 break;
         }
     }
@@ -142,14 +161,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public virtual void ChangePos()
     {
-        if (owner == BelongTo.Player)
-        {
-            transform.localPosition = new Vector3(transform.position.x, 0, transform.position.z);
-        }
-        else
-        {
-            transform.localPosition = new Vector3(transform.position.x, 0, transform.position.z);
-        }
+        // Keep card centered in its slot to avoid world/local coordinate jitter.
+        transform.localPosition = Vector3.zero;
     }
 
     public void ShowAndHide()
@@ -157,46 +170,132 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         CardFont.ShowAndHide();
     }
 
-    //node 补全
+    private void PrepareSkill()
+    {
+        if (CardType is not (CardType.Magic or CardType.Joker))
+            return;
+
+        if (_skill != null)
+            return;
+
+        _skillData ??= GetDefaultCardSkillData();
+        if (_skillData == null)
+        {
+            Debug.LogWarning($"Card {GetCardLogId()} ({CardType}) has no SkillData.");
+            return;
+        }
+
+        _skill = SkillLibrary.GenSKillByCellName(_skillData);
+        if (_skill == null)
+        {
+            Debug.LogWarning($"Card {GetCardLogId()} ({CardType}) failed to create skill: {_skillData.f_SkillName}");
+            return;
+        }
+
+        _skill.Setup(_skillData, ResolveSkillOwner(), GlobalEventCenter);
+    }
+
+    private Character ResolveSkillOwner()
+    {
+        return owner switch
+        {
+            BelongTo.Player => DataStream.I.Player,
+            BelongTo.Npc    => DataStream.I.Npc,
+            _               => null
+        };
+    }
+
+    private SkillData GetDefaultCardSkillData()
+    {
+        if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0)
+            return null;
+
+        return DBTool.AllMagicSkillSkillData.GetRandomElement();
+    }
+
+    private string GetCardLogId()
+    {
+        if (Attribute != null && Attribute.PokerData != null && string.IsNullOrEmpty(Attribute.PokerData.f_ID) == false)
+            return Attribute.PokerData.f_ID;
+
+        return gameObject != null ? gameObject.name : "UnknownCard";
+    }
+
+    private void TriggerMagicCardSkill(bool isEnd)
+    {
+        if (CardType != CardType.Magic)
+            return;
+
+        PrepareSkill();
+        if (Skill == null)
+            return;
+
+        if (isEnd)
+        {
+            Skill.EventCenter.OnMagicCardPlayedEnd.Invoke();
+            Skill.EventCenter.SkillEffEnd.Invoke();
+            return;
+        }
+
+        Skill.EventCenter.OnMagicCardPlayed.Invoke();
+        Skill.EventCenter.SkillEff.Invoke();
+    }
+
+    private void TriggerJokerSkill(bool isEnd)
+    {
+        if (CardType != CardType.Joker)
+            return;
+
+        PrepareSkill();
+        if (Skill == null)
+            return;
+
+        if (isEnd)
+        {
+            Skill.EventCenter.OnJokerCardPlayedEnd.Invoke();
+            Skill.EventCenter.SkillEffEnd.Invoke();
+            return;
+        }
+
+        Skill.EventCenter.OnJokerCardPlayed.Invoke();
+        Skill.EventCenter.SkillEff.Invoke();
+    }
+
+    // TODO: complete
     private void OnPokerCardEvent()
     {
-        // FlipCard();
-        Skill?.EventCenter.OnPokerCardPlayed.Invoke();
     }
 
     private void OnPokerCardEventEnd()
     {
-        Skill?.EventCenter.OnPokerCardPlayedEnd.Invoke();
     }
 
     private void MagicCardEvent()
     {
-        Skill?.EventCenter.OnMagicCardPlayed.Invoke();
+        TriggerMagicCardSkill(false);
     }
 
     private void MagicCardEventEnd()
     {
-        Skill?.EventCenter.OnMagicCardPlayedEnd.Invoke();
+        TriggerMagicCardSkill(true);
     }
 
     private void JokerCardEvent()
     {
-        Skill?.EventCenter.OnJokerCardPlayed.Invoke();
+        TriggerJokerSkill(false);
     }
 
     private void JokerCardEventEnd()
     {
-        Skill?.EventCenter.OnJokerCardPlayedEnd.Invoke();
+        TriggerJokerSkill(true);
     }
 
     private void NoneCardEvent()
     {
-        Skill?.EventCenter.OnNoneCardPlayed.Invoke();
     }
 
     private void NoneCardEventEnd()
     {
-        Skill?.EventCenter.OnNoneCardPlayedEnd.Invoke();
     }
 
     private void SendCardUI()
@@ -209,7 +308,10 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         if (owner is BelongTo.Player or BelongTo.Public)
         {
-            OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, Event.FlopCardUpOne.Invoke);
+            OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, () =>
+            {
+                DOVirtual.DelayedCall(0.04f, Event.FlopCardUpOne.Invoke, false);
+            });
         }
         else
         {
@@ -265,27 +367,56 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        // 记录初始位置
-        originalPosition = box.transform.position;
-        // 如果有未完成的回弹动画，先停掉
+        if (owner != BelongTo.Player || box == null) return;
+
+        _isDragging = true;
         backTween?.Kill();
+
+        _dragRect       = box.transform as RectTransform;
+        _dragParentRect = _dragRect != null ? _dragRect.parent as RectTransform : null;
+        _dragLocalOffset = Vector2.zero;
+
+        if (_dragRect != null && _dragParentRect != null)
+        {
+            _originIndex = _dragRect.GetSiblingIndex();
+            _dragRect.SetSiblingIndex(_dragParentRect.childCount - 1);
+
+            if (TryGetDragPointerLocal(eventData, out var localMousePos))
+            {
+                _dragLocalOffset = localMousePos - _dragRect.anchoredPosition;
+            }
+        }
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (owner == BelongTo.Player && eventData.button == PointerEventData.InputButton.Left)
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(box.transform.parent as RectTransform,
-                                                                        eventData.position, eventData.pressEventCamera,
-                                                                        out var globalMousePos))
-                ((RectTransform)box.transform).anchoredPosition = globalMousePos;
+        if (owner != BelongTo.Player || _isDragging == false || box == null) return;
+        if (eventData.button != PointerEventData.InputButton.Left) return;
+        if (_dragRect == null || _dragParentRect == null) return;
+        if (TryGetDragPointerLocal(eventData, out var localMousePos) == false) return;
+
+        _dragRect.anchoredPosition = localMousePos - _dragLocalOffset;
         // PushCard();
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        // 回到原来位置（0.3秒内缓动回去）
-        backTween = box.transform.DOMove(originalPosition, 0.3f)
-                       .SetEase(Ease.OutCubic);
+        if (owner != BelongTo.Player || box == null) return;
+
+        _isDragging = false;
+
+        var rt = _dragRect != null ? _dragRect : box.transform as RectTransform;
+        if (rt != null)
+        {
+            rt.SetSiblingIndex(_originIndex);
+        }
+
+        _dragRect        = null;
+        _dragParentRect  = null;
+        _dragLocalOffset = Vector2.zero;
+
+        // Force a unified hand re-layout after dragging to avoid wrong resting positions.
+        OBJAnimationUtil.ReSetCardInHand(this);
     }
 
     public void OnPointerClick(PointerEventData eventData)
@@ -295,13 +426,17 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (owner == BelongTo.Player)
+        if (owner == BelongTo.Player && !_isDragging)
         {
-            var cardRT = (RectTransform)box.transform;
+            var cardRT = box.transform as RectTransform;
             if (cardRT != null)
             {
                 _originIndex = cardRT.GetSiblingIndex();
-                cardRT.SetSiblingIndex(5);
+                if (cardRT.parent != null)
+                {
+                    cardRT.SetSiblingIndex(cardRT.parent.childCount - 1);
+                }
+
                 OBJAnimationUtil.UpAndResetPos(this);
             }
         }
@@ -311,14 +446,41 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        if (owner == BelongTo.Player)
+        if (owner == BelongTo.Player && !_isDragging)
         {
-            var cardRT = (RectTransform)box.transform;
-            if (cardRT != null) cardRT.SetSiblingIndex(_originIndex);
+            var cardRT = box.transform as RectTransform;
+            if (cardRT != null)
+            {
+                cardRT.SetSiblingIndex(_originIndex);
+            }
+
             OBJAnimationUtil.ReSetCardInHand(this);
         }
 
         PointerExit(eventData);
+    }
+
+    private void OnDisable()
+    {
+        if (_isDragging == false) return;
+        _isDragging = false;
+        _dragRect        = null;
+        _dragParentRect  = null;
+        _dragLocalOffset = Vector2.zero;
+        if (owner == BelongTo.Player)
+        {
+            OBJAnimationUtil.ReSetCardInHand(this);
+        }
+    }
+
+    private bool TryGetDragPointerLocal(PointerEventData eventData, out Vector2 localMousePos)
+    {
+        localMousePos = Vector2.zero;
+        if (_dragParentRect == null) return false;
+
+        var cam = eventData.pressEventCamera != null ? eventData.pressEventCamera : eventData.enterEventCamera;
+        return RectTransformUtility.ScreenPointToLocalPointInRectangle(_dragParentRect, eventData.position, cam,
+                                                                        out localMousePos);
     }
 
     #endregion

@@ -7,7 +7,8 @@ using DG.Tweening;
 public class Draggable2D : MonoBehaviour, IClickable, IDraggable
 {
     public bool  useRigidbody     = false;
-    public float followLerp       = 20f; // 0=瞬移，值越大越“跟手”
+    public bool  preciseFollow    = true; // true=严格跟随鼠标，false=使用插值平滑
+    public float followLerp       = 20f;  // preciseFollow=false 时生效
     public int   dragSortingBoost = 100; // 拖拽时临时提高层级
 
     // 新增：松开时恢复初始状态的配置
@@ -89,8 +90,15 @@ public class Draggable2D : MonoBehaviour, IClickable, IDraggable
         }
         else
         {
-            // 平滑跟随
-            transform.position = Vector3.Lerp(transform.position, _targetPos, Time.deltaTime * followLerp);
+            if (preciseFollow || followLerp <= 0f)
+            {
+                transform.position = _targetPos;
+            }
+            else
+            {
+                float t = Mathf.Clamp01(Time.deltaTime * followLerp);
+                transform.position = Vector3.Lerp(transform.position, _targetPos, t);
+            }
         }
     }
 

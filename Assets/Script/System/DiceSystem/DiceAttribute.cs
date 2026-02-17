@@ -29,6 +29,7 @@ public class DiceAttribute : BaseSystem
     public void InitDice(Character owner, float lucky = 0.5f)
     {
         _luckyValue = lucky;
+        DiceFaces.Clear();
         for (var i = 0; i < Sides; i++)
         {
             //todo  这里暂留，现在的想法是使用骰子的时候初始化

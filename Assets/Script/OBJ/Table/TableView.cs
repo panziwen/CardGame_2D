@@ -47,7 +47,8 @@ public class TableView : OBJ
             npcCardBoxParent.centerAngle = 270f; // Top center facing down
             npcCardBoxParent.isFlipped   = true; // Symmetrical flip
             npcCardBoxParent.radiusX     = 500f;
-            npcCardBoxParent.radiusY     = -161f;
+            // NPC 在顶部，Y 需要朝下展开到屏幕内
+            npcCardBoxParent.radiusY     = 161f;
             npcCardBoxParent.UpdateCellsLayout();
         }
 

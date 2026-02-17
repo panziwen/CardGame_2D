@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class Input2DRaycastController : CustomSingleton<Input2DRaycastController>
 {
@@ -12,6 +13,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
     public                  float        clickDragThreshold = 8f;                       // 从点击到拖拽的像素阈值
     public                  float        pickRadius         = 0.1f;                     // 容错半径（OverlapCircle），避免点在边缘选不中
     public                  float        planeZ             = 0f;                       // 你的2D物体所在的Z平面（默认0）
+    [Header("UI 冲突处理")] public bool  ignoreWhenPointerOverUI = true;               // 避免与UI EventSystem拖拽重复处理
 
     private Collider2D[] _hits;
     private IDraggable   _dragTarget;
@@ -20,6 +22,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
     private bool     _isPointerDown;
     private Vector2  _downScreenPos;
     private bool     _isDragging;
+    private float    _activeDragPlaneZ;
     private CardCell _cardCell;
     private DiceCell _diceCell;
     private Vector2  pointerPos => Input.mousePosition;
@@ -28,12 +31,14 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
     {
         if (MainCamera == null) MainCamera = Camera.main;
         _hits = new Collider2D[Mathf.Max(1, overlapBuffer)];
+        _activeDragPlaneZ = planeZ;
     }
 
     private void Awake()
     {
         if (MainCamera == null) MainCamera = Camera.main;
         _hits ??= new Collider2D[Mathf.Max(1, overlapBuffer)];
+        _activeDragPlaneZ = planeZ;
     }
 
     private void Update()
@@ -49,18 +54,26 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
     {
         if (Input.GetMouseButtonDown(0))
         {
+            if (ignoreWhenPointerOverUI && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                return;
+
             _isPointerDown = true;
             _isDragging    = false;
             _downScreenPos = pointerPos;
-            var worldPos = GetWorldPoint(MainCamera, _downScreenPos, planeZ);
-            var target   = PickTopAllowed(worldPos);
+            _activeDragPlaneZ = planeZ;
+
+            var pickWorldPos = GetWorldPoint(MainCamera, _downScreenPos, planeZ);
+            var target       = PickTopAllowed(pickWorldPos);
             if (target != null)
             {
+                _activeDragPlaneZ = target.transform.position.z;
+                var dragStartWorldPos = GetWorldPoint(MainCamera, _downScreenPos, _activeDragPlaneZ);
+
                 if (target is CardCell card)
                 {
                     if (card != null && card.owner == BelongTo.Player && !card.draggable2D.IsDragging)
                     {
-                        SetDrag(card.draggable2D, worldPos);
+                        SetDrag(card.draggable2D, dragStartWorldPos);
                     }
                 }
 
@@ -68,7 +81,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
                 {
                     if (dice != null && dice.owner == BelongTo.Player && !dice.draggable2D.IsDragging)
                     {
-                        SetDrag(dice.draggable2D, worldPos);
+                        SetDrag(dice.draggable2D, dragStartWorldPos);
                     }
                 }
             }
@@ -82,7 +95,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
             if (_dragTarget != null)
             {
-                var worldPos = GetWorldPoint(MainCamera, cur, planeZ);
+                var worldPos = GetWorldPoint(MainCamera, cur, _activeDragPlaneZ);
                 _dragTarget.OnDrag(worldPos);
             }
         }
@@ -93,7 +106,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
             if (_dragTarget != null)
             {
-                _dragTarget.OnDragEnd(GetWorldPoint(MainCamera, up, planeZ), cancelled: false);
+                _dragTarget.OnDragEnd(GetWorldPoint(MainCamera, up, _activeDragPlaneZ), cancelled: false);
                 _dragTarget = null;
             }
 
@@ -103,6 +116,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
             _clickTarget   = null;
             _isPointerDown = false;
             _isDragging    = false;
+            _activeDragPlaneZ = planeZ;
         }
 
         return;
@@ -117,6 +131,9 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
     private void HandleTouch()
     {
+        if (ignoreWhenPointerOverUI && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            return;
+
         var world  = GetWorldPoint(MainCamera, pointerPos, planeZ);
         var target = PickTopAllowed(world);
         if (target != null)

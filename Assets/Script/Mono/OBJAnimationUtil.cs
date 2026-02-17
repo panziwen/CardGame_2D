@@ -20,30 +20,28 @@ public static class OBJAnimationUtil
         s_FlippingCards.Add(card);
 
         card.transform.DOKill(false);
+        var originScale = card.transform.localScale;
 
-        var   isFront = card.IsFaceUp;
-        float startY  = isFront ? 0f : 180f;
-        float endY    = isFront ? 180f : 360f;
-
-        var   baseEuler = card.transform.localEulerAngles;
-        float baseX     = baseEuler.x;
-        float baseZ     = baseEuler.z;
+        var isFront = card.IsFaceUp;
+        card.IsFlipping = true;
 
         Sequence seq = DOTween.Sequence();
 
-        // 前半段：转到 90 度
-        seq.Append(card.transform.DOLocalRotate(new Vector3(baseX, startY + 90f, baseZ), duration / 2f)
-                       .SetEase(Ease.InQuad)
-                       .OnUpdate(() => card.IsFlipping = true));
+        // UI 下使用 X 轴压缩翻面比 3D Y 旋转更自然、更稳定
+        seq.Append(card.transform.DOScaleX(0.06f, duration * 0.45f).SetEase(Ease.InSine));
 
-        // 后半段：转到终点角度
-        seq.Append(card.transform.DOLocalRotate(new Vector3(baseX, endY, baseZ), duration / 2f)
-                       .SetEase(Ease.OutQuad));
+        // 在中点切换正反面，视觉更自然
+        seq.AppendCallback(() =>
+        {
+            card.IsFaceUp = !isFront;
+            card.ShowAndHide();
+        });
+
+        seq.Append(card.transform.DOScaleX(originScale.x, duration * 0.55f).SetEase(Ease.OutBack));
 
         seq.OnComplete(() =>
         {
-            card.transform.localRotation = Quaternion.Euler(baseX, endY % 360, baseZ);
-            card.IsFaceUp                = !isFront;
+            card.transform.localScale = originScale;
             card.IsFlipping              = false;
             s_FlippingCards.Remove(card);
             action?.Invoke();
@@ -51,8 +49,8 @@ public static class OBJAnimationUtil
 
         seq.OnKill(() =>
         {
-            var e = card.transform.localEulerAngles;
-            card.transform.localRotation = Quaternion.Euler(baseX, e.y, baseZ);
+            card.transform.localScale = originScale;
+            card.IsFlipping = false;
             s_FlippingCards.Remove(card);
         });
     }
@@ -63,51 +61,63 @@ public static class OBJAnimationUtil
     public static Tween SendCardUI(CardCell card,                Vector2 from, Vector2 to, Action onArrived = null,
                                    float    moveDuration = 0.5f, float   arcHeight = 60f)
     {
+        if (card == null || card.box == null) return null;
+        var rt = card.box.transform as RectTransform;
+        if (rt == null) return null;
+
         if (from == Vector2.zero && GameOperation.I != null)
         {
             from = GameOperation.I.DealStartPos;
         }
 
-        if (card == null || card.box == null) return null;
-        var rt = card.box.transform as RectTransform;
-        if (rt == null) return null;
+        // 目标位优先使用当前槽位坐标；若调用方明确传入 to，则使用 to
+        var target = to != Vector2.zero ? to : rt.anchoredPosition;
+        card.box.posOrigin = target;
 
         rt.DOKill(false);
         rt.anchoredPosition = from;
+        rt.localScale       = Vector3.one * 0.92f;
 
         // 计算路径和旋转参数
-        var dist      = Vector2.Distance(from, to);
-        var dir       = (to - from).normalized;
-        var perp      = new Vector2(-dir.y, dir.x);
-        var mid       = Vector2.Lerp(from, to, 0.5f) + Vector2.up * arcHeight;
-        var overshoot = to                           + dir        * Mathf.Clamp(dist * 0.06f, 8f, 30f);
+        var dist = Vector2.Distance(from, target);
+        var dir  = dist > 0.001f ? (target - from).normalized : Vector2.right;
+        var arcSign = target.y >= from.y ? 1f : -1f;
+        var curve   = Mathf.Max(arcHeight, dist * 0.14f);
+        var control = Vector2.Lerp(from, target, 0.5f) + Vector2.up * curve * arcSign;
 
-        float baseZ      = rt.localEulerAngles.z;
-        float spinMag    = Mathf.Clamp(dist * 0.15f, 60f, 240f);
-        float spinDir    = Mathf.Sign(Vector2.Dot(perp, Vector2.up));
+        float baseZ      = 0f;
+        float spinMag    = Mathf.Clamp(dist * 0.06f, 18f, 70f);
+        float spinDir    = Mathf.Sign(dir.x);
+        if (Mathf.Approximately(spinDir, 0f)) spinDir = 1f;
         float spinTarget = baseZ + spinMag * spinDir;
 
-        var seq = DOTween.Sequence();
+        float progress = 0f;
+        var posTween = DOTween.To(() => progress, t =>
+            {
+                progress = t;
+                var oneMinusT = 1f - t;
+                var pos = oneMinusT * oneMinusT * from +
+                          2f * oneMinusT * t * control +
+                          t * t * target;
+                rt.anchoredPosition = pos;
 
-        // 阶段式位移组合：起手 -> 延伸 -> 回弹
-        seq.Append(rt.DOAnchorPos(mid, moveDuration * 0.35f).SetEase(Ease.OutQuad));
-        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, Mathf.LerpAngle(baseZ, spinTarget, 0.6f)), moveDuration * 0.35f)
-                   .SetEase(Ease.OutQuad));
+                var easedT = Mathf.SmoothStep(0f, 1f, t);
+                var z      = Mathf.Lerp(spinTarget, 0f, easedT);
+                rt.localRotation = Quaternion.Euler(0f, 0f, z);
+                rt.localScale    = Vector3.one * Mathf.Lerp(0.92f, 1f, easedT);
+            }, 1f, moveDuration)
+            .SetEase(Ease.OutCubic);
 
-        seq.Append(rt.DOAnchorPos(overshoot, moveDuration                     * 0.40f).SetEase(Ease.OutCubic));
-        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, spinTarget), moveDuration * 0.40f).SetEase(Ease.OutCubic));
-
-        seq.Append(rt.DOAnchorPos(to, moveDuration                       * 0.25f).SetEase(Ease.InQuad));
-        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, baseZ), moveDuration * 0.25f).SetEase(Ease.InQuad));
-
-        seq.OnComplete(() =>
+        posTween.OnComplete(() =>
         {
-            rt.localRotation = Quaternion.Euler(0, 0, baseZ);
-            onArrived?.Invoke();
+            rt.anchoredPosition = target;
+            rt.localRotation    = Quaternion.identity;
+            rt.localScale       = Vector3.one;
             AddCard(card);
+            onArrived?.Invoke();
         });
 
-        return seq;
+        return posTween;
     }
 
     public static void AddCard(CardCell card)
@@ -166,6 +176,7 @@ public static class OBJAnimationUtil
             rt.DOAnchorPos(targetPos, duration).SetEase(Ease.OutQuad);
             rt.DOLocalRotate(new Vector3(0, 0, targetZ), duration).SetEase(Ease.OutQuad)
               .OnComplete(() => { card.ChangePos(); });
+            rt.DOScale(1f, duration * 0.85f).SetEase(Ease.OutQuad);
 
             // 设置层级，让中间的牌或者右边的牌在上面
             rt.SetSiblingIndex(i);
@@ -177,9 +188,16 @@ public static class OBJAnimationUtil
         if (card == null || card.box == null) return;
         var rt = (RectTransform)card.box.transform;
         rt.DOKill();
-        // 向上移动一段距离并摆正
-        rt.DOAnchorPos(card.box.posOrigin + new Vector2(0, 30f), 0.2f).SetEase(Ease.OutQuad);
-        rt.DOLocalRotate(Vector3.zero, 0.2f).SetEase(Ease.OutQuad);
+
+        var currentZ = rt.localEulerAngles.z;
+        if (currentZ > 180f) currentZ -= 360f;
+        var targetZ = currentZ * 0.65f;
+
+        // 轻抬 + 轻微拉直 + 轻微放大，触摸观感更自然
+        var seq = DOTween.Sequence();
+        seq.Append(rt.DOAnchorPos(card.box.posOrigin + new Vector2(0, 34f), 0.16f).SetEase(Ease.OutCubic));
+        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, targetZ), 0.16f).SetEase(Ease.OutCubic));
+        seq.Join(rt.DOScale(1.05f, 0.16f).SetEase(Ease.OutCubic));
     }
 
     public static void ReSetCardInHand(CardCell card)

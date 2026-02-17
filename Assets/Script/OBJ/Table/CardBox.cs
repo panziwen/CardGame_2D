@@ -13,7 +13,7 @@ public class CardBox : OBJ
     public void PosInit()
     {
         var pos = GetComponent<RectTransform>().anchoredPosition;
-        posOrigin.x = pos.x;
+        posOrigin = pos;
     }
 
     public void SetCell(CardCell __cell)
