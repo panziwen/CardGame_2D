@@ -163,7 +163,7 @@ public class AISystem : BaseSystem
         }
         else
         {
-            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+            GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
         }
     }
 

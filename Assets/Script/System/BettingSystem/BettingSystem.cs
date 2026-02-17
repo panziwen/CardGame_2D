@@ -18,11 +18,14 @@ public class BettingSystem : BaseSystem
     private void CompleteBettingAction(Character character)
     {
         if (character?.Attribute == null) return;
+        EmitBettingSkillTiming(character, TriggerTiming.OnBettingAction, character.ActionType);
+        EmitBettingSkillTiming(character, TriggerTiming.AfterBettingAction, character.ActionType);
         GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
     }
 
     private void Check(Character character)
     {
+        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
         // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
         var enemy  = character.Enemy;
         var toCall = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
@@ -41,6 +44,7 @@ public class BettingSystem : BaseSystem
 
     private void Fold(Character character)
     {
+        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Fold);
         // Fold 表示弃牌，玩家不参与本轮
         character.HasActed   = true;
         character.ActionType = ActionType.Fold;
@@ -54,6 +58,7 @@ public class BettingSystem : BaseSystem
 
     private void Call(Character character)
     {
+        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
         // Call 表示跟注，把当前下注补齐
         var enemy = character.Enemy;
         var diff  = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
@@ -94,6 +99,7 @@ public class BettingSystem : BaseSystem
 
     private void Raise(Character character)
     {
+        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
         if (character.Attribute.OnlyCall)
         {
             Debug.Log($"{character.CharacterName} is restricted to Call only.");
@@ -165,6 +171,7 @@ public class BettingSystem : BaseSystem
 
     private void AllIn(Character character)
     {
+        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.AllIn);
         // All-in 表示把当前所有筹码都投入赌注
         var allinAmount = character.Chips;
         if (allinAmount <= 0)
@@ -352,5 +359,14 @@ public class BettingSystem : BaseSystem
         GlobalEventCenter.BettingSystemCall.AddListener(Call);
         GlobalEventCenter.BettingSystemRaise.AddListener(Raise);
         GlobalEventCenter.BettingSystemAllIn.AddListener(AllIn);
+    }
+
+    private void EmitBettingSkillTiming(Character character, TriggerTiming timing, ActionType actionType)
+    {
+        if (character == null) return;
+
+        var context = SkillTriggerContext.Create(timing, SkillSourceType.Betting, character);
+        context.BettingAction = actionType;
+        GlobalEventCenter.OnSkillTrigger.Invoke(context);
     }
 }

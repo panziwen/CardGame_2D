@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 public class Character : OBJ
@@ -39,6 +40,8 @@ public class Character : OBJ
     public int  Chips       => Attribute.Chips;
     public int  DiceCount   => Attribute.DiceCount;
     public bool HasUsedDice => Attribute.HasUsedDice;
+
+    private List<CharacterSkill> _passiveSkills = new();
 
     public int LastBetAmount
     {
@@ -91,17 +94,143 @@ public class Character : OBJ
         }
 
         DontDestroyOnLoad(gameObject);
+        InitPassiveSkills();
         EventListener();
+    }
+
+    private void InitPassiveSkills()
+    {
+        _passiveSkills.Clear();
+        if (Data == null || string.IsNullOrWhiteSpace(Data.f_PositiveEffect)) return;
+
+        foreach (var skillName in ExtractPassiveSkillNames(Data.f_PositiveEffect))
+        {
+            var skillData = DBTool.GetSkillData(skillName) ?? DBTool.GetSkillData(skillName.Replace(" ", ""));
+            if (skillData == null) continue;
+
+            var skill = SkillLibrary.GenSKillByCellName(skillData) as CharacterSkill;
+            if (skill == null) continue;
+
+            ConfigurePassiveSkillTiming(skill, skillData);
+            skill.Setup(skillData, this, GlobalEventCenter);
+            _passiveSkills.Add(skill);
+            Debug.Log($"{CharacterName} 成功加载被动技能: {skillData.f_SkillName}");
+        }
     }
 
     protected override void EventListener()
     {
         Event.CharacterConnectEnemy.AddListener(ConnectEnemy);
+        GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
     }
 
     private void ConnectEnemy(Character enemy)
     {
         Enemy = enemy;
         Attribute.SetEnemy(Enemy.Attribute);
+    }
+
+    private void OnDestroy()
+    {
+        if (GlobalEventCenter != null)
+            GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+
+        foreach (var skill in _passiveSkills)
+        {
+            skill.TriggerEnd();
+        }
+        _passiveSkills.Clear();
+    }
+
+    private void OnSkillTrigger(SkillTriggerContext context)
+    {
+        if (context == null || _passiveSkills.Count == 0) return;
+        if (context.SourceCharacter != null && context.SourceCharacter != this) return;
+
+        foreach (var skill in _passiveSkills)
+        {
+            if (CanUseAutoTiming(skill) == false) continue;
+            if (skill == null || ShouldTriggerPassiveSkill(skill, context.Timing) == false) continue;
+
+            var passiveContext = context.Clone();
+            passiveContext.SourceType      = SkillSourceType.Passive;
+            passiveContext.SourceCharacter = this;
+            skill.Trigger(passiveContext);
+
+            if (skill.UnloadTiming != TriggerTiming.None && skill.UnloadTiming == context.Timing)
+                skill.TriggerEnd();
+        }
+    }
+
+    private static bool ShouldTriggerPassiveSkill(CharacterSkill skill, TriggerTiming timing)
+    {
+        if (skill.TriggerTiming == TriggerTiming.None)
+            return timing is TriggerTiming.OnRoundStart or TriggerTiming.OnTurnStart;
+
+        return skill.TriggerTiming == timing;
+    }
+
+    private void ConfigurePassiveSkillTiming(CharacterSkill skill, SkillData skillData)
+    {
+        if (CanUseAutoTiming(skill) == false) return;
+        if (skill == null || skill.TriggerTiming != TriggerTiming.None) return;
+        skill.ConfigureTiming(GuessPassiveTriggerTiming(skillData));
+    }
+
+    private static bool CanUseAutoTiming(CharacterSkill skill)
+    {
+        if (skill == null) return false;
+        var onInit = skill.GetType().GetMethod("OnInit", BindingFlags.Instance | BindingFlags.NonPublic);
+        return onInit == null || onInit.DeclaringType == typeof(CharacterSkill);
+    }
+
+    private static TriggerTiming GuessPassiveTriggerTiming(SkillData skillData)
+    {
+        var tag = $"{skillData?.f_SkillName} {skillData?.f_SkillType} {skillData?.f_EventType} {skillData?.f_SkillEffect} {skillData?.f_SkillDis}"
+                 .ToLowerInvariant();
+
+        if (ContainsAny(tag, "burn", "烧牌")) return TriggerTiming.OnBurnCard;
+        if (ContainsAny(tag, "bet", "raise", "call", "allin", "下注", "加注", "跟注")) return TriggerTiming.OnBettingAction;
+        if (ContainsAny(tag, "joker", "鬼牌")) return TriggerTiming.OnJokerCardPlayed;
+        if (ContainsAny(tag, "magic", "魔法")) return TriggerTiming.OnMagicCardPlayed;
+        if (ContainsAny(tag, "dice", "roll", "骰")) return TriggerTiming.OnDiceSkill;
+        if (ContainsAny(tag, "card", "牌")) return TriggerTiming.OnCardPlayed;
+        if (ContainsAny(tag, "turn end", "回合结束")) return TriggerTiming.OnTurnEnd;
+
+        return TriggerTiming.OnTurnStart;
+    }
+
+    private static bool ContainsAny(string source, params string[] keys)
+    {
+        if (string.IsNullOrEmpty(source) || keys == null || keys.Length == 0) return false;
+        foreach (var key in keys)
+        {
+            if (string.IsNullOrEmpty(key)) continue;
+            if (source.Contains(key)) return true;
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<string> ExtractPassiveSkillNames(string skillDescription)
+    {
+        if (string.IsNullOrWhiteSpace(skillDescription)) yield break;
+
+        var normalized = skillDescription.Replace("，", ",")
+                                         .Replace("；", ";")
+                                         .Replace("|",  ",");
+
+        var skillToken = "Skill:";
+        var idx = normalized.IndexOf(skillToken, StringComparison.OrdinalIgnoreCase);
+        if (idx >= 0)
+            normalized = normalized.Substring(idx + skillToken.Length);
+
+        var split = normalized.Split(new[] { ',', ';', '\n', '\r', '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var raw in split)
+        {
+            var trimmed = raw.Trim();
+            if (string.IsNullOrEmpty(trimmed)) continue;
+            yield return trimmed;
+        }
     }
 }

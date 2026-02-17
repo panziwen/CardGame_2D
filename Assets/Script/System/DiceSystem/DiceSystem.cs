@@ -251,14 +251,33 @@ public class DiceSystem : BaseSystem
     {
         if (skill != null)
         {
+            var beforeContext = BuildDiceSkillContext(TriggerTiming.BeforeDiceSkill, skill);
+            var onContext     = BuildDiceSkillContext(TriggerTiming.OnDiceSkill,     skill);
+            var afterContext  = BuildDiceSkillContext(TriggerTiming.AfterDiceSkill,  skill);
+
+            GlobalEventCenter.OnSkillTrigger.Invoke(beforeContext);
             GlobalEventCenter.BeforeDiceSkillEff.Invoke();
-            skill.EventCenter.SkillEff.Invoke();
+
+            GlobalEventCenter.OnSkillTrigger.Invoke(onContext);
+            skill.Trigger(onContext);
             GlobalEventCenter.OnDiceSkillEff.Invoke();
-            skill.EventCenter.SkillEffEnd.Invoke();
+
+            skill.TriggerEnd();
+
+            GlobalEventCenter.OnSkillTrigger.Invoke(afterContext);
             GlobalEventCenter.AfterDiceSkillEff.Invoke();
         }
 
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+        var actor = skill?.SkillOwner?.Attribute;
+        if (actor != null)
+        {
+            GlobalEventCenter.TurnActionCompleted.Invoke(actor);
+        }
+        else
+        {
+            // Fallback for missing skill/owner data.
+            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+        }
     }
 
     #endregion
@@ -310,5 +329,12 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.DrawDice.AddListener(DrawDice);
         GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
         GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
+    }
+
+    private static SkillTriggerContext BuildDiceSkillContext(TriggerTiming timing, DiceSkill skill)
+    {
+        var context = SkillTriggerContext.Create(timing, SkillSourceType.Dice, skill?.SkillOwner);
+        context.DiceSkill = skill;
+        return context;
     }
 }

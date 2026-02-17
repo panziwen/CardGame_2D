@@ -56,6 +56,11 @@ public partial class CharacterData : BGEntity
 		get => _f_Unlocked[Index];
 		set => _f_Unlocked[Index] = value;
 	}
+	public System.String f_PositiveEffect
+	{
+		get => _f_PositiveEffect[Index];
+		set => _f_PositiveEffect[Index] = value;
+	}
 	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
 	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(5568838670087203709UL, 8490982741000303019UL), () => _ufle12jhs77_f_name = null));
 	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_ID;
@@ -72,6 +77,8 @@ public partial class CharacterData : BGEntity
 	public static BansheeGz.BGDatabase.BGFieldInt _f_Chips => _ufle12jhs77_f_Chips ?? (_ufle12jhs77_f_Chips = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5119880679396992588UL, 13580600220274289058UL), () => _ufle12jhs77_f_Chips = null));
 	private static BansheeGz.BGDatabase.BGFieldBool _ufle12jhs77_f_Unlocked;
 	public static BansheeGz.BGDatabase.BGFieldBool _f_Unlocked => _ufle12jhs77_f_Unlocked ?? (_ufle12jhs77_f_Unlocked = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldBool>(MetaDefault, new BGId(5407871866871245041UL, 8468619700849665693UL), () => _ufle12jhs77_f_Unlocked = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_PositiveEffect;
+	public static BansheeGz.BGDatabase.BGFieldString _f_PositiveEffect => _ufle12jhs77_f_PositiveEffect ?? (_ufle12jhs77_f_PositiveEffect = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4710981579213407297UL, 11298035228423969725UL), () => _ufle12jhs77_f_PositiveEffect = null));
 	private CharacterData() : base(MetaDefault) {}
 	private CharacterData(BGId id) : base(MetaDefault, id) {}
 	private CharacterData(BGMetaEntity meta) : base(meta) {}
@@ -104,6 +111,7 @@ public partial class CharacterData : BGEntity
 		public const string Dis = "Dis";
 		public const string Chips = "Chips";
 		public const string Unlocked = "Unlocked";
+		public const string PositiveEffect = "PositiveEffect";
 	}
 }
 

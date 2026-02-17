@@ -75,6 +75,9 @@ public class CardSystem : BaseSystem
         if (_deckIndex < _deck.Count)
         {
             var burned = _deck[_deckIndex++];
+            var context = SkillTriggerContext.Create(TriggerTiming.OnBurnCard, SkillSourceType.System);
+            context.BurnedCard = burned;
+            GlobalEventCenter.OnSkillTrigger.Invoke(context);
             Debug.Log($"Burned card: {burned.f_Suits}-{burned.f_Number} (index {_deckIndex - 1})");
         }
     }

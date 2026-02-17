@@ -70,6 +70,7 @@ public class EventCenter : BaseSystem
     public CustomEvent                      CharacterFold             = new();
     public CustomEvent                      OnCharacterSkillEffect    = new();
     public CustomEvent                      OnCharacterSkillEffectAfter    = new();
+    public CustomEvent<SkillTriggerContext> OnSkillTrigger           = new();
 
     // Data stream
     public CustomEvent DS_CurGameSaveDataReset = new();
@@ -100,6 +101,9 @@ public class EventCenter : BaseSystem
     //SkillSystem
     public CustomEvent SkillEff    = new();
     public CustomEvent SkillEffEnd = new();
+    public CustomEvent<SkillTriggerContext> BeforeSkillEffect = new();
+    public CustomEvent<SkillTriggerContext> OnSkillEffect     = new();
+    public CustomEvent<SkillTriggerContext> AfterSkillEffect  = new();
 
     //TurnFlow
     public CustomEvent<TurnPhaseExternal> TurnStart           = new();

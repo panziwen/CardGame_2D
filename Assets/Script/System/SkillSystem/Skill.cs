@@ -8,6 +8,7 @@
     protected string        SkillName     => SkillData.f_SkillName;
     public    TriggerTiming TriggerTiming { get; protected set; }
     public    TriggerTiming UnloadTiming  { get; protected set; }
+    public    Character     SkillOwner    => Owner;
 
     private bool IsInitialized { get; set; }
 
@@ -55,6 +56,31 @@
     {
         EventCenter.SkillEff.RemoveListener(Execute);
         EventCenter.SkillEffEnd.RemoveListener(Unload);
+    }
+
+    public void ConfigureTiming(TriggerTiming triggerTiming, TriggerTiming unloadTiming = TriggerTiming.None)
+    {
+        TriggerTiming = triggerTiming;
+        UnloadTiming  = unloadTiming;
+    }
+
+    public void Trigger(SkillTriggerContext context = null)
+    {
+        if (context != null && GlobalEventCenter != null)
+            GlobalEventCenter.BeforeSkillEffect.Invoke(context);
+
+        EventCenter.SkillEff.Invoke();
+
+        if (context != null && GlobalEventCenter != null)
+        {
+            GlobalEventCenter.OnSkillEffect.Invoke(context);
+            GlobalEventCenter.AfterSkillEffect.Invoke(context);
+        }
+    }
+
+    public void TriggerEnd()
+    {
+        EventCenter.SkillEffEnd.Invoke();
     }
 
     private void EventListener()

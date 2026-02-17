@@ -141,7 +141,6 @@ public class DiceAttribute : BaseSystem
 
 public class DiceFace : BaseSystem
 {
-    private readonly EventCenter _eventCenter = new EventCenter();
     private          Skill       _skill;
 
     private SkillData _skillData;
@@ -186,7 +185,7 @@ public class DiceFace : BaseSystem
             _skill = SkillLibrary.GenSKillByCellName(_skillData);
             if (_skill != null)
             {
-                _skill.Setup(_skillData, parent.Owner, _eventCenter);
+                _skill.Setup(_skillData, parent.Owner, GlobalEventCenter);
             }
         }
 

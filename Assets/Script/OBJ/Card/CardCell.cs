@@ -92,6 +92,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     {
         PrepareSkill();
         GlobalEventCenter.OnAnyCardPlayed.Invoke();
+        EmitSkillTiming(TriggerTiming.OnCardPlayed, SkillSourceType.Card);
         switch (CardType)
         {
             case CardType.Poker:
@@ -221,6 +222,19 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         return gameObject != null ? gameObject.name : "UnknownCard";
     }
 
+    private void EmitSkillTiming(TriggerTiming timing, SkillSourceType sourceType)
+    {
+        var context = BuildSkillContext(timing, sourceType);
+        GlobalEventCenter.OnSkillTrigger.Invoke(context);
+    }
+
+    private SkillTriggerContext BuildSkillContext(TriggerTiming timing, SkillSourceType sourceType)
+    {
+        var context = SkillTriggerContext.Create(timing, sourceType, ResolveSkillOwner());
+        context.SourceCard = this;
+        return context;
+    }
+
     private void TriggerMagicCardSkill(bool isEnd)
     {
         if (CardType != CardType.Magic)
@@ -232,13 +246,14 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         if (isEnd)
         {
-            Skill.EventCenter.OnMagicCardPlayedEnd.Invoke();
-            Skill.EventCenter.SkillEffEnd.Invoke();
+            EmitSkillTiming(TriggerTiming.OnMagicCardPlayedEnd, SkillSourceType.MagicCard);
+            Skill.TriggerEnd();
             return;
         }
 
-        Skill.EventCenter.OnMagicCardPlayed.Invoke();
-        Skill.EventCenter.SkillEff.Invoke();
+        var context = BuildSkillContext(TriggerTiming.OnMagicCardPlayed, SkillSourceType.MagicCard);
+        GlobalEventCenter.OnSkillTrigger.Invoke(context);
+        Skill.Trigger(context);
     }
 
     private void TriggerJokerSkill(bool isEnd)
@@ -252,13 +267,14 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         if (isEnd)
         {
-            Skill.EventCenter.OnJokerCardPlayedEnd.Invoke();
-            Skill.EventCenter.SkillEffEnd.Invoke();
+            EmitSkillTiming(TriggerTiming.OnJokerCardPlayedEnd, SkillSourceType.Joker);
+            Skill.TriggerEnd();
             return;
         }
 
-        Skill.EventCenter.OnJokerCardPlayed.Invoke();
-        Skill.EventCenter.SkillEff.Invoke();
+        var context = BuildSkillContext(TriggerTiming.OnJokerCardPlayed, SkillSourceType.Joker);
+        GlobalEventCenter.OnSkillTrigger.Invoke(context);
+        Skill.Trigger(context);
     }
 
     // TODO: complete

@@ -1,12 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class DicePanel : BaseUI
 {
     public Transform content;
     public DiceBtn   diceBtn;
-    public TitleBtn  使用Btn;
-    public TitleBtn  取消Btn;
+
+    [FormerlySerializedAs("\u4F7F\u7528Btn")]
+    public TitleBtn UseBtn;
+
+    [FormerlySerializedAs("\u53D6\u6D88Btn")]
+    public TitleBtn CancelBtn;
 
     private DiceAttribute curDice;
 
@@ -28,13 +33,18 @@ public class DicePanel : BaseUI
     protected override void Init()
     {
         base.Init();
-        取消Btn.self.onClick.RemoveAllListeners();
-        使用Btn.self.onClick.RemoveAllListeners();
-        使用Btn.self.onClick.AddListener(UseDice);
-        取消Btn.self.onClick.AddListener(() =>
+        CancelBtn.self.onClick.RemoveAllListeners();
+        UseBtn.self.onClick.RemoveAllListeners();
+        UseBtn.self.onClick.AddListener(UseDice);
+        CancelBtn.self.onClick.AddListener(() =>
         {
-            DataStream.I.PlayerAtt.HasUsedDice = true;
-            GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+            var player = DataStream.I.PlayerAtt;
+            if (player != null)
+            {
+                player.HasUsedDice = true;
+                GlobalEventCenter.TurnActionCompleted.Invoke(player);
+            }
+
             Hide();
         });
     }

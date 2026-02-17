@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class TurnFlow : BaseSystem
 {
-    private TurnPhaseExternal  _turnPhaseExternal;
+    private TurnPhaseExternal _turnPhaseExternal;
     private CharacterAttribute PlayerAtt => DataStream.I.PlayerAtt;
     private CharacterAttribute NpcAtt    => DataStream.I.NpcAtt;
 
@@ -28,14 +28,18 @@ public class TurnFlow : BaseSystem
             DataStream.I.CurGameSaveData.ResetBettingRound();
             PlayerAtt.Event.CharacterResetForNewRound.Invoke();
             NpcAtt.Event.CharacterResetForNewRound.Invoke();
-            
-            // 重置技能标志位
-            PlayerAtt.IsFirstDiceInRound = true;
-            NpcAtt.IsFirstDiceInRound = true;
+
+            // Reset per-round passive status flags.
+            PlayerAtt.IsFirstDiceInRound      = true;
+            NpcAtt.IsFirstDiceInRound         = true;
             PlayerAtt.OpeningArcanaBonusGiven = false;
-            NpcAtt.OpeningArcanaBonusGiven = false;
-            PlayerAtt.FutureGlimpseTriggered = false;
-            NpcAtt.FutureGlimpseTriggered = false;
+            NpcAtt.OpeningArcanaBonusGiven    = false;
+            PlayerAtt.FutureGlimpseTriggered  = false;
+            NpcAtt.FutureGlimpseTriggered     = false;
+
+            // Trigger round-start passive timing for both sides.
+            EmitSkillTiming(PlayerAtt, TriggerTiming.OnRoundStart);
+            EmitSkillTiming(NpcAtt, TriggerTiming.OnRoundStart);
         }
 
         _turnPhaseExternal = turnPhaseExternal;
@@ -52,15 +56,17 @@ public class TurnFlow : BaseSystem
             return;
         }
 
-        // 处理跳过回合效果
+        EmitSkillTiming(curCharacterAtt, TriggerTiming.OnTurnStart);
+
+        // Handle "skip next turn" effects.
         if (curCharacterAtt.IsSkipNextTurn)
         {
-            Debug.Log($"{curCharacterAtt.CharacterName} 跳过本回合");
+            Debug.Log($"{curCharacterAtt.CharacterName} skips this turn.");
             curCharacterAtt.IsSkipNextTurn = false;
-            curCharacterAtt.HasActed = true;
+            curCharacterAtt.HasActed       = true;
             if (_turnPhaseExternal == TurnPhaseExternal.Dice)
                 curCharacterAtt.HasUsedDice = true;
-                
+
             OnActionCompleted(curCharacterAtt);
             return;
         }
@@ -104,6 +110,8 @@ public class TurnFlow : BaseSystem
             Debug.LogException(new Exception(
                 $"Turn callback mismatch: expected={curCharacterAtt?.CharacterName}, actual={characterAttribute?.CharacterName}."));
         }
+
+        EmitSkillTiming(characterAttribute, TriggerTiming.OnTurnEnd);
 
         curCharacterAtt = GetCurCharacter(_turnPhaseExternal);
 
@@ -159,7 +167,7 @@ public class TurnFlow : BaseSystem
                 }
 
                 if (PlayerAtt.CurrentBet < maxBet) return PlayerAtt;
-                if (NpcAtt.CurrentBet    < maxBet) return NpcAtt;
+                if (NpcAtt.CurrentBet < maxBet) return NpcAtt;
 
                 if (!PlayerAtt.HasActed || !NpcAtt.HasActed)
                 {
@@ -200,7 +208,8 @@ public class TurnFlow : BaseSystem
 
                 return null;
             case TurnPhaseExternal.None:
-            default: return null;
+            default:
+                return null;
         }
 
         return null;
@@ -210,5 +219,12 @@ public class TurnFlow : BaseSystem
     {
         GlobalEventCenter.TurnStart.AddListener(SetCurTurn);
         GlobalEventCenter.TurnActionCompleted.AddListener(OnActionCompleted);
+    }
+
+    private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)
+    {
+        if (characterAttribute?.Self == null) return;
+        var context = SkillTriggerContext.Create(timing, SkillSourceType.System, characterAttribute.Self);
+        GlobalEventCenter.OnSkillTrigger.Invoke(context);
     }
 }

@@ -14,12 +14,18 @@ public class CharacterSkill : Skill
         if (Owner != null && Owner.Attribute != null && Owner.Attribute.IsSilenced)
         {
             UnityEngine.Debug.Log($"{Owner.CharacterName}被动技能无法使用");
-            Unload();
             return;
         }
 
         // 子类重写此方法实现具体效果
         // 效果执行完后通常会自动卸载（如果是单次效果）
+    }
+
+    /// <summary>
+    /// 显式卸载技能
+    /// </summary>
+    public void UnloadSkill()
+    {
         Unload();
     }
 
