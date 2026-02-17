@@ -68,6 +68,8 @@ public class EventCenter : BaseSystem
     public CustomEvent<int>                 CharacterAddChips         = new();
     public CustomEvent<int>                 CharacterModifyChips      = new();
     public CustomEvent                      CharacterFold             = new();
+    public CustomEvent                      OnCharacterSkillEffect    = new();
+    public CustomEvent                      OnCharacterSkillEffectAfter    = new();
 
     // Data stream
     public CustomEvent DS_CurGameSaveDataReset = new();

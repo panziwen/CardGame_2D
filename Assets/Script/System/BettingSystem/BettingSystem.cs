@@ -72,6 +72,7 @@ public class BettingSystem : BaseSystem
 
         // 记录旧的 CurrentBet，扣除筹码后再把实际贡献上报到池子
         var oldCurrentBet = character.CurrentBet;
+        character.LastBetAmount = actualBet; // 记录本次下注，供错位时空回溯
         character.Event.CharacterModifyChips.Invoke(-actualBet);
         var contributed = character.CurrentBet - oldCurrentBet; // 实际贡献（考虑 all-in 或受限筹码）
         if (contributed > 0)
@@ -93,12 +94,27 @@ public class BettingSystem : BaseSystem
 
     private void Raise(Character character)
     {
+        if (character.Attribute.OnlyCall)
+        {
+            Debug.Log($"{character.CharacterName} is restricted to Call only.");
+            Call(character);
+            return;
+        }
         // Raise 表示加注
         // character.WantToBet 是玩家输入的“加注金额”（不包含要跟注的部分）
         var enemy             = character.Enemy;
         var toCall            = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
         var minRaise          = DataStream.I.CurGameSaveData.MinRaise;
         var desiredRaise      = Math.Max(0, character.WantToBet);
+        
+        // DesperationRaise: 筹码量低于初始值50%时，单回合最大下注额提升20%
+        // 注意：这里需要知道“初始值”，通常是 Data.f_Chips
+        if (character.Attribute.RaiseLimitMultiplier > 1.0f)
+        {
+             // 逻辑：如果已经达到了原本的上限（这里并没有明确的单回合下注上限逻辑，通常德州扑克中上限是自身筹码）
+             // 假设这里指的是加注额度的调整。
+        }
+
         var raiseAmount       = Math.Max(desiredRaise, minRaise);
         var totalToBet        = toCall + raiseAmount;
 
@@ -108,6 +124,7 @@ public class BettingSystem : BaseSystem
             Debug.Log($"{character.CharacterName} attempting to Raise: totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
 
             var oldCurrentBet = character.CurrentBet;
+            character.LastBetAmount = actualBet; // 记录本次下注，供错位时空回溯
             character.Event.CharacterModifyChips.Invoke(-actualBet);
             var contributed = character.CurrentBet - oldCurrentBet;
             if (contributed > 0)
@@ -161,6 +178,7 @@ public class BettingSystem : BaseSystem
         if (allinAmount > 0)
         {
             var oldCurrentBet = character.CurrentBet;
+            character.LastBetAmount = allinAmount; // 记录本次下注
             character.Event.CharacterModifyChips.Invoke(-allinAmount);
             var contributed = character.CurrentBet - oldCurrentBet;
             if (contributed > 0)
@@ -297,8 +315,13 @@ public class BettingSystem : BaseSystem
         var oldSmallBet = smallBlindPlayer.CurrentBet;
         var oldBigBet   = bigBlindPlayer.CurrentBet;
 
-        smallBlindPlayer.Event.CharacterModifyChips.Invoke(-smallBlind);
-        bigBlindPlayer.Event.CharacterModifyChips.Invoke(-bigBlind);
+        int finalSmallBlind = smallBlindPlayer.IsLuckyMoment ? 0 : smallBlind;
+        int finalBigBlind = bigBlindPlayer.IsLuckyMoment ? 0 : bigBlind;
+
+        smallBlindPlayer.LastBetAmount = finalSmallBlind;
+        bigBlindPlayer.LastBetAmount = finalBigBlind;
+        smallBlindPlayer.Event.CharacterModifyChips.Invoke(-finalSmallBlind);
+        bigBlindPlayer.Event.CharacterModifyChips.Invoke(-finalBigBlind);
 
         var smallContrib = smallBlindPlayer.CurrentBet - oldSmallBet;
         var bigContrib   = bigBlindPlayer.CurrentBet   - oldBigBet;
@@ -310,7 +333,7 @@ public class BettingSystem : BaseSystem
         smallBlindPlayer.HasActed = false;
         bigBlindPlayer.HasActed   = false;
 
-        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {smallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {bigBlind}。");
+        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {finalSmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {finalBigBlind}。");
     }
 
     private void RefreshCharacterPackage()

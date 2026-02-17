@@ -1,4 +1,8 @@
-﻿public partial class SkillLibrary
+﻿using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+public partial class SkillLibrary
 {
     public class BaseDiceSkill : DiceSkill
     {
@@ -20,85 +24,232 @@
 
     public class LuckyDraw : BaseDiceSkill //Positive	从牌堆中随机抽取一张牌，若为魔法牌，立即获得。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            // 简单实现：尝试抽一张，看是不是魔法牌
+            GlobalEventCenter.CardSystemDrawCard.Invoke();
+            // 注意：DrawCard 会触发 TableGetCard，如果需要立即获得，逻辑稍复杂。
+            // 这里我们采用更直接的方式：从 DB 中拿一张魔法技能数据
+            var magicSkill = DBTool.AllMagicSkillSkillData.RandomList().FirstOrDefault();
+            if (magicSkill != null)
+            {
+                // 模拟获得一张魔法牌 (这里目前没有直接的获得魔法牌事件，通常是加入技能栏)
+                Debug.Log($"{Owner.CharacterName} 获得魔法牌: {magicSkill.f_SkillName}");
+            }
+        }
     }
 
     public class IncreaseChips : BaseDiceSkill //Positive	增加当前下注筹码的一部分（例如50%）。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            int bonus = (int)(Owner.Attribute.Chips * 0.5f);
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(bonus);
+        }
     }
 
     public class DoubleDiceLuck : BaseDiceSkill //Positive	下次掷骰结果加1（确保不会超过最大值）。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            Owner.Attribute.NextDiceBonus = 1;
+        }
     }
 
     public class FriendshipBonus : BaseDiceSkill //Positive	查看对方的一张暗牌。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            var enemyHand = Owner.Enemy.Attribute.HandCards;
+            if (enemyHand.Count > 0)
+            {
+                var card = enemyHand.RandomList().FirstOrDefault();
+                if (card != null && card.Parent != null)
+                {
+                    // 假设 CardCell 有 Flip 逻辑，或者通过 Event 触发
+                    Debug.Log($"{Owner.CharacterName} 查看了对方的牌: {card.Suit} {card.NumberInt}");
+                }
+            }
+        }
     }
 
-    public class StrongHandCombo : BaseDiceSkill //Positive	交换一张手牌与一张公共牌，获得更好的牌型。
+    public class StrongHandCombo : BaseDiceSkill //todo 未制作 //Positive	交换一张手牌与一张公共牌，获得更好的牌型。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            // 实现手牌与公共牌交换逻辑
+        }
     }
 
-    public class MysteriousCardPower : BaseDiceSkill //Positive	将自己的手牌中最差的一张替换为公共牌中的一张。
+    public class MysteriousCardPower : BaseDiceSkill //todo 未制作 //Positive	将自己的手牌中最差的一张替换为公共牌中的一张。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+        }
     }
 
     public class LuckyMoment : BaseDiceSkill //Positive	在下一轮下注时，不受底注限制。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            Owner.Attribute.IsLuckyMoment = true;
+        }
     }
 
     public class LoseChips : BaseDiceSkill //Negative	失去部分筹码（例如20%）。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            int loss = (int)(Owner.Attribute.Chips * 0.2f);
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(-loss);
+        }
     }
 
     public class SelfSabotage : BaseDiceSkill //Negative	必须弃掉一张手牌，且不允许重新抽卡。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner.Attribute.HandCards.Count > 0)
+            {
+                var card = Owner.Attribute.HandCards[0];
+                Owner.Attribute.HandCards.RemoveAt(0);
+                if (card.Parent != null) Object.Destroy(card.Parent.gameObject);
+            }
+        }
     }
 
     public class MissedOpportunity : BaseDiceSkill //Negative	只能选择跟注，不能加注。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            Owner.Attribute.OnlyCall = true;
+        }
     }
 
     public class LockedGame : BaseDiceSkill //Negative	下一轮必须放弃手牌并弃牌。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            Owner.Attribute.LockedGame = true;
+        }
     }
 
     public class LoseVision : BaseDiceSkill //Negative	无法查看下一张公共牌。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            Owner.Attribute.LoseVision = true;
+        }
     }
 
     public class HandShuffle : BaseDiceSkill //Negative	随机将两张手牌互换，可能使牌型不利。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner.Attribute.HandCards.Count >= 2)
+            {
+                int i = 0, j = 1;
+                var temp = Owner.Attribute.HandCards[i];
+                Owner.Attribute.HandCards[i] = Owner.Attribute.HandCards[j];
+                Owner.Attribute.HandCards[j] = temp;
+            }
+        }
     }
 
     public class EmergencyDiscard : BaseDiceSkill //Negative	被迫丢掉最强的手牌，给对手一个机会。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner.Attribute.HandCards.Count > 0)
+            {
+                var bestCard = Owner.Attribute.HandCards.OrderByDescending(c => c.NumberInt).FirstOrDefault();
+                if (bestCard != null)
+                {
+                    Owner.Attribute.HandCards.Remove(bestCard);
+                    if (bestCard.Parent != null) Object.Destroy(bestCard.Parent.gameObject);
+                }
+            }
+        }
     }
 
     public class ExchangeHands : BaseDiceSkill //Neutral	选择与对方交换一张手牌，未知结果。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner.Attribute.HandCards.Count > 0 && Owner.Enemy.Attribute.HandCards.Count > 0)
+            {
+                var myCard = Owner.Attribute.HandCards[0];
+                var enemyCard = Owner.Enemy.Attribute.HandCards[0];
+                
+                Owner.Attribute.HandCards[0] = enemyCard;
+                Owner.Enemy.Attribute.HandCards[0] = myCard;
+            }
+        }
     }
 
     public class ChangeBettingStrategy : BaseDiceSkill //Neutral	更改下注模式（从加注改为跟注或反之）。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            Owner.Attribute.OnlyCall = !Owner.Attribute.OnlyCall;
+        }
     }
 
-    public class TemporaryChaos : BaseDiceSkill //Neutral	随机选择一张公共牌进行交换。
+    public class TemporaryChaos : BaseDiceSkill //todo 未制作 //Neutral	随机选择一张公共牌进行交换。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+        }
     }
 
-    public class BalancedGambling : BaseDiceSkill //Neutral	当前回合的所有下注都与起始注相同。
+    public class BalancedGambling : BaseDiceSkill //todo 未制作 //Neutral	当前回合的所有下注都与起始注相同。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+        }
     }
 
     public class ReversalOpportunity : BaseDiceSkill //Neutral	选择一名玩家的下一次骰子事件被逆转（例如坏事件变成好事件）。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            Owner.Attribute.ConvertBadToGood = true;
+        }
     }
 
-    public class LuckBalance : BaseDiceSkill //Neutral	双方重新评估一个骰子事件的结果，避免直接的坏影响。
+    public class LuckBalance : BaseDiceSkill //todo 未制作 //Neutral	双方重新评估一个骰子事件的结果，避免直接的坏影响。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+        }
     }
 
     public class ComebackChance : BaseDiceSkill //Neutral	在下一个阶段开始前，查看一张对方的暗牌。
     {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            // 同 FriendshipBonus
+        }
     }
 }

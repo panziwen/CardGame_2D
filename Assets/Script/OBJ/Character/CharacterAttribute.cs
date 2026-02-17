@@ -20,6 +20,30 @@ public class CharacterAttribute : BaseSystem
     public  CharacterData                  Data => Self?.Data;
     public  List<(Suits suit, int number)> allCardsState = new();
     public  int                            WantToBet;
+    
+    // 技能状态位
+    public bool IsSilenced;               // 沉默状态：无法使用魔法卡
+    public bool IsImmuneToNegativeMagic;  // 神圣庇护：不受负面魔法卡影响
+    public bool IsSkipNextTurn;           // 封锁思维：跳过下一轮行动
+    public bool ForceNextDiceBad;         // 诅咒之触：下一次骰子必为坏事
+    public bool ConvertBadToGood;         // 祝福之光：坏事骰面转化为好事
+    public int  LuckBonus;                // 幸运加持/鼓舞人心：本轮掷骰增加或全体运气加成
+    public int  LastBetAmount;            // 错位时空：记录上一次下注金额以供回溯
+    public bool IsFirstDiceInRound = true; // HotHand: 每局第一次掷骰标志
+    public bool OpeningArcanaBonusGiven;   // OpeningArcana: 每局开始额外魔法牌是否已发放
+    public float RaiseLimitMultiplier = 1.0f; // DesperationRaise: 下注限额倍率
+    public bool FutureGlimpseTriggered;    // FutureGlimpse: 本局是否触发了窥视
+    public float MisfortuneImmunityRate = 0f; // MisfortuneImmunity: 负面免除概率
+    public int ExtraJokerCount;           // BonusJoker: 每局额外鬼牌数
+    public bool CanRewriteFate;           // FateRewrite: 是否可以使用命运重写
+    public bool CanExchangeLife;          // LifeExchange: 是否可以使用生命交换
+    public float StealProbability;        // PickpocketRoll: 偷取概率
+
+    public int  NextDiceBonus;            // DoubleDiceLuck: 下次掷骰结果加1
+    public bool IsLuckyMoment;            // LuckyMoment: 下一轮下注不受底注限制
+    public bool OnlyCall;                 // MissedOpportunity: 只能跟注
+    public bool LockedGame;               // LockedGame: 下一轮必须放弃手牌
+    public bool LoseVision;               // LoseVision: 无法查看下一张公共牌
 
     public SaveSystemClass.CharacterSaveData SelfSaveData =>
         IsPlayer ? DataStream.I.PlayerSaveData : DataStream.I.NpcSaveData;
@@ -185,6 +209,14 @@ public class CharacterAttribute : BaseSystem
         HasActed    = false;
         CurrentBet  = 0;
         HasUsedDice = false;
+
+        // 重置技能状态
+        IsSilenced = false;
+        IsImmuneToNegativeMagic = false;
+        IsSkipNextTurn = false;
+        ForceNextDiceBad = false;
+        ConvertBadToGood = false;
+        LuckBonus = 0;
     }
 
     protected sealed override void EventListener()

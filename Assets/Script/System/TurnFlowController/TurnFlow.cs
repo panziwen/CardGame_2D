@@ -28,6 +28,14 @@ public class TurnFlow : BaseSystem
             DataStream.I.CurGameSaveData.ResetBettingRound();
             PlayerAtt.Event.CharacterResetForNewRound.Invoke();
             NpcAtt.Event.CharacterResetForNewRound.Invoke();
+            
+            // 重置技能标志位
+            PlayerAtt.IsFirstDiceInRound = true;
+            NpcAtt.IsFirstDiceInRound = true;
+            PlayerAtt.OpeningArcanaBonusGiven = false;
+            NpcAtt.OpeningArcanaBonusGiven = false;
+            PlayerAtt.FutureGlimpseTriggered = false;
+            NpcAtt.FutureGlimpseTriggered = false;
         }
 
         _turnPhaseExternal = turnPhaseExternal;
@@ -41,6 +49,19 @@ public class TurnFlow : BaseSystem
         if (curCharacterAtt == null)
         {
             EndTurn();
+            return;
+        }
+
+        // 处理跳过回合效果
+        if (curCharacterAtt.IsSkipNextTurn)
+        {
+            Debug.Log($"{curCharacterAtt.CharacterName} 跳过本回合");
+            curCharacterAtt.IsSkipNextTurn = false;
+            curCharacterAtt.HasActed = true;
+            if (_turnPhaseExternal == TurnPhaseExternal.Dice)
+                curCharacterAtt.HasUsedDice = true;
+                
+            OnActionCompleted(curCharacterAtt);
             return;
         }
 

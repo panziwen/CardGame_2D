@@ -40,6 +40,12 @@ public class Character : OBJ
     public int  DiceCount   => Attribute.DiceCount;
     public bool HasUsedDice => Attribute.HasUsedDice;
 
+    public int LastBetAmount
+    {
+        get => Attribute.LastBetAmount;
+        set => Attribute.LastBetAmount = value;
+    }
+
     public AILevel AILevel
     {
         get => Attribute.AILevel;
