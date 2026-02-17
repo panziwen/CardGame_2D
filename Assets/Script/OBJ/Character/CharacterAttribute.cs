@@ -144,6 +144,7 @@ public class CharacterAttribute : BaseSystem
         Debug.Log($"{CharacterName}正在使用骰子: {dice.Sides}面");
         DataStream.I.RemoveCharacterDice(IsPlayer, dice);
         dicePackger.Remove(dice);
+        GlobalUIManager.I.gamePanel_InGame?.RefreshData();
         dice.InitDice(Self);
         // 骰子使用后可能产生效果，比如改变手牌、增加点数等
         GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { dice });

@@ -160,7 +160,6 @@ public class DiceSystem : BaseSystem
         foreach (var dice in playerDice)
         {
             dice.InitDice(DataStream.I.Player);
-            DataStream.I.AddCharacterDice(true, dice);
         }
 
         PlayerAtt.Event.CharacterSetCurrentDice.Invoke(playerDice);
@@ -169,7 +168,6 @@ public class DiceSystem : BaseSystem
         foreach (var dice in npcDice)
         {
             dice.InitDice(DataStream.I.Npc);
-            DataStream.I.AddCharacterDice(false, dice);
         }
 
         NpcAtt.Event.CharacterSetCurrentDice.Invoke(npcDice);
@@ -215,8 +213,15 @@ public class DiceSystem : BaseSystem
         var result = new List<DiceAttribute>();
         if (PublicDiceCells.Count <= _gameOperation.PublicPoolDiceMinCount && UsedDiceCells.Any())
         {
-            PublicDiceCells.AddRange(UsedDiceCells);
+            foreach (var usedDice in UsedDiceCells)
+            {
+                if (usedDice == null || PublicDiceCells.Contains(usedDice)) continue;
+                PublicDiceCells.Add(usedDice);
+                DataStream.I.AddPublicDice(usedDice);
+            }
+
             UsedDiceCells.Clear();
+            GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
         }
 
         for (var i = 0; i < count; i++)
@@ -300,7 +305,6 @@ public class DiceSystem : BaseSystem
 
         // 从公共池移除并加入已用池
         RemovePublicDice(dices);
-        UsedDiceCells.AddRange(dices);
 
         // 让 Table 创建骰子对象并展示
         GlobalEventCenter.TableGetUsedDice.Invoke(dices);
@@ -320,6 +324,17 @@ public class DiceSystem : BaseSystem
         characterAttribute.Event.CharacterUseDice.Invoke();
     }
 
+    private void AddUsedDice(List<DiceAttribute> dices)
+    {
+        if (dices == null || dices.Count == 0) return;
+
+        foreach (var dice in dices)
+        {
+            if (dice == null || UsedDiceCells.Contains(dice)) continue;
+            UsedDiceCells.Add(dice);
+        }
+    }
+
     #endregion
 
     protected sealed override void EventListener()
@@ -329,6 +344,7 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.DrawDice.AddListener(DrawDice);
         GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
         GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
+        GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
     }
 
     private static SkillTriggerContext BuildDiceSkillContext(TriggerTiming timing, DiceSkill skill)
