@@ -11,7 +11,7 @@ public class TableView : OBJ
     public           CardParent        npcCardBoxParent;
     public           bool              isShow;
     private          AllGameUseDataSet _allGameUseData;
-    private readonly List<DiceCell>    _activeDices = new();
+    private readonly Dictionary<DiceAttribute, DiceCell> _activeDiceByAttribute = new();
 
     public void Init(AllGameUseDataSet allGameUseData,
                      Action            onInitComplete = null)
@@ -93,11 +93,17 @@ public class TableView : OBJ
     {
         if (diceAttribute == null || _allGameUseData == null || _allGameUseData.Dice == null) return;
 
+        if (_activeDiceByAttribute.TryGetValue(diceAttribute, out var existingDice) && existingDice != null)
+        {
+            existingDice.Init(diceAttribute, OnDiceRollResolved);
+            return;
+        }
+
         var parentTransform = parent != null ? parent.transform : transform;
         var dice = PoolManager.Spawn(_allGameUseData.Dice, parentTransform);
         if (dice == null) return;
-        dice.Init(diceAttribute);
-        _activeDices.Add(dice);
+        dice.Init(diceAttribute, OnDiceRollResolved);
+        _activeDiceByAttribute[diceAttribute] = dice;
     }
 
     public void ShowAll()
@@ -121,20 +127,58 @@ public class TableView : OBJ
 
     public void RecycleAllDice()
     {
-        for (var i = _activeDices.Count - 1; i >= 0; i--)
+        foreach (var dice in _activeDiceByAttribute.Values)
         {
-            var dice = _activeDices[i];
             if (dice == null) continue;
-
             PoolManager.Recycle(dice);
         }
 
-        _activeDices.Clear();
+        _activeDiceByAttribute.Clear();
     }
 
     private void OnDestroy()
     {
         if (DataStream.I == null) return;
         GlobalEventCenter.TableShow.RemoveListener(OnTableShow);
+    }
+
+    private void OnDiceRollResolved(DiceCell diceCell)
+    {
+        if (diceCell == null) return;
+
+        var attr = diceCell.DiceAttribute;
+        if (attr != null &&
+            _activeDiceByAttribute.TryGetValue(attr, out var mappedDice) &&
+            mappedDice == diceCell)
+        {
+            _activeDiceByAttribute.Remove(attr);
+        }
+        else
+        {
+            RemoveDiceByValue(diceCell);
+        }
+
+        PoolManager.RecycleAfter(diceCell, GetDiceRecycleDelay());
+    }
+
+    private void RemoveDiceByValue(DiceCell diceCell)
+    {
+        DiceAttribute targetKey = null;
+        foreach (var kv in _activeDiceByAttribute)
+        {
+            if (kv.Value != diceCell) continue;
+            targetKey = kv.Key;
+            break;
+        }
+
+        if (targetKey != null)
+            _activeDiceByAttribute.Remove(targetKey);
+    }
+
+    private static float GetDiceRecycleDelay()
+    {
+        var op = GameOperation.I;
+        if (op == null) return 0.18f;
+        return Mathf.Max(0f, op.DiceVisualRecycleDelay);
     }
 }

@@ -13,7 +13,8 @@ public class AISystem : BaseSystem
     // private BettingSystem _bettingSystem;
     private void AIBet(Character self)
     {
-        TryUseMagicCard(self);
+        if (!TryUseJokerCard(self))
+            TryUseMagicCard(self);
 
         // 验证桌面是否有效
         var enemy  = self.Enemy;
@@ -49,11 +50,35 @@ public class AISystem : BaseSystem
         SetAction(self, toCall, minRaise, selfAction); // 执行决定的行动
     }
 
-    private void TryUseMagicCard(Character self)
+    private bool TryUseJokerCard(Character self)
     {
-        if (self?.Attribute == null) return;
-        if (self.Attribute.MagicCardCount <= 0) return;
-        if (self.Attribute.IsSilenced) return;
+        if (self?.Attribute == null) return false;
+        if (!self.Attribute.CanUseAnyJoker()) return false;
+
+        var useChance = self.AILevel switch
+        {
+            AILevel.Junior       => 0.15f,
+            AILevel.Intermediate => 0.25f,
+            AILevel.Senior       => 0.35f,
+            AILevel.Boss         => 0.45f,
+            _                    => 0.25f
+        };
+
+        if (Random.value > useChance) return false;
+
+        if (self.Attribute.TryUseJokerCard())
+        {
+            Debug.Log($"{self.CharacterName} AI 在下注前使用了鬼牌");
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryUseMagicCard(Character self)
+    {
+        if (self?.Attribute == null) return false;
+        if (!self.Attribute.CanUseMagicCardNow()) return false;
 
         var useChance = self.AILevel switch
         {
@@ -64,12 +89,15 @@ public class AISystem : BaseSystem
             _                    => 0.30f
         };
 
-        if (Random.value > useChance) return;
+        if (Random.value > useChance) return false;
 
         if (self.Attribute.TryUseMagicCard())
         {
             Debug.Log($"{self.CharacterName} AI 在下注前使用了一张魔法卡");
+            return true;
         }
+
+        return false;
     }
 
     private ActionType GetActionByLevel(Character self, float handStrength, int toCall)

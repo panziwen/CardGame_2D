@@ -37,12 +37,16 @@ public class TurnFlow : BaseSystem
 
     private void StartTurn()
     {
+        DataStream.I.SetCurrentTurnActor(curCharacterAtt);
         GlobalEventCenter.OnTurnStart.Invoke();
+        GlobalUIManager.gamePanel_InGame?.RequestRefresh();
         if (curCharacterAtt == null)
         {
             EndTurn();
             return;
         }
+
+        curCharacterAtt.OnTurnStart(_turnPhaseExternal);
 
         if (curCharacterAtt.SkipNextTurnPending)
         {
@@ -85,6 +89,8 @@ public class TurnFlow : BaseSystem
 
     private void EndTurn()
     {
+        DataStream.I.SetCurrentTurnActor(null);
+        GlobalUIManager.gamePanel_InGame?.RequestRefresh();
         GlobalEventCenter.OnTurnEnd.Invoke();
         GlobalEventCenter.TurnEnd.Invoke(_turnPhaseExternal);
         if (_turnPhaseExternal is TurnPhaseExternal.Betting && _firtBet)

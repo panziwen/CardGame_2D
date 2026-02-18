@@ -8,6 +8,34 @@ public partial class SkillLibrary
 {
     public class BaseMagicCard : MagicCard
     {
+        protected BelongTo ResolveBelong(Character target)
+        {
+            if (target == null) return BelongTo.No;
+            return target.IsPlayer ? BelongTo.Player : BelongTo.Npc;
+        }
+
+        protected void RedrawHand(Character target, int count)
+        {
+            if (target?.Attribute == null || count <= 0) return;
+            target.Attribute.ClearHandCards();
+            var belong = ResolveBelong(target);
+            for (var i = 0; i < count; i++)
+                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
+        }
+
+        protected bool ReplaceRandomHandCard(Character target)
+        {
+            if (target?.Attribute == null) return false;
+            var cards = target.Attribute.HandCards;
+            if (cards == null || cards.Count == 0) return false;
+
+            var oldCard = cards[Random.Range(0, cards.Count)];
+            if (oldCard == null) return false;
+
+            target.Attribute.RemoveCardFromHand(oldCard);
+            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(target));
+            return true;
+        }
     }
 
     public class LuckyBlessing : BaseMagicCard // 幸运加持 幸运加持 增益类魔法卡	使本轮掷骰增加+1（最多至6）	幸运之神的恩赐，令你更容易获得好牌。
@@ -131,8 +159,9 @@ public partial class SkillLibrary
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
-                // 逻辑实现：重新随机分配对手的手牌
-                Debug.Log($"{Owner.Enemy.CharacterName} 的暗牌被迷雾幻象干扰");
+                var count = Owner.Enemy.Attribute.HandCards.Count;
+                RedrawHand(Owner.Enemy, count);
+                Debug.Log($"{Owner.Enemy.CharacterName} 的手牌被迷雾幻象重置");
             }
         }
     }
@@ -224,8 +253,9 @@ public partial class SkillLibrary
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
-                // 这需要修改骰子触发逻辑，目前先标记
-                Debug.Log($"{Owner.Enemy.CharacterName} 倒霉降临");
+                Owner.Enemy.Attribute.AllDiceBadThisRound = true;
+                Owner.Enemy.Attribute.ConvertBadToGood = false;
+                Debug.Log($"{Owner.Enemy.CharacterName} 触发倒霉降临，本轮掷骰将偏向坏事");
             }
         }
     }
@@ -234,9 +264,12 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
-            // 洗牌逻辑已经在 CardSystem 中，可以通过事件触发
-            GlobalEventCenter.StartGameCardSystemInit.Invoke(); 
-            Debug.Log("命运转盘：重新洗牌并重新分发（简易实现为重新初始化卡牌系统）");
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            var selfCount  = Owner.Attribute.HandCards.Count;
+            var enemyCount = Owner.Enemy.Attribute.HandCards.Count;
+            RedrawHand(Owner, selfCount);
+            RedrawHand(Owner.Enemy, enemyCount);
+            Debug.Log("命运转盘：双方手牌已重分发");
         }
     }
 
@@ -284,7 +317,19 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
-            Debug.Log("神秘转换：所有玩家骰子结果随机变化");
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            ApplyRandomDiceShift(Owner.Attribute);
+            ApplyRandomDiceShift(Owner.Enemy.Attribute);
+            Debug.Log("神秘转换：双方下一次骰子状态已被扰动");
+        }
+
+        private static void ApplyRandomDiceShift(CharacterAttribute target)
+        {
+            if (target == null) return;
+            if (Random.value < 0.5f)
+                target.NextDiceBonus += 1;
+            else
+                target.ApplyForceNextDiceBad();
         }
     }
 
@@ -328,7 +373,10 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
-            Debug.Log("镜像混乱：交换暗牌");
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            var changedSelf  = ReplaceRandomHandCard(Owner);
+            var changedEnemy = ReplaceRandomHandCard(Owner.Enemy);
+            Debug.Log($"镜像混乱：双方各重铸一张手牌 ({changedSelf}/{changedEnemy})");
         }
     }
 }

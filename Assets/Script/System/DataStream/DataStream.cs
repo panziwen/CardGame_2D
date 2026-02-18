@@ -8,6 +8,7 @@ public class DataStream : CustomSingleton<DataStream>
 {
     public GameState          CurrentState = GameState.NotStarted;
     public EventCenter        EventCenter  = new EventCenter();
+    public CharacterAttribute CurrentTurnActor { get; private set; }
     public Character          Player;
     public CharacterAttribute PlayerAtt => Player?.Attribute;
 
@@ -64,6 +65,16 @@ public class DataStream : CustomSingleton<DataStream>
     public void Init()
     {
         EventListener();
+    }
+
+    public void SetCurrentTurnActor(CharacterAttribute actor)
+    {
+        CurrentTurnActor = actor;
+    }
+
+    public bool IsCurrentTurnActor(CharacterAttribute actor)
+    {
+        return actor != null && actor == CurrentTurnActor;
     }
 
     public void CreateCharacterSaveData(bool isPlayer)

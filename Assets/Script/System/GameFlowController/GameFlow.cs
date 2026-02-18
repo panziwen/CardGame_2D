@@ -45,17 +45,17 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         switch (turnPhaseExternal)
         {
             case TurnPhaseExternal.Betting:
+                CompleteCurrentPhase("TurnEnd.Betting");
+                break;
+            case TurnPhaseExternal.Dice:
                 if (NeedsDiceSubPhase(DataStream.I.CurrentState))
                 {
-                    GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+                    GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
                 }
                 else
                 {
-                    CompleteCurrentPhase("TurnEnd.Betting");
+                    CompleteCurrentPhase("TurnEnd.Dice");
                 }
-                break;
-            case TurnPhaseExternal.Dice:
-                CompleteCurrentPhase("TurnEnd.Dice");
                 break;
             case TurnPhaseExternal.None:
             default:
@@ -236,7 +236,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void PreFlopBetting()
     {
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
+        StartTurnDrivenPhase(DataStream.I.CurrentState);
     }
 
     private void DealFlop()
@@ -246,7 +246,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void FlopBetting()
     {
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
+        StartTurnDrivenPhase(DataStream.I.CurrentState);
     }
 
     private void DealTurn()
@@ -256,7 +256,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void TurnBetting()
     {
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
+        StartTurnDrivenPhase(DataStream.I.CurrentState);
     }
 
     private void DealRiver()
@@ -266,7 +266,13 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void RiverBetting()
     {
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
+        StartTurnDrivenPhase(DataStream.I.CurrentState);
+    }
+
+    private void StartTurnDrivenPhase(GameState state)
+    {
+        var firstPhase = NeedsDiceSubPhase(state) ? TurnPhaseExternal.Dice : TurnPhaseExternal.Betting;
+        GlobalEventCenter.TurnStart.Invoke(firstPhase);
     }
 
     private void SomeOneAllIn()

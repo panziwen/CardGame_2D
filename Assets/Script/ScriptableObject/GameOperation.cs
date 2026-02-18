@@ -39,11 +39,25 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
     public float CardDuration = 0.3f;
 
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
+    [Range(0f, 1f)]
+    public float JokerDrawChance = 0.12f;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
+    [Range(0f, 1f)]
+    public float BigJokerRate = 0.45f;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
+    public int JokerPityDraws = 8;
+
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
     public int DiceInitCount = 3;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
     public float DiceRollTime = 1f;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
+    public float DiceVisualRecycleDelay = 0.18f;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
     public int PublicPoolDiceMinCount = 3;

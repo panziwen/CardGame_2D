@@ -52,6 +52,12 @@ public class CharacterAttribute : BaseSystem
     public bool LockedGamePending;        // LockedGame: 下回合待生效
     public bool LoseVision;               // LoseVision: 无法查看下一张公共牌
     public bool LoseVisionPending;        // LoseVision: 待在下一张公共牌翻开时生效
+    public bool AllDiceBadThisRound;      // MisfortuneStrikes: 本轮骰面全部视为坏事
+    private int  _smallJokerCharges;
+    private int  _bigJokerCharges;
+    private bool _smallJokerUsedThisRound;
+    private bool _bigJokerUsedThisRound;
+    private bool _magicUsedThisTurn;
     private bool _listenerBound;
 
     public SaveSystemClass.CharacterSaveData SelfSaveData =>
@@ -70,6 +76,8 @@ public class CharacterAttribute : BaseSystem
 
     public int DiceCount => dicePackger.Count; // 当前积分（用于累计得分或升级）
     public int MagicCardCount => MagicCards.Count;
+    public int SmallJokerCharges => _smallJokerCharges;
+    public int BigJokerCharges => _bigJokerCharges;
 
     // 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self)
@@ -187,10 +195,7 @@ public class CharacterAttribute : BaseSystem
 
     public bool TryUseMagicCard(int index = 0)
     {
-        if (Self == null) return false;
-        if (ActionType is ActionType.Fold or ActionType.AllIn) return false;
-        if (IsSilenced) return false;
-        if (MagicCards.Count == 0) return false;
+        if (CanUseMagicCardNow() == false) return false;
 
         if (index < 0 || index >= MagicCards.Count)
             index = 0;
@@ -204,8 +209,188 @@ public class CharacterAttribute : BaseSystem
             return false;
         }
 
+        _magicUsedThisTurn = true;
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
         return true;
+    }
+
+    public bool CanUseMagicCardNow()
+    {
+        if (Self == null) return false;
+        if (ActionType is ActionType.Fold or ActionType.AllIn) return false;
+        if (IsSilenced) return false;
+        if (MagicCards.Count == 0) return false;
+        if (_magicUsedThisTurn) return false;
+        if (IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted) == false) return false;
+        return DataStream.I != null && DataStream.I.IsCurrentTurnActor(this);
+    }
+
+    public void OnTurnStart(TurnPhaseExternal phase)
+    {
+        if (phase == TurnPhaseExternal.Betting)
+            _magicUsedThisTurn = false;
+    }
+
+    public bool CanUseJoker(JokerKind kind)
+    {
+        if (kind == JokerKind.None) return false;
+        if (Self == null) return false;
+        if (ActionType is ActionType.Fold or ActionType.AllIn) return false;
+        if (IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted) == false) return false;
+        if (DataStream.I == null || DataStream.I.IsCurrentTurnActor(this) == false) return false;
+
+        return kind switch
+        {
+            JokerKind.Small => _smallJokerCharges > 0 && !_smallJokerUsedThisRound,
+            JokerKind.Big   => _bigJokerCharges > 0 && !_bigJokerUsedThisRound,
+            _               => false
+        };
+    }
+
+    public bool CanUseAnyJoker()
+    {
+        return CanUseJoker(JokerKind.Small) || CanUseJoker(JokerKind.Big);
+    }
+
+    public void AddJokerCharge(JokerKind kind, int count = 1)
+    {
+        if (kind == JokerKind.None || count <= 0) return;
+
+        switch (kind)
+        {
+            case JokerKind.Small:
+                _smallJokerCharges += count;
+                break;
+            case JokerKind.Big:
+                _bigJokerCharges += count;
+                break;
+        }
+
+        Debug.Log($"{CharacterName} 获得{kind}鬼牌次数 +{count} (Small={_smallJokerCharges}, Big={_bigJokerCharges})");
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public bool TryUseJokerCard(JokerKind preferred = JokerKind.None)
+    {
+        if (Self == null) return false;
+
+        var kindToUse = ResolveJokerToUse(preferred);
+        if (kindToUse == JokerKind.None) return false;
+        if (ConsumeJokerCharge(kindToUse) == false) return false;
+
+        if (ExecuteJokerCard(kindToUse) == false)
+        {
+            RestoreJokerAfterFailedUse(kindToUse);
+            return false;
+        }
+
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return true;
+    }
+
+    private JokerKind ResolveJokerToUse(JokerKind preferred)
+    {
+        if (preferred != JokerKind.None && CanUseJoker(preferred))
+            return preferred;
+
+        if (CanUseJoker(JokerKind.Small))
+            return JokerKind.Small;
+        if (CanUseJoker(JokerKind.Big))
+            return JokerKind.Big;
+
+        return JokerKind.None;
+    }
+
+    private bool ConsumeJokerCharge(JokerKind kind)
+    {
+        switch (kind)
+        {
+            case JokerKind.Small:
+                if (_smallJokerCharges <= 0 || _smallJokerUsedThisRound) return false;
+                _smallJokerCharges--;
+                _smallJokerUsedThisRound = true;
+                return true;
+            case JokerKind.Big:
+                if (_bigJokerCharges <= 0 || _bigJokerUsedThisRound) return false;
+                _bigJokerCharges--;
+                _bigJokerUsedThisRound = true;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void RestoreJokerAfterFailedUse(JokerKind kind)
+    {
+        switch (kind)
+        {
+            case JokerKind.Small:
+                _smallJokerUsedThisRound = false;
+                _smallJokerCharges++;
+                break;
+            case JokerKind.Big:
+                _bigJokerUsedThisRound = false;
+                _bigJokerCharges++;
+                break;
+        }
+    }
+
+    private bool ExecuteJokerCard(JokerKind kind)
+    {
+        if (Self == null) return false;
+        if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0)
+            return false;
+
+        var triggerCount = kind == JokerKind.Big ? 2 : 1;
+
+        GlobalEventCenter.OnAnyCardPlayed.Invoke();
+        var cardContext = SkillTriggerContext.Create(TriggerTiming.OnCardPlayed, SkillSourceType.Card, Self);
+        cardContext.TargetCharacter = Self.Enemy;
+        cardContext.JokerKind       = kind;
+        GlobalEventCenter.OnSkillTrigger.Invoke(cardContext);
+
+        GlobalEventCenter.OnJokerCardPlayed.Invoke();
+        var jokerContext = SkillTriggerContext.Create(TriggerTiming.OnJokerCardPlayed, SkillSourceType.Joker, Self);
+        jokerContext.TargetCharacter = Self.Enemy;
+        jokerContext.JokerKind       = kind;
+        GlobalEventCenter.OnSkillTrigger.Invoke(jokerContext);
+
+        var executedCount = 0;
+        for (var i = 0; i < triggerCount; i++)
+        {
+            var skillData = DBTool.AllMagicSkillSkillData.GetRandomElement();
+            if (skillData == null) continue;
+
+            var skill = SkillLibrary.GenSKillByCellName(skillData);
+            if (skill == null) continue;
+
+            skill.Setup(skillData, Self, GlobalEventCenter);
+            var effectContext = jokerContext.Clone();
+            effectContext.JokerKind = kind;
+            skill.Trigger(effectContext);
+            skill.TriggerEnd();
+            executedCount++;
+        }
+
+        GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
+        var endContext = SkillTriggerContext.Create(TriggerTiming.OnJokerCardPlayedEnd, SkillSourceType.Joker, Self);
+        endContext.TargetCharacter = Self.Enemy;
+        endContext.JokerKind       = kind;
+        GlobalEventCenter.OnSkillTrigger.Invoke(endContext);
+        GlobalEventCenter.OnJokerCardPlayedEnd.Invoke();
+
+        if (executedCount <= 0) return false;
+
+        Debug.Log($"{CharacterName} 使用{kind}鬼牌，触发 {executedCount} 次效果");
+        return true;
+    }
+
+    private static bool IsInBettingState(GameState state)
+    {
+        return state is GameState.PreFlopBetting
+            or GameState.FlopBetting
+            or GameState.TurnBetting
+            or GameState.RiverBetting;
     }
 
     public void ApplySilenceNextRound(int rounds = 1)
@@ -480,6 +665,7 @@ public class CharacterAttribute : BaseSystem
         IsSkipNextTurn = false;
         ForceNextDiceBad = false;
         ConvertBadToGood = false;
+        AllDiceBadThisRound = false;
         LuckBonus = 0;
         RaiseLimitMultiplier = 1.0f;
         IsLuckyMoment = activateLuckyMoment;
@@ -488,6 +674,11 @@ public class CharacterAttribute : BaseSystem
         LoseVision = false;
         NextDiceBonus = 0;
         LastBetAmount = 0;
+        _smallJokerCharges = 0;
+        _bigJokerCharges = 0;
+        _smallJokerUsedThisRound = false;
+        _bigJokerUsedThisRound = false;
+        _magicUsedThisTurn = false;
 
         GlobalEventCenter.CharacterAfterNewTurnReset.Invoke();
     }

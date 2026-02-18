@@ -8,6 +8,13 @@ public enum CardType
     None
 }
 
+public enum JokerKind
+{
+    None,
+    Small,
+    Big
+}
+
 [Serializable]
 public enum Suits
 {

@@ -66,6 +66,8 @@ public class DiceAttribute : BaseSystem
         {
             luckyValueToUse += Owner.Attribute.LuckBonus * 0.05f;
             luckyValueToUse = Mathf.Clamp(luckyValueToUse, 0f, 1f);
+            if (Owner.Attribute.AllDiceBadThisRound)
+                luckyValueToUse = 0f;
         }
 
         // 处理诅咒之触 (下一次必为坏事)
@@ -87,7 +89,7 @@ public class DiceAttribute : BaseSystem
         var badFaceNum  = (int)Math.Ceiling((1f - luckyValueToUse) * faceCount);
 
         // 处理祝福之光 (坏事转好事)
-        if (Owner?.Attribute != null && Owner.Attribute.ConvertBadToGood)
+        if (Owner?.Attribute != null && Owner.Attribute.ConvertBadToGood && Owner.Attribute.AllDiceBadThisRound == false)
         {
             goodFaceNum += badFaceNum;
             badFaceNum = 0;

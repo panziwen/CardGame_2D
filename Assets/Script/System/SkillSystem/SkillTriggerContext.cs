@@ -19,6 +19,7 @@ public class SkillTriggerContext
     public CardCell        SourceCard      { get; set; }
     public PokerData       BurnedCard      { get; set; }
     public DiceSkill       DiceSkill       { get; set; }
+    public JokerKind       JokerKind       { get; set; } = JokerKind.None;
     public ActionType      BettingAction   { get; set; } = ActionType.None;
     public GameState       GameState       { get; set; } = GameState.NotStarted;
 
@@ -46,6 +47,7 @@ public class SkillTriggerContext
             SourceCard      = SourceCard,
             BurnedCard      = BurnedCard,
             DiceSkill       = DiceSkill,
+            JokerKind       = JokerKind,
             BettingAction   = BettingAction,
             GameState       = GameState
         };

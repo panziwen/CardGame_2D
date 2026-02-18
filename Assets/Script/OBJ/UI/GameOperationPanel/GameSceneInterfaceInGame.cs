@@ -104,9 +104,16 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         var player = DataStream.I?.PlayerAtt;
         if (player == null) return;
-        if (player.MagicCardCount <= 0)
+
+        if (player.TryUseJokerCard())
         {
-            Debug.Log("No magic card available.");
+            RefreshMagicBtn();
+            return;
+        }
+
+        if (!player.CanUseMagicCardNow())
+        {
+            Debug.Log("No usable joker or magic card right now.");
             return;
         }
 
@@ -122,7 +129,7 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         if (magicCard == null || magicCard.self == null) return;
         var player = DataStream.I?.PlayerAtt;
-        var canUse = player != null && player.MagicCardCount > 0 && !player.IsSilenced;
+        var canUse = player != null && (player.CanUseAnyJoker() || player.CanUseMagicCardNow());
         magicCard.self.interactable = canUse;
         magicCard.self.enabled      = canUse;
     }

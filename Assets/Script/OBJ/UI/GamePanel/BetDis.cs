@@ -128,6 +128,8 @@ public class BetDis : BaseUI
             source += "/" + context.SourceCard.CardType;
         if (context.DiceSkill != null)
             source += "/DiceSkill";
+        if (context.JokerKind != JokerKind.None)
+            source += "/" + context.JokerKind;
 
         var line = $"{stage}:{context.Timing} | {source} | {actor} | {context.GameState}";
         _skillLines.Enqueue(line);

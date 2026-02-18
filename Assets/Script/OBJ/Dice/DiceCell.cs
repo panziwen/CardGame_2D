@@ -14,13 +14,16 @@ public class DiceCell : OBJ, IPoolable
     private DiceAttribute  _diceAttribute;
     private Tween          _rollTween;
     private Tween          _previewTween;
+    private Action<DiceCell> _onRollResolved;
     public  Draggable2D    draggable2D;
     public  BelongTo       owner;
+    public  DiceAttribute  DiceAttribute => _diceAttribute;
 
-    public void Init(DiceAttribute attribute)
+    public void Init(DiceAttribute attribute, Action<DiceCell> onRollResolved = null)
     {
         StopRollTweens();
         _diceAttribute = attribute;
+        _onRollResolved = onRollResolved;
         owner = _diceAttribute?.Owner == null
                     ? BelongTo.Public
                     : (_diceAttribute.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
@@ -77,22 +80,21 @@ public class DiceCell : OBJ, IPoolable
         _previewTween?.Kill();
         _previewTween = null;
 
-        if (_diceAttribute == null)
+        DiceSkill skill = null;
+        if (_diceAttribute != null)
         {
-            GlobalEventCenter.DiceSkillEffect.Invoke(null);
-            return;
+            _curFace = _diceAttribute.GetValue();
+            Refresh();
+            skill = _curFace?.DiceRollEnd();
+        }
+        else
+        {
+            _curFace = null;
+            Refresh();
         }
 
-        _curFace = _diceAttribute?.GetValue();
-        Refresh();
-
-        if (_curFace == null)
-        {
-            GlobalEventCenter.DiceSkillEffect.Invoke(null);
-            return;
-        }
-
-            GlobalEventCenter.DiceSkillEffect.Invoke(_curFace.DiceRollEnd());
+        GlobalEventCenter.DiceSkillEffect.Invoke(skill);
+        NotifyRollResolved();
     }
 
     public void ResetForPool()
@@ -100,10 +102,12 @@ public class DiceCell : OBJ, IPoolable
         StopRollTweens();
         _curFace = null;
         _diceAttribute = null;
+        _onRollResolved = null;
         owner = BelongTo.No;
         transform.rotation = Quaternion.identity;
         transform.localScale = Vector3.one;
-        value.text = "0";
+        if (value != null)
+            value.text = "0";
         gameObject.SetActive(false);
     }
 
@@ -135,5 +139,12 @@ public class DiceCell : OBJ, IPoolable
         _previewTween?.Kill();
         _rollTween    = null;
         _previewTween = null;
+    }
+
+    private void NotifyRollResolved()
+    {
+        var callback = _onRollResolved;
+        _onRollResolved = null;
+        callback?.Invoke(this);
     }
 }

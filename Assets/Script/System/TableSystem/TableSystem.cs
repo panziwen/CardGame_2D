@@ -49,8 +49,9 @@ public class TableSystem : BaseSystem
 
         foreach (var dice in dices)
         {
-            if (dice == null || _usedDiceCells.Contains(dice)) continue;
-            _usedDiceCells.Add(dice);
+            if (dice == null) continue;
+            if (_usedDiceCells.Contains(dice) == false)
+                _usedDiceCells.Add(dice);
             CreateDiceOBJ(dice);
         }
 
@@ -202,7 +203,8 @@ public class TableSystem : BaseSystem
 
     private void DrawOneCard()
     {
-        GlobalEventCenter.CardSystemDrawCard.Invoke();
+        var owner = _currentBelong == BelongTo.No ? BelongTo.Public : _currentBelong;
+        GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(owner);
     }
 
     private BelongTo CalcNextBelong()
