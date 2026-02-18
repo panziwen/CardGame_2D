@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class Mono : MonoBehaviour
+public class MonoBase : MonoBehaviour
 {
     private void Start()
     {

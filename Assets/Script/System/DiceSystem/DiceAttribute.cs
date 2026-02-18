@@ -17,7 +17,7 @@ public class DiceAttribute : BaseSystem
     public DiceFace GetValue()
     {
         if (DiceFaces.Count == 0) return null;
-        var face = DiceFaces.RandomList().FirstOrDefault();
+        var face = DiceFaces[Random.Range(0, DiceFaces.Count)];
         if (face != null && Owner != null && Owner.Attribute.NextDiceBonus > 0)
         {
             var newVal = face.FaceValue + Owner.Attribute.NextDiceBonus;
@@ -69,7 +69,7 @@ public class DiceAttribute : BaseSystem
         }
 
         // 处理诅咒之触 (下一次必为坏事)
-        if (Owner?.Attribute != null && Owner.Attribute.ForceNextDiceBad)
+        if (Owner?.Attribute != null && Owner.Attribute.ConsumeForceNextDiceBad())
         {
             // MisfortuneImmunity: 25% 概率免除负面效果
             if (Random.value < Owner.Attribute.MisfortuneImmunityRate)
@@ -80,7 +80,6 @@ public class DiceAttribute : BaseSystem
             {
                 luckyValueToUse = 0f;
             }
-            Owner.Attribute.ForceNextDiceBad = false;
         }
 
         // 计算好事件和坏事件面数
@@ -130,8 +129,18 @@ public class DiceAttribute : BaseSystem
         allSkills.AddRange(n);
 
         // 将 DiceFaces 打乱以实现随机分配
-        var shuffledDiceFaces = DiceFaces.OrderBy(_ => Random.value).ToList();
-        for (var i = 0; i < faceCount; i++) shuffledDiceFaces[i].InitData(allSkills[i], this);
+        var shuffledDiceFaces = new List<DiceFace>(DiceFaces);
+        for (var i = shuffledDiceFaces.Count - 1; i > 0; i--)
+        {
+            var j = Random.Range(0, i + 1);
+            (shuffledDiceFaces[i], shuffledDiceFaces[j]) = (shuffledDiceFaces[j], shuffledDiceFaces[i]);
+        }
+
+        var assignCount = Math.Min(faceCount, allSkills.Count);
+        for (var i = 0; i < assignCount; i++)
+            shuffledDiceFaces[i].InitData(allSkills[i], this);
+        for (var i = assignCount; i < faceCount; i++)
+            shuffledDiceFaces[i].InitData(null, this);
     }
 
     protected override void EventListener()

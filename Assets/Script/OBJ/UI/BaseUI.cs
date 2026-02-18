@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class BaseUI : Mono, ISceneInterface
+public class BaseUI : MonoBase, ISceneInterface
 {
     public    bool                IsOpen;
     protected Coroutine           _coroutine;

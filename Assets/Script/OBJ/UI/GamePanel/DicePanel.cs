@@ -18,11 +18,17 @@ public class DicePanel : BaseUI
     public void SetDice(List<DiceAttribute> diceList)
     {
         content.DestroyAllChildren();
+        curDice = null;
+        if (diceList == null || diceList.Count == 0) return;
+
         foreach (var o in diceList)
         {
             var dice = Instantiate(diceBtn, content, true);
             dice.Init(o, this);
         }
+
+        // Default to first option to avoid stale selection from previous open.
+        curDice = diceList[0];
     }
 
     public void SetChooseDice(DiceAttribute dice)
@@ -45,21 +51,21 @@ public class DicePanel : BaseUI
                 GlobalEventCenter.TurnActionCompleted.Invoke(player);
             }
 
+            GlobalUIManager.I.gamePanel_InGame?.DisableDiceBtn();
             Hide();
         });
     }
 
     private void UseDice()
     {
-        if (curDice == null) return;
         var player = DataStream.I.PlayerAtt;
-        if (player != null)
-        {
-            player.ExecuteUseDice(curDice);
-            player.HasUsedDice = true;
-        }
+        if (player == null || player.HasUsedDice) return;
+        if (curDice == null) return;
 
+        player.ExecuteUseDice(curDice);
+        player.HasUsedDice = true;
+
+        GlobalUIManager.I.gamePanel_InGame?.DisableDiceBtn();
         Hide();
-        GlobalUIManager.gamePanel_InGame.EnableDiceBtn();
     }
 }

@@ -26,6 +26,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public                     Draggable2D   draggable2D;
     public                     CardType      CardType { get; private set; } = CardType.Poker;
     public                     Vector3       DealStartPos;
+    public                     bool          IsConcealedForPlayer { get; private set; }
 
     public bool IsFaceUp
     {
@@ -43,6 +44,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     {
         _skill     = null;
         _skillData = null;
+        IsConcealedForPlayer = false;
         Attribute.SetData(__pokerData, this);
         CardFont.CardInit();
         draggable2D.Init();
@@ -65,6 +67,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     {
         _skill     = null;
         _skillData = __magicData;
+        IsConcealedForPlayer = false;
         CardType   = CardType.Magic;
         owner      = __parent;
         _skillData ??= GetDefaultCardSkillData();
@@ -79,6 +82,20 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private void FlipCardUpOne()
     {
         if (IsFaceUp || IsFlipping) return;
+
+        if (owner == BelongTo.Public && DataStream.I?.CurrentState != GameState.Showdown)
+        {
+            var playerAtt = DataStream.I?.PlayerAtt;
+            if (playerAtt != null && playerAtt.ConsumeLoseVision())
+            {
+                // Consume "lose vision" once and keep this public card face down for the player.
+                IsConcealedForPlayer = true;
+                GlobalEventCenter.TableAfterDealCheck.Invoke();
+                return;
+            }
+        }
+
+        IsConcealedForPlayer = false;
         CardFont.FlipCardOne();
     }
 
@@ -143,20 +160,35 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     protected override void EventListener()
     {
         base.EventListener();
+        Event.OnPokerCardPlayed.RemoveListener(OnPokerCardEvent);
         Event.OnPokerCardPlayed.AddListener(OnPokerCardEvent);
+        Event.OnPokerCardPlayedEnd.RemoveListener(OnPokerCardEventEnd);
         Event.OnPokerCardPlayedEnd.AddListener(OnPokerCardEventEnd);
+        Event.OnMagicCardPlayed.RemoveListener(MagicCardEvent);
         Event.OnMagicCardPlayed.AddListener(MagicCardEvent);
+        Event.OnMagicCardPlayedEnd.RemoveListener(MagicCardEventEnd);
         Event.OnMagicCardPlayedEnd.AddListener(MagicCardEventEnd);
+        Event.OnJokerCardPlayed.RemoveListener(JokerCardEvent);
         Event.OnJokerCardPlayed.AddListener(JokerCardEvent);
+        Event.OnJokerCardPlayedEnd.RemoveListener(JokerCardEventEnd);
         Event.OnJokerCardPlayedEnd.AddListener(JokerCardEventEnd);
+        Event.OnNoneCardPlayed.RemoveListener(NoneCardEvent);
         Event.OnNoneCardPlayed.AddListener(NoneCardEvent);
+        Event.OnNoneCardPlayedEnd.RemoveListener(NoneCardEventEnd);
         Event.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
+        GlobalEventCenter.FlopCardOne.RemoveListener(FlipCardOne);
         GlobalEventCenter.FlopCardOne.AddListener(FlipCardOne);
+        Event.FlopCardOne.RemoveListener(FlipCardOne);
         Event.FlopCardOne.AddListener(FlipCardOne);
+        GlobalEventCenter.FlopCardUpOne.RemoveListener(FlipCardUpOne);
         GlobalEventCenter.FlopCardUpOne.AddListener(FlipCardUpOne);
+        Event.FlopCardUpOne.RemoveListener(FlipCardUpOne);
         Event.FlopCardUpOne.AddListener(FlipCardUpOne);
+        GlobalEventCenter.FlopCardDownOne.RemoveListener(FlipCardDownOne);
         GlobalEventCenter.FlopCardDownOne.AddListener(FlipCardDownOne);
+        Event.FlopCardDownOne.RemoveListener(FlipCardDownOne);
         Event.FlopCardDownOne.AddListener(FlipCardDownOne);
+        Event.SendCardUI.RemoveListener(SendCardUI);
         Event.SendCardUI.AddListener(SendCardUI);
     }
 
@@ -230,8 +262,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private SkillTriggerContext BuildSkillContext(TriggerTiming timing, SkillSourceType sourceType)
     {
-        var context = SkillTriggerContext.Create(timing, sourceType, ResolveSkillOwner());
+        var sourceCharacter = ResolveSkillOwner();
+        var context         = SkillTriggerContext.Create(timing, sourceType, sourceCharacter);
         context.SourceCard = this;
+        context.TargetCharacter = sourceCharacter?.Enemy;
+        context.GameState = DataStream.I.CurrentState;
         return context;
     }
 
@@ -277,41 +312,48 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         Skill.Trigger(context);
     }
 
-    // TODO: complete
     private void OnPokerCardEvent()
     {
+        GlobalEventCenter.OnPokerCardPlayed.Invoke();
     }
 
     private void OnPokerCardEventEnd()
     {
+        GlobalEventCenter.OnPokerCardPlayedEnd.Invoke();
     }
 
     private void MagicCardEvent()
     {
+        GlobalEventCenter.OnMagicCardPlayed.Invoke();
         TriggerMagicCardSkill(false);
     }
 
     private void MagicCardEventEnd()
     {
         TriggerMagicCardSkill(true);
+        GlobalEventCenter.OnMagicCardPlayedEnd.Invoke();
     }
 
     private void JokerCardEvent()
     {
+        GlobalEventCenter.OnJokerCardPlayed.Invoke();
         TriggerJokerSkill(false);
     }
 
     private void JokerCardEventEnd()
     {
         TriggerJokerSkill(true);
+        GlobalEventCenter.OnJokerCardPlayedEnd.Invoke();
     }
 
     private void NoneCardEvent()
     {
+        GlobalEventCenter.OnNoneCardPlayed.Invoke();
     }
 
     private void NoneCardEventEnd()
     {
+        GlobalEventCenter.OnNoneCardPlayedEnd.Invoke();
     }
 
     private void SendCardUI()

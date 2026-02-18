@@ -9,6 +9,7 @@ public class CardSystem : BaseSystem
     private GameOperation     _gameOperation;
     private AllGameUseDataSet _allGameUseDataSet;
     private List<PokerData>   _deck = new();
+    private BelongTo          _drawOwnerOverride = BelongTo.No;
 
     // 标记当前已经发出的牌索引
     private int _deckIndex    = 1;
@@ -57,10 +58,27 @@ public class CardSystem : BaseSystem
         var card = Object.Instantiate(_allGameUseDataSet.Card);
         card.DealStartPos = _gameOperation.DealStartPos;
         card.CardInit(data);
+        if (_drawOwnerOverride != BelongTo.No)
+        {
+            card.owner = _drawOwnerOverride;
+        }
 
         if (card != null)
         {
             GlobalEventCenter.TableGetCard.Invoke(card);
+        }
+    }
+
+    private void DrawCardsToOwner(BelongTo owner)
+    {
+        _drawOwnerOverride = owner;
+        try
+        {
+            DrawCards();
+        }
+        finally
+        {
+            _drawOwnerOverride = BelongTo.No;
         }
     }
 
@@ -77,6 +95,7 @@ public class CardSystem : BaseSystem
             var burned = _deck[_deckIndex++];
             var context = SkillTriggerContext.Create(TriggerTiming.OnBurnCard, SkillSourceType.System);
             context.BurnedCard = burned;
+            context.GameState  = DataStream.I.CurrentState;
             GlobalEventCenter.OnSkillTrigger.Invoke(context);
             Debug.Log($"Burned card: {burned.f_Suits}-{burned.f_Number} (index {_deckIndex - 1})");
         }
@@ -95,9 +114,15 @@ public class CardSystem : BaseSystem
 
     protected override void EventListener()
     {
+        GlobalEventCenter.StartGameCardSystemInit.RemoveListener(CardAndDiceInit);
         GlobalEventCenter.StartGameCardSystemInit.AddListener(CardAndDiceInit);
+        GlobalEventCenter.CardSystemDrawCard.RemoveListener(DrawCards);
         GlobalEventCenter.CardSystemDrawCard.AddListener(DrawCards);
+        GlobalEventCenter.CardSystemDrawCardToOwner.RemoveListener(DrawCardsToOwner);
+        GlobalEventCenter.CardSystemDrawCardToOwner.AddListener(DrawCardsToOwner);
+        GlobalEventCenter.CardSystemBurnCard.RemoveListener(BurnOneCard);
         GlobalEventCenter.CardSystemBurnCard.AddListener(BurnOneCard);
+        GlobalEventCenter.CardSystemSetDeck.RemoveListener(SetDeck);
         GlobalEventCenter.CardSystemSetDeck.AddListener(SetDeck);
     }
 }

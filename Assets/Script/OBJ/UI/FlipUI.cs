@@ -3,7 +3,7 @@ using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class FlipUI : Mono
+public class FlipUI : MonoBase
 {
     public List<Image> Images;
 

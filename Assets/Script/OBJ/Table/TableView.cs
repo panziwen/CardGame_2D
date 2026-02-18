@@ -5,24 +5,29 @@ using UnityEngine;
 
 public class TableView : OBJ
 {
-    public  CardParent        playerCardBoxParent;
-    public  CardParent        publicCardBoxParent;
-    public  CardParent        npcCardBoxParent;
-    public  bool              isShow;
-    private AllGameUseDataSet _allGameUseData;
+    public           Canvas            parent;
+    public           CardParent        playerCardBoxParent;
+    public           CardParent        publicCardBoxParent;
+    public           CardParent        npcCardBoxParent;
+    public           bool              isShow;
+    private          AllGameUseDataSet _allGameUseData;
+    private readonly Queue<DiceCell>   _dicePool    = new();
+    private readonly List<DiceCell>    _activeDices = new();
 
     public void Init(AllGameUseDataSet allGameUseData,
                      Action            onInitComplete = null)
     {
         _allGameUseData = allGameUseData;
         CoroutineHost.I.Run(InitRoutine(onInitComplete));
-        GlobalEventCenter.TableShow.RemoveAllListeners();
-        GlobalEventCenter.TableShow.AddListener(() =>
-        {
-            publicCardBoxParent.Show();
-            playerCardBoxParent.Show();
-            npcCardBoxParent.Show();
-        });
+        GlobalEventCenter.TableShow.RemoveListener(OnTableShow);
+        GlobalEventCenter.TableShow.AddListener(OnTableShow);
+    }
+
+    private void OnTableShow()
+    {
+        publicCardBoxParent.Show();
+        playerCardBoxParent.Show();
+        npcCardBoxParent.Show();
     }
 
     private IEnumerator InitRoutine(Action onInitComplete)
@@ -48,7 +53,7 @@ public class TableView : OBJ
             npcCardBoxParent.isFlipped   = true; // Symmetrical flip
             npcCardBoxParent.radiusX     = 500f;
             // NPC 在顶部，Y 需要朝下展开到屏幕内
-            npcCardBoxParent.radiusY     = 161f;
+            npcCardBoxParent.radiusY = 161f;
             npcCardBoxParent.UpdateCellsLayout();
         }
 
@@ -71,6 +76,7 @@ public class TableView : OBJ
         playerCardBoxParent.CloseAllCell();
         npcCardBoxParent.CloseAllCell();
         publicCardBoxParent.CloseAllCell();
+        RecycleAllDice();
     }
 
     public void DestroyAllCard()
@@ -81,13 +87,19 @@ public class TableView : OBJ
         playerCardBoxParent.DestroyAllCard();
         npcCardBoxParent.DestroyAllCard();
         publicCardBoxParent.DestroyAllCard();
-        // OBJAnimationUtil.ClearHand();
+        RecycleAllDice();
     }
 
     public void CreateDice(DiceAttribute diceAttribute)
     {
-        var dice = Instantiate(_allGameUseData.Dice);
+        if (diceAttribute == null || _allGameUseData == null || _allGameUseData.Dice == null) return;
+
+        var dice = GetDiceFromPool();
+        if (dice == null) return;
+        dice.transform.SetParent(parent.transform);
+        dice.gameObject.SetActive(true);
         dice.Init(diceAttribute);
+        _activeDices.Add(dice);
     }
 
     public void ShowAll()
@@ -107,5 +119,37 @@ public class TableView : OBJ
     {
         isShow = true;
         gameObject.SetActive(true);
+    }
+
+    public void RecycleAllDice()
+    {
+        for (var i = _activeDices.Count - 1; i >= 0; i--)
+        {
+            var dice = _activeDices[i];
+            if (dice == null) continue;
+
+            dice.ResetForPool();
+            _dicePool.Enqueue(dice);
+        }
+
+        _activeDices.Clear();
+    }
+
+    private DiceCell GetDiceFromPool()
+    {
+        while (_dicePool.Count > 0)
+        {
+            var pooledDice = _dicePool.Dequeue();
+            if (pooledDice != null)
+                return pooledDice;
+        }
+
+        return Instantiate(_allGameUseData.Dice);
+    }
+
+    private void OnDestroy()
+    {
+        if (DataStream.I == null) return;
+        GlobalEventCenter.TableShow.RemoveListener(OnTableShow);
     }
 }

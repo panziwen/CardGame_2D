@@ -13,6 +13,8 @@ public class AISystem : BaseSystem
     // private BettingSystem _bettingSystem;
     private void AIBet(Character self)
     {
+        TryUseMagicCard(self);
+
         // 验证桌面是否有效
         var enemy  = self.Enemy;
         var toCall = Mathf.Max(0, enemy.CurrentBet - self.Attribute.CurrentBet);
@@ -45,6 +47,29 @@ public class AISystem : BaseSystem
         var minRaise = DataStream.I.CurGameSaveData.MinRaise;
 
         SetAction(self, toCall, minRaise, selfAction); // 执行决定的行动
+    }
+
+    private void TryUseMagicCard(Character self)
+    {
+        if (self?.Attribute == null) return;
+        if (self.Attribute.MagicCardCount <= 0) return;
+        if (self.Attribute.IsSilenced) return;
+
+        var useChance = self.AILevel switch
+        {
+            AILevel.Junior       => 0.20f,
+            AILevel.Intermediate => 0.30f,
+            AILevel.Senior       => 0.40f,
+            AILevel.Boss         => 0.50f,
+            _                    => 0.30f
+        };
+
+        if (Random.value > useChance) return;
+
+        if (self.Attribute.TryUseMagicCard())
+        {
+            Debug.Log($"{self.CharacterName} AI 在下注前使用了一张魔法卡");
+        }
     }
 
     private ActionType GetActionByLevel(Character self, float handStrength, int toCall)
@@ -443,7 +468,9 @@ public class AISystem : BaseSystem
 
     protected override void EventListener()
     {
+        GlobalEventCenter.AIBet.RemoveListener(AIBet);
         GlobalEventCenter.AIBet.AddListener(AIBet);
+        GlobalEventCenter.AIUseDice.RemoveListener(AIUseDice);
         GlobalEventCenter.AIUseDice.AddListener(AIUseDice);
     }
 }

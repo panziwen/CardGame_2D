@@ -39,6 +39,7 @@ public class Character : OBJ
 
     public int  Chips       => Attribute.Chips;
     public int  DiceCount   => Attribute.DiceCount;
+    public int  MagicCardCount => Attribute.MagicCardCount;
     public bool HasUsedDice => Attribute.HasUsedDice;
 
     private List<CharacterSkill> _passiveSkills = new();
@@ -120,7 +121,9 @@ public class Character : OBJ
 
     protected override void EventListener()
     {
+        Event.CharacterConnectEnemy.RemoveListener(ConnectEnemy);
         Event.CharacterConnectEnemy.AddListener(ConnectEnemy);
+        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
     }
 
@@ -132,6 +135,7 @@ public class Character : OBJ
 
     private void OnDestroy()
     {
+        Event.CharacterConnectEnemy.RemoveListener(ConnectEnemy);
         if (GlobalEventCenter != null)
             GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
 

@@ -25,7 +25,6 @@ public class BettingSystem : BaseSystem
 
     private void Check(Character character)
     {
-        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
         // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
         var enemy  = character.Enemy;
         var toCall = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
@@ -36,6 +35,7 @@ public class BettingSystem : BaseSystem
             return;
         }
 
+        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
         character.HasActed = true;
         Debug.Log($"{character.CharacterName}Check");
         character.ActionType = ActionType.Check;
@@ -58,7 +58,6 @@ public class BettingSystem : BaseSystem
 
     private void Call(Character character)
     {
-        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
         // Call 表示跟注，把当前下注补齐
         var enemy = character.Enemy;
         var diff  = Mathf.Max(0, enemy.CurrentBet - character.CurrentBet);
@@ -70,6 +69,7 @@ public class BettingSystem : BaseSystem
             return;
         }
 
+        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
         var intended  = diff;
         var actualBet = Math.Min(intended, character.Chips);
 
@@ -99,7 +99,6 @@ public class BettingSystem : BaseSystem
 
     private void Raise(Character character)
     {
-        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
         if (character.Attribute.OnlyCall)
         {
             Debug.Log($"{character.CharacterName} is restricted to Call only.");
@@ -126,6 +125,7 @@ public class BettingSystem : BaseSystem
 
         if (totalToBet > 0)
         {
+            EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
             var actualBet = Math.Min(totalToBet, character.Chips);
             Debug.Log($"{character.CharacterName} attempting to Raise: totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
 
@@ -260,8 +260,7 @@ public class BettingSystem : BaseSystem
 
         Dealer();
         SetBlinds();
-        // TODO: 可在此触发事件通知 UI，如：
-        // EventManager.TriggerEvent("OnDealerChosen", isPlayerDealer ? _player : _npc);
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
     }
 
     private void Dealer()
@@ -324,6 +323,8 @@ public class BettingSystem : BaseSystem
 
         int finalSmallBlind = smallBlindPlayer.IsLuckyMoment ? 0 : smallBlind;
         int finalBigBlind = bigBlindPlayer.IsLuckyMoment ? 0 : bigBlind;
+        smallBlindPlayer.IsLuckyMoment = false;
+        bigBlindPlayer.IsLuckyMoment = false;
 
         smallBlindPlayer.LastBetAmount = finalSmallBlind;
         bigBlindPlayer.LastBetAmount = finalBigBlind;
@@ -350,14 +351,23 @@ public class BettingSystem : BaseSystem
 
     protected sealed override void EventListener()
     {
+        GlobalEventCenter.ChoseDealer.RemoveListener(ChoseDealer);
         GlobalEventCenter.ChoseDealer.AddListener(ChoseDealer);
+        GlobalEventCenter.RefreshCharacter.RemoveListener(RefreshCharacterPackage);
         GlobalEventCenter.RefreshCharacter.AddListener(RefreshCharacterPackage);
+        GlobalEventCenter.PlaceBet.RemoveListener(StartBettingRound);
         GlobalEventCenter.PlaceBet.AddListener(StartBettingRound);
+        GlobalEventCenter.BettingSystemNewGameInit.RemoveListener(NewGameInit);
         GlobalEventCenter.BettingSystemNewGameInit.AddListener(NewGameInit);
+        GlobalEventCenter.BettingSystemCheck.RemoveListener(Check);
         GlobalEventCenter.BettingSystemCheck.AddListener(Check);
+        GlobalEventCenter.BettingSystemFold.RemoveListener(Fold);
         GlobalEventCenter.BettingSystemFold.AddListener(Fold);
+        GlobalEventCenter.BettingSystemCall.RemoveListener(Call);
         GlobalEventCenter.BettingSystemCall.AddListener(Call);
+        GlobalEventCenter.BettingSystemRaise.RemoveListener(Raise);
         GlobalEventCenter.BettingSystemRaise.AddListener(Raise);
+        GlobalEventCenter.BettingSystemAllIn.RemoveListener(AllIn);
         GlobalEventCenter.BettingSystemAllIn.AddListener(AllIn);
     }
 
@@ -367,6 +377,8 @@ public class BettingSystem : BaseSystem
 
         var context = SkillTriggerContext.Create(timing, SkillSourceType.Betting, character);
         context.BettingAction = actionType;
+        context.TargetCharacter = character.Enemy;
+        context.GameState = DataStream.I.CurrentState;
         GlobalEventCenter.OnSkillTrigger.Invoke(context);
     }
 }

@@ -1,5 +1,5 @@
-﻿using UnityEngine;
-using UnityEngine.Serialization;
+using System.Collections;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class GameSceneInterfaceInGame : BaseUI
@@ -7,6 +7,7 @@ public class GameSceneInterfaceInGame : BaseUI
     public  CharacterIcon PlayerIcon;
     public  CharacterIcon NpcIcon;
     private int           _totalOperation;
+    private bool          _refreshQueued;
     public  TitleBtn      dice;
     public  TitleBtn      magicCard;
     public  TitleBtn      betting;
@@ -32,13 +33,44 @@ public class GameSceneInterfaceInGame : BaseUI
         betting.self.onClick.AddListener(BettingEvent);
         GlobalEventCenter.OnPhaseCompleted.RemoveListener(DisableDiceBtn);
         GlobalEventCenter.OnPhaseCompleted.AddListener(DisableDiceBtn);
+        DisableDiceBtn();
+        RefreshMagicBtn();
     }
 
     public void RefreshData()
     {
+        _refreshQueued = false;
         BetDis.Refresh();
         PlayerIcon.RefreshData();
         NpcIcon.RefreshData();
+        RefreshMagicBtn();
+    }
+
+    public void RequestRefresh()
+    {
+        if (_refreshQueued) return;
+
+        if (!isActiveAndEnabled)
+        {
+            RefreshData();
+            return;
+        }
+
+        _refreshQueued = true;
+        StartCoroutine(RefreshNextFrame());
+    }
+
+    private IEnumerator RefreshNextFrame()
+    {
+        yield return null;
+        if (this == null) yield break;
+        if (!isActiveAndEnabled)
+        {
+            _refreshQueued = false;
+            yield break;
+        }
+
+        RefreshData();
     }
 
     private void CharacterIconInit()
@@ -51,6 +83,13 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void DiceEvent()
     {
+        var player = DataStream.I?.PlayerAtt;
+        if (player == null) return;
+        if (dice == null || dice.self == null) return;
+        if (!dice.self.enabled || !dice.self.interactable) return;
+        if (player.HasUsedDice) return;
+        if (player.dicePackger == null || player.dicePackger.Count == 0) return;
+
         if (GlobalUIManager.dicePanel.IsOpen)
         {
             GlobalUIManager.Close(SceneInterfacePanel.DicePanel);
@@ -63,6 +102,29 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void MagicCardEvent()
     {
+        var player = DataStream.I?.PlayerAtt;
+        if (player == null) return;
+        if (player.MagicCardCount <= 0)
+        {
+            Debug.Log("No magic card available.");
+            return;
+        }
+
+        if (!player.TryUseMagicCard())
+        {
+            Debug.Log("Failed to use magic card.");
+        }
+
+        RefreshMagicBtn();
+    }
+
+    private void RefreshMagicBtn()
+    {
+        if (magicCard == null || magicCard.self == null) return;
+        var player = DataStream.I?.PlayerAtt;
+        var canUse = player != null && player.MagicCardCount > 0 && !player.IsSilenced;
+        magicCard.self.interactable = canUse;
+        magicCard.self.enabled      = canUse;
     }
 
     private void BettingEvent()
@@ -79,11 +141,15 @@ public class GameSceneInterfaceInGame : BaseUI
 
     public void EnableDiceBtn()
     {
+        if (dice == null || dice.self == null) return;
         dice.self.enabled = true;
+        dice.self.interactable = true;
     }
 
-    private void DisableDiceBtn()
+    public void DisableDiceBtn()
     {
+        if (dice == null || dice.self == null) return;
+        dice.self.interactable = false;
         dice.self.enabled = false;
     }
 }

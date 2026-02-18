@@ -40,13 +40,15 @@ public class CharacterIcon : BaseUI
 
     public void RefreshData()
     {
-        chips.text = characterData.Chips.ToString();
-        dice.text  = characterData.DiceCount.ToString();
+        var data = characterData;
+        chips.text = (data?.Chips ?? 0).ToString();
+        dice.text  = (data?.DiceCount ?? 0).ToString();
     }
 
     public void RefreshChips(int _chips)
     {
-        _tempChips = characterData.Chips - _chips;
+        var data = characterData;
+        _tempChips = (data?.Chips ?? 0) - _chips;
         chips.text = _tempChips.ToString();
     }
 }

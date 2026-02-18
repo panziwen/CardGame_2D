@@ -1069,6 +1069,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bed02c42ecc41db8d20582de8630a01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  parent: {fileID: 3447306073962324455}
   playerCardBoxParent: {fileID: 2250701000365167110}
   publicCardBoxParent: {fileID: 1858929190875246667}
   npcCardBoxParent: {fileID: 2457206800808916474}

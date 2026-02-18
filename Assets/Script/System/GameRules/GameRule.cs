@@ -283,6 +283,7 @@ public class GameRule : BaseSystem
 
     protected override void EventListener()
     {
+        GlobalEventCenter.GameFlowEndRound.RemoveListener(EndRound);
         GlobalEventCenter.GameFlowEndRound.AddListener(EndRound);
     }
 }

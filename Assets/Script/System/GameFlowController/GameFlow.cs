@@ -7,6 +7,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     // 记录触发 SomeOneAllIn 时的原始阶段，用于决定接下来应该发哪些公共牌
     private GameState _allInOriginState = GameState.NotStarted;
+    private int       _phaseStamp;
+    private int       _phaseCompletedStamp = -1;
 
     public void Init()
     {
@@ -15,11 +17,27 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     protected sealed override void EventListener()
     {
+        ChangeGameState.RemoveListener(ChangeNextStep);
         ChangeGameState.AddListener(ChangeNextStep);
+        GlobalEventCenter.GameStart.RemoveListener(StartGame);
         GlobalEventCenter.GameStart.AddListener(StartGame);
-        GlobalEventCenter.OnPhaseCompleted.AddListener(() => { ChangeGameState.Invoke(); });
+        GlobalEventCenter.OnPhaseCompleted.RemoveListener(HandlePhaseCompleted);
+        GlobalEventCenter.OnPhaseCompleted.AddListener(HandlePhaseCompleted);
+        GlobalEventCenter.AllIn.RemoveListener(SomeOneAllIn);
         GlobalEventCenter.AllIn.AddListener(SomeOneAllIn);
+        GlobalEventCenter.TurnEnd.RemoveListener(TurnEnd);
         GlobalEventCenter.TurnEnd.AddListener(TurnEnd);
+    }
+
+    private void HandlePhaseCompleted()
+    {
+        if (IsTurnDrivenState(DataStream.I.CurrentState))
+        {
+            Debug.Log($"[GameFlow] Ignore OnPhaseCompleted during turn-driven state: {DataStream.I.CurrentState}");
+            return;
+        }
+
+        CompleteCurrentPhase("OnPhaseCompleted");
     }
 
     private void TurnEnd(TurnPhaseExternal turnPhaseExternal)
@@ -27,14 +45,47 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         switch (turnPhaseExternal)
         {
             case TurnPhaseExternal.Betting:
-                ChangeGameState.Invoke();
+                if (NeedsDiceSubPhase(DataStream.I.CurrentState))
+                {
+                    GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+                }
+                else
+                {
+                    CompleteCurrentPhase("TurnEnd.Betting");
+                }
                 break;
             case TurnPhaseExternal.Dice:
-                GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting); break;
+                CompleteCurrentPhase("TurnEnd.Dice");
+                break;
             case TurnPhaseExternal.None:
             default:
                 break;
         }
+    }
+
+    private void CompleteCurrentPhase(string source)
+    {
+        if (_phaseCompletedStamp == _phaseStamp)
+        {
+            Debug.Log($"[GameFlow] Duplicate phase completion ignored. state={DataStream.I.CurrentState}, source={source}, stamp={_phaseStamp}");
+            return;
+        }
+
+        _phaseCompletedStamp = _phaseStamp;
+        ChangeGameState.Invoke();
+    }
+
+    private static bool NeedsDiceSubPhase(GameState state)
+    {
+        return state is GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting;
+    }
+
+    private static bool IsTurnDrivenState(GameState state)
+    {
+        return state is GameState.PreFlopBetting
+            or GameState.FlopBetting
+            or GameState.TurnBetting
+            or GameState.RiverBetting;
     }
 
     private void ConnectCharacter()
@@ -54,6 +105,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void StartGame()
     {
+        _phaseStamp          = 0;
+        _phaseCompletedStamp = -1;
         ConnectCharacter();
         DataStream.I.CurrentState = GameState.NotStarted;
         OnPhaseStart();
@@ -61,6 +114,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void ChangeNextStep()
     {
+        var previous = DataStream.I.CurrentState;
         switch (DataStream.I.CurrentState)
         {
             case GameState.NotStarted:     DataStream.I.CurrentState = GameState.StartRound; break;
@@ -99,11 +153,45 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
                 break;
         }
 
+        ValidateTransition(previous, DataStream.I.CurrentState);
         OnPhaseStart();
+    }
+
+    private static void ValidateTransition(GameState from, GameState to)
+    {
+        if (from == to) return;
+        if (IsExpectedTransition(from, to)) return;
+        Debug.LogWarning($"[FlowInvariant] Unexpected transition: {from} -> {to}");
+    }
+
+    private static bool IsExpectedTransition(GameState from, GameState to)
+    {
+        return from switch
+        {
+            GameState.NotStarted     => to == GameState.StartRound,
+            GameState.StartRound     => to == GameState.DealHoleCards,
+            GameState.DealHoleCards  => to == GameState.PreFlopBetting,
+            GameState.PreFlopBetting => to == GameState.DealFlop,
+            GameState.DealFlop       => to == GameState.FlopBetting,
+            GameState.FlopBetting    => to == GameState.DealTurn,
+            GameState.DealTurn       => to == GameState.TurnBetting,
+            GameState.TurnBetting    => to == GameState.DealRiver,
+            GameState.DealRiver      => to == GameState.RiverBetting,
+            GameState.RiverBetting   => to == GameState.Showdown,
+            GameState.Showdown       => to == GameState.EndRound,
+            GameState.EndRound       => to == GameState.StartRound,
+            GameState.SomeOneAllIn => to is GameState.DealFlop
+                                           or GameState.DealTurn
+                                           or GameState.DealRiver
+                                           or GameState.Showdown,
+            _ => false
+        };
     }
 
     private void OnPhaseStart()
     {
+        _phaseStamp++;
+
         switch (DataStream.I.CurrentState)
         {
             case GameState.NotStarted:     InitThisGame(); break;
@@ -121,9 +209,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             case GameState.SomeOneAllIn:   SomeOneAllIn(); break;
         }
 
-        GlobalUIManager.gamePanel_InGame.BetDis.RefreshDice();
-        GlobalUIManager.gamePanel_InGame.PlayerIcon.RefreshData();
-        GlobalUIManager.gamePanel_InGame.NpcIcon.RefreshData();
+        GlobalUIManager.gamePanel_InGame?.RequestRefresh();
     }
 
     #endregion
@@ -137,6 +223,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void StartRound()
     {
+        EmitRoundSkillTiming(TriggerTiming.OnRoundStart);
         GlobalEventCenter.ChoseDealer.Invoke();
         GlobalEventCenter.TableShow.Invoke();
         GlobalEventCenter.GetDiceToCharacter.Invoke();
@@ -159,7 +246,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void FlopBetting()
     {
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
     }
 
     private void DealTurn()
@@ -169,7 +256,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void TurnBetting()
     {
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
     }
 
     private void DealRiver()
@@ -179,7 +266,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void RiverBetting()
     {
-        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
     }
 
     private void SomeOneAllIn()
@@ -213,11 +300,32 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         if (DataStream.I.CanContinueThisGame == false)
         {
             Debug.Log("Chips is not enough,GameEnd");
-            Debug.Log($"Final Winner is {(DataStream.I.Player.Attribute.Chips > DataStream.I.Npc.Attribute.Chips ? DataStream.I.Player.Attribute.CharacterName : DataStream.I.Npc.Attribute.CharacterName)}");
+            var player = DataStream.I.PlayerAtt;
+            var npc    = DataStream.I.NpcAtt;
+            if (player != null && npc != null)
+            {
+                var winner = player.Chips >= npc.Chips ? player.CharacterName : npc.CharacterName;
+                Debug.Log($"Final Winner is {winner}");
+            }
         }
 
         GlobalEventCenter.GameFlowEndRound.Invoke();
         GlobalEventCenter.DS_CurGameSaveDataReset.Invoke(); // 先重置基础存档数据
+    }
+
+    private void EmitRoundSkillTiming(TriggerTiming timing)
+    {
+        EmitSkillTiming(DataStream.I.PlayerAtt, timing);
+        EmitSkillTiming(DataStream.I.NpcAtt, timing);
+    }
+
+    private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)
+    {
+        if (characterAttribute?.Self == null) return;
+        var context = SkillTriggerContext.Create(timing, SkillSourceType.System, characterAttribute.Self);
+        context.TargetCharacter = characterAttribute.Self.Enemy;
+        context.GameState       = DataStream.I.CurrentState;
+        GlobalEventCenter.OnSkillTrigger.Invoke(context);
     }
 
     #endregion

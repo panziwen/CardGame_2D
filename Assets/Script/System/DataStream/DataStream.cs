@@ -9,18 +9,26 @@ public class DataStream : CustomSingleton<DataStream>
     public GameState          CurrentState = GameState.NotStarted;
     public EventCenter        EventCenter  = new EventCenter();
     public Character          Player;
-    public CharacterAttribute PlayerAtt => Player.Attribute;
+    public CharacterAttribute PlayerAtt => Player?.Attribute;
 
     public Character          Npc;
-    public CharacterAttribute NpcAtt => Npc.Attribute;
+    public CharacterAttribute NpcAtt => Npc?.Attribute;
 
     public List<(Suits suit, int number)> publicCardsState =>
         CurGameSaveData.PublicCard.Select(o => (o.Suits, o.Number)).ToList();
 
     public bool CanContinueThisGame =>
-        PlayerAtt.Chips >= CurGameSaveData.BigBlind && NpcAtt.Chips >= CurGameSaveData.BigBlind;
+        PlayerAtt != null &&
+        NpcAtt != null &&
+        PlayerAtt.Chips >= CurGameSaveData.BigBlind &&
+        NpcAtt.Chips >= CurGameSaveData.BigBlind;
 
-    public bool NextState      => PlayerAtt.HasActed && NpcAtt.HasActed && PlayerAtt.CurrentBet == NpcAtt.CurrentBet;
+    public bool NextState =>
+        PlayerAtt != null &&
+        NpcAtt != null &&
+        PlayerAtt.HasActed &&
+        NpcAtt.HasActed &&
+        PlayerAtt.CurrentBet == NpcAtt.CurrentBet;
     public int  CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
 
     [HideInInspector] public SaveSystemClass.CurGameSaveData CurGameSaveData = new SaveSystemClass.CurGameSaveData();
@@ -72,36 +80,36 @@ public class DataStream : CustomSingleton<DataStream>
 
     public void SetCharacter(Character characterData)
     {
+        if (characterData == null) return;
+
         if (characterData.IsPlayer)
         {
-            if (Player == null)
-            {
-                Player = characterData;
-                PlayerSaveData.SetData(characterData);
-                CurGameSaveData.PlayerSaveData = PlayerSaveData;
-                SaveSystemSever.I.Save();
-            }
-            else
-            {
-                //todo
-            }
+            Player = characterData;
+            PlayerSaveData.SetData(characterData);
+            CurGameSaveData.PlayerSaveData = PlayerSaveData;
         }
         else
         {
-            if (Npc == null)
-            {
-                Npc = characterData;
-                NpcSaveData.SetData(characterData);
-                CurGameSaveData.NpcSaveData = NpcSaveData;
-                PlayerSaveData.AddHistory(NpcSaveData.CharacterName);
-                NpcSaveData.AddHistory(PlayerSaveData.CharacterName);
-                SaveSystemSever.I.Save();
-            }
-            else
-            {
-                //todo
-            }
+            Npc = characterData;
+            NpcSaveData.SetData(characterData);
+            CurGameSaveData.NpcSaveData = NpcSaveData;
         }
+
+        SyncCharacterHistory();
+        SaveSystemSever.I.Save();
+    }
+
+    private void SyncCharacterHistory()
+    {
+        AddHistoryIfMissing(PlayerSaveData, NpcSaveData);
+        AddHistoryIfMissing(NpcSaveData, PlayerSaveData);
+    }
+
+    private static void AddHistoryIfMissing(SaveSystemClass.CharacterSaveData source, SaveSystemClass.CharacterSaveData target)
+    {
+        if (source == null || target == null || string.IsNullOrWhiteSpace(target.CharacterName)) return;
+        if (source.History.Contains(target.CharacterName)) return;
+        source.AddHistory(target.CharacterName);
     }
 
     public void SetCardInHand(CardAttribute cardAttribute)
@@ -195,6 +203,12 @@ public class DataStream : CustomSingleton<DataStream>
 
     private void DestroyCharacterOBJ()
     {
+        if (Player != null)
+        {
+            Destroy(Player.gameObject);
+            Player = null;
+        }
+
         if (Npc != null)
         {
             Destroy(Npc.gameObject);
@@ -204,7 +218,9 @@ public class DataStream : CustomSingleton<DataStream>
 
     private void EventListener()
     {
+        EventCenter.DS_CurGameSaveDataReset.RemoveListener(CurGameSaveData.Init);
         EventCenter.DS_CurGameSaveDataReset.AddListener(CurGameSaveData.Init);
+        EventCenter.DS_BackToWorld.RemoveListener(DestroyCharacterOBJ);
         EventCenter.DS_BackToWorld.AddListener(DestroyCharacterOBJ);
     }
 }

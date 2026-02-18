@@ -1,9 +1,9 @@
-using Sirenix.OdinInspector;
+﻿using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class Face : Mono
+public class Face : MonoBase
 {
     protected EventCenter GlobalEventCenter => DataStream.I.EventCenter;
     public    Image       bg;
@@ -52,17 +52,17 @@ public class Face : Mono
             _             => null
         };
         cardIcon.sprite = null;
-        info.text       = $"测试{TempTest()}{parent.Attribute.Number}";
+        info.text       = $"Test {TempTest()}{parent.Attribute.Number}";
         return;
 
         string TempTest()
         {
             return parent.Attribute.Suit switch
             {
-                Suits.Spade   => "♠",
-                Suits.Heart   => "♥",
-                Suits.Diamond => "♦",
-                Suits.Club    => "♣",
+                Suits.Spade   => "S",
+                Suits.Heart   => "H",
+                Suits.Diamond => "D",
+                Suits.Club    => "C",
                 _             => ""
             };
         }

@@ -57,9 +57,9 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
-            // 在此系统中，TableGetCard 会处理发牌动画和添加到手牌
-            // 简单实现为额外抽一张牌
-            GlobalEventCenter.CardSystemDrawCard.Invoke();
+            if (Owner == null) return;
+            var belong = Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
+            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
             Debug.Log($"{Owner.CharacterName} 使用奇迹之手，额外抽取一张牌");
         }
     }
@@ -118,8 +118,8 @@ public partial class SkillLibrary
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
-                Owner.Enemy.Attribute.IsSkipNextTurn = true;
-                Debug.Log($"{Owner.Enemy.CharacterName} 被施加封锁思维，将跳过下一轮");
+                Owner.Enemy.Attribute.ApplySkipNextTurn();
+                Debug.Log($"{Owner.Enemy.CharacterName} 将在下一个行动回合被封锁思维影响");
             }
         }
     }
@@ -144,7 +144,7 @@ public partial class SkillLibrary
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
-                Owner.Enemy.Attribute.ForceNextDiceBad = true;
+                Owner.Enemy.Attribute.ApplyForceNextDiceBad();
                 Debug.Log($"{Owner.Enemy.CharacterName} 被施加诅咒之触");
             }
         }
@@ -161,7 +161,7 @@ public partial class SkillLibrary
                 if (cards.Count > 0)
                 {
                     var maxCard = cards.OrderByDescending(c => c.NumberInt).First();
-                    cards.Remove(maxCard);
+                    Owner.Enemy.Attribute.RemoveCardFromHand(maxCard);
                     Debug.Log($"{Owner.Enemy.CharacterName} 的最大牌 {maxCard.NumberInt} 被死神的凝视摧毁");
                 }
             }
@@ -178,9 +178,13 @@ public partial class SkillLibrary
                 int refund = Owner.Enemy.LastBetAmount;
                 if (refund > 0)
                 {
-                    Owner.Enemy.Attribute.Event.CharacterAddChips.Invoke(refund);
-                    DataStream.I.CurGameSaveData.AddToPot(-refund);
-                    Debug.Log($"{Owner.Enemy.CharacterName} 回溯了上一次下注 {refund}");
+                    var rollbackByBet = Math.Min(refund, Owner.Enemy.Attribute.CurrentBet);
+                    var rollbackByPot = DataStream.I.CurGameSaveData.MainPot;
+                    var actualRefund  = Math.Min(rollbackByBet, rollbackByPot);
+                    if (actualRefund <= 0) return;
+                    Owner.Enemy.Attribute.RollbackBet(actualRefund);
+                    DataStream.I.CurGameSaveData.RemoveFromPot(actualRefund);
+                    Debug.Log($"{Owner.Enemy.CharacterName} 回溯了上一次下注 {actualRefund}");
                 }
             }
         }
@@ -193,8 +197,8 @@ public partial class SkillLibrary
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
-                Owner.Enemy.Attribute.IsSilenced = true;
-                Debug.Log($"{Owner.Enemy.CharacterName} 被沉默");
+                Owner.Enemy.Attribute.ApplySilenceNextRound(1);
+                Debug.Log($"{Owner.Enemy.CharacterName} 将在下一回合被沉默");
             }
         }
     }
@@ -250,6 +254,8 @@ public partial class SkillLibrary
 
                 Owner.Enemy.Attribute.HandCards.Clear();
                 Owner.Enemy.Attribute.HandCards.AddRange(myCards);
+                Owner.Attribute.SyncHandStateFromCards();
+                Owner.Enemy.Attribute.SyncHandStateFromCards();
                 
                 Debug.Log("瞬间交换：交换了双方手牌");
             }
@@ -286,10 +292,18 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
-            Owner?.Attribute?.HandCards.Clear();
-            Owner?.Enemy?.Attribute?.HandCards.Clear();
-            GlobalEventCenter.CardSystemDrawCard.Invoke(); // 仅作为示例触发
-            Debug.Log("转瞬即逝：弃牌并重新发牌");
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+
+            Owner.Attribute.ClearHandCards();
+            Owner.Enemy.Attribute.ClearHandCards();
+
+            for (var i = 0; i < 2; i++)
+            {
+                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.Enemy.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+            }
+
+            Debug.Log("转瞬即逝：双方弃牌并各自重发两张手牌");
         }
     }
 
@@ -300,10 +314,10 @@ public partial class SkillLibrary
             if (Owner?.Attribute != null)
             {
                 int count = Owner.Attribute.HandCards.Count;
-                Owner.Attribute.HandCards.Clear();
+                Owner.Attribute.ClearHandCards();
                 for (int i = 0; i < count; i++)
                 {
-                    GlobalEventCenter.CardSystemDrawCard.Invoke();
+                    GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
                 }
                 Debug.Log($"{Owner.CharacterName} 手牌重铸，重新摸取了 {count} 张牌");
             }

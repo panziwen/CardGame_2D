@@ -25,11 +25,13 @@ public class SkillTriggerContext
     public static SkillTriggerContext Create(TriggerTiming timing, SkillSourceType sourceType = SkillSourceType.None,
                                              Character sourceCharacter = null)
     {
+        var gameState = DataStream.I != null ? DataStream.I.CurrentState : GameState.NotStarted;
         return new SkillTriggerContext
         {
             Timing          = timing,
             SourceType      = sourceType,
-            SourceCharacter = sourceCharacter
+            SourceCharacter = sourceCharacter,
+            GameState       = gameState
         };
     }
 

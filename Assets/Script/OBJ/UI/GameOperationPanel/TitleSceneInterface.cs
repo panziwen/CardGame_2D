@@ -18,7 +18,7 @@ public class TitleSceneInterface : BaseUI
         _coroutine = CoroutineHost.I.Run(BlinkAndLoadNext());
     }
 
-    public void OnSceneExit()
+    public override void OnSceneExit()
     {
         base.OnSceneExit();
         CoroutineHost.I.StopRunning(_coroutine);

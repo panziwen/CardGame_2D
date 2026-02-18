@@ -27,16 +27,10 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            // 简单实现：尝试抽一张，看是不是魔法牌
-            GlobalEventCenter.CardSystemDrawCard.Invoke();
-            // 注意：DrawCard 会触发 TableGetCard，如果需要立即获得，逻辑稍复杂。
-            // 这里我们采用更直接的方式：从 DB 中拿一张魔法技能数据
-            var magicSkill = DBTool.AllMagicSkillSkillData.RandomList().FirstOrDefault();
-            if (magicSkill != null)
-            {
-                // 模拟获得一张魔法牌 (这里目前没有直接的获得魔法牌事件，通常是加入技能栏)
-                Debug.Log($"{Owner.CharacterName} 获得魔法牌: {magicSkill.f_SkillName}");
-            }
+            if (Owner?.Attribute == null) return;
+            var granted = Owner.Attribute.TryAddRandomMagicCard();
+            if (!granted)
+                Debug.Log($"{Owner.CharacterName} 触发 [LuckyDraw]，但魔法卡栏已满或卡池为空");
         }
     }
 
@@ -99,7 +93,7 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            Owner.Attribute.IsLuckyMoment = true;
+            Owner.Attribute.ApplyLuckyMomentNextRound();
         }
     }
 
@@ -120,9 +114,7 @@ public partial class SkillLibrary
             base.DiceEffect();
             if (Owner.Attribute.HandCards.Count > 0)
             {
-                var card = Owner.Attribute.HandCards[0];
-                Owner.Attribute.HandCards.RemoveAt(0);
-                if (card.Parent != null) Object.Destroy(card.Parent.gameObject);
+                Owner.Attribute.RemoveCardFromHand(Owner.Attribute.HandCards[0]);
             }
         }
     }
@@ -141,7 +133,7 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            Owner.Attribute.LockedGame = true;
+            Owner.Attribute.ApplyLockedGameNextRound();
         }
     }
 
@@ -150,7 +142,7 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            Owner.Attribute.LoseVision = true;
+            Owner.Attribute.ApplyLoseVision();
         }
     }
 
@@ -165,6 +157,7 @@ public partial class SkillLibrary
                 var temp = Owner.Attribute.HandCards[i];
                 Owner.Attribute.HandCards[i] = Owner.Attribute.HandCards[j];
                 Owner.Attribute.HandCards[j] = temp;
+                Owner.Attribute.SyncHandStateFromCards();
             }
         }
     }
@@ -179,8 +172,7 @@ public partial class SkillLibrary
                 var bestCard = Owner.Attribute.HandCards.OrderByDescending(c => c.NumberInt).FirstOrDefault();
                 if (bestCard != null)
                 {
-                    Owner.Attribute.HandCards.Remove(bestCard);
-                    if (bestCard.Parent != null) Object.Destroy(bestCard.Parent.gameObject);
+                    Owner.Attribute.RemoveCardFromHand(bestCard);
                 }
             }
         }
@@ -198,6 +190,8 @@ public partial class SkillLibrary
                 
                 Owner.Attribute.HandCards[0] = enemyCard;
                 Owner.Enemy.Attribute.HandCards[0] = myCard;
+                Owner.Attribute.SyncHandStateFromCards();
+                Owner.Enemy.Attribute.SyncHandStateFromCards();
             }
         }
     }

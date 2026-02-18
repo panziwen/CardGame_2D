@@ -2,10 +2,8 @@
 {
     protected override void OnInit()
     {
-        if (GlobalEventCenter != null)
-        {
-            GlobalEventCenter.OnMagicCardPlayed.AddListener(Execute);
-        }
+        // Magic/Joker card effects are triggered by CardCell with explicit context.
+        // Do not subscribe here to avoid duplicate execution.
     }
 
     protected override void OnEffect()
@@ -25,9 +23,6 @@
 
     protected override void OnUnload()
     {
-        if (GlobalEventCenter != null)
-        {
-            GlobalEventCenter.OnMagicCardPlayed.RemoveListener(Execute);
-        }
+        // No global listener to unregister.
     }
 }

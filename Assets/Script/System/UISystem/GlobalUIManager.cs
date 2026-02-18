@@ -83,7 +83,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 break;
             case SceneInterfacePanel.DicePanel:
                 Close(SceneInterfacePanel.BettingPanel);
-                dicePanel.SetDice(DataStream.I.PlayerAtt.dicePackger);
+                var player = DataStream.I?.PlayerAtt;
+                dicePanel.SetDice(player?.dicePackger);
                 dicePanel.Show();
                 break;
             default:

@@ -1,7 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.VisualScripting;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -12,8 +11,10 @@ public class DiceSystem : BaseSystem
     private CharacterAttribute  NpcAtt    => DataStream.I.NpcAtt;
     private List<DiceAttribute> PublicDiceCells = new();
     private List<DiceAttribute> UsedDiceCells   = new();
+    private int                 _totalDiceCreated;
+    private CharacterAttribute  _pendingDiceActor;
 
-    // 权重表为静态只读，便于修改与复用
+    // Dice type weights by rarity.
     private static readonly Dictionary<DiceType, float> CommonDiceWeight = new()
     {
         { DiceType.D4, 0.7f }, { DiceType.D6, 0.3f }
@@ -39,6 +40,7 @@ public class DiceSystem : BaseSystem
 
     private void NewGameInit()
     {
+        _pendingDiceActor = null;
         CalculateDiceDistribution(DataStream.I.CharacterCount, out var common, out var advanced, out var rare);
         var commonDice   = GenerateDice(common,   DiceRarity.Common);
         var advancedDice = GenerateDice(advanced, DiceRarity.Advanced);
@@ -57,7 +59,7 @@ public class DiceSystem : BaseSystem
     {
         var total = CalculateTotalDice(playerCount);
 
-        // 为了防止浮点误差，最后一个用“总数减前两者”
+        // Avoid floating point accumulation errors.
         commonDice   = (int)Math.Floor(total * r_common);
         advancedDice = (int)Math.Floor(total * r_advanced);
         rareDice     = total - commonDice - advancedDice;
@@ -118,7 +120,7 @@ public class DiceSystem : BaseSystem
     private DiceType GetRandomDiceTypeByWeight(Dictionary<DiceType, float> diceWeight)
     {
         if (diceWeight == null || diceWeight.Count == 0)
-            throw new ArgumentException("类型和权重数组不可为空，且长度必须相等");
+            throw new ArgumentException("Dice weight map must not be null or empty.");
         var rand       = Random.value;
         var cumulative = 0f;
         foreach (var o in diceWeight)
@@ -128,24 +130,26 @@ public class DiceSystem : BaseSystem
                 return o.Key;
         }
 
-        // 防止因浮点数精度问题遗漏
+        // 闃叉鍥犳诞鐐规暟绮惧害闂閬楁紡
         return diceWeight.Last().Key;
     }
 
     private void CreateAllDicePackage(List<DiceAttribute> commonDice, List<DiceAttribute> advancedDice,
                                       List<DiceAttribute> rareDice)
     {
+        PublicDiceCells.Clear();
+        UsedDiceCells.Clear();
+
         var allDiceCells = new List<DiceAttribute>(commonDice);
         allDiceCells.AddRange(advancedDice);
         allDiceCells.AddRange(rareDice);
 
-        foreach (var o in allDiceCells.Where(o => PublicDiceCells.Contains(o) == false))
-        {
-            PublicDiceCells.Add(o);
-        }
+        PublicDiceCells.AddRange(allDiceCells);
+        _totalDiceCreated = allDiceCells.Count;
 
         SyncPublicDicePool();
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
+        VerifyDiceConservation("CreateAllDicePackage");
     }
 
     #endregion
@@ -154,9 +158,13 @@ public class DiceSystem : BaseSystem
 
     private void GetDiceToCharacter()
     {
+        _pendingDiceActor = null;
+        ReturnCharacterDiceToPublic(PlayerAtt);
+        ReturnCharacterDiceToPublic(NpcAtt);
+
         GetDiceToCharacter(PlayerAtt, out var playerDice, out var npcDice);
 
-        // 分配给玩家
+        // Assign to player.
         foreach (var dice in playerDice)
         {
             dice.InitDice(DataStream.I.Player);
@@ -164,7 +172,7 @@ public class DiceSystem : BaseSystem
 
         PlayerAtt.Event.CharacterSetCurrentDice.Invoke(playerDice);
 
-        // 分配给NPC
+        // 鍒嗛厤缁橬PC
         foreach (var dice in npcDice)
         {
             dice.InitDice(DataStream.I.Npc);
@@ -172,8 +180,9 @@ public class DiceSystem : BaseSystem
 
         NpcAtt.Event.CharacterSetCurrentDice.Invoke(npcDice);
 
-        // 同步公共池状态到TableSystem
+        // 鍚屾鍏叡姹犵姸鎬佸埌TableSystem
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
+        VerifyDiceConservation("GetDiceToCharacter");
 
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
@@ -181,12 +190,19 @@ public class DiceSystem : BaseSystem
     private void GetDiceToCharacter(CharacterAttribute      player, out List<DiceAttribute> playerDice,
                                     out List<DiceAttribute> npcDice)
     {
+        if (player == null || PlayerAtt == null || NpcAtt == null)
+        {
+            playerDice = new List<DiceAttribute>();
+            npcDice    = new List<DiceAttribute>();
+            return;
+        }
+
         var playerCount = player.SelfSaveData.IsDealer
                               ? _gameOperation.DiceInitCount
                               : _gameOperation.DiceInitCount - 1;
         var npcCount = player.SelfSaveData.IsDealer ? _gameOperation.DiceInitCount - 1 : _gameOperation.DiceInitCount;
 
-        // 分配玩家的骰子
+        // Draw player dice.
         var selfDice = new List<DiceAttribute>();
         for (var i = 0; i < playerCount; i++)
         {
@@ -195,7 +211,7 @@ public class DiceSystem : BaseSystem
             RemovePublicDice(dice);
         }
 
-        // 分配NPC的骰子
+        // Draw NPC dice.
         var enemyDice = new List<DiceAttribute>();
         for (var i = 0; i < npcCount; i++)
         {
@@ -222,6 +238,7 @@ public class DiceSystem : BaseSystem
             UsedDiceCells.Clear();
             SyncPublicDicePool();
             GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
+            VerifyDiceConservation("RecycleUsedToPublic");
         }
 
         for (var i = 0; i < count; i++)
@@ -254,6 +271,8 @@ public class DiceSystem : BaseSystem
 
     private void DiceSkillEffect(DiceSkill skill)
     {
+        var actor = skill?.SkillOwner?.Attribute ?? _pendingDiceActor;
+
         if (skill != null)
         {
             var beforeContext = BuildDiceSkillContext(TriggerTiming.BeforeDiceSkill, skill);
@@ -273,14 +292,14 @@ public class DiceSystem : BaseSystem
             GlobalEventCenter.AfterDiceSkillEff.Invoke();
         }
 
-        var actor = skill?.SkillOwner?.Attribute;
         if (actor != null)
         {
+            _pendingDiceActor = null;
             GlobalEventCenter.TurnActionCompleted.Invoke(actor);
         }
         else
         {
-            // Fallback for missing skill/owner data.
+            // Fallback for unexpected missing actor data.
             GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
         }
     }
@@ -303,11 +322,11 @@ public class DiceSystem : BaseSystem
             return;
         }
 
-        // 从公共池移除并加入已用池
+        // 浠庡叕鍏辨睜绉婚櫎骞跺姞鍏ュ凡鐢ㄦ睜
         RemovePublicDice(dices);
-
-        // 让 Table 创建骰子对象并展示
+        GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
         GlobalEventCenter.TableGetUsedDice.Invoke(dices);
+        VerifyDiceConservation("DrawDice");
 
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
@@ -323,6 +342,7 @@ public class DiceSystem : BaseSystem
     private void CharacterUseDice(CharacterAttribute characterAttribute)
     {
         if (PlayerAtt == null || NpcAtt == null) return;
+        _pendingDiceActor = characterAttribute;
         characterAttribute.Event.CharacterUseDice.Invoke();
     }
 
@@ -334,6 +354,50 @@ public class DiceSystem : BaseSystem
         {
             if (dice == null || UsedDiceCells.Contains(dice)) continue;
             UsedDiceCells.Add(dice);
+        }
+
+        VerifyDiceConservation("AddUsedDice");
+    }
+
+    private void ReturnCharacterDiceToPublic(CharacterAttribute characterAttribute)
+    {
+        if (characterAttribute == null) return;
+
+        foreach (var dice in characterAttribute.dicePackger)
+        {
+            if (dice == null) continue;
+            if (PublicDiceCells.Contains(dice) || UsedDiceCells.Contains(dice)) continue;
+            PublicDiceCells.Add(dice);
+        }
+
+        characterAttribute.dicePackger.Clear();
+        var saveDice = characterAttribute.IsPlayer
+                           ? DataStream.I.PlayerSaveData.DiceInHand
+                           : DataStream.I.NpcSaveData.DiceInHand;
+        saveDice.Clear();
+        characterAttribute.HasUsedDice = false;
+        SyncPublicDicePool();
+    }
+
+    private void VerifyDiceConservation(string source)
+    {
+        if (_totalDiceCreated <= 0) return;
+
+        var playerCount = PlayerAtt?.dicePackger?.Count ?? 0;
+        var npcCount    = NpcAtt?.dicePackger?.Count ?? 0;
+        var total       = PublicDiceCells.Count + UsedDiceCells.Count + playerCount + npcCount;
+
+        var overlapPublicUsed = PublicDiceCells.Intersect(UsedDiceCells).Count();
+        if (overlapPublicUsed > 0)
+        {
+            Debug.LogWarning(
+                $"[DiceInvariant] overlap detected public/used={overlapPublicUsed} at {source}");
+        }
+
+        if (total != _totalDiceCreated)
+        {
+            Debug.LogWarning(
+                $"[DiceInvariant] mismatch at {source}. total={total}, expected={_totalDiceCreated}, public={PublicDiceCells.Count}, used={UsedDiceCells.Count}, player={playerCount}, npc={npcCount}");
         }
     }
 
@@ -353,19 +417,29 @@ public class DiceSystem : BaseSystem
 
     protected sealed override void EventListener()
     {
+        GlobalEventCenter.StartGameDiceSystemInit.RemoveListener(NewGameInit);
         GlobalEventCenter.StartGameDiceSystemInit.AddListener(NewGameInit);
+        GlobalEventCenter.GetDiceToCharacter.RemoveListener(GetDiceToCharacter);
         GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
+        GlobalEventCenter.DrawDice.RemoveListener(DrawDice);
         GlobalEventCenter.DrawDice.AddListener(DrawDice);
+        GlobalEventCenter.DiceTurn.RemoveListener(CharacterUseDice);
         GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
+        GlobalEventCenter.DiceSkillEffect.RemoveListener(DiceSkillEffect);
         GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
+        GlobalEventCenter.TableGetUsedDice.RemoveListener(AddUsedDice);
         GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
+        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(SyncPublicDicePool);
         GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(SyncPublicDicePool);
     }
 
     private static SkillTriggerContext BuildDiceSkillContext(TriggerTiming timing, DiceSkill skill)
     {
-        var context = SkillTriggerContext.Create(timing, SkillSourceType.Dice, skill?.SkillOwner);
+        var sourceCharacter = skill?.SkillOwner;
+        var context = SkillTriggerContext.Create(timing, SkillSourceType.Dice, sourceCharacter);
         context.DiceSkill = skill;
+        context.TargetCharacter = sourceCharacter?.Enemy;
+        context.GameState = DataStream.I.CurrentState;
         return context;
     }
 }

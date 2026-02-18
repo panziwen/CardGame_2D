@@ -12,6 +12,7 @@ public class CharacterAttribute : BaseSystem
     public  List<DiceAttribute>            dicePackger = new(); // 骰子
     public  CharacterAttribute             Enemy;               // 当前正在下注筹码数
     public  List<CardAttribute>            HandCards = new();   // 当前手牌列表
+    public  List<SkillData>                MagicCards = new();  // 当前持有魔法卡
     public  bool                           HasUsedDice;         // 
     public  bool                           HasActed;            // 当前回合是否已行动
     public  ActionType                     ActionType;
@@ -23,9 +24,13 @@ public class CharacterAttribute : BaseSystem
     
     // 技能状态位
     public bool IsSilenced;               // 沉默状态：无法使用魔法卡
+    public int  SilenceRoundsPending;     // 将在后续回合生效的沉默层数
+    public int  SilenceRoundsRemaining;   // 当前回合剩余沉默层数
     public bool IsImmuneToNegativeMagic;  // 神圣庇护：不受负面魔法卡影响
     public bool IsSkipNextTurn;           // 封锁思维：跳过下一轮行动
+    public bool SkipNextTurnPending;      // 封锁思维：下一个行动回合待生效
     public bool ForceNextDiceBad;         // 诅咒之触：下一次骰子必为坏事
+    public bool ForceNextDiceBadPending;  // 诅咒之触：待在下一次掷骰时生效
     public bool ConvertBadToGood;         // 祝福之光：坏事骰面转化为好事
     public int  LuckBonus;                // 幸运加持/鼓舞人心：本轮掷骰增加或全体运气加成
     public int  LastBetAmount;            // 错位时空：记录上一次下注金额以供回溯
@@ -41,9 +46,13 @@ public class CharacterAttribute : BaseSystem
 
     public int  NextDiceBonus;            // DoubleDiceLuck: 下次掷骰结果加1
     public bool IsLuckyMoment;            // LuckyMoment: 下一轮下注不受底注限制
+    public bool LuckyMomentPending;       // LuckyMoment: 下回合待生效
     public bool OnlyCall;                 // MissedOpportunity: 只能跟注
     public bool LockedGame;               // LockedGame: 下一轮必须放弃手牌
+    public bool LockedGamePending;        // LockedGame: 下回合待生效
     public bool LoseVision;               // LoseVision: 无法查看下一张公共牌
+    public bool LoseVisionPending;        // LoseVision: 待在下一张公共牌翻开时生效
+    private bool _listenerBound;
 
     public SaveSystemClass.CharacterSaveData SelfSaveData =>
         IsPlayer ? DataStream.I.PlayerSaveData : DataStream.I.NpcSaveData;
@@ -51,6 +60,7 @@ public class CharacterAttribute : BaseSystem
     public bool IsPlayer => Self.IsPlayer; // 是否是玩家本身
 
     public int CurrentBet { get; private set; }
+    public int MaxMagicCardCount { get; private set; } = 3;
 
     public int Chips
     {
@@ -59,6 +69,7 @@ public class CharacterAttribute : BaseSystem
     }
 
     public int DiceCount => dicePackger.Count; // 当前积分（用于累计得分或升级）
+    public int MagicCardCount => MagicCards.Count;
 
     // 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self)
@@ -67,6 +78,7 @@ public class CharacterAttribute : BaseSystem
         _characterData = characterData;
         CharacterName  = _characterData.f_CharacterName;
         HandCards.Clear();
+        MagicCards.Clear();
         SelfSaveData.Score = 0;
         EventListener();
         Debug.Log($"{Self.CType.ToString()},角色属性初始化完毕");
@@ -144,10 +156,145 @@ public class CharacterAttribute : BaseSystem
         Debug.Log($"{CharacterName}正在使用骰子: {dice.Sides}面");
         DataStream.I.RemoveCharacterDice(IsPlayer, dice);
         dicePackger.Remove(dice);
-        GlobalUIManager.I.gamePanel_InGame?.RefreshData();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
         dice.InitDice(Self);
         // 骰子使用后可能产生效果，比如改变手牌、增加点数等
         GlobalEventCenter.TableGetUsedDice.Invoke(new List<DiceAttribute> { dice });
+    }
+
+    public bool TryAddRandomMagicCard()
+    {
+        if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0)
+            return false;
+
+        return TryAddMagicCard(DBTool.AllMagicSkillSkillData.GetRandomElement());
+    }
+
+    public bool TryAddMagicCard(SkillData skillData)
+    {
+        if (skillData == null) return false;
+        if (MagicCards.Count >= MaxMagicCardCount)
+        {
+            Debug.Log($"{CharacterName} 魔法卡已满({MagicCards.Count}/{MaxMagicCardCount})，无法获得 {skillData.f_SkillName}");
+            return false;
+        }
+
+        MagicCards.Add(skillData);
+        Debug.Log($"{CharacterName} 获得魔法卡: {skillData.f_SkillName} ({MagicCards.Count}/{MaxMagicCardCount})");
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return true;
+    }
+
+    public bool TryUseMagicCard(int index = 0)
+    {
+        if (Self == null) return false;
+        if (ActionType is ActionType.Fold or ActionType.AllIn) return false;
+        if (IsSilenced) return false;
+        if (MagicCards.Count == 0) return false;
+
+        if (index < 0 || index >= MagicCards.Count)
+            index = 0;
+
+        var skillData = MagicCards[index];
+        MagicCards.RemoveAt(index);
+
+        if (ExecuteMagicCard(skillData) == false)
+        {
+            MagicCards.Insert(index, skillData);
+            return false;
+        }
+
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return true;
+    }
+
+    public void ApplySilenceNextRound(int rounds = 1)
+    {
+        if (rounds <= 0) return;
+        SilenceRoundsPending = Math.Max(SilenceRoundsPending, rounds);
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public void ApplyLuckyMomentNextRound()
+    {
+        LuckyMomentPending = true;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public void ApplyLockedGameNextRound()
+    {
+        LockedGamePending = true;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public void ApplySkipNextTurn()
+    {
+        SkipNextTurnPending = true;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public void ApplyForceNextDiceBad()
+    {
+        ForceNextDiceBadPending = true;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public bool ConsumeForceNextDiceBad()
+    {
+        if (!ForceNextDiceBad && !ForceNextDiceBadPending) return false;
+        ForceNextDiceBad        = false;
+        ForceNextDiceBadPending = false;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return true;
+    }
+
+    public void ApplyLoseVision()
+    {
+        LoseVisionPending = true;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public bool ConsumeLoseVision()
+    {
+        if (!LoseVision && !LoseVisionPending) return false;
+        LoseVision        = false;
+        LoseVisionPending = false;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return true;
+    }
+
+    private bool ExecuteMagicCard(SkillData skillData)
+    {
+        if (skillData == null || Self == null) return false;
+
+        var skill = SkillLibrary.GenSKillByCellName(skillData);
+        if (skill == null)
+        {
+            Debug.LogWarning($"{CharacterName} 使用魔法卡失败，未找到技能类: {skillData.f_SkillName}");
+            return false;
+        }
+
+        skill.Setup(skillData, Self, GlobalEventCenter);
+
+        // Mirror the timing sequence used by CardCell.PushCard for magic cards.
+        GlobalEventCenter.OnAnyCardPlayed.Invoke();
+        var cardContext = SkillTriggerContext.Create(TriggerTiming.OnCardPlayed, SkillSourceType.Card, Self);
+        cardContext.TargetCharacter = Self.Enemy;
+        GlobalEventCenter.OnSkillTrigger.Invoke(cardContext);
+
+        GlobalEventCenter.OnMagicCardPlayed.Invoke();
+        var magicContext = SkillTriggerContext.Create(TriggerTiming.OnMagicCardPlayed, SkillSourceType.MagicCard, Self);
+        magicContext.TargetCharacter = Self.Enemy;
+        GlobalEventCenter.OnSkillTrigger.Invoke(magicContext);
+        skill.Trigger(magicContext);
+
+        GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
+        var endContext = SkillTriggerContext.Create(TriggerTiming.OnMagicCardPlayedEnd, SkillSourceType.MagicCard, Self);
+        endContext.TargetCharacter = Self.Enemy;
+        GlobalEventCenter.OnSkillTrigger.Invoke(endContext);
+        skill.TriggerEnd();
+        GlobalEventCenter.OnMagicCardPlayedEnd.Invoke();
+        return true;
     }
 
     // 修改筹码数（下注、结算等增减筹码时使用）
@@ -168,7 +315,7 @@ public class CharacterAttribute : BaseSystem
             Debug.Log($"Updated CurrentBet for {CharacterName}: CurrentBet={CurrentBet}");
         }
 
-        GlobalUIManager.I.gamePanel_InGame?.RefreshData();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
     }
 
     // 新回合重置手牌和积分
@@ -176,6 +323,7 @@ public class CharacterAttribute : BaseSystem
     private void AddChips(int delta)
     {
         Chips += delta;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
     }
 
     private void ResetForNewRound()
@@ -188,16 +336,104 @@ public class CharacterAttribute : BaseSystem
 
     private void SetCurrentDice(List<DiceAttribute> dice)
     {
+        dicePackger.Clear();
+        var saveDice = Self.IsPlayer
+                           ? DataStream.I.PlayerSaveData.DiceInHand
+                           : DataStream.I.NpcSaveData.DiceInHand;
+        saveDice.Clear();
+
+        if (dice == null || dice.Count == 0)
+        {
+            GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+            return;
+        }
+
         foreach (var o in dice)
         {
+            if (o == null) continue;
             dicePackger.Add(o);
             DataStream.I.AddCharacterDice(Self.IsPlayer, o);
         }
+
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public bool RemoveCardFromHand(CardAttribute cardAttribute, bool destroyVisual = true)
+    {
+        if (cardAttribute == null) return false;
+        if (!HandCards.Remove(cardAttribute)) return false;
+
+        var tupleIndex = allCardsState.FindIndex(o => o.suit == cardAttribute.Suit && o.number == cardAttribute.NumberInt);
+        if (tupleIndex >= 0)
+            allCardsState.RemoveAt(tupleIndex);
+
+        var saveIndex = SelfSaveData.CardInHand.FindIndex(o => o.Suits == cardAttribute.Suit && o.Number == cardAttribute.NumberInt);
+        if (saveIndex >= 0)
+            SelfSaveData.CardInHand.RemoveAt(saveIndex);
+
+        if (destroyVisual && cardAttribute.Parent != null)
+            UnityEngine.Object.Destroy(cardAttribute.Parent.gameObject);
+
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return true;
+    }
+
+    public void ClearHandCards(bool destroyVisual = true)
+    {
+        if (destroyVisual)
+        {
+            foreach (var card in HandCards)
+            {
+                if (card?.Parent != null)
+                    UnityEngine.Object.Destroy(card.Parent.gameObject);
+            }
+        }
+
+        HandCards.Clear();
+        allCardsState.Clear();
+        SelfSaveData.CardInHand.Clear();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public void SyncHandStateFromCards()
+    {
+        allCardsState.Clear();
+        SelfSaveData.CardInHand.Clear();
+        foreach (var card in HandCards)
+        {
+            if (card == null) continue;
+            allCardsState.Add((card.Suit, card.NumberInt));
+            SelfSaveData.CardInHand.Add(new SaveSystemClass.CardInHand
+            {
+                Suits  = card.Suit,
+                Number = card.NumberInt
+            });
+        }
+
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public int RollbackBet(int amount)
+    {
+        if (amount <= 0) return 0;
+
+        var rollback = Math.Min(amount, CurrentBet);
+        if (rollback <= 0) return 0;
+
+        CurrentBet = Math.Max(0, CurrentBet - rollback);
+        Chips     += rollback;
+        LastBetAmount = Math.Max(0, LastBetAmount - rollback);
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return rollback;
     }
 
     private void NewTurnReset()
     {
         Debug.Log($"{CharacterName} 正在重置新回合属性...");
+        var activateLuckyMoment = LuckyMomentPending;
+        var activateLockedGame  = LockedGamePending;
+        LuckyMomentPending = false;
+        LockedGamePending  = false;
         HandCards.Clear();
         allCardsState.Clear();
         if (SelfSaveData != null)
@@ -210,18 +446,40 @@ public class CharacterAttribute : BaseSystem
         HasActed    = false;
         CurrentBet  = 0;
         HasUsedDice = false;
+        IsFirstDiceInRound = true;
+        OpeningArcanaBonusGiven = false;
+        FutureGlimpseTriggered = false;
 
         // 重置技能状态
-        IsSilenced = false;
+        if (SilenceRoundsRemaining > 0)
+            SilenceRoundsRemaining = Math.Max(0, SilenceRoundsRemaining - 1);
+        if (SilenceRoundsPending > 0)
+        {
+            SilenceRoundsRemaining = Math.Max(SilenceRoundsRemaining, SilenceRoundsPending);
+            SilenceRoundsPending = 0;
+        }
+
+        IsSilenced = SilenceRoundsRemaining > 0;
         IsImmuneToNegativeMagic = false;
         IsSkipNextTurn = false;
         ForceNextDiceBad = false;
         ConvertBadToGood = false;
         LuckBonus = 0;
+        RaiseLimitMultiplier = 1.0f;
+        IsLuckyMoment = activateLuckyMoment;
+        OnlyCall = false;
+        LockedGame = activateLockedGame;
+        LoseVision = false;
+        NextDiceBonus = 0;
+        LastBetAmount = 0;
+
+        GlobalEventCenter.CharacterAfterNewTurnReset.Invoke();
     }
 
     protected sealed override void EventListener()
     {
+        if (_listenerBound) return;
+        _listenerBound = true;
         GlobalEventCenter.CharacterNewTurnReset.AddListener(NewTurnReset);
         Event.CharacterAddChips.AddListener(AddChips);
         Event.CharacterModifyChips.AddListener(ModifyChips);

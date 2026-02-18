@@ -53,8 +53,7 @@ public partial class SkillLibrary
         {
             if (GlobalEventCenter != null)
             {
-                GlobalEventCenter.GameStart.AddListener(Execute);
-                GlobalEventCenter.CharacterResetForNewRound.AddListener(OnNewRound);
+                GlobalEventCenter.CharacterAfterNewTurnReset.AddListener(OnNewRound);
             }
         }
 
@@ -67,11 +66,10 @@ public partial class SkillLibrary
         {
             if (Owner?.Attribute != null && !Owner.Attribute.OpeningArcanaBonusGiven)
             {
-                // 假设 CardSystemDrawCard 处理抽牌，通常抽牌会有类型区分。
-                // 查阅 CardSystem 的逻辑，看是否有专门抽魔法牌的方法。
-                // 暂时使用全局事件通知抽牌
-                GlobalEventCenter.OnMagicCardPlayed.Invoke(); // 这里的事件可能不对，需要查 CardSystem
-                Debug.Log($"{Owner.CharacterName} 触发 [OpeningArcana]，获得一张魔法牌");
+                var granted = Owner.Attribute.TryAddRandomMagicCard();
+                Debug.Log(granted
+                              ? $"{Owner.CharacterName} 触发 [OpeningArcana]，获得一张魔法卡"
+                              : $"{Owner.CharacterName} 触发 [OpeningArcana]，但魔法卡栏已满或卡池为空");
                 Owner.Attribute.OpeningArcanaBonusGiven = true;
             }
         }
@@ -80,8 +78,7 @@ public partial class SkillLibrary
         {
             if (GlobalEventCenter != null)
             {
-                GlobalEventCenter.GameStart.RemoveListener(Execute);
-                GlobalEventCenter.CharacterResetForNewRound.RemoveListener(OnNewRound);
+                GlobalEventCenter.CharacterAfterNewTurnReset.RemoveListener(OnNewRound);
             }
         }
     }
@@ -387,7 +384,7 @@ public partial class SkillLibrary
         {
             if (Owner?.Attribute != null)
             {
-                Owner.Attribute.IsLuckyMoment = true;
+                Owner.Attribute.ApplyLuckyMomentNextRound();
                 Debug.Log($"{Owner.CharacterName} 触发 [LuckyMomentCharacter]");
             }
         }
@@ -529,7 +526,7 @@ public partial class SkillLibrary
         {
             if (Owner?.Enemy?.Attribute != null)
             {
-                Owner.Enemy.Attribute.LoseVision = true;
+                Owner.Enemy.Attribute.ApplyLoseVision();
                 Debug.Log($"{Owner.CharacterName} 触发 [PhantomTrick]，干扰对手视野");
             }
         }

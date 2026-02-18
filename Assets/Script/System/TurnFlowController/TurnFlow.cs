@@ -28,18 +28,6 @@ public class TurnFlow : BaseSystem
             DataStream.I.CurGameSaveData.ResetBettingRound();
             PlayerAtt.Event.CharacterResetForNewRound.Invoke();
             NpcAtt.Event.CharacterResetForNewRound.Invoke();
-
-            // Reset per-round passive status flags.
-            PlayerAtt.IsFirstDiceInRound      = true;
-            NpcAtt.IsFirstDiceInRound         = true;
-            PlayerAtt.OpeningArcanaBonusGiven = false;
-            NpcAtt.OpeningArcanaBonusGiven    = false;
-            PlayerAtt.FutureGlimpseTriggered  = false;
-            NpcAtt.FutureGlimpseTriggered     = false;
-
-            // Trigger round-start passive timing for both sides.
-            EmitSkillTiming(PlayerAtt, TriggerTiming.OnRoundStart);
-            EmitSkillTiming(NpcAtt, TriggerTiming.OnRoundStart);
         }
 
         _turnPhaseExternal = turnPhaseExternal;
@@ -56,7 +44,28 @@ public class TurnFlow : BaseSystem
             return;
         }
 
+        if (curCharacterAtt.SkipNextTurnPending)
+        {
+            curCharacterAtt.SkipNextTurnPending = false;
+            curCharacterAtt.IsSkipNextTurn      = true;
+        }
+
         EmitSkillTiming(curCharacterAtt, TriggerTiming.OnTurnStart);
+
+        if (_turnPhaseExternal == TurnPhaseExternal.Betting && curCharacterAtt.LockedGame)
+        {
+            Debug.Log($"{curCharacterAtt.CharacterName} is forced to fold by LockedGame.");
+            curCharacterAtt.LockedGame = false;
+            if (curCharacterAtt.Self != null)
+            {
+                GlobalEventCenter.BettingSystemFold.Invoke(curCharacterAtt.Self);
+                return;
+            }
+
+            curCharacterAtt.HasActed = true;
+            OnActionCompleted(curCharacterAtt);
+            return;
+        }
 
         // Handle "skip next turn" effects.
         if (curCharacterAtt.IsSkipNextTurn)
@@ -107,8 +116,8 @@ public class TurnFlow : BaseSystem
     {
         if (curCharacterAtt != characterAttribute)
         {
-            Debug.LogException(new Exception(
-                $"Turn callback mismatch: expected={curCharacterAtt?.CharacterName}, actual={characterAttribute?.CharacterName}."));
+            Debug.LogWarning(
+                $"Turn callback mismatch: expected={curCharacterAtt?.CharacterName}, actual={characterAttribute?.CharacterName}.");
         }
 
         EmitSkillTiming(characterAttribute, TriggerTiming.OnTurnEnd);
@@ -178,7 +187,7 @@ public class TurnFlow : BaseSystem
                         return NpcAtt;
 
                     if (!PlayerAtt.HasActed && !NpcAtt.HasActed)
-                        return PlayerAtt.SelfSaveData.IsDealer ? NpcAtt : PlayerAtt;
+                        return GetFirstBetActorForStreet();
 
                     if (!PlayerAtt.HasActed) return PlayerAtt;
                     if (!NpcAtt.HasActed) return NpcAtt;
@@ -215,9 +224,25 @@ public class TurnFlow : BaseSystem
         return null;
     }
 
+    private CharacterAttribute GetFirstBetActorForStreet()
+    {
+        if (PlayerAtt == null || NpcAtt == null) return null;
+
+        var isPlayerDealer = PlayerAtt.SelfSaveData.IsDealer;
+        var isPreFlop      = DataStream.I.CurrentState == GameState.PreFlopBetting;
+
+        // Heads-up hold'em:
+        // Preflop: dealer(small blind) acts first.
+        // Postflop: non-dealer(big blind) acts first.
+        var playerActsFirst = isPreFlop ? isPlayerDealer : !isPlayerDealer;
+        return playerActsFirst ? PlayerAtt : NpcAtt;
+    }
+
     protected override void EventListener()
     {
+        GlobalEventCenter.TurnStart.RemoveListener(SetCurTurn);
         GlobalEventCenter.TurnStart.AddListener(SetCurTurn);
+        GlobalEventCenter.TurnActionCompleted.RemoveListener(OnActionCompleted);
         GlobalEventCenter.TurnActionCompleted.AddListener(OnActionCompleted);
     }
 
@@ -225,6 +250,8 @@ public class TurnFlow : BaseSystem
     {
         if (characterAttribute?.Self == null) return;
         var context = SkillTriggerContext.Create(timing, SkillSourceType.System, characterAttribute.Self);
+        context.TargetCharacter = characterAttribute.Self.Enemy;
+        context.GameState = DataStream.I.CurrentState;
         GlobalEventCenter.OnSkillTrigger.Invoke(context);
     }
 }

@@ -37,7 +37,6 @@ public class ContinuePanel : BaseUI
         Hide();
         // 恢复并开始下一局：重置存档、重置角色、重新发牌并重置下注系统
         GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
-        GlobalEventCenter.CharacterNewTurnReset.Invoke();
         GlobalEventCenter.TableReTurn.Invoke();
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
         GlobalEventCenter.BettingSystemNewGameInit.Invoke();

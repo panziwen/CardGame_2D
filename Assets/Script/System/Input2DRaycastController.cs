@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -7,47 +6,79 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 {
     [Header("基础")] public Camera MainCamera;
 
-    [Header("拾取设置")] public LayerMask    pickMask           = ~0;                       // 参与拾取的Layer
-    public                  List<string> draggableTags      = new() { "Card", "Dice" }; // 允许拖拽的Tag（父链任意节点匹配即通过）
-    public                  int          overlapBuffer      = 16;                       // 命中缓存大小
-    public                  float        clickDragThreshold = 8f;                       // 从点击到拖拽的像素阈值
-    public                  float        pickRadius         = 0.1f;                     // 容错半径（OverlapCircle），避免点在边缘选不中
-    public                  float        planeZ             = 0f;                       // 你的2D物体所在的Z平面（默认0）
-    [Header("UI 冲突处理")] public bool  ignoreWhenPointerOverUI = true;               // 避免与UI EventSystem拖拽重复处理
+    [Header("拾取设置")] public LayerMask pickMask = ~0; // 参与拾取的Layer
+    public List<string> draggableTags = new() { "Card", "Dice" }; // 允许拖拽的Tag（父链任意节点匹配即通过）
+    public int   overlapBuffer      = 16;   // 命中缓存大小
+    public float clickDragThreshold = 8f;   // 从点击到拖拽的像素阈值
+    public float pickRadius         = 0.1f; // 容错半径（OverlapCircle），避免点在边缘选不中
+    public float planeZ             = 0f;   // 2D物体所在的Z平面
+
+    [Header("UI 冲突处理")] public bool ignoreWhenPointerOverUI = true;
+
+    [Header("悬停检测性能")]
+    public float hoverPickInterval = 0.03f;
+    public float hoverMoveThreshold = 1f;
+
+    public bool    useCameraTransparencySort = true;                 // 优先遵循相机的 Transparency Sort Mode / Axis
+    public bool    yAsTopMask                = false;                // 以Y为遮罩（Y越小越“在上面”）
+    public Vector3 customAxis                = new(0, 1, 0);         // 自定义轴
+    public bool    invertAxisOrder           = true;                 // 是否反转轴向排序
 
     private Collider2D[] _hits;
     private IDraggable   _dragTarget;
     private IClickable   _clickTarget;
+
+    private readonly List<PickHit>   _pickHits       = new(32);
+    private readonly List<Component> _pickComponents = new(32);
+    private readonly HashSet<string> _draggableTagSet = new();
 
     private bool     _isPointerDown;
     private Vector2  _downScreenPos;
     private bool     _isDragging;
     private float    _activeDragPlaneZ;
     private CardCell _cardCell;
-    private DiceCell _diceCell;
-    private Vector2  pointerPos => Input.mousePosition;
+    private float    _nextHoverPickTime;
+    private Vector2  _lastHoverScreenPos;
+
+    private Vector2 pointerPos => Input.mousePosition;
+
+    private struct PickHit
+    {
+        public Component Comp;
+        public int       LayerVal;
+        public int       Order;
+        public float     AxisProj;
+        public float     Z;
+        public int       Sibling;
+    }
 
     public void Init()
     {
         if (MainCamera == null) MainCamera = Camera.main;
-        _hits = new Collider2D[Mathf.Max(1, overlapBuffer)];
+        EnsureHitBuffer();
+        RebuildTagCache();
         _activeDragPlaneZ = planeZ;
     }
 
     private void Awake()
     {
         if (MainCamera == null) MainCamera = Camera.main;
-        _hits ??= new Collider2D[Mathf.Max(1, overlapBuffer)];
+        EnsureHitBuffer();
+        RebuildTagCache();
         _activeDragPlaneZ = planeZ;
+    }
+
+    private void OnValidate()
+    {
+        RebuildTagCache();
+        EnsureHitBuffer();
     }
 
     private void Update()
     {
         HandleMouse();
-        if (!_isDragging)
-        {
+        if (!_isDragging && !_isPointerDown)
             HandleTouch();
-        }
     }
 
     private void HandleMouse()
@@ -55,11 +86,14 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         if (Input.GetMouseButtonDown(0))
         {
             if (ignoreWhenPointerOverUI && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            {
+                ClearHoverCard();
                 return;
+            }
 
-            _isPointerDown = true;
-            _isDragging    = false;
-            _downScreenPos = pointerPos;
+            _isPointerDown    = true;
+            _isDragging       = false;
+            _downScreenPos    = pointerPos;
             _activeDragPlaneZ = planeZ;
 
             var pickWorldPos = GetWorldPoint(MainCamera, _downScreenPos, planeZ);
@@ -72,17 +106,13 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
                 if (target is CardCell card)
                 {
                     if (card != null && card.owner == BelongTo.Player && !card.draggable2D.IsDragging)
-                    {
                         SetDrag(card.draggable2D, dragStartWorldPos);
-                    }
                 }
 
                 if (target is DiceCell dice)
                 {
                     if (dice != null && dice.owner == BelongTo.Player && !dice.draggable2D.IsDragging)
-                    {
                         SetDrag(dice.draggable2D, dragStartWorldPos);
-                    }
                 }
             }
         }
@@ -113,10 +143,11 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
             if (!_isDragging && _clickTarget != null)
                 _clickTarget.OnClick();
 
-            _clickTarget   = null;
-            _isPointerDown = false;
-            _isDragging    = false;
-            _activeDragPlaneZ = planeZ;
+            _clickTarget       = null;
+            _isPointerDown     = false;
+            _isDragging        = false;
+            _activeDragPlaneZ  = planeZ;
+            _nextHoverPickTime = 0f;
         }
 
         return;
@@ -125,33 +156,51 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         {
             _clickTarget = target;
             _dragTarget  = target;
-            _dragTarget?.OnDragStart(worldPos);
+            _dragTarget.OnDragStart(worldPos);
         }
     }
 
     private void HandleTouch()
     {
         if (ignoreWhenPointerOverUI && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        {
+            ClearHoverCard();
             return;
+        }
+
+        var now       = Time.unscaledTime;
+        var threshold = Mathf.Max(0f, hoverMoveThreshold);
+        var moved = (_lastHoverScreenPos - pointerPos).sqrMagnitude >= threshold * threshold;
+        if (!moved && now < _nextHoverPickTime) return;
+
+        _lastHoverScreenPos = pointerPos;
+        _nextHoverPickTime  = now + Mathf.Max(0.01f, hoverPickInterval);
 
         var world  = GetWorldPoint(MainCamera, pointerPos, planeZ);
         var target = PickTopAllowed(world);
-        if (target != null)
+        if (target is CardCell card &&
+            card.owner == BelongTo.Player &&
+            card.draggable2D != null &&
+            !card.draggable2D.IsDragging)
         {
-            if (target is CardCell card)
+            if (_cardCell != card)
             {
-                if (card != null && card.owner == BelongTo.Player && !card.draggable2D.IsDragging)
-                {
-                    if (_cardCell != card)
-                    {
-                        _cardCell?.OnPointerExit(null);
-                    }
-
-                    _cardCell = card;
-                    _cardCell.OnPointerEnter(null);
-                }
+                _cardCell?.OnPointerExit(null);
+                _cardCell = card;
+                _cardCell.OnPointerEnter(null);
             }
+
+            return;
         }
+
+        ClearHoverCard();
+    }
+
+    private void ClearHoverCard()
+    {
+        if (_cardCell == null) return;
+        _cardCell.OnPointerExit(null);
+        _cardCell = null;
     }
 
     private Component PickTopAllowed(Vector2 worldPoint)
@@ -160,21 +209,24 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         return list.Count > 0 ? list[0] : null;
     }
 
-    private bool IsAllowedTag(Transform t)
+    private bool IsAllowedTag(Transform transformToCheck)
     {
-        var cur = t;
+        var cur = transformToCheck;
         while (cur != null)
         {
-            if (draggableTags.Contains(cur.tag)) return true;
+            if (_draggableTagSet.Contains(cur.tag)) return true;
             cur = cur.parent;
         }
 
         return false;
     }
 
-    private Collider2D[] GetBuffer()
+    private Collider2D[] EnsureHitBuffer()
     {
-        _hits = new Collider2D[Mathf.Max(1, overlapBuffer)];
+        var size = Mathf.Max(1, overlapBuffer);
+        if (_hits == null || _hits.Length != size)
+            _hits = new Collider2D[size];
+
         return _hits;
     }
 
@@ -183,34 +235,30 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         if (cam == null) cam = Camera.main;
         if (cam == null) return screenPos;
 
-        float   depth = cam.orthographic ? 0f : (planeZ - cam.transform.position.z);
-        Vector3 wp3   = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, depth));
+        var depth = cam.orthographic ? 0f : (planeZ - cam.transform.position.z);
+        var wp3   = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, depth));
         return new Vector2(wp3.x, wp3.y);
     }
 
-    public bool    useCameraTransparencySort = true;                 // 优先遵循相机的 Transparency Sort Mode / Axis
-    public bool    yAsTopMask                = false;                // 以Y为遮罩（Y越小越“在上面”，常见俯视2D）
-    public Vector3 customAxis                = new Vector3(0, 1, 0); // 自定义轴（当相机设为 CustomAxis 或你希望强制用此轴时）
-    public bool    invertAxisOrder           = true;                 // 是否反转轴向排序（例如Y小在上面 => 反转）
-
     // 根据“显示在上面”的关系返回命中对象列表（顶部优先）
-    // 规则：SortingLayer -> sortingOrder -> 透明度排序轴(相机/自定义)投影 -> Z(小靠近相机) -> 同父SiblingIndex
+    // 规则：SortingLayer -> sortingOrder -> 透明度排序轴投影 -> Z(小靠近相机) -> 同父SiblingIndex
     private List<Component> PickAllSorted(Vector2 worldPoint)
     {
-        var results = new List<(Component comp, int layerVal, int order, float axisProj, float z, int sib)>();
+        _pickHits.Clear();
+        _pickComponents.Clear();
 
-        var n         = Physics2D.OverlapPointNonAlloc(worldPoint, GetBuffer(), pickMask);
-        if (n == 0) n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, GetBuffer(), pickMask);
-        if (n <= 0) return new List<Component>();
+        var buffer = EnsureHitBuffer();
+        var n      = Physics2D.OverlapPointNonAlloc(worldPoint, buffer, pickMask);
+        if (n == 0) n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, buffer, pickMask);
+        if (n <= 0) return _pickComponents;
 
-        // 计算用于与渲染一致的“轴向投影”
         var cam    = MainCamera != null ? MainCamera : Camera.main;
-        var axis   = GetTransparencyAxis(cam); // 归一化轴
+        var axis   = GetTransparencyAxis(cam);
         var invert = ShouldInvertAxisOrder(cam);
 
         for (var i = 0; i < n; i++)
         {
-            var col = _hits[i];
+            var col = buffer[i];
             if (col == null) continue;
             if (!IsAllowedTag(col.transform)) continue;
 
@@ -236,52 +284,57 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
                 }
                 else
                 {
-                    var r = col.GetComponentInParent<Renderer>();
-                    if (r != null && r.enabled)
+                    var renderer = col.GetComponentInParent<Renderer>();
+                    if (renderer != null && renderer.enabled)
                     {
-                        layerVal  = SortingLayer.GetLayerValueFromID(r.sortingLayerID);
-                        order     = r.sortingOrder;
-                        tForOrder = r.transform;
+                        layerVal  = SortingLayer.GetLayerValueFromID(renderer.sortingLayerID);
+                        order     = renderer.sortingOrder;
+                        tForOrder = renderer.transform;
                     }
                 }
             }
 
-            // 轴向投影（用于模拟透明排序：CustomAxis/Y-排序等）
-            float proj       = Vector3.Dot(tForOrder.position, axis);
+            var proj = Vector3.Dot(tForOrder.position, axis);
             if (invert) proj = -proj;
 
-            // Z与SiblingIndex兜底
-            float z   = tForOrder.position.z;
-            int   sib = tForOrder.GetSiblingIndex();
+            var z       = tForOrder.position.z;
+            var sibling = tForOrder.GetSiblingIndex();
 
-            // 业务对象优先返回
-            Component comp         = col.GetComponentInParent<CardCell>();
+            Component comp = col.GetComponentInParent<CardCell>();
             if (comp == null) comp = col.GetComponentInParent<DiceCell>();
             if (comp == null) comp = col.GetComponentInParent<MonoBehaviour>();
+            if (comp == null) continue;
 
-            if (comp != null)
-                results.Add((comp, layerVal, order, proj, z, sib));
+            _pickHits.Add(new PickHit
+            {
+                Comp     = comp,
+                LayerVal = layerVal,
+                Order    = order,
+                AxisProj = proj,
+                Z        = z,
+                Sibling  = sibling
+            });
         }
 
-        results.Sort((a, b) =>
+        _pickHits.Sort((a, b) =>
         {
-            var c = b.layerVal.CompareTo(a.layerVal); // Layer值大的更靠上
+            var c = b.LayerVal.CompareTo(a.LayerVal);
             if (c != 0) return c;
-            c = b.order.CompareTo(a.order); // Order大的更靠上
+            c = b.Order.CompareTo(a.Order);
             if (c != 0) return c;
-            c = b.axisProj.CompareTo(a.axisProj); // 轴向更“靠上”的优先（已根据invert处理方向）
+            c = b.AxisProj.CompareTo(a.AxisProj);
             if (c != 0) return c;
-            c = a.z.CompareTo(b.z); // z小（更靠相机）优先
+            c = a.Z.CompareTo(b.Z);
             if (c != 0) return c;
-            return b.sib.CompareTo(a.sib); // 同父下 sibling 越大越靠上
+            return b.Sibling.CompareTo(a.Sibling);
         });
 
-        var list = new List<Component>(results.Count);
-        for (var i = 0; i < results.Count; i++) list.Add(results[i].comp);
-        return list;
+        for (var i = 0; i < _pickHits.Count; i++)
+            _pickComponents.Add(_pickHits[i].Comp);
+
+        return _pickComponents;
     }
 
-    // 获取用于排序的透明度轴：优先相机设置，其次自定义配置
     private Vector3 GetTransparencyAxis(Camera cam)
     {
         if (useCameraTransparencySort && cam != null)
@@ -291,32 +344,39 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
                 case TransparencySortMode.CustomAxis:
                     return cam.transparencySortAxis.normalized;
                 case TransparencySortMode.Orthographic:
-                    // 正交缺省一般按Z/距离；2D常用Y排序可走自定义
                     return yAsTopMask ? Vector3.up : Vector3.forward;
                 case TransparencySortMode.Default:
                 case TransparencySortMode.Perspective:
                 default:
-                    return Vector3.forward; // 默认Z
+                    return Vector3.forward;
             }
         }
 
-        // 自定义：以Y为遮罩就用Y轴，否则用配置的customAxis
-        return (yAsTopMask
-                    ? Vector3.up
-                    : (customAxis.sqrMagnitude > 0.0001f ? customAxis.normalized : Vector3.forward));
+        return yAsTopMask
+                   ? Vector3.up
+                   : (customAxis.sqrMagnitude > 0.0001f ? customAxis.normalized : Vector3.forward);
     }
 
-    // 是否反转轴向排序方向（例如俯视2D里Y越小越靠上）
     private bool ShouldInvertAxisOrder(Camera cam)
     {
-        if (useCameraTransparencySort && cam != null && cam.transparencySortMode == TransparencySortMode.CustomAxis)
-        {
-            // 用户可用 invertAxisOrder 强制反转；否则保持相机轴方向
+        if (useCameraTransparencySort &&
+            cam != null &&
+            cam.transparencySortMode == TransparencySortMode.CustomAxis)
             return invertAxisOrder;
-        }
 
-        // 当你启用“Y为遮罩”时，通常下方(Y更小)应该盖住上方 => 反转
         if (yAsTopMask) return true;
         return invertAxisOrder;
+    }
+
+    private void RebuildTagCache()
+    {
+        _draggableTagSet.Clear();
+        if (draggableTags == null) return;
+
+        foreach (var tag in draggableTags)
+        {
+            if (string.IsNullOrEmpty(tag)) continue;
+            _draggableTagSet.Add(tag);
+        }
     }
 }

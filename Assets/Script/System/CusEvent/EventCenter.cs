@@ -29,10 +29,11 @@ public class EventCenter : BaseSystem
     public CustomEvent                      TableCallDice       = new();
 
     // Card system
-    public CustomEvent<int> CardSystemSetDeck  = new();
-    public CustomEvent      CardSystemDrawCard = new();
-    public CustomEvent      CardSystemBurnCard = new();
-    public CustomEvent      BornCard           = new();
+    public CustomEvent<int>      CardSystemSetDeck        = new();
+    public CustomEvent           CardSystemDrawCard       = new();
+    public CustomEvent<BelongTo> CardSystemDrawCardToOwner = new();
+    public CustomEvent           CardSystemBurnCard       = new();
+    public CustomEvent           BornCard                 = new();
 
     // Betting system
     public CustomEvent                     RefreshCharacter   = new();
@@ -60,6 +61,7 @@ public class EventCenter : BaseSystem
 
     // Character
     public CustomEvent                      CharacterNewTurnReset     = new();
+    public CustomEvent                      CharacterAfterNewTurnReset = new();
     public CustomEvent<Character>           CharacterConnectEnemy     = new();
     public CustomEvent                      CharacterResetForNewRound = new();
     public CustomEvent<List<DiceAttribute>> CharacterSetCurrentDice   = new();

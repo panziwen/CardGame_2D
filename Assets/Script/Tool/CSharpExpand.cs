@@ -9,7 +9,6 @@ using UnityEngine;
 using UnityEngine.AI;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
-using Random = System.Random;
 
 
 public static class CSharpExpand
@@ -971,14 +970,12 @@ public static class CSharpExpand
     /// <typeparam name="T"></typeparam>
     public static List<T> RandomList<T>(this List<T> original)
     {
-        _RandomSeed++;
-        // 产生随机数的时候同时生成随机种子
-        var random = new Random((int)DateTime.Now.Ticks + _RandomSeed);
-        var temp   = new List<T>();
-        foreach (var item in original) temp.Insert(random.Next(temp.Count + 1), item);
-
-        original.Clear();
-        original.AddRange(temp);
+        if (original == null || original.Count <= 1) return original;
+        for (var i = original.Count - 1; i > 0; i--)
+        {
+            var j = UnityEngine.Random.Range(0, i + 1);
+            (original[i], original[j]) = (original[j], original[i]);
+        }
 
         return original;
     }
@@ -998,8 +995,6 @@ public static class CSharpExpand
         return original;
     }
 
-    private static int _RandomSeed;
-
     /// <summary>
     ///     对List类拓展乱序
     /// </summary>
@@ -1008,11 +1003,7 @@ public static class CSharpExpand
     public static T GetRandomElement<T>(this List<T> original)
     {
         if (original.IsNullOrEmpty()) return default;
-
-        _RandomSeed++;
-        // 产生随机数的时候同时生成随机种子
-        var random      = new Random((int)DateTime.Now.Ticks + _RandomSeed);
-        var randomValue = random.Next(original.Count);
+        var randomValue = UnityEngine.Random.Range(0, original.Count);
         return original[randomValue];
     }
 
@@ -1261,18 +1252,34 @@ public static class CSharpExpand
         var dis = bounds.max - bounds.min;
         var min = -dis / 2;
         var max = dis  / 2;
-        UnityEngine.Random.InitState(randomSeed + (int)DateTime.Now.Ticks);
-        return new Vector3(UnityEngine.Random.Range(min.x, max.x), UnityEngine.Random.Range(min.y, max.y),
-                           UnityEngine.Random.Range(min.z, max.z));
+        if (randomSeed == 0)
+        {
+            return new Vector3(UnityEngine.Random.Range(min.x, max.x), UnityEngine.Random.Range(min.y, max.y),
+                               UnityEngine.Random.Range(min.z, max.z));
+        }
+
+        var seededRandom = new System.Random(randomSeed);
+        return new Vector3(
+            Mathf.Lerp(min.x, max.x, (float)seededRandom.NextDouble()),
+            Mathf.Lerp(min.y, max.y, (float)seededRandom.NextDouble()),
+            Mathf.Lerp(min.z, max.z, (float)seededRandom.NextDouble()));
     }
 
     public static Vector3 GetWorldRandomPos(this Bounds bounds, int randomSeed = 0)
     {
         var min = bounds.min;
         var max = bounds.max;
-        UnityEngine.Random.InitState(randomSeed + (int)DateTime.Now.Ticks);
-        return new Vector3(UnityEngine.Random.Range(min.x, max.x), UnityEngine.Random.Range(min.y, max.y),
-                           UnityEngine.Random.Range(min.z, max.z));
+        if (randomSeed == 0)
+        {
+            return new Vector3(UnityEngine.Random.Range(min.x, max.x), UnityEngine.Random.Range(min.y, max.y),
+                               UnityEngine.Random.Range(min.z, max.z));
+        }
+
+        var seededRandom = new System.Random(randomSeed);
+        return new Vector3(
+            Mathf.Lerp(min.x, max.x, (float)seededRandom.NextDouble()),
+            Mathf.Lerp(min.y, max.y, (float)seededRandom.NextDouble()),
+            Mathf.Lerp(min.z, max.z, (float)seededRandom.NextDouble()));
     }
 
 

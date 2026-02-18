@@ -67,6 +67,14 @@ public partial class SaveSystemClass
             MainPot += amount;
         }
 
+        public int RemoveFromPot(int amount)
+        {
+            if (amount <= 0) return 0;
+            var removed = Math.Min(amount, MainPot);
+            MainPot -= removed;
+            return removed;
+        }
+
         public void UpdateCurrentBet(int newCurrentBet, bool isFullRaise)
         {
             if (newCurrentBet <= CurrentBet) return;
