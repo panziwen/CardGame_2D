@@ -66,6 +66,17 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         return false;
     }
 
+    public bool HasValidContinueSave()
+    {
+        if (TryLoadSnapshot(SnapshotPath, out var snapshot))
+            return IsValidContinueSnapshot(snapshot);
+
+        if (TryLoadLegacy(out var legacySnapshot))
+            return IsValidContinueSnapshot(legacySnapshot);
+
+        return false;
+    }
+
     private void StartAutoSaveLoop()
     {
         if (_autoSaveRoutine != null)
@@ -151,6 +162,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             defaultSnapshot.EnsureValid();
             ApplySnapshot(defaultSnapshot);
             _isDirty = true;
+            Save(force: true);
         }
         catch (Exception e)
         {
@@ -159,6 +171,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             fallback.EnsureValid();
             ApplySnapshot(fallback);
             _isDirty = true;
+            Save(force: true);
         }
     }
 
@@ -310,6 +323,20 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         var npcPath     = Path.Combine(basePath, LegacyNpcData + ".es3");
         var settingPath = Path.Combine(basePath, LegacyGameSetting + ".es3");
         return File.Exists(gamePath) || File.Exists(playerPath) || File.Exists(npcPath) || File.Exists(settingPath);
+    }
+
+    private static bool IsValidContinueSnapshot(SaveSystemClass.SaveSnapshot snapshot)
+    {
+        if (snapshot == null) return false;
+        snapshot.EnsureValid();
+        return IsValidCharacterSave(snapshot.PlayerSaveData) &&
+               IsValidCharacterSave(snapshot.NpcSaveData);
+    }
+
+    private static bool IsValidCharacterSave(SaveSystemClass.CharacterSaveData saveData)
+    {
+        if (saveData == null) return false;
+        return !string.IsNullOrWhiteSpace(saveData.CID) || !string.IsNullOrWhiteSpace(saveData.CharacterName);
     }
 
     private void ReplaceSnapshotFile()

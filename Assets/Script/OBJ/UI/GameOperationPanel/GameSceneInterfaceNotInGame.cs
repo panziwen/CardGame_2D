@@ -7,6 +7,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
 {
     private CharacterAttribute _self;
     public  CharacterIcon      PlayerIcon;
+    public  Image              ProgressBar;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -25,5 +26,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
         _self = self;
         PlayerIcon.Init(_self.CharacterName, self.Data.f_CID, self.IsPlayer);
         PlayerIcon.RefreshData();
+    }
+
+    public void RefreshProgress()
+    {
+        ProgressBar.fillAmount = DataStream.I.WorldProgress.BossPoint / DataStream.I.WorldProgress.BossPointThreshold;
     }
 }

@@ -63,13 +63,16 @@ public class SceneFlowController : BaseSystem
     public IEnumerator DoLoad()
     {
         var scene = GetSceneName(NextScene);
-        AsyncOperation op = null;
+        if (NextScene == AppScene.World)
+        {
+            GlobalUIManager.gamePanel_NotInGame.RefreshProgress();
+        }
 
         if (scene != SceneManager.GetActiveScene().name)
         {
             BeforeLoadScene();
 
-            op = SceneManager.LoadSceneAsync(scene);
+            var op = SceneManager.LoadSceneAsync(scene);
             op.allowSceneActivation = false;
 
             while (op.progress < 0.9f)
@@ -86,7 +89,7 @@ public class SceneFlowController : BaseSystem
 
         CurrentScene = NextScene;
 
-        var ui = ResolveGlobalUIManager();
+        var ui         = ResolveGlobalUIManager();
         var transition = ui?.transition;
         if (transition != null)
         {
@@ -103,7 +106,7 @@ public class SceneFlowController : BaseSystem
         var ui = ResolveGlobalUIManager();
         if (ui == null)
         {
-            _ = GameManager.I;
+            _  = GameManager.I;
             ui = ResolveGlobalUIManager();
         }
 
@@ -200,9 +203,9 @@ public class SceneFlowController : BaseSystem
         if (ui.SceneFlow == null)
             ui.SceneFlow = this;
 
-        if (ui.allGameUseDataSet == null &&
+        if (ui.allGameUseDataSet == null                &&
             GameManager.TryGetExisting(out var manager) &&
-            manager != null &&
+            manager                   != null           &&
             manager.allGameUseDataSet != null)
         {
             ui.allGameUseDataSet = manager.allGameUseDataSet;

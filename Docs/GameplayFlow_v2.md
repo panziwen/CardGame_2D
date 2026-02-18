@@ -143,7 +143,6 @@
 - [x] 低保限制与惩罚（每章1次、2场奖励减半、Boss进度暂停）
 - [x] 存档字段接入（大厅状态/章节/资产/BossPoint）
 - [x] 产出UI制作清单（`Docs/UI_Production_Checklist_v2.md`）
-- [ ] 大厅 UI 接入（桌子列表、门槛提示、Boss提示、破产弹窗）
 
 ### P1（留存增强）
 - [x] 场外货币：`RP` 与 `BossToken`（后端结算与存档）
@@ -157,3 +156,25 @@
 - [x] 回合关键影响总结（提升可解释性）
 - [x] 平衡参数表（Stake收益、Power系数、BossPoint阈值，见 `Docs/Balance_Parameter_Table_v1.md`）
 - [x] 新手引导与术语统一（Check/Raise/AllIn/Fold，见 `Docs/NewPlayer_Terminology_v1.md` 与 `Assets/Script/System/BettingSystem/BettingSystem.cs`）
+
+### UI专项（待制作）
+说明：以下为“逻辑已具备或部分具备，但UI未完整落地”的缺口，已按优先级整理。
+
+#### P0（必须先做，影响可玩闭环）
+- [ ] `WorldTopProgressHUD`：大厅顶部进度条（章节、筹码、BossPoint、Boss解锁/暂停状态、低保惩罚剩余场次）
+- [ ] `BankruptcyResultPopup`：破产处理结果弹窗（低保触发 / 重开章节）
+- [ ] `TableCard_BossAndLockStyle`：赌桌卡面强化（Stake/Power/Reward、锁定原因、Boss角标）
+- [ ] `RoundResultPanel`：对局结算摘要（Win/Lose/Draw、筹码变化、BossPoint变化、本局桌信息）
+- [ ] `BettingHintPanel`：下注规则提示（ToCall、MinRaise、按钮不可用原因）
+- [ ] `DiceMagicDetailPanel`：骰子/魔法卡/鬼牌可用性与效果描述（当前阶段、次数限制、不可用原因）
+- [ ] 大厅 UI 接入（桌子列表、门槛提示、Boss提示、破产弹窗）
+
+#### P1（提升理解与反馈）
+- [ ] `TurnPhaseIndicator`：当前街与子阶段提示（PreFlop/Flop/Turn/River + Dice/Betting + 当前行动者）
+- [ ] `SkillToastPanel`：技能触发浮窗（来源、时机、效果），与 `BetDis.skillTrace` 共存
+- [ ] `StatusIconStrip`：角色状态图标化（Silence/OnlyCall/Locked/SkipTurn/LoseVision/Luck等）
+
+#### P2（场外成长与长期留存）
+- [ ] `MetaCurrencyHUD`：`RP` / `BossToken` 常驻显示
+- [ ] `UnlockPanel`：角色、骰子、魔法卡解锁界面（含价格、解锁条件、已拥有状态）
+- [ ] `PreBattleLoadoutPanel`：战前构筑（角色选择、骰子配置、魔法池配置）

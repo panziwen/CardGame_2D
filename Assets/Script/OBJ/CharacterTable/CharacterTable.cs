@@ -5,15 +5,16 @@ using UnityEngine.UI;
 
 public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
 {
-    public  Canvas    canvas;
-    public  Image     CharacterImage;
-    public  Image     TableImage;
-    public  TMP_Text  CharacterNameText;
-    public  TMP_Text  StakeText;
-    public  TMP_Text  PowerText;
-    public  TMP_Text  RewardText;
-    public  TMP_Text  LockText;
-    public  GameObject LockMask;
+    public  Canvas               canvas;
+    public  Image                CharacterImage;
+    public  Image                TableImage;
+    public  Image                characterType;
+    public  TMP_Text             CharacterNameText;
+    public  TMP_Text             StakeText;
+    public  TMP_Text             PowerText;
+    public  TMP_Text             RewardText;
+    public  TMP_Text             LockText;
+    public  GameObject           LockMask;
     private CharacterTableParent _parent;
     private GameFlow             _gameFlow;
     private TableChallengeInfo   _challengeInfo;
@@ -31,12 +32,12 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     {
         if (_challengeInfo?.NpcData == null || _gameFlow == null) return;
 
-        var playerChips = DataStream.I?.PlayerAtt?.Chips ?? 0;
-        var bossPoint  = DataStream.I?.WorldProgress?.BossPoint ?? 0;
+        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0;
+        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0;
         if (_challengeInfo.CanChallenge(playerChips, bossPoint) == false)
         {
             Debug.LogWarning(
-                $"[Table] Cannot challenge {_challengeInfo.NpcData.f_CharacterName}: chips={playerChips}, bossPoint={bossPoint}, needStake={_challengeInfo.StakeRequirement}, needBoss={_challengeInfo.BossPointRequirement}");
+                             $"[Table] Cannot challenge {_challengeInfo.NpcData.f_CharacterName}: chips={playerChips}, bossPoint={bossPoint}, needStake={_challengeInfo.StakeRequirement}, needBoss={_challengeInfo.BossPointRequirement}");
             return;
         }
 
@@ -69,10 +70,11 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     {
         if (_challengeInfo?.NpcData == null) return;
 
-        var playerChips = DataStream.I?.PlayerAtt?.Chips ?? 0;
-        var bossPoint  = DataStream.I?.WorldProgress?.BossPoint ?? 0;
+        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0;
+        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0;
         _canChallenge = _challengeInfo.CanChallenge(playerChips, bossPoint);
-
+        if (characterType != null)
+            characterType.sprite = _challengeInfo.IsBossTable ? AllGameUseDataSet.I.Boss : AllGameUseDataSet.I.NorNPC;
         if (CharacterImage != null)
             CharacterImage.sprite = ToolBag.GetCharacterImage(_challengeInfo.NpcData.f_CID);
         if (CharacterNameText != null)

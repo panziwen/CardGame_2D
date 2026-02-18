@@ -98,3 +98,11 @@ MonoBehaviour:
     Prefab: {fileID: -2410353411162175921, guid: fe4679a62a6a5be489cb358d386c4d43, type: 3}
   CharacterSelectBase: {fileID: -8276375790746211008, guid: 73b94e5d300d04443af954ae169a74e2, type: 3}
   CharacterTableBase: {fileID: 4390902980090102170, guid: 57b1f6f4ebcf7e24290c3663b3507f93, type: 3}
+  FxCardPlayed: {fileID: 0}
+  FxMagicCardPlayed: {fileID: 0}
+  FxJokerCardPlayed: {fileID: 0}
+  FxDiceSkill: {fileID: 0}
+  FxBettingAction: {fileID: 0}
+  FxBurnCard: {fileID: 0}
+  NorNPC: {fileID: 21300000, guid: 496ad2b9dfe7a254cad567cbb5cd017e, type: 3}
+  Boss: {fileID: 21300000, guid: 244dfadd5c08514458eb451e5dffe033, type: 3}

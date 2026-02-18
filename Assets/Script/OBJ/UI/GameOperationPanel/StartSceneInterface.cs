@@ -86,7 +86,7 @@ public class StartSceneInterface : BaseUI
     private static bool CanContinueGame()
     {
         if (SaveSystemSever.I == null || DataStream.I == null) return false;
-        if (!SaveSystemSever.I.HasAnySaveData()) return false;
+        if (!SaveSystemSever.I.HasValidContinueSave()) return false;
         if (!IsValidCharacterSave(DataStream.I.PlayerSaveData)) return false;
         if (!IsValidCharacterSave(DataStream.I.NpcSaveData)) return false;
         return true;

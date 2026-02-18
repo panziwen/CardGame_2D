@@ -28,6 +28,11 @@ namespace Proxima.Editor
 
         private void OnEnable()
         {
+            if (serializedObject == null || targets == null || targets.Length == 0 || targets[0] == null)
+            {
+                return;
+            }
+
             _connectionType = serializedObject.FindProperty("_connectionType");
             _serverUrl = serializedObject.FindProperty("_serverUrl");
             _debugUrl = serializedObject.FindProperty("_debugUrl");

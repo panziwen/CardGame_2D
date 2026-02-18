@@ -311,39 +311,45 @@ public partial class SaveSystemClass
     [Serializable]
     public class WorldProgressSaveData
     {
-        public int  Chapter            = 1;
-        public int  BossPoint          = 0;
-        public int  BossPointThreshold = 100;
-        public int  BossWinCount       = 0;
-        public bool HasActiveChallenge = false;
-        public bool LowSecurityUsedThisChapter = false;
-        public int  LowSecurityPenaltyMatches  = 0;
-        public int  BossUnlockPauseMatches     = 0;
-        public int  ChapterRestartCount        = 0;
+        // Chapter progression.
+        public int  Chapter            = 1;   // Current chapter index.
+        public int  BossPoint          = 0;   // Accumulated boss unlock points in current chapter.
+        public int  BossPointThreshold = 100; // Points required to unlock boss table.
+        public int  BossWinCount       = 0;   // Total boss table wins.
+        public bool HasActiveChallenge = false; // Whether a table challenge is currently selected and pending.
+        public bool LowSecurityUsedThisChapter = false; // Bankruptcy protection already used in this chapter.
+        public int  LowSecurityPenaltyMatches  = 0; // Remaining matches with reduced rewards after protection.
+        public int  BossUnlockPauseMatches     = 0; // Remaining matches where boss unlock is temporarily disabled.
+        public int  ChapterRestartCount        = 0; // How many times chapter restart was triggered by bankruptcy.
 
-        public string CurrentNpcCID     = string.Empty;
-        public string CurrentNpcName    = string.Empty;
-        public int    CurrentStake      = 100;
-        public int    CurrentPower      = 1;
-        public float  CurrentRewardMult = 1f;
-        public bool   CurrentIsBoss     = false;
-        public AILevel CurrentAiLevel   = AILevel.Junior;
+        // Current selected challenge snapshot.
+        public string CurrentNpcCID     = string.Empty; // Selected NPC CID.
+        public string CurrentNpcName    = string.Empty; // Selected NPC display name.
+        public int    CurrentStake      = 100;          // Stake requirement of selected table.
+        public int    CurrentPower      = 1;            // Power tier of selected table.
+        public float  CurrentRewardMult = 1f;           // Reward multiplier of selected table.
+        public bool   CurrentIsBoss     = false;        // Whether selected table is boss table.
+        public AILevel CurrentAiLevel   = AILevel.Junior; // AI level used by selected table.
 
-        public int  LastBossPointDelta = 0;
-        public bool LastBattlePlayerWin;
-        public bool LastBattleDraw;
-        public bool LastBattleWasBoss;
-        public int  LastBattleStake = 0;
-        public int  LastBattlePower = 0;
-        public string LastBankruptResolution = string.Empty;
-        public int LastBossUnlockRewardRp = 0;
-        public int LastBossUnlockRewardBossToken = 0;
-        public int BossUnlockRewardClaimedChapter = 0;
-        public int LastChapterFrom = 1;
-        public int LastChapterTo = 1;
-        public int LastChapterRewardRp = 0;
-        public int LastChapterRewardBossToken = 0;
+        // Last battle / last settlement result.
+        public int  LastBossPointDelta = 0; // Boss points gained/lost in last settled battle.
+        public bool LastBattlePlayerWin;    // True if player won last settled battle.
+        public bool LastBattleDraw;         // True if last settled battle was a draw.
+        public bool LastBattleWasBoss;      // True if last settled battle was boss table.
+        public int  LastBattleStake = 0;    // Stake of last settled battle.
+        public int  LastBattlePower = 0;    // Power tier of last settled battle.
+        public string LastBankruptResolution = string.Empty; // "LowSecurity" / "RestartChapter" / empty.
 
+        // Last rewards bookkeeping.
+        public int LastBossUnlockRewardRp = 0; // RP granted when boss unlock reward last triggered.
+        public int LastBossUnlockRewardBossToken = 0; // BossToken granted when boss unlock reward last triggered.
+        public int BossUnlockRewardClaimedChapter = 0; // Chapter index for which boss unlock reward was already claimed.
+        public int LastChapterFrom = 1; // Previous chapter index in last chapter-up event.
+        public int LastChapterTo = 1;   // New chapter index in last chapter-up event.
+        public int LastChapterRewardRp = 0; // RP granted in last chapter-up reward.
+        public int LastChapterRewardBossToken = 0; // BossToken granted in last chapter-up reward.
+
+        // Boss table can be challenged only when threshold reached and no pause penalty is active.
         public bool IsBossUnlocked => BossPoint >= Mathf.Max(1, BossPointThreshold) && BossUnlockPauseMatches <= 0;
 
         public void ClearChallenge()
