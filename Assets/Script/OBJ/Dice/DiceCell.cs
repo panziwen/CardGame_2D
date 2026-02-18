@@ -5,7 +5,7 @@ using UnityEngine.Serialization;
 using UnityEngine.UI;
 using DG.Tweening;
 
-public class DiceCell : OBJ
+public class DiceCell : OBJ, IPoolable
 {
     public  SpriteRenderer spriteRenderer;
     public  Image          valueBg;
@@ -105,6 +105,15 @@ public class DiceCell : OBJ
         transform.localScale = Vector3.one;
         value.text = "0";
         gameObject.SetActive(false);
+    }
+
+    public void OnSpawnedFromPool()
+    {
+    }
+
+    public void OnRecycledToPool()
+    {
+        ResetForPool();
     }
 
     protected override void FirstInit()

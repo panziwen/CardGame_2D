@@ -14,6 +14,7 @@ public class GameManager : CustomSingleton<GameManager>
     private GameRule            _gameRule;
     private CardSystem          _cardSystem;
     private DiceSystem          _diceSystem;
+    private SkillVfxSystem      _skillVfxSystem;
     public  GameFlow            Game;
     private SceneFlowController _sceneFlowController;
     private TableSystem         _tableSystem;
@@ -48,6 +49,7 @@ public class GameManager : CustomSingleton<GameManager>
         _ai                  = new AISystem();
         _bettingSystem       = new BettingSystem();
         _diceSystem          = new DiceSystem();
+        _skillVfxSystem      = new SkillVfxSystem();
         _gameRule            = new GameRule();
         _cardSystem          = new CardSystem();
         _turnFlow            = new TurnFlow();
@@ -62,6 +64,15 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void SystemInit()
     {
+        PoolManager.Prewarm(allGameUseDataSet.Card, 16);
+        PoolManager.Prewarm(allGameUseDataSet.Dice, 8);
+        PoolManager.Prewarm(allGameUseDataSet.FxCardPlayed, 8);
+        PoolManager.Prewarm(allGameUseDataSet.FxMagicCardPlayed, 4);
+        PoolManager.Prewarm(allGameUseDataSet.FxJokerCardPlayed, 4);
+        PoolManager.Prewarm(allGameUseDataSet.FxDiceSkill, 6);
+        PoolManager.Prewarm(allGameUseDataSet.FxBettingAction, 4);
+        PoolManager.Prewarm(allGameUseDataSet.FxBurnCard, 2);
+
         GlobalUIManager.I.Init(_sceneFlowController, allGameUseDataSet);
         _sceneFlowController.Init();
         _tableSystem.Init(allGameUseDataSet);
@@ -69,6 +80,7 @@ public class GameManager : CustomSingleton<GameManager>
         _bettingSystem.Init();
         _gameRule.Init();
         _diceSystem.Init(gameOperation);
+        _skillVfxSystem.Init(allGameUseDataSet);
         _cardSystem.Init(gameOperation, allGameUseDataSet);
         _turnFlow.Init();
         Game.Init();

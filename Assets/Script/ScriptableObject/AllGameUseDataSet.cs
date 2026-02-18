@@ -18,6 +18,12 @@ public class AllGameUseDataSet : CusScriptableObject
     public         CharacterSelectBtn        CharacterSelectBase;
     public         CharacterTableParent      CharacterTableBase;
     public         int                       CreateNpcCount = 1;
+    [Header("Pooled Effects")] public GameObject FxCardPlayed;
+    public                         GameObject FxMagicCardPlayed;
+    public                         GameObject FxJokerCardPlayed;
+    public                         GameObject FxDiceSkill;
+    public                         GameObject FxBettingAction;
+    public                         GameObject FxBurnCard;
 
     public static AllGameUseDataSet I
     {

@@ -11,7 +11,6 @@ public class TableView : OBJ
     public           CardParent        npcCardBoxParent;
     public           bool              isShow;
     private          AllGameUseDataSet _allGameUseData;
-    private readonly Queue<DiceCell>   _dicePool    = new();
     private readonly List<DiceCell>    _activeDices = new();
 
     public void Init(AllGameUseDataSet allGameUseData,
@@ -94,10 +93,9 @@ public class TableView : OBJ
     {
         if (diceAttribute == null || _allGameUseData == null || _allGameUseData.Dice == null) return;
 
-        var dice = GetDiceFromPool();
+        var parentTransform = parent != null ? parent.transform : transform;
+        var dice = PoolManager.Spawn(_allGameUseData.Dice, parentTransform);
         if (dice == null) return;
-        dice.transform.SetParent(parent.transform);
-        dice.gameObject.SetActive(true);
         dice.Init(diceAttribute);
         _activeDices.Add(dice);
     }
@@ -128,23 +126,10 @@ public class TableView : OBJ
             var dice = _activeDices[i];
             if (dice == null) continue;
 
-            dice.ResetForPool();
-            _dicePool.Enqueue(dice);
+            PoolManager.Recycle(dice);
         }
 
         _activeDices.Clear();
-    }
-
-    private DiceCell GetDiceFromPool()
-    {
-        while (_dicePool.Count > 0)
-        {
-            var pooledDice = _dicePool.Dequeue();
-            if (pooledDice != null)
-                return pooledDice;
-        }
-
-        return Instantiate(_allGameUseData.Dice);
     }
 
     private void OnDestroy()

@@ -83,7 +83,7 @@ public class CardParent : OBJ
         foreach (var o in allBoxes)
             if (o.cell != null)
             {
-                DestroyImmediate(o.cell.gameObject);
+                PoolManager.Recycle(o.cell);
                 if (o != null) o.cell = null;
             }
 

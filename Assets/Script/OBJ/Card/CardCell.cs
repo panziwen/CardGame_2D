@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.Serialization;
 
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
-                        IDragHandler, IEndDragHandler
+                        IDragHandler, IEndDragHandler, IPoolable
 {
     public                     CardBox       box;
     [SerializeField] protected Face          CardFont;
@@ -378,6 +378,81 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         }
     }
 
+    public void OnSpawnedFromPool()
+    {
+    }
+
+    public void OnRecycledToPool()
+    {
+        ResetForPool();
+    }
+
+    public void ResetForPool()
+    {
+        backTween?.Kill();
+        backTween = null;
+
+        _isDragging      = false;
+        _dragRect        = null;
+        _dragParentRect  = null;
+        _dragLocalOffset = Vector2.zero;
+        _originIndex     = 0;
+
+        if (box != null && box.cell == this)
+            box.cell = null;
+        OBJAnimationUtil.RemoveCard(this);
+        box   = null;
+        owner = BelongTo.No;
+
+        _skill     = null;
+        _skillData = null;
+        CardType   = CardType.Poker;
+        IsConcealedForPlayer = false;
+        DealStartPos         = Vector3.zero;
+
+        if (CardFont != null)
+        {
+            CardFont.IsFaceUp   = false;
+            CardFont.IsFlipping = false;
+            if (CardFont.cardInformation != null)
+                CardFont.cardInformation.SetActive(false);
+            if (CardFont.bg != null)
+                CardFont.bg.sprite = backSprite;
+        }
+
+        IsFaceUp   = false;
+        IsFlipping = false;
+
+        UnbindListeners();
+        Event = new EventCenter();
+
+        Attribute = new CardAttribute();
+
+        transform.localRotation = Quaternion.identity;
+        transform.localScale    = Vector3.one;
+    }
+
+    private void UnbindListeners()
+    {
+        if (DataStream.I == null) return;
+        Event.OnPokerCardPlayed.RemoveListener(OnPokerCardEvent);
+        Event.OnPokerCardPlayedEnd.RemoveListener(OnPokerCardEventEnd);
+        Event.OnMagicCardPlayed.RemoveListener(MagicCardEvent);
+        Event.OnMagicCardPlayedEnd.RemoveListener(MagicCardEventEnd);
+        Event.OnJokerCardPlayed.RemoveListener(JokerCardEvent);
+        Event.OnJokerCardPlayedEnd.RemoveListener(JokerCardEventEnd);
+        Event.OnNoneCardPlayed.RemoveListener(NoneCardEvent);
+        Event.OnNoneCardPlayedEnd.RemoveListener(NoneCardEventEnd);
+        Event.FlopCardOne.RemoveListener(FlipCardOne);
+        Event.FlopCardUpOne.RemoveListener(FlipCardUpOne);
+        Event.FlopCardDownOne.RemoveListener(FlipCardDownOne);
+        Event.SendCardUI.RemoveListener(SendCardUI);
+
+        GlobalEventCenter.FlopCardOne.RemoveListener(FlipCardOne);
+        GlobalEventCenter.FlopCardUpOne.RemoveListener(FlipCardUpOne);
+        GlobalEventCenter.FlopCardDownOne.RemoveListener(FlipCardDownOne);
+    }
+
     #region CardTouchAndDrag_Self
 
     protected virtual void PointerClick(PointerEventData eventData)
@@ -529,6 +604,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         {
             OBJAnimationUtil.ReSetCardInHand(this);
         }
+    }
+
+    private void OnDestroy()
+    {
+        UnbindListeners();
     }
 
     private bool TryGetDragPointerLocal(PointerEventData eventData, out Vector2 localMousePos)

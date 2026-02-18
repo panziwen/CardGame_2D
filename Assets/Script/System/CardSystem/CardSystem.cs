@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
@@ -55,7 +54,7 @@ public class CardSystem : BaseSystem
         }
 
         var data = _deck[_deckIndex++];
-        var card = Object.Instantiate(_allGameUseDataSet.Card);
+        var card = PoolManager.Spawn(_allGameUseDataSet.Card);
         card.DealStartPos = _gameOperation.DealStartPos;
         card.CardInit(data);
         if (_drawOwnerOverride != BelongTo.No)

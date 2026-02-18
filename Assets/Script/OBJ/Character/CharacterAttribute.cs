@@ -372,7 +372,15 @@ public class CharacterAttribute : BaseSystem
             SelfSaveData.CardInHand.RemoveAt(saveIndex);
 
         if (destroyVisual && cardAttribute.Parent != null)
-            UnityEngine.Object.Destroy(cardAttribute.Parent.gameObject);
+        {
+            if (cardAttribute.Parent.box != null)
+            {
+                cardAttribute.Parent.box.cell = null;
+                cardAttribute.Parent.box.Hide();
+            }
+            OBJAnimationUtil.RemoveCard(cardAttribute.Parent);
+            PoolManager.Recycle(cardAttribute.Parent);
+        }
 
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
         return true;
@@ -385,7 +393,15 @@ public class CharacterAttribute : BaseSystem
             foreach (var card in HandCards)
             {
                 if (card?.Parent != null)
-                    UnityEngine.Object.Destroy(card.Parent.gameObject);
+                {
+                    if (card.Parent.box != null)
+                    {
+                        card.Parent.box.cell = null;
+                        card.Parent.box.Hide();
+                    }
+                    OBJAnimationUtil.RemoveCard(card.Parent);
+                    PoolManager.Recycle(card.Parent);
+                }
             }
         }
 
