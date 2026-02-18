@@ -136,9 +136,11 @@ public class Character : OBJ
 
     private void OnDestroy()
     {
+        Attribute?.UnbindListeners();
         Event.CharacterConnectEnemy.RemoveListener(ConnectEnemy);
-        if (GlobalEventCenter != null)
-            GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+
+        if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
+            ds.EventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
 
         foreach (var skill in _passiveSkills)
         {
@@ -239,3 +241,4 @@ public class Character : OBJ
         }
     }
 }
+

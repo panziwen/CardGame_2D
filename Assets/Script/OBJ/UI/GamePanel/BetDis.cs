@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
@@ -42,15 +42,16 @@ public class BetDis : BaseUI
 
     private void OnDisable()
     {
-        if (DataStream.I == null) return;
-        GlobalEventCenter.TableSetAllDice.RemoveListener(OnTableSetAllDice);
-        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
-        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        GlobalEventCenter.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
-        GlobalEventCenter.OnSkillEffect.RemoveListener(OnSkillEffect);
-        GlobalEventCenter.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
-        GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
-        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
+        var ec = ds.EventCenter;
+        ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
+        ec.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
+        ec.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+        ec.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
+        ec.OnSkillEffect.RemoveListener(OnSkillEffect);
+        ec.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
+        ec.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
+        ec.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
     }
 
     public void InitTxt()
@@ -237,3 +238,4 @@ public class BetDis : BaseUI
         return sb.Length == 0 ? "-" : sb.ToString();
     }
 }
+

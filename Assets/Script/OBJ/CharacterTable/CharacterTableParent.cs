@@ -1,19 +1,67 @@
-﻿using Sirenix.OdinInspector;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.Serialization;
-using UnityEngine.UI;
+using System;
+
+[Serializable]
+public class TableChallengeInfo
+{
+    public CharacterData NpcData;
+    public int           StakeRequirement;
+    public int           PowerLevel;
+    public AILevel       AiLevel;
+    public float         RewardMultiplier;
+    public int           NpcBuyIn;
+    public bool          IsBossTable;
+    public int           BossPointRequirement;
+
+    public bool CanChallenge(int playerChips)
+    {
+        return CanChallenge(playerChips, 0);
+    }
+
+    public bool CanChallenge(int playerChips, int bossPoint)
+    {
+        if (playerChips < StakeRequirement) return false;
+        if (IsBossTable && bossPoint < BossPointRequirement) return false;
+        return true;
+    }
+
+    public string GetLockReason(int playerChips, int bossPoint)
+    {
+        if (playerChips < StakeRequirement)
+            return $"Need {StakeRequirement} chips";
+        if (IsBossTable && bossPoint < BossPointRequirement)
+            return $"Need BossPoint {BossPointRequirement}";
+        return string.Empty;
+    }
+}
 
 public class CharacterTableParent : OBJ
 {
-    private GameFlow gameFlow;
-    private CharacterData      _curData;
+    private GameFlow           _gameFlow;
+    private TableChallengeInfo _challengeInfo;
     public  CharacterTable     cell;
 
-    public void Connect(CharacterData characterData, GameFlow _gameFlow)
+    public void Connect(TableChallengeInfo info, GameFlow gameFlow)
     {
-        _curData = characterData;
-        gameFlow = _gameFlow;
-        cell.Init(_curData, gameFlow, this);
+        _challengeInfo = info;
+        _gameFlow      = gameFlow;
+        if (cell != null)
+            cell.Init(_challengeInfo, _gameFlow, this);
+    }
+
+    // Backward compatibility for old call sites.
+    public void Connect(CharacterData characterData, GameFlow gameFlow)
+    {
+        var fallback = new TableChallengeInfo
+        {
+            NpcData = characterData,
+            StakeRequirement = 100,
+            PowerLevel = 1,
+            AiLevel = AILevel.Junior,
+            RewardMultiplier = 1f,
+            NpcBuyIn = 1000,
+            IsBossTable = false,
+            BossPointRequirement = 0
+        };
+        Connect(fallback, gameFlow);
     }
 }

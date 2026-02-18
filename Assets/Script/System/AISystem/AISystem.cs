@@ -1,295 +1,751 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-//     NPC AI 控制系统：用于处理敌方（NPC）在不同阶段的行为决策与执行
 public class AISystem : BaseSystem
 {
+    private const float InvalidScore      = -999f;
+    private const float WeakHandThreshold = 0.45f;
+    private const float StrongHandThreshold = 0.75f;
+    private static bool EnableDecisionLog => GameOperation.I != null && GameOperation.I.EnableAIDecisionLog;
+
+    private struct AIProfile
+    {
+        public float Aggression;
+        public float BluffRate;
+        public float RandomJitter;
+        public float DiceUseBase;
+        public float DiceRiskTolerance;
+        public float AllInThreshold;
+        public float RaisePotFactorMin;
+        public float RaisePotFactorMax;
+        public float MagicUseBaseChance;
+        public float JokerUseBaseChance;
+    }
+
+    private struct BettingDecisionContext
+    {
+        public Character Self;
+        public Character Enemy;
+        public float HandStrength;
+        public int ToCall;
+        public int MinRaise;
+        public int Pot;
+        public int PublicCount;
+        public float PotOdds;
+        public float Spr;
+        public float ChipPressure;
+        public bool OnlyCall;
+        public bool EnemyAllIn;
+        public bool EnemyFolded;
+        public List<ActionType> LegalActions;
+    }
+
     public void Init()
     {
         EventListener();
     }
 
-    // private BettingSystem _bettingSystem;
     private void AIBet(Character self)
     {
-        if (!TryUseJokerCard(self))
-            TryUseMagicCard(self);
+        if (!TryBuildBettingContext(self, out var context))
+            return;
 
-        // 验证桌面是否有效
-        var enemy  = self.Enemy;
-        var toCall = Mathf.Max(0, enemy.CurrentBet - self.Attribute.CurrentBet);
-
-        // 处理特殊情况：对手已弃牌或全下
-        if (enemy.ActionType == ActionType.Fold || enemy.ActionType == ActionType.AllIn)
+        if (context.EnemyFolded)
         {
-            if (enemy.ActionType == ActionType.Fold)
-            {
-                // 对手弃牌，我方直接获胜，不需要操作，但为了流程完整可以 Check
-                SetAction(self, toCall, 0, ActionType.Check);
-            }
-            else
-            {
-                // 对手 All In，我方只能 Call 或 Fold
-                var handStrength = EvaluateHandStrength(self);
-                var action       = handStrength > 0.6f ? ActionType.Call : ActionType.Fold;
-                SetAction(self, toCall, 0, action);
-            }
-
+            SetAction(self, context.ToCall, 0, context.ToCall > 0 ? ActionType.Call : ActionType.Check);
             return;
         }
 
-        // 常规情况下的AI决策
-        var handStrengthEval = EvaluateHandStrength(self); // 评估牌力 (0.0 ~ 1.0)
-        //node 这里需要给AI添加一个思考时间模拟操作
-        var selfAction = GetActionByLevel(self, handStrengthEval, toCall); // 根据级别和牌力确定意图
+        var profile = GetProfile(self.AILevel);
 
-        // 最小加注额
-        var minRaise = DataStream.I.CurGameSaveData.MinRaise;
+        if (!TryUseJokerCard(self, context, profile))
+            TryUseMagicCard(self, context, profile);
 
-        SetAction(self, toCall, minRaise, selfAction); // 执行决定的行动
+        if (!TryBuildBettingContext(self, out context))
+            return;
+
+        var action = ChooseBettingAction(context, profile, out var raiseAmount);
+        if (!context.LegalActions.Contains(action))
+            action = context.LegalActions.FirstOrDefault();
+
+        if (action == ActionType.None)
+            action = context.ToCall > 0 ? ActionType.Fold : ActionType.Check;
+
+        if (action == ActionType.Raise && raiseAmount <= 0)
+            action = context.ToCall > 0 && context.LegalActions.Contains(ActionType.Call)
+                         ? ActionType.Call
+                         : ActionType.Check;
+
+        if (EnableDecisionLog)
+        {
+            Debug.Log(
+                $"[AI-Bet] {self.CharacterName}/{self.AILevel} hand={context.HandStrength:F2} toCall={context.ToCall} pot={context.Pot} spr={context.Spr:F2} legal=[{string.Join(",", context.LegalActions)}] action={action} raise={raiseAmount}");
+        }
+
+        SetAction(self, context.ToCall, raiseAmount, action);
     }
 
-    private bool TryUseJokerCard(Character self)
+    private bool TryBuildBettingContext(Character self, out BettingDecisionContext context)
     {
-        if (self?.Attribute == null) return false;
-        if (!self.Attribute.CanUseAnyJoker()) return false;
-
-        var useChance = self.AILevel switch
+        context = new BettingDecisionContext
         {
-            AILevel.Junior       => 0.15f,
-            AILevel.Intermediate => 0.25f,
-            AILevel.Senior       => 0.35f,
-            AILevel.Boss         => 0.45f,
-            _                    => 0.25f
+            LegalActions = new List<ActionType>()
         };
 
-        if (Random.value > useChance) return false;
+        if (self == null || self.Attribute == null || self.Enemy == null || self.Enemy.Attribute == null)
+            return false;
 
-        if (self.Attribute.TryUseJokerCard())
+        context.Self         = self;
+        context.Enemy        = self.Enemy;
+        context.HandStrength = EvaluateHandStrength(self);
+        context.ToCall       = Mathf.Max(0, context.Enemy.CurrentBet - self.CurrentBet);
+        context.MinRaise     = Mathf.Max(1, DataStream.I?.CurGameSaveData?.MinRaise ?? 1);
+        context.Pot          = Mathf.Max(0, DataStream.I?.CurGameSaveData?.MainPot ?? 0);
+        context.PublicCount  = DataStream.I?.CurGameSaveData?.PublicCard?.Count ?? 0;
+        context.PotOdds      = context.ToCall > 0
+                                   ? context.ToCall / (float)Mathf.Max(1, context.Pot + context.ToCall)
+                                   : 0f;
+        var effectiveStack = Mathf.Min(self.Chips, context.Enemy.Chips);
+        context.Spr          = context.Pot > 0 ? effectiveStack / (float)context.Pot : 4f;
+        context.ChipPressure = context.ToCall > 0
+                                   ? Mathf.Clamp01(context.ToCall / (float)Mathf.Max(1, self.Chips))
+                                   : 0f;
+        context.OnlyCall    = self.Attribute.OnlyCall;
+        context.EnemyAllIn  = context.Enemy.ActionType == ActionType.AllIn;
+        context.EnemyFolded = context.Enemy.ActionType == ActionType.Fold;
+        context.LegalActions = BuildLegalActions(context);
+        return true;
+    }
+
+    private static List<ActionType> BuildLegalActions(BettingDecisionContext context)
+    {
+        var actions = new List<ActionType>();
+        var stack   = Mathf.Max(0, context.Self?.Chips ?? 0);
+
+        if (context.EnemyFolded)
         {
-            Debug.Log($"{self.CharacterName} AI 在下注前使用了鬼牌");
+            actions.Add(context.ToCall > 0 ? ActionType.Call : ActionType.Check);
+            return actions;
+        }
+
+        if (context.ToCall <= 0)
+            actions.Add(ActionType.Check);
+        else if (stack > 0)
+            actions.Add(ActionType.Call);
+
+        if (context.ToCall > 0)
+            actions.Add(ActionType.Fold);
+
+        var canRaise = !context.OnlyCall
+                       && stack > context.ToCall
+                       && stack - context.ToCall >= context.MinRaise;
+        if (canRaise)
+            actions.Add(ActionType.Raise);
+
+        var canAllIn = stack > 0 && (!context.OnlyCall || stack <= context.ToCall);
+        if (canAllIn)
+            actions.Add(ActionType.AllIn);
+
+        if (actions.Count == 0)
+            actions.Add(context.ToCall > 0 ? ActionType.Fold : ActionType.Check);
+
+        return actions;
+    }
+
+    private ActionType ChooseBettingAction(BettingDecisionContext context, AIProfile profile, out int raiseAmount)
+    {
+        raiseAmount = 0;
+        if (context.LegalActions == null || context.LegalActions.Count == 0)
+            return ActionType.None;
+
+        var scoreMap = new Dictionary<ActionType, float>();
+        foreach (var action in context.LegalActions)
+        {
+            var score = ScoreAction(action, context, profile);
+            score += UnityEngine.Random.Range(-profile.RandomJitter, profile.RandomJitter);
+            scoreMap[action] = score;
+        }
+
+        var ordered = scoreMap.OrderByDescending(pair => pair.Value).ToList();
+        var chosen  = ordered[0].Key;
+
+        if (ordered.Count > 1)
+        {
+            var scoreGap     = ordered[0].Value - ordered[1].Value;
+            var switchChance = Mathf.Clamp01(profile.RandomJitter * 1.3f - scoreGap * 0.85f);
+            if (switchChance > 0f && UnityEngine.Random.value < switchChance)
+                chosen = ordered[1].Key;
+        }
+
+        if (chosen == ActionType.Raise)
+        {
+            raiseAmount = CalculateRaiseAmount(context, profile);
+            if (raiseAmount <= 0)
+                chosen = context.ToCall > 0 && context.LegalActions.Contains(ActionType.Call)
+                             ? ActionType.Call
+                             : ActionType.Check;
+        }
+
+        if (chosen == ActionType.AllIn && context.OnlyCall && context.Self.Chips > context.ToCall)
+            chosen = context.ToCall > 0 ? ActionType.Call : ActionType.Check;
+
+        return chosen;
+    }
+
+    private static float ScoreAction(ActionType action, BettingDecisionContext context, AIProfile profile)
+    {
+        return action switch
+        {
+            ActionType.Check => ScoreCheck(context, profile),
+            ActionType.Call  => ScoreCall(context, profile),
+            ActionType.Fold  => ScoreFold(context, profile),
+            ActionType.Raise => ScoreRaise(context, profile),
+            ActionType.AllIn => ScoreAllIn(context, profile),
+            _                => InvalidScore
+        };
+    }
+
+    private static float ScoreCheck(BettingDecisionContext context, AIProfile profile)
+    {
+        if (context.ToCall > 0) return InvalidScore;
+
+        var score = 0.48f;
+        score += (1f - context.HandStrength) * 0.25f;
+        score += (1f - profile.Aggression) * 0.12f;
+        score += context.PublicCount >= 4 ? 0.06f : 0f;
+        return score;
+    }
+
+    private static float ScoreCall(BettingDecisionContext context, AIProfile profile)
+    {
+        if (context.ToCall <= 0) return InvalidScore;
+
+        var score = 0.28f;
+        score += context.HandStrength * 0.95f;
+        score -= context.PotOdds * 0.45f;
+        score -= context.ChipPressure * 0.22f;
+        score += (1f - profile.Aggression) * 0.06f;
+        if (context.EnemyAllIn) score += context.HandStrength * 0.12f;
+        if (context.Spr < 1.2f) score += 0.05f;
+        return score;
+    }
+
+    private static float ScoreFold(BettingDecisionContext context, AIProfile profile)
+    {
+        if (context.ToCall <= 0) return InvalidScore;
+
+        var danger = context.PotOdds + context.ChipPressure * 0.8f;
+        var score  = 0.32f + danger;
+        score -= context.HandStrength * 1.15f;
+        score -= profile.Aggression * 0.18f;
+        if (context.HandStrength < 0.22f) score += 0.18f;
+        return score;
+    }
+
+    private static float ScoreRaise(BettingDecisionContext context, AIProfile profile)
+    {
+        if (context.OnlyCall) return InvalidScore;
+
+        var score = 0.34f;
+        score += context.HandStrength * 1.1f;
+        score += profile.Aggression * 0.4f;
+        score -= context.ChipPressure * 0.34f;
+        score -= context.PotOdds * 0.16f;
+
+        var bluffWindow = Mathf.Clamp01((0.55f - context.HandStrength) / 0.55f);
+        score += profile.BluffRate * bluffWindow * (context.ToCall == 0 ? 0.55f : 0.25f);
+
+        if (context.Spr > 2.0f) score += 0.08f;
+        if (context.Spr < 1.0f) score -= 0.1f;
+        if (context.PublicCount >= 4) score += 0.04f;
+        return score;
+    }
+
+    private static float ScoreAllIn(BettingDecisionContext context, AIProfile profile)
+    {
+        var emergency = 0f;
+        if (context.Self.Chips < context.Enemy.Chips) emergency += 0.14f;
+        if (context.Spr < 0.9f) emergency += 0.24f;
+        if (context.EnemyAllIn) emergency += 0.2f;
+
+        var score = 0.2f;
+        score += (context.HandStrength - profile.AllInThreshold) * 2.4f;
+        score += emergency * 0.58f;
+        score += profile.Aggression * 0.25f;
+
+        if (context.HandStrength < profile.AllInThreshold - 0.2f)
+            score -= 0.4f;
+        if (context.ToCall == 0 && context.HandStrength < 0.78f)
+            score -= 0.24f;
+
+        return score;
+    }
+
+    private static int CalculateRaiseAmount(BettingDecisionContext context, AIProfile profile)
+    {
+        var maxRaiseByStack = context.Self.Chips - context.ToCall;
+        if (maxRaiseByStack < context.MinRaise)
+            return 0;
+
+        var handWeight   = Mathf.Clamp01((context.HandStrength - WeakHandThreshold) / (1f - WeakHandThreshold));
+        var streetWeight = Mathf.Clamp01(context.PublicCount / 5f);
+        var potFactor    = Mathf.Lerp(profile.RaisePotFactorMin, profile.RaisePotFactorMax, handWeight);
+        potFactor += streetWeight * 0.12f * profile.Aggression;
+
+        if (context.Self.Chips < context.Enemy.Chips)
+            potFactor += 0.08f;
+        if (context.Spr < 1f)
+            potFactor -= 0.12f;
+
+        var baseline = Mathf.Max(context.MinRaise,
+                                 Mathf.RoundToInt((context.Pot + context.ToCall) * Mathf.Max(0.25f, potFactor)));
+        var bigBlind = Mathf.Max(1, DataStream.I?.CurGameSaveData?.BigBlind ?? 1);
+        var step     = Mathf.Max(1, bigBlind / 2);
+        baseline = Mathf.CeilToInt(baseline / (float)step) * step;
+
+        return Mathf.Clamp(baseline, context.MinRaise, maxRaiseByStack);
+    }
+
+    private bool TryUseJokerCard(Character self, BettingDecisionContext context, AIProfile profile)
+    {
+        if (self?.Attribute == null || !self.Attribute.CanUseAnyJoker())
+            return false;
+
+        var weakNeed     = Mathf.Clamp01((0.58f - context.HandStrength) / 0.58f);
+        var pressureNeed = Mathf.Clamp01(context.ChipPressure + context.PotOdds * 0.6f);
+        var lateStreet   = context.PublicCount >= 4 ? 0.1f : (context.PublicCount >= 3 ? 0.05f : 0f);
+
+        var useChance = profile.JokerUseBaseChance + weakNeed * 0.35f + pressureNeed * 0.22f + lateStreet;
+        if (context.HandStrength > StrongHandThreshold && context.ToCall == 0)
+            useChance -= 0.15f;
+        useChance = Mathf.Clamp01(useChance);
+
+        if (UnityEngine.Random.value > useChance)
+            return false;
+
+        var preferred = ResolvePreferredJoker(self, context);
+        if (self.Attribute.TryUseJokerCard(preferred))
+        {
+            Debug.Log($"{self.CharacterName} AI({self.AILevel}) used {preferred} Joker before betting.");
             return true;
         }
 
         return false;
     }
 
-    private bool TryUseMagicCard(Character self)
+    private static JokerKind ResolvePreferredJoker(Character self, BettingDecisionContext context)
     {
-        if (self?.Attribute == null) return false;
-        if (!self.Attribute.CanUseMagicCardNow()) return false;
+        if (self?.Attribute == null) return JokerKind.None;
 
-        var useChance = self.AILevel switch
-        {
-            AILevel.Junior       => 0.20f,
-            AILevel.Intermediate => 0.30f,
-            AILevel.Senior       => 0.40f,
-            AILevel.Boss         => 0.50f,
-            _                    => 0.30f
-        };
+        var attr         = self.Attribute;
+        var highPressure = context.EnemyAllIn || context.ToCall > Mathf.RoundToInt(self.Chips * 0.35f);
 
-        if (Random.value > useChance) return false;
+        if ((context.HandStrength < WeakHandThreshold || highPressure) && attr.CanUseJoker(JokerKind.Big))
+            return JokerKind.Big;
+
+        if (context.HandStrength >= StrongHandThreshold && attr.CanUseJoker(JokerKind.Small))
+            return JokerKind.Small;
+
+        if (attr.CanUseJoker(JokerKind.Small))
+            return JokerKind.Small;
+        if (attr.CanUseJoker(JokerKind.Big))
+            return JokerKind.Big;
+        return JokerKind.None;
+    }
+
+    private bool TryUseMagicCard(Character self, BettingDecisionContext context, AIProfile profile)
+    {
+        if (self?.Attribute == null || !self.Attribute.CanUseMagicCardNow())
+            return false;
+
+        var weakNeed   = Mathf.Clamp01((0.62f - context.HandStrength) / 0.62f);
+        var callStress = Mathf.Clamp01(context.ToCall / (float)Mathf.Max(1, self.Chips));
+        var lateStreet = context.PublicCount >= 3 ? 0.06f : 0f;
+
+        var useChance = profile.MagicUseBaseChance + weakNeed * 0.45f + callStress * 0.25f + lateStreet;
+        if (context.HandStrength > 0.82f && context.ToCall == 0)
+            useChance -= 0.2f;
+        useChance = Mathf.Clamp01(useChance);
+
+        if (UnityEngine.Random.value > useChance)
+            return false;
 
         if (self.Attribute.TryUseMagicCard())
         {
-            Debug.Log($"{self.CharacterName} AI 在下注前使用了一张魔法卡");
+            Debug.Log($"{self.CharacterName} AI({self.AILevel}) used a magic card before betting.");
             return true;
         }
 
         return false;
     }
 
-    private ActionType GetActionByLevel(Character self, float handStrength, int toCall)
-    {
-        return self.AILevel switch
-        {
-            AILevel.Junior       => JuniorIntention(self, handStrength, toCall),
-            AILevel.Intermediate => IntermediateIntention(self, handStrength, toCall),
-            AILevel.Senior       => SeniorIntention(self, handStrength, toCall),
-            AILevel.Boss         => BossIntention(self, handStrength, toCall),
-            _                    => Intention(self, handStrength, toCall)
-        };
-    }
-
-    #region 不同等级的AI决策逻辑
-
-    // 初级AI：完全基于阈值，比较保守，容易预测
-    private ActionType JuniorIntention(Character self, float handStrength, int toCall)
-    {
-        return handStrength switch
-        {
-            < 0.4f  => toCall > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.6f  => toCall <= 0 ? ActionType.Check : ActionType.Call,
-            < 0.85f => ActionType.Call,
-            < 0.95f => ActionType.Raise,
-            _       => ActionType.AllIn
-        };
-    }
-
-    // 中级AI：加入少许随机扰动，使其不那么容易被完全看透
-    private ActionType IntermediateIntention(Character self, float handStrength, int toCall)
-    {
-        var randomFactor = Random.Range(-0.05f, 0.05f);
-        var strength     = handStrength + randomFactor;
-
-        return strength switch
-        {
-            < 0.35f => toCall > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.55f => toCall <= 0 ? ActionType.Check : ActionType.Call,
-            < 0.8f  => ActionType.Call,
-            < 0.93f => ActionType.Raise,
-            _       => ActionType.AllIn
-        };
-    }
-
-    // 高级AI：更激进，会根据对手行为调整（如果对手表现弱则加注唬人）
-    private ActionType SeniorIntention(Character self, float handStrength, int toCall)
-    {
-        // 模拟更复杂的逻辑
-        var isBluffing = false;
-        if (handStrength < 0.3f && Random.value < 0.15f) // 15%几率在烂牌时诈唬
-        {
-            isBluffing = true;
-        }
-
-        if (isBluffing) return ActionType.Raise;
-
-        return handStrength switch
-        {
-            < 0.3f => toCall > 0
-                          ? ActionType.Fold
-                          : ActionType.Check,
-            < 0.5f  => ActionType.Call,
-            < 0.75f => Random.value < 0.3f ? ActionType.Raise : ActionType.Call,
-            < 0.9f  => ActionType.Raise,
-            _       => ActionType.AllIn
-        };
-    }
-
-    // Boss级AI：高度激进且聪明，结合诈唬、陷阱和精准计算
-    private ActionType BossIntention(Character self, float handStrength, int toCall)
-    {
-        // Boss可能会根据当前筹码量调整
-        var chipAdvantage = (float)self.Chips / (self.Enemy.Chips + 1);
-
-        // 如果筹码占优，更倾向于施压
-        if (chipAdvantage > 2.0f && handStrength > 0.4f)
-        {
-            if (Random.value < 0.4f) return ActionType.Raise;
-        }
-
-        // 陷阱逻辑：强牌时偶尔只是跟注，诱导对手投入更多
-        if (handStrength > 0.85f && Random.value < 0.2f)
-        {
-            return ActionType.Call;
-        }
-
-        return handStrength switch
-        {
-            < 0.25f => toCall > 50 ? ActionType.Fold : ActionType.Call,
-            < 0.45f => ActionType.Call,
-            < 0.7f  => ActionType.Raise,
-            < 0.9f  => ActionType.Raise,
-            _       => ActionType.AllIn
-        };
-    }
-
-    #endregion
-
     private void AIUseDice(Character character)
     {
-        //node 这里测试用AI系统,并且这里不能随机 如果是AI得考虑多方面
-        if (character == null || character.Attribute.HasUsedDice)
+        if (character == null || character.Attribute == null || character.Attribute.HasUsedDice)
+            return;
+
+        character.Attribute.HasUsedDice = true;
+        if (character.DiceCount <= 0)
         {
+            GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
             return;
         }
 
-        character.Attribute.HasUsedDice = true;
-        if (Use(character))
+        var profile      = GetProfile(character.AILevel);
+        var handStrength = EvaluateHandStrength(character);
+
+        if (!ShouldUseDice(character, handStrength, profile))
         {
-            var dice = character.Attribute.dicePackger.RandomList().FirstOrDefault();
-            if (dice != null)
-            {
-                character.Attribute.ExecuteUseDice(dice);
-            }
+            Debug.Log($"{character.CharacterName} AI({character.AILevel}) keeps dice this turn.");
+            GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
+            return;
         }
-        else
+
+        var dice = SelectBestDice(character, handStrength, profile);
+        if (dice == null)
         {
             GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
+            return;
         }
+
+        Debug.Log($"{character.CharacterName} AI({character.AILevel}) uses dice {dice.DiceType}({dice.Sides}).");
+        if (EnableDecisionLog)
+            Debug.Log($"[AI-Dice] {character.CharacterName}/{character.AILevel} hand={handStrength:F2} selected={dice.DiceType}({dice.Sides})");
+        character.Attribute.ExecuteUseDice(dice);
     }
 
-    #region 使用骰子AI逻辑
-
-    private bool Use(Character self)
+    private static bool ShouldUseDice(Character self, float handStrength, AIProfile profile)
     {
-        // 简单AI逻辑：如果有骰子可用，则掷骰子
-        if (self.DiceCount > 0)
-        {
-            Debug.Log($"{self.CharacterName} AI({self.AILevel})自动掷骰子。");
-            // 根据AI等级和手牌强度决定是否使用骰子
-            var handStrength = EvaluateHandStrength(self);
-
-            var useThreshold = self.AILevel switch
-            {
-                AILevel.Junior       => 0.4f,
-                AILevel.Intermediate => 0.5f,
-                AILevel.Senior       => 0.6f,
-                AILevel.Boss         => 0.7f,
-                _                    => 0.5f
-            };
-
-            // Boss 如果处于劣势会更倾向于用骰子
-            if (self.AILevel == AILevel.Boss && self.Chips < self.Enemy.Chips)
-            {
-                useThreshold += 0.1f;
-            }
-
-            if (handStrength < useThreshold)
-            {
-                Debug.Log($"{self.CharacterName} 由于手牌强度({handStrength:F2})低于阈值({useThreshold:F2})，AI决定使用骰子。");
-                return true;
-            }
-
-            Debug.Log($"{self.CharacterName} 牌力较强，AI选择不使用骰子。");
+        if (self == null || self.Attribute == null || self.DiceCount <= 0)
             return false;
-        }
 
-        Debug.Log($"{self.CharacterName} 没有可用的骰子。");
-        return false;
+        var attr        = self.Attribute;
+        var publicCount = DataStream.I?.CurGameSaveData?.PublicCard?.Count ?? 0;
+        var stageBonus = publicCount switch
+        {
+            3 => 0.05f,
+            4 => 0.08f,
+            5 => 0.12f,
+            _ => 0f
+        };
+
+        var chipDeficit = Mathf.Clamp01((self.Enemy.Chips - self.Chips) / (float)Mathf.Max(1, self.Enemy.Chips));
+        var needSwing   = Mathf.Clamp01((0.62f - handStrength) / 0.62f);
+
+        var buffBonus = 0f;
+        if (attr.ConvertBadToGood) buffBonus += 0.35f;
+        if (attr.LuckBonus > 0) buffBonus += Mathf.Clamp(attr.LuckBonus * 0.08f, 0f, 0.25f);
+
+        var riskPenalty = 0f;
+        if (attr.AllDiceBadThisRound) riskPenalty += 0.45f;
+        if (attr.ForceNextDiceBad || attr.ForceNextDiceBadPending) riskPenalty += 0.35f;
+
+        var useScore = profile.DiceUseBase + needSwing * 0.8f + chipDeficit * 0.5f + stageBonus + buffBonus - riskPenalty;
+        if (handStrength > 0.78f)
+            useScore -= 0.35f * (1f - profile.DiceRiskTolerance);
+
+        useScore = Mathf.Clamp01(useScore);
+        return UnityEngine.Random.value < useScore;
     }
 
-    #endregion
-
-
-    #region 下注AI逻辑
-
-    /// <summary>
-    ///     处理对手已弃牌或全下的特殊情况
-    /// </summary>
-    private void HandleSpecialCase(Character self, int toCall, int toRise)
+    private static DiceAttribute SelectBestDice(Character self, float handStrength, AIProfile profile)
     {
-        // 如果已经采取行动则不需要再决策
-        if (!self.HasActed)
+        if (self?.Attribute?.dicePackger == null || self.Attribute.dicePackger.Count == 0)
+            return null;
+
+        var attr        = self.Attribute;
+        var chipDeficit = Mathf.Clamp01((self.Enemy.Chips - self.Chips) / (float)Mathf.Max(1, self.Enemy.Chips));
+        var targetSides = Mathf.Lerp(6f, 14f, Mathf.Clamp01((1f - handStrength) * 0.65f + chipDeficit * 0.35f));
+
+        if (attr.ConvertBadToGood) targetSides += 4f;
+        if (attr.LuckBonus > 0) targetSides += Mathf.Min(3f, attr.LuckBonus * 0.8f);
+
+        if (attr.AllDiceBadThisRound || attr.ForceNextDiceBad || attr.ForceNextDiceBadPending)
+            targetSides = Mathf.Lerp(4f, 8f, profile.DiceRiskTolerance * 0.25f);
+
+        if (handStrength > StrongHandThreshold)
+            targetSides = Mathf.Lerp(targetSides, 6f, 0.8f);
+
+        targetSides = Mathf.Clamp(targetSides, 4f, 20f);
+
+        DiceAttribute bestDice = null;
+        var bestScore = float.NegativeInfinity;
+
+        foreach (var dice in attr.dicePackger)
         {
-            if (self.Enemy.ActionType == ActionType.Fold)
+            if (dice == null) continue;
+
+            var score = -Mathf.Abs(dice.Sides - targetSides);
+            if (dice.Sides >= 10) score += (profile.DiceRiskTolerance - 0.5f) * 0.6f;
+            if (dice.Sides <= 6) score += (1f - profile.DiceRiskTolerance) * 0.45f;
+            score += UnityEngine.Random.Range(-profile.RandomJitter * 0.35f, profile.RandomJitter * 0.35f);
+
+            if (score > bestScore)
             {
-                // 对手弃牌，直接获胜
-                self.HasActed = true;
-                Debug.Log($"{self.CharacterName} 自动获胜 - 对手已弃牌");
-            }
-            else if (self.Enemy.ActionType == ActionType.AllIn)
-            {
-                // 对手全下，需要决定是否跟注
-                var handStrength = EvaluateHandStrength(self);
-                var selfAction   = Intention(self, handStrength, toCall);
-                SetAction(self, toCall, toRise, selfAction);
+                bestScore = score;
+                bestDice  = dice;
             }
         }
 
-        // 触发下一个游戏状态
-        DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
+        return bestDice;
+    }
+
+    private static AIProfile GetProfile(AILevel level)
+    {
+        var op = GameOperation.I;
+        if (op == null)
+            return GetFallbackProfile(level);
+
+        var tuning = op.GetAIProfile(level);
+        if (tuning == null)
+            return GetFallbackProfile(level);
+
+        var fallback = GetFallbackProfile(level);
+        return new AIProfile
+        {
+            Aggression         = ClampOrFallback01(tuning.Aggression, fallback.Aggression),
+            BluffRate          = ClampOrFallback01(tuning.BluffRate, fallback.BluffRate),
+            RandomJitter       = ClampOrFallback(tuning.RandomJitter, 0f, 0.5f, fallback.RandomJitter),
+            DiceUseBase        = ClampOrFallback01(tuning.DiceUseBase, fallback.DiceUseBase),
+            DiceRiskTolerance  = ClampOrFallback01(tuning.DiceRiskTolerance, fallback.DiceRiskTolerance),
+            AllInThreshold     = ClampOrFallback01(tuning.AllInThreshold, fallback.AllInThreshold),
+            RaisePotFactorMin  = ClampOrFallback(tuning.RaisePotFactorMin, 0.1f, 2f, fallback.RaisePotFactorMin),
+            RaisePotFactorMax  = ClampOrFallback(tuning.RaisePotFactorMax, 0.1f, 2.5f, fallback.RaisePotFactorMax),
+            MagicUseBaseChance = ClampOrFallback01(tuning.MagicUseBaseChance, fallback.MagicUseBaseChance),
+            JokerUseBaseChance = ClampOrFallback01(tuning.JokerUseBaseChance, fallback.JokerUseBaseChance)
+        };
+    }
+
+    private static AIProfile GetFallbackProfile(AILevel level)
+    {
+        return level switch
+        {
+            AILevel.Junior => new AIProfile
+            {
+                Aggression = 0.24f,
+                BluffRate = 0.03f,
+                RandomJitter = 0.26f,
+                DiceUseBase = 0.36f,
+                DiceRiskTolerance = 0.3f,
+                AllInThreshold = 0.9f,
+                RaisePotFactorMin = 0.45f,
+                RaisePotFactorMax = 0.8f,
+                MagicUseBaseChance = 0.2f,
+                JokerUseBaseChance = 0.14f
+            },
+            AILevel.Intermediate => new AIProfile
+            {
+                Aggression = 0.45f,
+                BluffRate = 0.08f,
+                RandomJitter = 0.17f,
+                DiceUseBase = 0.48f,
+                DiceRiskTolerance = 0.48f,
+                AllInThreshold = 0.82f,
+                RaisePotFactorMin = 0.5f,
+                RaisePotFactorMax = 1.0f,
+                MagicUseBaseChance = 0.28f,
+                JokerUseBaseChance = 0.22f
+            },
+            AILevel.Senior => new AIProfile
+            {
+                Aggression = 0.62f,
+                BluffRate = 0.16f,
+                RandomJitter = 0.1f,
+                DiceUseBase = 0.56f,
+                DiceRiskTolerance = 0.63f,
+                AllInThreshold = 0.74f,
+                RaisePotFactorMin = 0.58f,
+                RaisePotFactorMax = 1.25f,
+                MagicUseBaseChance = 0.36f,
+                JokerUseBaseChance = 0.31f
+            },
+            AILevel.Boss => new AIProfile
+            {
+                Aggression = 0.78f,
+                BluffRate = 0.24f,
+                RandomJitter = 0.06f,
+                DiceUseBase = 0.64f,
+                DiceRiskTolerance = 0.8f,
+                AllInThreshold = 0.68f,
+                RaisePotFactorMin = 0.65f,
+                RaisePotFactorMax = 1.45f,
+                MagicUseBaseChance = 0.44f,
+                JokerUseBaseChance = 0.4f
+            },
+            _ => new AIProfile
+            {
+                Aggression = 0.45f,
+                BluffRate = 0.08f,
+                RandomJitter = 0.17f,
+                DiceUseBase = 0.48f,
+                DiceRiskTolerance = 0.48f,
+                AllInThreshold = 0.82f,
+                RaisePotFactorMin = 0.5f,
+                RaisePotFactorMax = 1.0f,
+                MagicUseBaseChance = 0.28f,
+                JokerUseBaseChance = 0.22f
+            }
+        };
+    }
+
+    private static float ClampOrFallback(float value, float min, float max, float fallback)
+    {
+        if (float.IsNaN(value) || float.IsInfinity(value))
+            return Mathf.Clamp(fallback, min, max);
+        return Mathf.Clamp(value, min, max);
+    }
+
+    private static float ClampOrFallback01(float value, float fallback)
+    {
+        return ClampOrFallback(value, 0f, 1f, fallback);
+    }
+
+    private float EvaluateHandStrength(Character self)
+    {
+        var allCards = BuildEvaluationCards(self);
+        if (allCards.Count <= 0) return 0.1f;
+
+        return allCards.Count <= 2
+                   ? EvaluatePreFlop(allCards)
+                   : EvaluatePostFlop(allCards);
+    }
+
+    private static List<SaveSystemClass.CardInHand> BuildEvaluationCards(Character self)
+    {
+        var allCards = new List<SaveSystemClass.CardInHand>();
+        if (self?.Attribute?.HandCards != null && self.Attribute.HandCards.Count > 0)
+        {
+            foreach (var card in self.Attribute.HandCards)
+            {
+                if (card == null) continue;
+                allCards.Add(new SaveSystemClass.CardInHand
+                {
+                    Suits  = card.Suit,
+                    Number = card.NumberInt
+                });
+            }
+        }
+        else if (self != null && DataStream.I != null)
+        {
+            var fromSave = self.IsPlayer
+                               ? DataStream.I.PlayerSaveData?.CardInHand
+                               : DataStream.I.NpcSaveData?.CardInHand;
+            if (fromSave != null)
+                allCards.AddRange(fromSave);
+        }
+
+        if (DataStream.I?.CurGameSaveData?.PublicCard != null)
+            allCards.AddRange(DataStream.I.CurGameSaveData.PublicCard);
+
+        return allCards;
+    }
+
+    private static float EvaluatePreFlop(List<SaveSystemClass.CardInHand> cards)
+    {
+        if (cards == null || cards.Count < 2) return 0.1f;
+
+        var card1    = cards[0].Number;
+        var card2    = cards[1].Number;
+        var suit1    = cards[0].Suits;
+        var suit2    = cards[1].Suits;
+        var isSuited = suit1 == suit2 && suit1 != Suits.None;
+
+        if (card1 > card2) (card1, card2) = (card2, card1);
+
+        if (card1 == card2)
+        {
+            if (card1 >= 11) return 0.9f;
+            if (card1 >= 8) return 0.75f;
+            return 0.6f;
+        }
+
+        if (card2 >= 11)
+        {
+            if (card1 >= 10)
+                return isSuited ? 0.8f : 0.7f;
+            if (card1 >= 8)
+                return isSuited ? 0.7f : 0.6f;
+            return isSuited ? 0.6f : 0.5f;
+        }
+
+        if (card2 - card1 <= 2 && card1 >= 8)
+            return isSuited ? 0.65f : 0.55f;
+        if (card2 - card1 <= 3)
+            return isSuited ? 0.5f : 0.4f;
+
+        return isSuited ? 0.4f : 0.3f;
+    }
+
+    private static float EvaluatePostFlop(List<SaveSystemClass.CardInHand> allCards)
+    {
+        if (allCards == null || allCards.Count == 0) return 0.1f;
+
+        var hasPair         = false;
+        var hasTrips        = false;
+        var hasStraightDraw = false;
+        var hasFlushDraw    = false;
+
+        var valueCount = new Dictionary<int, int>();
+        foreach (var card in allCards)
+        {
+            if (!valueCount.ContainsKey(card.Number))
+                valueCount[card.Number] = 0;
+            valueCount[card.Number]++;
+        }
+
+        var pairCount = 0;
+        foreach (var count in valueCount.Values)
+        {
+            if (count == 2) pairCount++;
+            if (count == 3) hasTrips = true;
+            if (count == 4) return 0.95f;
+        }
+
+        hasPair = pairCount > 0;
+
+        var suitCount = new Dictionary<Suits, int>();
+        foreach (var card in allCards)
+        {
+            if (card.Suits == Suits.None) continue;
+            if (!suitCount.ContainsKey(card.Suits))
+                suitCount[card.Suits] = 0;
+            suitCount[card.Suits]++;
+        }
+
+        foreach (var count in suitCount.Values)
+        {
+            if (count >= 5) return 0.9f;
+            if (count == 4) hasFlushDraw = true;
+        }
+
+        var sortedValues = allCards.Select(c => c.Number).Distinct().OrderBy(v => v).ToList();
+
+        for (var i = 0; i <= sortedValues.Count - 5; i++)
+            if (sortedValues[i + 4] - sortedValues[i] == 4)
+                return 0.85f;
+
+        for (var i = 0; i <= sortedValues.Count - 4; i++)
+            if (sortedValues[i + 3] - sortedValues[i] == 3)
+            {
+                hasStraightDraw = true;
+                break;
+            }
+
+        if (hasTrips && hasPair) return 0.88f;
+        if (hasTrips) return 0.8f;
+        if (pairCount >= 2) return 0.75f;
+        if (hasPair) return 0.6f;
+
+        if (hasFlushDraw && hasStraightDraw) return 0.7f;
+        if (hasFlushDraw) return 0.65f;
+        if (hasStraightDraw) return 0.6f;
+
+        if (sortedValues.Count == 0) return 0.3f;
+        if (sortedValues.Max() >= 13) return 0.45f;
+        if (sortedValues.Max() >= 10) return 0.4f;
+        return 0.3f;
     }
 
     private void SetAction(Character self, int call, int raise, ActionType action)
@@ -298,201 +754,27 @@ public class AISystem : BaseSystem
         {
             case ActionType.Check:
                 GlobalEventCenter.BettingSystemCheck.Invoke(self);
-                // _bettingSystem.Check(self);
                 break;
             case ActionType.Call:
                 self.WantToBet = call;
                 GlobalEventCenter.BettingSystemCall.Invoke(self);
-                // _bettingSystem.Call(self);
                 break;
             case ActionType.Raise:
                 self.WantToBet = raise;
                 GlobalEventCenter.BettingSystemRaise.Invoke(self);
-                // _bettingSystem.Raise(self);
                 break;
             case ActionType.Fold:
                 GlobalEventCenter.BettingSystemFold.Invoke(self);
-                // _bettingSystem.Fold(self);
                 break;
             case ActionType.AllIn:
                 GlobalEventCenter.BettingSystemAllIn.Invoke(self);
-                // _bettingSystem.AllIn(self);
                 break;
             case ActionType.None:
             default:
-                Debug.LogError("无操作,有BUG");
+                Debug.LogError("AI produced an invalid betting action.");
                 break;
         }
     }
-
-    private float EvaluateHandStrength(Character self)
-    {
-        // 结合手牌和公共牌
-        var allCards = new List<SaveSystemClass.CardInHand>();
-        if (self.IsPlayer)
-        {
-            allCards.AddRange(DataStream.I._playerSaveData.CardInHand);
-        }
-        else
-        {
-            allCards.AddRange(DataStream.I._npcSaveData.CardInHand);
-        }
-
-        allCards.AddRange(DataStream.I.CurGameSaveData.PublicCard);
-        // 初始化手牌强度
-        var handStrength = 0.0f;
-        var totalCards   = allCards.Count;
-
-        // 根据不同阶段采用不同的评估策略
-        handStrength = totalCards <= 2
-                           ? EvaluatePreFlop(allCards)
-                           : EvaluatePostFlop(allCards);
-        return handStrength;
-    }
-
-    // 翻牌前评估（只有两张手牌时）
-    private float EvaluatePreFlop(List<SaveSystemClass.CardInHand> cards)
-    {
-        if (cards.Count < 2) return 0.1f;
-
-        // 获取两张手牌
-        var card1    = cards[0].Number;
-        var card2    = cards[1].Number;
-        var suit1    = cards[0].Suits;
-        var suit2    = cards[1].Suits;
-        var isSuited = suit1 == suit2 && suit1 != Suits.None;
-
-        // 将牌面值从小到大排序
-        if (card1 > card2) (card1, card2) = (card2, card1);
-
-        // 特定强牌型评分
-        // 1. 高对：AA、KK、QQ、JJ
-        if (card1 == card2) // 对子
-        {
-            if (card1 >= 11) return 0.9f; // AA, KK, QQ, JJ
-            if (card1 >= 8) return 0.75f; // TT, 99, 88
-            return 0.6f;                  // 小对
-        }
-
-        // 2. 高牌组合：AK, AQ, AJ, KQ
-        if (card2 >= 11) // 有A、K、Q
-        {
-            if (card1 >= 10) // AK, AQ, AJ, KQ, KJ, QJ
-                return isSuited ? 0.8f : 0.7f;
-
-            if (card1 >= 8) // AT, A9, A8, KT, K9, K8
-                return isSuited ? 0.7f : 0.6f;
-
-            // Ax, Kx
-            return isSuited ? 0.6f : 0.5f;
-        }
-
-        // 3. 中等连牌
-        if (card2 - card1 <= 2 && card1 >= 8) // T9, 98, JT, etc.
-            return isSuited ? 0.65f : 0.55f;
-
-        // 4. 小连牌或间隔牌
-        if (card2 - card1 <= 3) return isSuited ? 0.5f : 0.4f;
-
-        // 5. 其他情况
-        return isSuited ? 0.4f : 0.3f;
-    }
-
-    // 翻牌后评估（有公共牌时）
-    private float EvaluatePostFlop(List<SaveSystemClass.CardInHand> allCards)
-    {
-        // 统计同花、顺子可能性
-        var hasPair         = false;
-        var hasTrips        = false;
-        var hasStraightDraw = false;
-        var hasFlushDraw    = false;
-
-        // 1. 计算同数值牌的数量
-        var valueCount = new Dictionary<int, int>();
-        foreach (var card in allCards)
-        {
-            if (!valueCount.ContainsKey(card.Number)) valueCount[card.Number] = 0;
-
-            valueCount[card.Number]++;
-        }
-
-        // 检查对子、三条、四条
-        var pairCount = 0;
-        foreach (var count in valueCount.Values)
-        {
-            if (count == 2) pairCount++;
-            if (count == 3) hasTrips = true;
-            if (count == 4) return 0.95f; // 四条，非常强
-        }
-
-        hasPair = pairCount > 0;
-
-        // 2. 计算同花可能性
-        var suitCount = new Dictionary<Suits, int>();
-        foreach (var card in allCards)
-        {
-            if (card.Suits == Suits.None) continue;
-            if (!suitCount.ContainsKey(card.Suits)) suitCount[card.Suits] = 0;
-
-            suitCount[card.Suits]++;
-        }
-
-        // 检查同花或同花听牌
-        foreach (var count in suitCount.Values)
-        {
-            if (count >= 5) return 0.9f;         // 同花
-            if (count == 4) hasFlushDraw = true; // 差一张同花
-        }
-
-        // 3. 检查顺子可能性（简化版）
-        var sortedValues = allCards.Select(c => c.Number).Distinct().OrderBy(v => v).ToList();
-
-        // 检查是否有顺子
-        for (var i = 0; i <= sortedValues.Count - 5; i++)
-            if (sortedValues[i + 4] - sortedValues[i] == 4) // 连续5张
-                return 0.85f;                               // 顺子
-
-        // 检查顺子听牌（简化，只检查是否有4张连续）
-        for (var i = 0; i <= sortedValues.Count - 4; i++)
-            if (sortedValues[i + 3] - sortedValues[i] == 3) // 连续4张
-            {
-                hasStraightDraw = true;
-                break;
-            }
-
-        // 4. 组合牌型评分
-        if (hasTrips && hasPair) return 0.88f; // 葫芦
-        if (hasTrips) return 0.8f;             // 三条
-        if (pairCount >= 2) return 0.75f;      // 两对
-        if (hasPair) return 0.6f;              // 一对
-
-        // 5. 听牌情况评分
-        if (hasFlushDraw && hasStraightDraw) return 0.7f; // 同花顺听牌
-        if (hasFlushDraw) return 0.65f;                   // 同花听牌
-        if (hasStraightDraw) return 0.6f;                 // 顺子听牌
-
-        // 6. 高牌情况
-        if (sortedValues.Max() >= 13) return 0.45f; // 有A或K的高牌
-        if (sortedValues.Max() >= 10) return 0.4f;  // 有J或Q的高牌
-
-        // 7. 弱牌
-        return 0.3f;
-    }
-
-    private ActionType Intention(Character self, float intention, int toCall)
-    {
-        // 这是一个通用的基础逻辑，如果AI等级没有匹配到特定逻辑时使用
-        return intention switch
-        {
-            < 0.3f  => toCall > 0 ? ActionType.Fold : ActionType.Check,
-            < 0.5f  => toCall <= 0 ? ActionType.Check : ActionType.Call,
-            < 0.8f  => ActionType.Call,
-            < 0.95f => ActionType.Raise,
-            _       => ActionType.AllIn
-        };
-    }
-
-    #endregion
 
     protected override void EventListener()
     {

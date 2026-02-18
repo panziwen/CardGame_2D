@@ -95,10 +95,10 @@ public class DiceSystem : BaseSystem
     {
         return rarity switch
         {
-            DiceRarity.Common   => GetRandomDiceTypeByWeight(CommonDiceWeight),
-            DiceRarity.Advanced => GetRandomDiceTypeByWeight(AdvancedDiceWeight),
-            DiceRarity.Rare     => GetRandomDiceTypeByWeight(RareDiceWeight),
-            _                   => GetRandomDiceTypeByWeight(CommonDiceWeight),
+            DiceRarity.Common   => GetRandomDiceTypeByWeight(GetUnlockedWeight(CommonDiceWeight)),
+            DiceRarity.Advanced => GetRandomDiceTypeByWeight(GetUnlockedWeight(AdvancedDiceWeight)),
+            DiceRarity.Rare     => GetRandomDiceTypeByWeight(GetUnlockedWeight(RareDiceWeight)),
+            _                   => GetRandomDiceTypeByWeight(GetUnlockedWeight(CommonDiceWeight)),
         };
     }
 
@@ -121,17 +121,62 @@ public class DiceSystem : BaseSystem
     {
         if (diceWeight == null || diceWeight.Count == 0)
             throw new ArgumentException("Dice weight map must not be null or empty.");
-        var rand       = Random.value;
+
+        var totalWeight = 0f;
+        foreach (var o in diceWeight)
+            totalWeight += Mathf.Max(0f, o.Value);
+        if (totalWeight <= 0f)
+            return diceWeight.First().Key;
+
+        var rand       = Random.value * totalWeight;
         var cumulative = 0f;
         foreach (var o in diceWeight)
         {
-            cumulative += o.Value;
+            cumulative += Mathf.Max(0f, o.Value);
             if (rand < cumulative)
                 return o.Key;
         }
 
         // 闃叉鍥犳诞鐐规暟绮惧害闂閬楁紡
         return diceWeight.Last().Key;
+    }
+
+    private static Dictionary<DiceType, float> GetUnlockedWeight(Dictionary<DiceType, float> source)
+    {
+        if (source == null || source.Count == 0)
+            return source;
+
+        var result = new Dictionary<DiceType, float>();
+        foreach (var pair in source)
+        {
+            if (DataStream.I == null || DataStream.I.IsDiceUnlocked(pair.Key))
+                result[pair.Key] = pair.Value;
+        }
+
+        if (result.Count > 0)
+            return result;
+
+        // Fallback: if this rarity has no unlocked dice, use any unlocked progression dice.
+        var fallback = new Dictionary<DiceType, float>();
+        AddUnlockedWeight(fallback, CommonDiceWeight);
+        AddUnlockedWeight(fallback, AdvancedDiceWeight);
+        AddUnlockedWeight(fallback, RareDiceWeight);
+        return fallback.Count > 0 ? fallback : source;
+    }
+
+    private static void AddUnlockedWeight(Dictionary<DiceType, float> target, Dictionary<DiceType, float> source)
+    {
+        if (target == null || source == null) return;
+        foreach (var pair in source)
+        {
+            if (DataStream.I != null && !DataStream.I.IsDiceUnlocked(pair.Key))
+                continue;
+
+            if (target.TryGetValue(pair.Key, out var current))
+                target[pair.Key] = current + pair.Value;
+            else
+                target[pair.Key] = pair.Value;
+        }
     }
 
     private void CreateAllDicePackage(List<DiceAttribute> commonDice, List<DiceAttribute> advancedDice,
@@ -342,6 +387,17 @@ public class DiceSystem : BaseSystem
     private void CharacterUseDice(CharacterAttribute characterAttribute)
     {
         if (PlayerAtt == null || NpcAtt == null) return;
+        if (characterAttribute == null) return;
+
+        // Safety: if actor has no dice, auto-complete this dice turn to avoid flow deadlock.
+        if (characterAttribute.dicePackger == null || characterAttribute.dicePackger.Count == 0)
+        {
+            characterAttribute.HasUsedDice = true;
+            _pendingDiceActor = null;
+            GlobalEventCenter.TurnActionCompleted.Invoke(characterAttribute);
+            return;
+        }
+
         _pendingDiceActor = characterAttribute;
         characterAttribute.Event.CharacterUseDice.Invoke();
     }

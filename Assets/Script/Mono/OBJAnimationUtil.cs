@@ -16,7 +16,16 @@ public static class OBJAnimationUtil
     /// </summary>
     public static void FlipAni(CardCell card, Action action = null)
     {
-        if (card == null || s_FlippingCards.Contains(card)) return;
+        if (card == null) return;
+        if (s_FlippingCards.Contains(card))
+        {
+            // Reused pooled card may leave stale flag in static set.
+            if (!card.IsFlipping)
+                s_FlippingCards.Remove(card);
+            else
+                return;
+        }
+
         s_FlippingCards.Add(card);
 
         card.transform.DOKill(false);
@@ -39,19 +48,41 @@ public static class OBJAnimationUtil
 
         seq.Append(card.transform.DOScaleX(originScale.x, duration * 0.55f).SetEase(Ease.OutBack));
 
+        var callbackInvoked = false;
+        void InvokeFinishOnce()
+        {
+            if (callbackInvoked) return;
+            callbackInvoked = true;
+            action?.Invoke();
+        }
+
         seq.OnComplete(() =>
         {
-            card.transform.localScale = originScale;
-            card.IsFlipping              = false;
+            if (card != null && card.transform != null)
+            {
+                card.transform.localScale = originScale;
+                card.IsFlipping           = false;
+            }
             s_FlippingCards.Remove(card);
-            action?.Invoke();
+            InvokeFinishOnce();
         });
 
         seq.OnKill(() =>
         {
-            card.transform.localScale = originScale;
-            card.IsFlipping = false;
+            if (card != null && card.transform != null)
+            {
+                card.transform.localScale = originScale;
+                card.IsFlipping           = false;
+                // If tween was killed before midpoint callback toggled face,
+                // force final face state so flow won't block on "still face down".
+                if (card.IsFaceUp == isFront)
+                {
+                    card.IsFaceUp = !isFront;
+                    card.ShowAndHide();
+                }
+            }
             s_FlippingCards.Remove(card);
+            InvokeFinishOnce();
         });
     }
 
@@ -108,13 +139,43 @@ public static class OBJAnimationUtil
             }, 1f, moveDuration)
             .SetEase(Ease.OutCubic);
 
+        var arrivedInvoked = false;
+        void InvokeArrivedOnce(bool keepLayout)
+        {
+            if (arrivedInvoked) return;
+            arrivedInvoked = true;
+
+            if (rt != null)
+            {
+                rt.localRotation = Quaternion.identity;
+                rt.localScale    = Vector3.one;
+                if (keepLayout)
+                    rt.anchoredPosition = target;
+            }
+
+            if (keepLayout)
+            {
+                try
+                {
+                    AddCard(card);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"SendCardUI AddCard failed: {ex}");
+                }
+            }
+
+            onArrived?.Invoke();
+        }
+
         posTween.OnComplete(() =>
         {
-            rt.anchoredPosition = target;
-            rt.localRotation    = Quaternion.identity;
-            rt.localScale       = Vector3.one;
-            AddCard(card);
-            onArrived?.Invoke();
+            InvokeArrivedOnce(keepLayout: true);
+        });
+
+        posTween.OnKill(() =>
+        {
+            InvokeArrivedOnce(keepLayout: false);
         });
 
         return posTween;
@@ -122,14 +183,19 @@ public static class OBJAnimationUtil
 
     public static void AddCard(CardCell card)
     {
-        if (characterCards.ContainsKey(card.owner) == false)
+        if (!IsValidLayoutCard(card)) return;
+        if (card.owner == BelongTo.Public) return;
+
+        CleanupInvalidCards(card.owner);
+        if (!characterCards.TryGetValue(card.owner, out var cards) || cards == null)
         {
-            characterCards.Add(card.owner, new List<CardCell>());
+            cards = new List<CardCell>();
+            characterCards[card.owner] = cards;
         }
 
-        if (!characterCards[card.owner].Contains(card))
+        if (!cards.Contains(card))
         {
-            characterCards[card.owner].Add(card);
+            cards.Add(card);
         }
 
         ArrangeCards(card.owner);
@@ -137,12 +203,23 @@ public static class OBJAnimationUtil
 
     public static void RemoveCard(CardCell card)
     {
+        if (card == null) return;
+
         if (characterCards.TryGetValue(card.owner, out var list))
         {
             if (list.Remove(card))
             {
                 ArrangeCards(card.owner);
             }
+        }
+
+        // owner changed or reset-to-pool cases: try remove from all buckets.
+        var keys = characterCards.Keys.ToList();
+        foreach (var key in keys)
+        {
+            if (!characterCards.TryGetValue(key, out var cards) || cards == null) continue;
+            if (cards.Remove(card))
+                ArrangeCards(key);
         }
     }
 
@@ -154,6 +231,8 @@ public static class OBJAnimationUtil
     private static void ArrangeCards(BelongTo owner)
     {
         if (!characterCards.TryGetValue(owner, out var cards) || cards.Count == 0) return;
+        CleanupInvalidCards(owner);
+        if (!characterCards.TryGetValue(owner, out cards) || cards.Count == 0) return;
 
         // 公共牌可能不需要扇形排列，直接使用原本位置即可，这里可以根据需要扩展
         if (owner == BelongTo.Public) return;
@@ -168,7 +247,11 @@ public static class OBJAnimationUtil
         for (var i = 0; i < count; i++)
         {
             var card      = cards[i];
-            var rt        = (RectTransform)card.box.transform;
+            if (!IsValidLayoutCard(card)) continue;
+
+            var rt = card.box.transform as RectTransform;
+            if (rt == null) continue;
+
             var targetZ   = startAngle + i * angleStep;
             var targetPos = card.box.posOrigin;
 
@@ -185,7 +268,7 @@ public static class OBJAnimationUtil
 
     public static void UpAndResetPos(CardCell card)
     {
-        if (card == null || card.box == null) return;
+        if (!IsValidLayoutCard(card)) return;
         var rt = (RectTransform)card.box.transform;
         rt.DOKill();
 
@@ -203,6 +286,36 @@ public static class OBJAnimationUtil
     public static void ReSetCardInHand(CardCell card)
     {
         if (card == null || card.owner == BelongTo.No) return;
+        if (!IsValidLayoutCard(card))
+        {
+            RemoveCard(card);
+            return;
+        }
+
         ArrangeCards(card.owner);
+    }
+
+    public static void CleanupCardRuntimeState(CardCell card)
+    {
+        if (card == null) return;
+        s_FlippingCards.Remove(card);
+        RemoveCard(card);
+    }
+
+    private static bool IsValidLayoutCard(CardCell card)
+    {
+        return card != null &&
+               card.owner != BelongTo.No &&
+               card.box != null &&
+               card.box.transform != null;
+    }
+
+    private static void CleanupInvalidCards(BelongTo owner)
+    {
+        if (!characterCards.TryGetValue(owner, out var cards) || cards == null) return;
+
+        cards.RemoveAll(card => !IsValidLayoutCard(card) || card.owner != owner);
+        if (cards.Count == 0)
+            characterCards.Remove(owner);
     }
 }

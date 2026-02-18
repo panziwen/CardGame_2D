@@ -9,8 +9,6 @@ public class TableSystem : BaseSystem
     private readonly List<CardCell>      _allCardCells = new();
     private          AllGameUseDataSet   _allGameUseDataSet;
     private          GameState           CurrentState { get; set; } = GameState.NotStarted;
-    private          int                 PlayerCardCount => DataStream.I.PlayerAtt.HandCards.Count;
-    private          int                 NpcCardCount    => DataStream.I.NpcAtt.HandCards.Count;
     private          CharacterAttribute  PlayerAtt       => DataStream.I.PlayerAtt;
     private          CharacterAttribute  NpcAtt          => DataStream.I.NpcAtt;
     private          TableView           Table           { get; set; }
@@ -24,6 +22,11 @@ public class TableSystem : BaseSystem
     private int      _phaseDealtCount;
     private BelongTo _currentBelong;
     private bool     _isDealing;
+    private int      _holePlayerDealt;
+    private int      _holeNpcDealt;
+    private bool     _waitingDealAck;
+    private int      _dealAckToken;
+    private Coroutine _dealAckFallbackCoroutine;
 
     public void Init(AllGameUseDataSet allGameUseDataSet)
     {
@@ -75,6 +78,10 @@ public class TableSystem : BaseSystem
         _usedDiceCells.Clear();
         _lastDealBelongTo.Clear();
         _isDealing = false;
+        _holePlayerDealt = 0;
+        _holeNpcDealt    = 0;
+        _waitingDealAck  = false;
+        StopDealAckFallback();
         OBJAnimationUtil.ClearHand();
     }
 
@@ -103,6 +110,10 @@ public class TableSystem : BaseSystem
         _usedDiceCells.Clear();
         _lastDealBelongTo.Clear();
         _isDealing = false;
+        _holePlayerDealt = 0;
+        _holeNpcDealt    = 0;
+        _waitingDealAck  = false;
+        StopDealAckFallback();
 
         if (Table != null)
             Table.RecycleAllDice();
@@ -128,6 +139,10 @@ public class TableSystem : BaseSystem
         _phaseTargetCount = GetPhaseTargetCount(phase);
         _lastDealBelongTo.Clear();
         _currentBelong = BelongTo.No;
+        _holePlayerDealt = 0;
+        _holeNpcDealt    = 0;
+        _waitingDealAck  = false;
+        StopDealAckFallback();
 
         if (PlayerAtt != null) PlayerAtt.HasUsedDice = false;
         if (NpcAtt != null) NpcAtt.HasUsedDice = false;
@@ -196,13 +211,36 @@ public class TableSystem : BaseSystem
     private void OnOneCardDealt()
     {
         if (!_isDealing) return;
+        if (!_waitingDealAck)
+        {
+            if (_phaseDealtCount >= _phaseTargetCount &&
+                CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
+            {
+                OnDealPhaseFinished();
+            }
+
+            return;
+        }
+        _waitingDealAck = false;
+        StopDealAckFallback();
         _phaseDealtCount++;
+        switch (_currentBelong)
+        {
+            case BelongTo.Player:
+                _holePlayerDealt++;
+                break;
+            case BelongTo.Npc:
+                _holeNpcDealt++;
+                break;
+        }
         _lastDealBelongTo.Add(_currentBelong);
         TryDealNext();
     }
 
     private void DrawOneCard()
     {
+        _waitingDealAck = true;
+        StartDealAckFallback();
         var owner = _currentBelong == BelongTo.No ? BelongTo.Public : _currentBelong;
         GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(owner);
     }
@@ -211,13 +249,23 @@ public class TableSystem : BaseSystem
     {
         if (CurrentState == GameState.DealHoleCards)
         {
-            if (PlayerCardCount >= 2 && NpcCardCount >= 2)
+            if (_holePlayerDealt >= 2 && _holeNpcDealt >= 2)
                 return BelongTo.No;
 
-            if (_lastDealBelongTo.Count == 0)
-                return PlayerCardCount <= NpcCardCount ? BelongTo.Player : BelongTo.Npc;
+            var playerFirst = PlayerAtt == null || NpcAtt == null || PlayerAtt.SelfSaveData.IsDealer;
+            var firstBelong = playerFirst ? BelongTo.Player : BelongTo.Npc;
+            var secondBelong = firstBelong == BelongTo.Player ? BelongTo.Npc : BelongTo.Player;
+            var firstCount = firstBelong == BelongTo.Player ? _holePlayerDealt : _holeNpcDealt;
+            var secondCount = secondBelong == BelongTo.Player ? _holePlayerDealt : _holeNpcDealt;
 
-            return LastDealBelongTo == BelongTo.Player ? BelongTo.Npc : BelongTo.Player;
+            if (firstCount < 2 && firstCount <= secondCount)
+                return firstBelong;
+            if (secondCount < 2)
+                return secondBelong;
+            if (firstCount < 2)
+                return firstBelong;
+
+            return BelongTo.No;
         }
 
         if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
@@ -273,8 +321,6 @@ public class TableSystem : BaseSystem
 
     private void OnDealPhaseFinished()
     {
-        _isDealing = false;
-
         if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
         {
             var publicCards = _allCardCells.Where(c => c.owner == BelongTo.Public).ToList();
@@ -285,7 +331,45 @@ public class TableSystem : BaseSystem
             }
         }
 
+        _isDealing = false;
+        _waitingDealAck = false;
+        StopDealAckFallback();
+
         GlobalEventCenter.OnPhaseCompleted.Invoke();
+    }
+
+    private void StartDealAckFallback()
+    {
+        StopDealAckFallback();
+        if (CoroutineHost.I == null)
+        {
+            Debug.LogWarning($"[DealFallback] CoroutineHost missing, force ack. state={CurrentState}, dealt={_phaseDealtCount}/{_phaseTargetCount}, owner={_currentBelong}");
+            OnOneCardDealt();
+            return;
+        }
+        var token = ++_dealAckToken;
+        _dealAckFallbackCoroutine = CoroutineHost.I.Run(DealAckFallbackRoutine(token));
+    }
+
+    private void StopDealAckFallback()
+    {
+        if (_dealAckFallbackCoroutine == null) return;
+        if (CoroutineHost.I != null)
+            CoroutineHost.I.StopRunning(_dealAckFallbackCoroutine);
+        _dealAckFallbackCoroutine = null;
+    }
+
+    private System.Collections.IEnumerator DealAckFallbackRoutine(int token)
+    {
+        yield return new WaitForSeconds(1.15f);
+        _dealAckFallbackCoroutine = null;
+
+        if (!_isDealing) yield break;
+        if (!_waitingDealAck) yield break;
+        if (token != _dealAckToken) yield break;
+
+        Debug.LogWarning($"[DealFallback] timeout ack. state={CurrentState}, dealt={_phaseDealtCount}/{_phaseTargetCount}, owner={_currentBelong}");
+        OnOneCardDealt();
     }
 
     protected override void EventListener()
@@ -310,11 +394,12 @@ public class TableSystem : BaseSystem
         GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
         GlobalEventCenter.TableSetAllDice.RemoveListener(SetAllDice);
         GlobalEventCenter.TableSetAllDice.AddListener(SetAllDice);
+        GlobalEventCenter.DS_BackToWorld.RemoveListener(ReTurn);
+        GlobalEventCenter.DS_BackToWorld.AddListener(ReTurn);
     }
 
     private void OnTableInitedOnce()
     {
-        GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
         if (DataStream.I != null && DataStream.I.IsResumingGame)
         {
             RestoreTableFromSave();

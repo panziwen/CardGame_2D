@@ -14,12 +14,14 @@ public partial class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public int                 Version        = 2;
+        public int                 Version        = 5;
         public string              SavedAt;
         public CurGameSaveData     CurGameSaveData = new();
         public CharacterSaveData   PlayerSaveData  = new();
         public CharacterSaveData   NpcSaveData     = new();
         public GameSettingSaveData GameSetting     = new();
+        public WorldProgressSaveData WorldProgress = new();
+        public MetaProgressSaveData  MetaProgress  = new();
 
         public void EnsureValid()
         {
@@ -27,9 +29,25 @@ public partial class SaveSystemClass
             PlayerSaveData  ??= new CharacterSaveData();
             NpcSaveData     ??= new CharacterSaveData();
             GameSetting     ??= new GameSettingSaveData();
+            WorldProgress   ??= new WorldProgressSaveData();
+            MetaProgress    ??= new MetaProgressSaveData();
 
             CurGameSaveData.PlayerSaveData = PlayerSaveData;
             CurGameSaveData.NpcSaveData    = NpcSaveData;
+            WorldProgress.Chapter            = Mathf.Max(1, WorldProgress.Chapter);
+            WorldProgress.BossPoint          = Mathf.Max(0, WorldProgress.BossPoint);
+            WorldProgress.BossPointThreshold = Mathf.Max(100, WorldProgress.BossPointThreshold);
+            WorldProgress.LowSecurityPenaltyMatches = Mathf.Max(0, WorldProgress.LowSecurityPenaltyMatches);
+            WorldProgress.BossUnlockPauseMatches    = Mathf.Max(0, WorldProgress.BossUnlockPauseMatches);
+            WorldProgress.ChapterRestartCount       = Mathf.Max(0, WorldProgress.ChapterRestartCount);
+            WorldProgress.LastBossUnlockRewardRp         = Mathf.Max(0, WorldProgress.LastBossUnlockRewardRp);
+            WorldProgress.LastBossUnlockRewardBossToken  = Mathf.Max(0, WorldProgress.LastBossUnlockRewardBossToken);
+            WorldProgress.BossUnlockRewardClaimedChapter = Mathf.Max(0, WorldProgress.BossUnlockRewardClaimedChapter);
+            WorldProgress.LastChapterRewardRp            = Mathf.Max(0, WorldProgress.LastChapterRewardRp);
+            WorldProgress.LastChapterRewardBossToken     = Mathf.Max(0, WorldProgress.LastChapterRewardBossToken);
+            WorldProgress.LastChapterFrom                = Mathf.Max(1, WorldProgress.LastChapterFrom);
+            WorldProgress.LastChapterTo                  = Mathf.Max(1, WorldProgress.LastChapterTo);
+            MetaProgress.EnsureValid();
         }
     }
 
@@ -288,6 +306,183 @@ public partial class SaveSystemClass
     public class GameSettingSaveData
     {
         public bool AutoSave = true;
+    }
+
+    [Serializable]
+    public class WorldProgressSaveData
+    {
+        public int  Chapter            = 1;
+        public int  BossPoint          = 0;
+        public int  BossPointThreshold = 100;
+        public int  BossWinCount       = 0;
+        public bool HasActiveChallenge = false;
+        public bool LowSecurityUsedThisChapter = false;
+        public int  LowSecurityPenaltyMatches  = 0;
+        public int  BossUnlockPauseMatches     = 0;
+        public int  ChapterRestartCount        = 0;
+
+        public string CurrentNpcCID     = string.Empty;
+        public string CurrentNpcName    = string.Empty;
+        public int    CurrentStake      = 100;
+        public int    CurrentPower      = 1;
+        public float  CurrentRewardMult = 1f;
+        public bool   CurrentIsBoss     = false;
+        public AILevel CurrentAiLevel   = AILevel.Junior;
+
+        public int  LastBossPointDelta = 0;
+        public bool LastBattlePlayerWin;
+        public bool LastBattleDraw;
+        public bool LastBattleWasBoss;
+        public int  LastBattleStake = 0;
+        public int  LastBattlePower = 0;
+        public string LastBankruptResolution = string.Empty;
+        public int LastBossUnlockRewardRp = 0;
+        public int LastBossUnlockRewardBossToken = 0;
+        public int BossUnlockRewardClaimedChapter = 0;
+        public int LastChapterFrom = 1;
+        public int LastChapterTo = 1;
+        public int LastChapterRewardRp = 0;
+        public int LastChapterRewardBossToken = 0;
+
+        public bool IsBossUnlocked => BossPoint >= Mathf.Max(1, BossPointThreshold) && BossUnlockPauseMatches <= 0;
+
+        public void ClearChallenge()
+        {
+            HasActiveChallenge = false;
+            CurrentNpcCID      = string.Empty;
+            CurrentNpcName     = string.Empty;
+            CurrentStake       = 100;
+            CurrentPower       = 1;
+            CurrentRewardMult  = 1f;
+            CurrentIsBoss      = false;
+            CurrentAiLevel     = AILevel.Junior;
+            MarkDirty();
+        }
+    }
+
+    [Serializable]
+    public class MetaProgressSaveData
+    {
+        public int RP = 0;
+        public int BossToken = 0;
+        public int TotalUnlockCount = 0;
+        public int AutoUnlockCount  = 0;
+        public int TotalTableSelected = 0;
+        public int TotalTableSettled  = 0;
+        public int TotalTableWin      = 0;
+        public int TotalTableLose     = 0;
+        public int TotalTableDraw     = 0;
+        public int TotalBankruptTriggered = 0;
+        public int TotalLowSecurityTriggered = 0;
+        public int TotalRestartChapterTriggered = 0;
+        public int LastTablePower = 0;
+        public int LastTableStake = 0;
+        public bool LastTableWasBoss = false;
+
+        public List<string> UnlockedCharacterCids = new();
+        public List<string> UnlockedMagicSkillIds = new();
+        public List<string> UnlockedDiceTypes     = new();
+        public List<TableBattleStat> TableStats   = new();
+
+        [Serializable]
+        public class TableBattleStat
+        {
+            public int  Stake;
+            public int  Power;
+            public bool IsBoss;
+            public int  Selected;
+            public int  Settled;
+            public int  Win;
+            public int  Lose;
+            public int  Draw;
+        }
+
+        public void EnsureValid()
+        {
+            RP         = Mathf.Max(0, RP);
+            BossToken  = Mathf.Max(0, BossToken);
+            TotalUnlockCount = Mathf.Max(0, TotalUnlockCount);
+            AutoUnlockCount  = Mathf.Max(0, AutoUnlockCount);
+            TotalTableSelected = Mathf.Max(0, TotalTableSelected);
+            TotalTableSettled  = Mathf.Max(0, TotalTableSettled);
+            TotalTableWin      = Mathf.Max(0, TotalTableWin);
+            TotalTableLose     = Mathf.Max(0, TotalTableLose);
+            TotalTableDraw     = Mathf.Max(0, TotalTableDraw);
+            TotalBankruptTriggered      = Mathf.Max(0, TotalBankruptTriggered);
+            TotalLowSecurityTriggered   = Mathf.Max(0, TotalLowSecurityTriggered);
+            TotalRestartChapterTriggered = Mathf.Max(0, TotalRestartChapterTriggered);
+            LastTablePower = Mathf.Clamp(LastTablePower, 0, 5);
+            LastTableStake = Mathf.Max(0, LastTableStake);
+
+            UnlockedCharacterCids ??= new List<string>();
+            UnlockedMagicSkillIds ??= new List<string>();
+            UnlockedDiceTypes     ??= new List<string>();
+            TableStats            ??= new List<TableBattleStat>();
+
+            NormalizeList(UnlockedCharacterCids);
+            NormalizeList(UnlockedMagicSkillIds);
+            NormalizeList(UnlockedDiceTypes);
+            NormalizeTableStats(TableStats);
+        }
+
+        private static void NormalizeList(List<string> list)
+        {
+            if (list == null) return;
+            for (var i = list.Count - 1; i >= 0; i--)
+            {
+                if (string.IsNullOrWhiteSpace(list[i]))
+                    list.RemoveAt(i);
+            }
+
+            var distinct = list.Distinct().ToList();
+            list.Clear();
+            list.AddRange(distinct);
+        }
+
+        private static void NormalizeTableStats(List<TableBattleStat> list)
+        {
+            if (list == null) return;
+
+            var merged = new Dictionary<string, TableBattleStat>();
+            foreach (var item in list)
+            {
+                if (item == null) continue;
+
+                item.Stake    = Mathf.Max(0, item.Stake);
+                item.Power    = Mathf.Clamp(item.Power, 1, 5);
+                item.Selected = Mathf.Max(0, item.Selected);
+                item.Settled  = Mathf.Max(0, item.Settled);
+                item.Win      = Mathf.Max(0, item.Win);
+                item.Lose     = Mathf.Max(0, item.Lose);
+                item.Draw     = Mathf.Max(0, item.Draw);
+
+                var key = $"{item.Stake}|{item.Power}|{item.IsBoss}";
+                if (!merged.TryGetValue(key, out var m))
+                {
+                    merged[key] = new TableBattleStat
+                    {
+                        Stake = item.Stake,
+                        Power = item.Power,
+                        IsBoss = item.IsBoss,
+                        Selected = item.Selected,
+                        Settled = item.Settled,
+                        Win = item.Win,
+                        Lose = item.Lose,
+                        Draw = item.Draw
+                    };
+                    continue;
+                }
+
+                m.Selected += item.Selected;
+                m.Settled  += item.Settled;
+                m.Win      += item.Win;
+                m.Lose     += item.Lose;
+                m.Draw     += item.Draw;
+            }
+
+            list.Clear();
+            list.AddRange(merged.Values.OrderBy(v => v.Stake).ThenBy(v => v.Power).ThenBy(v => v.IsBoss ? 1 : 0));
+        }
     }
 
     [Serializable]

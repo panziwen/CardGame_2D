@@ -1,102 +1,161 @@
 using System;
 using System.Collections;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using AsyncOperation = UnityEngine.AsyncOperation;
 
 public class SceneFlowController : BaseSystem
 {
+    public static SceneFlowController Active { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Active = null;
+    }
+
     public AppScene CurrentScene { get; private set; }
     public AppScene NextScene    { get; private set; }
 
     public void Init()
     {
-        CurrentScene = AppScene.Title;
-        GlobalUIManager.transition.FadeOut(null);
+        Active = this;
+        var ui = ResolveGlobalUIManager();
+        if (ui != null)
+            ui.SceneFlow = this;
+
+        CurrentScene = ResolveCurrentSceneByLoadedScene();
+        NextScene    = CurrentScene;
+
+        var transition = ui?.transition;
+        if (transition != null)
+            transition.FadeOut(null);
+        else
+            NotifySceneReady();
     }
 
     public void LoadScene(AppScene target)
     {
+        Active = this;
+        var ui = ResolveGlobalUIManager();
+        if (ui != null)
+            ui.SceneFlow = this;
+
         NextScene = target;
         if (NextScene == CurrentScene) return;
-        GlobalUIManager.HideAllPanel();
-        GlobalUIManager.transition.FadeIn();
+
+        ui?.HideAllPanel();
+
+        var transition = ui?.transition;
+        if (transition != null)
+        {
+            transition.FadeIn();
+            return;
+        }
+
+        // Fallback: this scene doesn't bind transition UI.
+        if (CoroutineHost.I != null)
+            CoroutineHost.I.Run(DoLoad());
+        else
+            Debug.LogError("[SceneFlow] CoroutineHost is null, cannot load scene.");
     }
 
-    // ... existing code ...
     public IEnumerator DoLoad()
     {
-        var            scene = GetSceneName(NextScene);
-        AsyncOperation op    = null;
+        var scene = GetSceneName(NextScene);
+        AsyncOperation op = null;
 
         if (scene != SceneManager.GetActiveScene().name)
         {
             BeforeLoadScene();
 
-            op                      = SceneManager.LoadSceneAsync(scene);
+            op = SceneManager.LoadSceneAsync(scene);
             op.allowSceneActivation = false;
 
-            // 先把资源加载到 90%（等待“可激活”状态）
             while (op.progress < 0.9f)
                 yield return null;
 
-            // 关键：现在才允许真正切场景
             op.allowSceneActivation = true;
 
-            // 等待场景真正激活完成
             while (!op.isDone)
                 yield return null;
 
-            // 可选：等一帧，让新场景里的 Awake/Start/UI 初始化更稳
+            // Wait one frame so new scene UI has a chance to initialize.
             yield return null;
         }
 
         CurrentScene = NextScene;
 
-        // 新场景已激活完成后，再做 UI/业务切换更合理
-
-        // 最后黑幕淡出：此时“完全看见新场景”
-        yield return GlobalUIManager.transition.FadeOut(null);
-
-        // 6. 场景真正进入&解锁，通知游戏业务/外部
+        var ui = ResolveGlobalUIManager();
+        var transition = ui?.transition;
+        if (transition != null)
+        {
+            yield return transition.FadeOut(null);
+        }
+        else
+        {
+            NotifySceneReady();
+        }
     }
-// ... existing code ...
 
     public void NotifySceneReady()
     {
-        // 3. UI 面板切换（通常是让新场景的UI生效）
-        GlobalUIManager.ShowOnly(CurrentScene);
+        var ui = ResolveGlobalUIManager();
+        if (ui == null)
+        {
+            _ = GameManager.I;
+            ui = ResolveGlobalUIManager();
+        }
 
-        // 4. 内部状态更新
+        if (ui == null)
+        {
+            Debug.LogError("[SceneFlow] GlobalUIManager is null in NotifySceneReady.");
+            return;
+        }
+
+        ui.SceneFlow ??= this;
+        ui.ShowOnly(CurrentScene);
+
         switch (CurrentScene)
         {
             case AppScene.Title:
-                GlobalUIManager.ShowBG();
-                GlobalUIManager.titlePanel.OnSceneEnter(this);
+                ui.ShowBG();
+                if (ui.titlePanel == null)
+                    Debug.LogError("[SceneFlow] TitleSceneInterface is missing in current scene.");
+                ui.titlePanel?.OnSceneEnter(this);
                 break;
             case AppScene.Start:
-                GlobalUIManager.HideBG();
-                GlobalUIManager.startPanel.OnSceneEnter(this);
+                ui.HideBG();
+                if (ui.startPanel == null)
+                    Debug.LogError("[SceneFlow] StartSceneInterface is missing in current scene.");
+                ui.startPanel?.OnSceneEnter(this);
                 break;
             case AppScene.CharacterSelect:
-                GlobalUIManager.ShowBG();
-                GlobalUIManager.characterSelectPanel.OnSceneEnter(this);
+                ui.ShowBG();
+                if (ui.characterSelectPanel == null)
+                    Debug.LogError("[SceneFlow] CharacterSelectInterface is missing in current scene.");
+                ui.characterSelectPanel?.OnSceneEnter(this);
                 break;
             case AppScene.Game:
-                GlobalUIManager.HideBG();
-                GlobalUIManager.gamePanel_InGame.OnSceneEnter(this);
-                GlobalUIManager.continuePanel.OnSceneEnter(this);
+                ui.HideBG();
+                if (ui.gamePanel_InGame == null)
+                    Debug.LogError("[SceneFlow] GameSceneInterfaceInGame is missing in current scene.");
+                ui.gamePanel_InGame?.OnSceneEnter(this);
+                ui.continuePanel?.OnSceneEnter(this);
                 break;
             case AppScene.World:
-                GlobalUIManager.HideBG();
-                GlobalUIManager.npcTablePanel.OnSceneEnter(this);
-                GlobalUIManager.gamePanel_NotInGame.OnSceneEnter(this);
+                ui.HideBG();
+                if (ui.npcTablePanel == null)
+                    Debug.LogError("[SceneFlow] TableSceneInterface is missing in current scene.");
+                ui.npcTablePanel?.OnSceneEnter(this);
+                ui.gamePanel_NotInGame?.OnSceneEnter(this);
                 break;
         }
     }
 
     private string GetSceneName(AppScene target)
     {
-        var str = target switch
+        return target switch
         {
             AppScene.Title           => "Game_Title",
             AppScene.Start           => "Game_Start",
@@ -105,8 +164,20 @@ public class SceneFlowController : BaseSystem
             AppScene.World           => "Game_Table",
             _                        => throw new ArgumentOutOfRangeException(nameof(target), target, null)
         };
+    }
 
-        return str;
+    private static AppScene ResolveCurrentSceneByLoadedScene()
+    {
+        var sceneName = SceneManager.GetActiveScene().name;
+        return sceneName switch
+        {
+            "Game_Title"           => AppScene.Title,
+            "Game_Start"           => AppScene.Start,
+            "Game_CharacterSelect" => AppScene.CharacterSelect,
+            "Game_Game"            => AppScene.Game,
+            "Game_Table"           => AppScene.World,
+            _                      => AppScene.Title
+        };
     }
 
     protected virtual void BeforeLoadScene()
@@ -115,6 +186,28 @@ public class SceneFlowController : BaseSystem
 
     protected override void EventListener()
     {
-        throw new NotImplementedException();
+        // Scene flow currently doesn't use EventCenter callbacks.
+    }
+
+    private GlobalUIManager ResolveGlobalUIManager()
+    {
+        if (GlobalUIManager.TryGetExisting(out var existing) && existing != null)
+            return existing;
+
+        var ui = GlobalUIManager.I;
+        if (ui == null) return null;
+
+        if (ui.SceneFlow == null)
+            ui.SceneFlow = this;
+
+        if (ui.allGameUseDataSet == null &&
+            GameManager.TryGetExisting(out var manager) &&
+            manager != null &&
+            manager.allGameUseDataSet != null)
+        {
+            ui.allGameUseDataSet = manager.allGameUseDataSet;
+        }
+
+        return ui;
     }
 }

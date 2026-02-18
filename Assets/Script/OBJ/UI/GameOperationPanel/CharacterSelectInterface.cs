@@ -8,14 +8,30 @@ public class CharacterSelectInterface : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
-        AllCharacter.Clear();
+        CleanupButtons();
+
+        var dataSet = GlobalUIManager?.allGameUseDataSet ?? AllGameUseDataSet.I;
+        if (dataSet == null || dataSet.CharacterSelectBase == null)
+        {
+            Debug.LogError("[CharacterSelectInterface] Missing AllGameUseDataSet or CharacterSelectBase prefab.");
+            return;
+        }
+
+        if (GlobalUIManager != null && GlobalUIManager.allGameUseDataSet == null)
+            GlobalUIManager.allGameUseDataSet = dataSet;
+
         var allPlayer = DBTool.AllUnlockedPlayerData;
-        if (allPlayer.Count <= 0) return;
+        if (allPlayer == null || allPlayer.Count <= 0)
+        {
+            Debug.LogWarning("[CharacterSelectInterface] No unlocked player character data.");
+            return;
+        }
+
         foreach (var data in allPlayer)
         {
             if (data == null) continue;
-            var characterBtn =
-                Instantiate(GlobalUIManager.allGameUseDataSet.CharacterSelectBase, transform, true);
+            var characterBtn = Instantiate(dataSet.CharacterSelectBase, transform, true);
+            if (characterBtn == null) continue;
             characterBtn.Connect(GameFlow);
             characterBtn.Init(data);
             if (AllCharacter.Contains(characterBtn) == false)
@@ -28,8 +44,14 @@ public class CharacterSelectInterface : BaseUI
     public override void OnSceneExit()
     {
         base.OnSceneExit();
+        CleanupButtons();
+    }
+
+    private void CleanupButtons()
+    {
         foreach (var o in AllCharacter)
         {
+            if (o == null) continue;
             o.RemoveAddListener();
             Destroy(o.gameObject);
         }

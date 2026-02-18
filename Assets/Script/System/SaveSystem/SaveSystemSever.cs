@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
@@ -46,9 +46,11 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         Save(force: true);
     }
 
-    private void OnApplicationQuit()
+    protected override void OnApplicationQuit()
     {
-        Save(force: true);
+        base.OnApplicationQuit();
+        if (DataStream.TryGetExisting(out var ds) && ds != null)
+            Save(force: true);
     }
 
     public void MarkDirty()
@@ -93,7 +95,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     {
         if (_isSaving) return;
         if (!force && !_isDirty) return;
-        if (DataStream.I == null) return;
+        if (!TryGetDataStream(out var ds)) return;
 
         _isSaving = true;
         try
@@ -101,7 +103,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             lock (_saveLock)
             {
                 EnsureSaveDirectory();
-                var snapshot = BuildSnapshotFromRuntime();
+                var snapshot = BuildSnapshotFromRuntime(ds);
                 ES3.Save(SnapshotKey, snapshot, SnapshotTempPath);
                 ReplaceSnapshotFile();
                 _isDirty = false;
@@ -167,29 +169,40 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         DataStream.I.ApplyLoadedSaveData(snapshot);
     }
 
-    private static SaveSystemClass.SaveSnapshot BuildSnapshotFromRuntime()
+    private static SaveSystemClass.SaveSnapshot BuildSnapshotFromRuntime(DataStream ds)
     {
         var now = DateTime.Now;
-        if (DataStream.I.CurGameSaveData != null)
+        if (ds.CurGameSaveData != null)
         {
-            DataStream.I.CurGameSaveData.Time = now.ToString("yy-MM-dd HH:mm:ss");
-            DataStream.I.CurGameSaveData.SetSavedGameState(DataStream.I.CurrentState);
-            DataStream.I.CurGameSaveData.SetSavedTurnPhase(DataStream.I.CurrentTurnPhase);
+            ds.CurGameSaveData.Time = now.ToString("yy-MM-dd HH:mm:ss");
+            ds.CurGameSaveData.SetSavedGameState(ds.CurrentState);
+            ds.CurGameSaveData.SetSavedTurnPhase(ds.CurrentTurnPhase);
         }
-        SyncCharacterRuntimeStateToSaveData(DataStream.I.PlayerAtt, DataStream.I.PlayerSaveData);
-        SyncCharacterRuntimeStateToSaveData(DataStream.I.NpcAtt, DataStream.I.NpcSaveData);
+        SyncCharacterRuntimeStateToSaveData(ds.PlayerAtt, ds.PlayerSaveData);
+        SyncCharacterRuntimeStateToSaveData(ds.NpcAtt, ds.NpcSaveData);
 
         var snapshot = new SaveSystemClass.SaveSnapshot
         {
             SavedAt         = now.ToString("O"),
-            CurGameSaveData = DataStream.I.CurGameSaveData,
-            PlayerSaveData  = DataStream.I.PlayerSaveData,
-            NpcSaveData     = DataStream.I.NpcSaveData,
-            GameSetting     = DataStream.I.GameSetting
+            CurGameSaveData = ds.CurGameSaveData,
+            PlayerSaveData  = ds.PlayerSaveData,
+            NpcSaveData     = ds.NpcSaveData,
+            GameSetting     = ds.GameSetting,
+            WorldProgress   = ds.WorldProgress,
+            MetaProgress    = ds.MetaProgress
         };
 
         snapshot.EnsureValid();
         return snapshot;
+    }
+
+    private static bool TryGetDataStream(out DataStream ds)
+    {
+        ds = null;
+        if (!DataStream.TryGetExisting(out var existing) || existing == null)
+            return false;
+        ds = existing;
+        return true;
     }
 
     private static void SyncCharacterRuntimeStateToSaveData(CharacterAttribute attribute,
@@ -260,6 +273,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         snapshot.PlayerSaveData  = playerData ?? new SaveSystemClass.CharacterSaveData();
         snapshot.NpcSaveData     = npcData ?? new SaveSystemClass.CharacterSaveData();
         snapshot.GameSetting     = gameSetting ?? new SaveSystemClass.GameSettingSaveData();
+        snapshot.MetaProgress    = new SaveSystemClass.MetaProgressSaveData();
         snapshot.SavedAt         = DateTime.Now.ToString("O");
         snapshot.EnsureValid();
         return true;
@@ -306,3 +320,4 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         File.Move(SnapshotTempPath, SnapshotPath);
     }
 }
+

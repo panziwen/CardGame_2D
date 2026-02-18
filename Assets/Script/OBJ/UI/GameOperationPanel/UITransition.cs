@@ -13,6 +13,12 @@ public class UITransition : BaseUI
     [Button]
     public Coroutine FadeIn(float duration = 0.5f)
     {
+        if (CoroutineHost.I == null)
+        {
+            Debug.LogError("[UITransition] CoroutineHost is null in FadeIn.");
+            return null;
+        }
+
         return CoroutineHost.I.Run(FadeAlpha(0f, 1f, duration));
     }
 
@@ -21,12 +27,42 @@ public class UITransition : BaseUI
     public Coroutine FadeOut(AsyncOperation op, float duration = 0.5f)
     {
         _curOP = op;
+        if (CoroutineHost.I == null)
+        {
+            Debug.LogError("[UITransition] CoroutineHost is null in FadeOut.");
+            return null;
+        }
+
         return CoroutineHost.I.Run(FadeAlpha(1f, 0f, duration));
     }
 
     private IEnumerator FadeAlpha(float from, float to, float duration)
     {
-        if (blackMask == null) yield break;
+        if (blackMask == null)
+        {
+            // Fallback: if transition mask is missing, continue scene flow directly.
+            if (Mathf.Approximately(to, 0f))
+            {
+                if (_curOP != null) _curOP.allowSceneActivation = true;
+                if (_curOP != null)
+                    while (!_curOP.isDone)
+                        yield return null;
+
+                var flow = ResolveSceneFlow();
+                if (flow != null)
+                    flow.NotifySceneReady();
+
+                _curOP = null;
+            }
+            else if (Mathf.Approximately(to, 1f))
+            {
+                var flow = ResolveSceneFlow();
+                if (flow != null && CoroutineHost.I != null)
+                    CoroutineHost.I.Run(flow.DoLoad());
+            }
+
+            yield break;
+        }
 
         var color   = blackMask.color;
         var elapsed = 0f;
@@ -35,9 +71,11 @@ public class UITransition : BaseUI
         blackMask.color = color;
         if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
 
+        if (duration <= 0f) duration = 0.01f;
+
         while (elapsed < duration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             var t = Mathf.Clamp01(elapsed / duration);
             color.a         = Mathf.Lerp(from, to, t);
             blackMask.color = color;
@@ -57,12 +95,38 @@ public class UITransition : BaseUI
                 while (!_curOP.isDone)
                     yield return null;
 
-            GlobalUIManager.SceneFlow.NotifySceneReady();
+            var flow = ResolveSceneFlow();
+            if (flow != null)
+            {
+                flow.NotifySceneReady();
+            }
+            else
+            {
+                Debug.LogError("[UITransition] SceneFlow is null when FadeOut completed.");
+            }
+
             _curOP = null;
         }
         else if (Mathf.Approximately(to, 1f))
         {
-            CoroutineHost.I.Run(GlobalUIManager.SceneFlow.DoLoad());
+            var flow = ResolveSceneFlow();
+            if (flow != null && CoroutineHost.I != null)
+            {
+                CoroutineHost.I.Run(flow.DoLoad());
+            }
+            else
+            {
+                Debug.LogError("[UITransition] SceneFlow/CoroutineHost is null when FadeIn completed.");
+            }
         }
+    }
+
+    private SceneFlowController ResolveSceneFlow()
+    {
+        var managerFlow = GlobalUIManager?.SceneFlow;
+        if (managerFlow != null)
+            return managerFlow;
+
+        return SceneFlowController.Active;
     }
 }

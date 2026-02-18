@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using DG.Tweening;
 using Sirenix.OdinInspector;
 using UnityEngine;
@@ -15,6 +15,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public                     BelongTo      owner;
     private                    int           _originIndex;
     private                    Tween         backTween;
+    private                    bool          _isDealAnimating;
     private                    bool          _isDragging;
     private                    Vector2       _dragLocalOffset;
     private                    RectTransform _dragRect;
@@ -239,10 +240,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private SkillData GetDefaultCardSkillData()
     {
-        if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0)
-            return null;
-
-        return DBTool.AllMagicSkillSkillData.GetRandomElement();
+        return DataStream.I?.GetRandomUnlockedMagicSkill();
     }
 
     private string GetCardLogId()
@@ -332,21 +330,49 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         if (box == null)
         {
             Debug.LogError($"CardCell {gameObject.name} (owner: {owner}) has no box assigned when calling SendCardUI. Waiting for box assignment.");
+            // Fail-safe: avoid dealing flow deadlock on a broken card slot.
+            GlobalEventCenter.TableAfterDealCheck.Invoke();
             return;
         }
 
-        if (owner is BelongTo.Player or BelongTo.Public)
+        _isDealAnimating = true;
+        var ackInvoked = false;
+        void AckDealCheckOnce()
         {
-            OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, () =>
+            if (ackInvoked) return;
+            ackInvoked = true;
+            _isDealAnimating = false;
+            GlobalEventCenter.TableAfterDealCheck.Invoke();
+        }
+
+        void FlipAndAckFailSafe()
+        {
+            _isDealAnimating = false;
+            if (this == null)
             {
-                DOVirtual.DelayedCall(0.04f, Event.FlopCardUpOne.Invoke, false);
-            });
+                AckDealCheckOnce();
+                return;
+            }
+
+            try
+            {
+                // Player/Public normally ack when flip animation completes.
+                FlipCardUpOne();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"CardCell.SendCardUI flip failed for {gameObject.name} owner={owner}: {ex}");
+                AckDealCheckOnce();
+            }
         }
-        else
-        {
-            OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin,
-                                        GlobalEventCenter.TableAfterDealCheck.Invoke);
-        }
+
+        Action onArrived = owner is BelongTo.Player or BelongTo.Public
+                               ? FlipAndAckFailSafe
+                               : AckDealCheckOnce;
+
+        var tween = OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, onArrived);
+        if (tween == null)
+            AckDealCheckOnce();
     }
 
     public void OnSpawnedFromPool()
@@ -362,7 +388,9 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     {
         backTween?.Kill();
         backTween = null;
+        transform.DOKill(false);
 
+        _isDealAnimating = false;
         _isDragging      = false;
         _dragRect        = null;
         _dragParentRect  = null;
@@ -371,7 +399,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         if (box != null && box.cell == this)
             box.cell = null;
-        OBJAnimationUtil.RemoveCard(this);
+        OBJAnimationUtil.CleanupCardRuntimeState(this);
         box   = null;
         owner = BelongTo.No;
 
@@ -405,7 +433,6 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void UnbindListeners()
     {
-        if (DataStream.I == null) return;
         Event.OnPokerCardPlayed.RemoveListener(OnPokerCardEvent);
         Event.OnPokerCardPlayedEnd.RemoveListener(OnPokerCardEventEnd);
         Event.OnMagicCardPlayed.RemoveListener(MagicCardEvent);
@@ -419,9 +446,12 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         Event.FlopCardDownOne.RemoveListener(FlipCardDownOne);
         Event.SendCardUI.RemoveListener(SendCardUI);
 
-        GlobalEventCenter.FlopCardOne.RemoveListener(FlipCardOne);
-        GlobalEventCenter.FlopCardUpOne.RemoveListener(FlipCardUpOne);
-        GlobalEventCenter.FlopCardDownOne.RemoveListener(FlipCardDownOne);
+        if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
+        {
+            ds.EventCenter.FlopCardOne.RemoveListener(FlipCardOne);
+            ds.EventCenter.FlopCardUpOne.RemoveListener(FlipCardUpOne);
+            ds.EventCenter.FlopCardDownOne.RemoveListener(FlipCardDownOne);
+        }
     }
 
     #region CardTouchAndDrag_Self
@@ -472,6 +502,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void OnBeginDrag(PointerEventData eventData)
     {
         if (owner != BelongTo.Player || box == null) return;
+        if (_isDealAnimating || IsInDealPhase()) return;
 
         _isDragging = true;
         backTween?.Kill();
@@ -495,6 +526,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void OnDrag(PointerEventData eventData)
     {
         if (owner != BelongTo.Player || _isDragging == false || box == null) return;
+        if (_isDealAnimating || IsInDealPhase()) return;
         if (eventData.button != PointerEventData.InputButton.Left) return;
         if (_dragRect == null || _dragParentRect == null) return;
         if (TryGetDragPointerLocal(eventData, out var localMousePos) == false) return;
@@ -505,9 +537,24 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        if (owner != BelongTo.Player || box == null) return;
+        if (owner != BelongTo.Player)
+            return;
+        if (_isDealAnimating || IsInDealPhase())
+        {
+            _isDragging = false;
+            return;
+        }
 
         _isDragging = false;
+
+        if (box == null)
+        {
+            _dragRect        = null;
+            _dragParentRect  = null;
+            _dragLocalOffset = Vector2.zero;
+            OBJAnimationUtil.RemoveCard(this);
+            return;
+        }
 
         var rt = _dragRect != null ? _dragRect : box.transform as RectTransform;
         if (rt != null)
@@ -530,8 +577,15 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (owner == BelongTo.Player && !_isDragging)
+        if (owner == BelongTo.Player && !_isDragging && !_isDealAnimating && !IsInDealPhase())
         {
+            if (box == null)
+            {
+                OBJAnimationUtil.RemoveCard(this);
+                PointerEnter(eventData);
+                return;
+            }
+
             var cardRT = box.transform as RectTransform;
             if (cardRT != null)
             {
@@ -550,8 +604,15 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        if (owner == BelongTo.Player && !_isDragging)
+        if (owner == BelongTo.Player && !_isDragging && !_isDealAnimating && !IsInDealPhase())
         {
+            if (box == null)
+            {
+                OBJAnimationUtil.RemoveCard(this);
+                PointerExit(eventData);
+                return;
+            }
+
             var cardRT = box.transform as RectTransform;
             if (cardRT != null)
             {
@@ -566,6 +627,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void OnDisable()
     {
+        _isDealAnimating = false;
         if (_isDragging == false) return;
         _isDragging = false;
         _dragRect        = null;
@@ -579,6 +641,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void OnDestroy()
     {
+        OBJAnimationUtil.CleanupCardRuntimeState(this);
         UnbindListeners();
     }
 
@@ -592,5 +655,15 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                                                                         out localMousePos);
     }
 
+    private static bool IsInDealPhase()
+    {
+        var state = DataStream.I?.CurrentState ?? GameState.NotStarted;
+        return state is GameState.DealHoleCards
+            or GameState.DealFlop
+            or GameState.DealTurn
+            or GameState.DealRiver;
+    }
+
     #endregion
 }
+

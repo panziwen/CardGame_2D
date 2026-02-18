@@ -21,14 +21,39 @@ public class GameManager : CustomSingleton<GameManager>
     private TableSystem         _tableSystem;
     private TurnFlow            _turnFlow;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void AutoBootstrapOnPlay()
+    {
+        // Allow entering Play from any scene (including empty Game_Start).
+        _ = I;
+    }
+
     private void Awake()
     {
+        if (Application.isPlaying)
+            DontDestroyOnLoad(gameObject);
+
         DebugMode();
         if (_hadInit == false) GameInit();
     }
 
     private void GameInit()
     {
+        EnsureRuntimeReferences();
+        EnsureMainCameraForBootstrap();
+
+        if (allGameUseDataSet == null)
+        {
+            Debug.LogError("[GameManager] Missing AllGameUseDataSet. Bootstrap aborted.");
+            return;
+        }
+
+        if (gameOperation == null)
+        {
+            Debug.LogError("[GameManager] Missing GameOperation. Bootstrap aborted.");
+            return;
+        }
+
         ExcelDataInit();
         CreateSystem();
         SaveSystemInit();
@@ -109,5 +134,45 @@ public class GameManager : CustomSingleton<GameManager>
         {
             debug.gameObject.SetActive(true);
         }
+    }
+
+    private void EnsureRuntimeReferences()
+    {
+        allGameUseDataSet ??= AllGameUseDataSet.I;
+        gameOperation ??= GameOperation.I;
+    }
+
+    private static void EnsureMainCameraForBootstrap()
+    {
+        var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Camera selected = null;
+
+        foreach (var cam in cameras)
+        {
+            if (cam == null) continue;
+            selected ??= cam;
+            if (cam.CompareTag("MainCamera"))
+            {
+                selected = cam;
+                break;
+            }
+        }
+
+        if (selected == null)
+        {
+            var go = new GameObject("MainCamera");
+            selected = go.AddComponent<Camera>();
+            go.tag = "MainCamera";
+            selected.clearFlags = CameraClearFlags.SolidColor;
+            selected.backgroundColor = Color.black;
+            Object.DontDestroyOnLoad(go);
+            Debug.LogWarning("[GameManager] Auto-created fallback MainCamera for bootstrap scene.");
+            return;
+        }
+
+        if (!selected.gameObject.activeSelf)
+            selected.gameObject.SetActive(true);
+        if (!selected.enabled)
+            selected.enabled = true;
     }
 }

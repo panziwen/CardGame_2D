@@ -181,6 +181,15 @@ public class CharacterAttribute : BaseSystem
     private void UseDice()
     {
         if (HasUsedDice) return;
+
+        if (dicePackger == null || dicePackger.Count == 0)
+        {
+            HasUsedDice = true;
+            GlobalUIManager.I.gamePanel_InGame?.DisableDiceBtn();
+            GlobalEventCenter.TurnActionCompleted.Invoke(this);
+            return;
+        }
+
         if (IsPlayer)
         {
             if (GameOperation.I != null && GameOperation.I.EnableAutoPlayForPlayer)
@@ -215,10 +224,9 @@ public class CharacterAttribute : BaseSystem
 
     public bool TryAddRandomMagicCard()
     {
-        if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0)
-            return false;
-
-        return TryAddMagicCard(DBTool.AllMagicSkillSkillData.GetRandomElement());
+        var skill = DataStream.I?.GetRandomUnlockedMagicSkill();
+        if (skill == null) return false;
+        return TryAddMagicCard(skill);
     }
 
     public bool TryAddMagicCard(SkillData skillData)
@@ -404,7 +412,8 @@ public class CharacterAttribute : BaseSystem
     private bool ExecuteJokerCard(JokerKind kind)
     {
         if (Self == null) return false;
-        if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0)
+        var magicPool = DataStream.I?.GetUnlockedMagicSkillPool();
+        if (magicPool == null || magicPool.Count == 0)
             return false;
 
         var triggerCount = kind == JokerKind.Big ? BigJokerEffectTriggerCount : SmallJokerEffectTriggerCount;
@@ -416,7 +425,7 @@ public class CharacterAttribute : BaseSystem
         var executedCount = 0;
         for (var i = 0; i < triggerCount; i++)
         {
-            var skillData = DBTool.AllMagicSkillSkillData.GetRandomElement();
+            var skillData = magicPool.GetRandomElement();
             if (skillData == null) continue;
 
             var skill = SkillLibrary.GenSKillByCellName(skillData);
@@ -775,5 +784,25 @@ public class CharacterAttribute : BaseSystem
         Event.CharacterBet.AddListener(Bet);
         Event.CharacterAddCardToHand.AddListener(AddCardToHand);
         Event.CharacterUseDice.AddListener(UseDice);
+    }
+
+    public void UnbindListeners()
+    {
+        if (!_listenerBound) return;
+        _listenerBound = false;
+
+        var global = DataStream.I?.EventCenter;
+        if (global != null)
+            global.CharacterNewTurnReset.RemoveListener(NewTurnReset);
+
+        var evt = Self?.Event;
+        if (evt == null) return;
+        evt.CharacterAddChips.RemoveListener(AddChips);
+        evt.CharacterModifyChips.RemoveListener(ModifyChips);
+        evt.CharacterResetForNewRound.RemoveListener(ResetForNewRound);
+        evt.CharacterSetCurrentDice.RemoveListener(SetCurrentDice);
+        evt.CharacterBet.RemoveListener(Bet);
+        evt.CharacterAddCardToHand.RemoveListener(AddCardToHand);
+        evt.CharacterUseDice.RemoveListener(UseDice);
     }
 }

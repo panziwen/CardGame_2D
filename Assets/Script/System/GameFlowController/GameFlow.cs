@@ -14,6 +14,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private int       _phaseStamp;
     private int       _phaseCompletedStamp = -1;
     private bool      _resumeDispatching;
+    private Coroutine _endRoundFailSafeCoroutine;
 
     public void Init()
     {
@@ -138,6 +139,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void StartGame()
     {
+        StopEndRoundFailSafe();
         _phaseStamp          = 0;
         _phaseCompletedStamp = -1;
         DataStream.I.EndResumeFromSave();
@@ -148,6 +150,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void ResumeGame()
     {
+        StopEndRoundFailSafe();
         _phaseStamp          = 0;
         _phaseCompletedStamp = -1;
 
@@ -441,20 +444,49 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void EndRound()
     {
-        if (DataStream.I.CanContinueThisGame == false)
+        StopEndRoundFailSafe();
+        GlobalEventCenter.GameFlowEndRound.Invoke();
+
+        var shouldBackToWorld = DataStream.I != null && DataStream.I.CanContinueThisGame == false;
+        if (shouldBackToWorld)
         {
-            Debug.Log("Chips is not enough,GameEnd");
-            var player = DataStream.I.PlayerAtt;
-            var npc    = DataStream.I.NpcAtt;
-            if (player != null && npc != null)
-            {
-                var winner = player.Chips >= npc.Chips ? player.CharacterName : npc.CharacterName;
-                Debug.Log($"Final Winner is {winner}");
-            }
+            HandleBattleFinishedAndProgress();
+            GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
+            DataStream.I.SetCurrentTurnActor(null);
+            DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
+            GlobalEventCenter.DS_BackToWorld.Invoke();
+            GlobalUIManager.SceneFlow.LoadScene(AppScene.World);
+            return;
         }
 
-        GlobalEventCenter.GameFlowEndRound.Invoke();
         GlobalEventCenter.DS_CurGameSaveDataReset.Invoke(); // 先重置基础存档数据
+
+        // Fail-safe: ensure player always has a visible way to continue when staying in battle scene.
+        var autoContinue = GameOperation.I != null && GameOperation.I.AutoContinueNextRound;
+        if (!autoContinue)
+            GlobalUIManager.I?.continuePanel?.Show();
+
+        StartEndRoundFailSafe();
+    }
+
+    private static void HandleBattleFinishedAndProgress()
+    {
+        var player = DataStream.I?.PlayerAtt;
+        var npc    = DataStream.I?.NpcAtt;
+        if (player == null || npc == null) return;
+
+        var compare   = player.Chips.CompareTo(npc.Chips);
+        var playerWin = compare > 0;
+        var draw      = compare == 0;
+        DataStream.I.CompleteTableChallenge(playerWin, draw);
+
+        var progress = DataStream.I.WorldProgress;
+        var winner   = draw ? "Draw" : playerWin ? player.CharacterName : npc.CharacterName;
+        Debug.Log(
+            $"[Progress] BattleEnd winner={winner}, chips={player.Chips}/{npc.Chips}, bossPoint={progress.BossPoint}/{progress.BossPointThreshold}, chapter={progress.Chapter}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, bossPause={progress.BossUnlockPauseMatches}");
+
+        if (SaveSystemSever.I != null)
+            SaveSystemSever.I.Save(force: true);
     }
 
     private void EmitRoundSkillTiming(TriggerTiming timing)
@@ -469,6 +501,46 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         SkillFlow.EmitSkillTiming(timing, SkillSourceType.System, characterAttribute.Self, characterAttribute.Self.Enemy);
     }
 
+    private void StartEndRoundFailSafe()
+    {
+        StopEndRoundFailSafe();
+        if (CoroutineHost.I == null) return;
+        _endRoundFailSafeCoroutine = CoroutineHost.I.Run(EndRoundFailSafeRoutine());
+    }
+
+    private void StopEndRoundFailSafe()
+    {
+        if (_endRoundFailSafeCoroutine == null) return;
+        if (CoroutineHost.I != null)
+            CoroutineHost.I.StopRunning(_endRoundFailSafeCoroutine);
+        _endRoundFailSafeCoroutine = null;
+    }
+
+    private IEnumerator EndRoundFailSafeRoutine()
+    {
+        yield return new WaitForSeconds(1.2f);
+        _endRoundFailSafeCoroutine = null;
+
+        if (DataStream.I == null) yield break;
+        if (DataStream.I.CurrentState != GameState.EndRound) yield break;
+        if (!DataStream.I.CanContinueThisGame) yield break;
+
+        var panel = GlobalUIManager.I?.continuePanel;
+        if (panel != null)
+        {
+            if (panel.IsOpen) yield break;
+            panel.Show();
+            if (panel.IsOpen) yield break;
+        }
+
+        Debug.LogWarning("[GameFlow] EndRound stalled without continue panel, auto-advance round.");
+        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
+        GlobalEventCenter.TableReTurn.Invoke();
+        GlobalEventCenter.StartGameCardSystemInit.Invoke();
+        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
+    }
+
     #endregion
 }
 
@@ -476,6 +548,11 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 public class BattleAnalyticsSystem : BaseSystem
 {
     private readonly Dictionary<TriggerTiming, int> _triggerCount = new();
+    private readonly Dictionary<TriggerTiming, int> _currentRoundTriggerCount = new();
+    private readonly Dictionary<ActionType, int> _currentRoundActionCount = new();
+    private readonly Dictionary<string, int> _npcBetActionCount = new();
+    private readonly Dictionary<AILevel, int> _npcDiceTurnByLevel = new();
+    private readonly Dictionary<AILevel, int> _npcDiceUseByLevel = new();
     private int  _sessionRoundCount;
     private int  _playerRoundWinCount;
     private int  _npcRoundWinCount;
@@ -487,9 +564,12 @@ public class BattleAnalyticsSystem : BaseSystem
     private int  _sumRoundTurnActions;
     private int  _sumRoundSkillTriggers;
     private int  _sumRoundMainPot;
+    private int  _currentRoundPlayerDelta;
+    private int  _currentRoundNpcDelta;
     private bool _autoContinueQueued;
 
     private const int TriggerTopCount = 8;
+    private const int ActionTopCount  = 8;
 
     public void Init()
     {
@@ -502,6 +582,8 @@ public class BattleAnalyticsSystem : BaseSystem
         GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
         GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
         GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
+        GlobalEventCenter.TableGetUsedDice.RemoveListener(OnTableGetUsedDice);
+        GlobalEventCenter.TableGetUsedDice.AddListener(OnTableGetUsedDice);
         GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
         GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
         GlobalEventCenter.DS_BackToWorld.RemoveListener(OnBackToWorld);
@@ -518,6 +600,7 @@ public class BattleAnalyticsSystem : BaseSystem
             _triggerCount[context.Timing] = 1;
 
         _currentRoundSkillTriggers++;
+        IncrementCounter(_currentRoundTriggerCount, context.Timing);
 
         if (context.Timing == TriggerTiming.OnRoundStart && context.SourceCharacter != null && context.SourceCharacter.IsPlayer)
         {
@@ -526,12 +609,52 @@ public class BattleAnalyticsSystem : BaseSystem
             _roundStartNpcChips    = DataStream.I?.NpcAtt?.Chips ?? 0;
             _currentRoundTurnActions   = 0;
             _currentRoundSkillTriggers = 1;
+            _currentRoundPlayerDelta   = 0;
+            _currentRoundNpcDelta      = 0;
+            _currentRoundTriggerCount.Clear();
+            _currentRoundActionCount.Clear();
+            IncrementCounter(_currentRoundTriggerCount, TriggerTiming.OnRoundStart);
         }
     }
 
-    private void OnTurnActionCompleted(CharacterAttribute _)
+    private void OnTurnActionCompleted(CharacterAttribute actor)
     {
         _currentRoundTurnActions++;
+        if (actor != null && actor.ActionType != ActionType.None)
+            IncrementCounter(_currentRoundActionCount, actor.ActionType);
+        if (actor?.Self == null || !actor.Self.IsNpc) return;
+
+        var phase = DataStream.I?.CurrentTurnPhase ?? TurnPhaseExternal.None;
+        if (phase == TurnPhaseExternal.Betting)
+        {
+            IncrementCounter(_npcBetActionCount, $"{actor.Self.AILevel}:{actor.ActionType}");
+        }
+        else if (phase == TurnPhaseExternal.Dice)
+        {
+            IncrementCounter(_npcDiceTurnByLevel, actor.Self.AILevel);
+        }
+    }
+
+    private void OnTableGetUsedDice(List<DiceAttribute> diceList)
+    {
+        if (diceList == null || diceList.Count == 0) return;
+
+        foreach (var dice in diceList)
+        {
+            var owner = dice?.Owner;
+            if (owner == null || owner.IsNpc == false) continue;
+            IncrementCounter(_npcDiceUseByLevel, owner.AILevel);
+        }
+    }
+
+    private static void IncrementCounter<T>(Dictionary<T, int> map, T key)
+    {
+        if (map == null) return;
+
+        if (map.TryGetValue(key, out var current))
+            map[key] = current + 1;
+        else
+            map[key] = 1;
     }
 
     private void OnGameFlowEndRound()
@@ -555,6 +678,8 @@ public class BattleAnalyticsSystem : BaseSystem
 
         var playerDelta = player.Chips - _roundStartPlayerChips;
         var npcDelta    = npc.Chips - _roundStartNpcChips;
+        _currentRoundPlayerDelta = playerDelta;
+        _currentRoundNpcDelta    = npcDelta;
 
         if (playerDelta > npcDelta)
             _playerRoundWinCount++;
@@ -579,8 +704,42 @@ public class BattleAnalyticsSystem : BaseSystem
         sb.Append($"chips(Player/Npc)={playerChips}/{npcChips}, ");
         sb.Append($"pot={pot}, ");
         sb.Append($"turnActions={_currentRoundTurnActions}, ");
-        sb.Append($"skillTriggers={_currentRoundSkillTriggers}");
+        sb.Append($"skillTriggers={_currentRoundSkillTriggers}, ");
+        sb.Append($"impact={BuildRoundImpactSummary()}");
         return sb.ToString();
+    }
+
+    private string BuildRoundImpactSummary()
+    {
+        var parts = new List<string>();
+        var swing = Mathf.Abs(_currentRoundPlayerDelta);
+        if (swing > 0)
+        {
+            if (_currentRoundPlayerDelta > 0)
+                parts.Add($"swing=Player+{swing}");
+            else if (_currentRoundPlayerDelta < 0)
+                parts.Add($"swing=Npc+{swing}");
+        }
+
+        var keyActions = _currentRoundActionCount.Where(p => p.Value > 0)
+                                                 .OrderByDescending(p => p.Value)
+                                                 .ThenBy(p => p.Key.ToString())
+                                                 .Take(2)
+                                                 .Select(p => $"{p.Key}:{p.Value}");
+        var actionText = string.Join("|", keyActions);
+        if (!string.IsNullOrWhiteSpace(actionText))
+            parts.Add($"actions={actionText}");
+
+        var keyTriggers = _currentRoundTriggerCount.Where(p => p.Value > 0)
+                                                   .OrderByDescending(p => p.Value)
+                                                   .ThenBy(p => p.Key.ToString())
+                                                   .Take(2)
+                                                   .Select(p => $"{p.Key}:{p.Value}");
+        var triggerText = string.Join("|", keyTriggers);
+        if (!string.IsNullOrWhiteSpace(triggerText))
+            parts.Add($"timing={triggerText}");
+
+        return parts.Count > 0 ? string.Join(", ", parts) : "none";
     }
 
     private void TryAutoContinue()
@@ -650,6 +809,39 @@ public class BattleAnalyticsSystem : BaseSystem
                 first = false;
             }
         }
+
+        if (_npcBetActionCount.Count > 0)
+        {
+            sb.Append(", npcBetTop=");
+            var first = true;
+            foreach (var pair in _npcBetActionCount.OrderByDescending(p => p.Value).Take(ActionTopCount))
+            {
+                if (!first) sb.Append("|");
+                sb.Append(pair.Key).Append(":").Append(pair.Value);
+                first = false;
+            }
+        }
+
+        if (_npcDiceTurnByLevel.Count > 0)
+        {
+            sb.Append(", npcDiceUseRate=");
+            var first = true;
+            foreach (AILevel level in Enum.GetValues(typeof(AILevel)))
+            {
+                _npcDiceTurnByLevel.TryGetValue(level, out var turns);
+                _npcDiceUseByLevel.TryGetValue(level, out var used);
+                if (turns <= 0 && used <= 0) continue;
+
+                var rate = turns > 0 ? used * 100f / turns : 0f;
+                if (!first) sb.Append("|");
+                sb.Append(level).Append(":").Append(used).Append("/").Append(turns).Append("(").Append(rate.ToString("F1")).Append("%)");
+                first = false;
+            }
+        }
+
+        var metaSummary = DataStream.I?.BuildMetaStatsSummary();
+        if (!string.IsNullOrWhiteSpace(metaSummary))
+            sb.Append(", ").Append(metaSummary);
 
         return sb.ToString();
     }

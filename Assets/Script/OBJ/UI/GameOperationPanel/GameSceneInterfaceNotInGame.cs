@@ -12,7 +12,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         base.OnSceneEnter(sceneFlowController);
         Show();
+        if (DataStream.I?.PlayerAtt != null)
+            Init(DataStream.I.PlayerAtt);
+        else
+            Debug.LogWarning("[WorldUI] Player runtime missing when entering world scene.");
         PlayerIcon.Show();
+        PlayerIcon.RefreshData();
     }
 
     public void Init(CharacterAttribute self)

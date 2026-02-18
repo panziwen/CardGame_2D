@@ -29,7 +29,7 @@ RectTransform:
   m_GameObject: {fileID: 2996638360753311332}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.01, y: 0.01, z: 0.01}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 6948054255146587352}
@@ -119,6 +119,12 @@ MonoBehaviour:
   canvas: {fileID: 5057829931862573706}
   CharacterImage: {fileID: 2272058744846352351}
   TableImage: {fileID: 986168356834291939}
+  CharacterNameText: {fileID: 0}
+  StakeText: {fileID: 0}
+  PowerText: {fileID: 0}
+  RewardText: {fileID: 0}
+  LockText: {fileID: 0}
+  LockMask: {fileID: 0}
 --- !u!1 &4576924335125714888
 GameObject:
   m_ObjectHideFlags: 0

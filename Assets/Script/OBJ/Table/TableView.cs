@@ -138,8 +138,8 @@ public class TableView : OBJ
 
     private void OnDestroy()
     {
-        if (DataStream.I == null) return;
-        GlobalEventCenter.TableShow.RemoveListener(OnTableShow);
+        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
+        ds.EventCenter.TableShow.RemoveListener(OnTableShow);
     }
 
     private void OnDiceRollResolved(DiceCell diceCell)
@@ -182,3 +182,4 @@ public class TableView : OBJ
         return Mathf.Max(0f, op.DiceVisualRecycleDelay);
     }
 }
+

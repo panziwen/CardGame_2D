@@ -2,6 +2,93 @@
 using UnityEngine;
 using Random = UnityEngine.Random;
 
+public enum BettingRejectReason
+{
+    None,
+    InvalidActor,
+    OutsideBettingPhase,
+    NotCurrentActor,
+    AlreadyActed,
+    InactiveActorState,
+    EnemyAlreadyFolded,
+    CheckRequiresCall,
+    OnlyCallRestricted,
+    NoRaiseCapacity,
+    NoAllInChips
+}
+
+public static class BettingTerminology
+{
+    public static string ToTerm(this ActionType actionType)
+    {
+        return actionType switch
+        {
+            ActionType.Check => "Check",
+            ActionType.Call  => "Call",
+            ActionType.Raise => "Raise",
+            ActionType.Fold  => "Fold",
+            ActionType.AllIn => "All-In",
+            _                => "None"
+        };
+    }
+
+    public static string RejectReasonToCode(BettingRejectReason reason)
+    {
+        return reason switch
+        {
+            BettingRejectReason.InvalidActor         => "invalid_actor",
+            BettingRejectReason.OutsideBettingPhase  => "outside_betting_phase",
+            BettingRejectReason.NotCurrentActor      => "not_current_actor",
+            BettingRejectReason.AlreadyActed         => "already_acted",
+            BettingRejectReason.InactiveActorState   => "inactive_actor_state",
+            BettingRejectReason.EnemyAlreadyFolded   => "enemy_already_folded",
+            BettingRejectReason.CheckRequiresCall    => "check_requires_call",
+            BettingRejectReason.OnlyCallRestricted   => "only_call_restricted",
+            BettingRejectReason.NoRaiseCapacity      => "no_raise_capacity",
+            BettingRejectReason.NoAllInChips         => "no_allin_chips",
+            _                                        => "none"
+        };
+    }
+
+    public static string RejectReasonToText(BettingRejectReason reason)
+    {
+        return reason switch
+        {
+            BettingRejectReason.InvalidActor         => "actor is null or missing enemy/attribute",
+            BettingRejectReason.OutsideBettingPhase  => "action attempted outside betting phase",
+            BettingRejectReason.NotCurrentActor      => "actor is not the current turn actor",
+            BettingRejectReason.AlreadyActed         => "actor has already acted",
+            BettingRejectReason.InactiveActorState   => "actor state is Fold/All-In",
+            BettingRejectReason.EnemyAlreadyFolded   => "enemy already folded",
+            BettingRejectReason.CheckRequiresCall    => "toCall > 0, check is invalid",
+            BettingRejectReason.OnlyCallRestricted   => "OnlyCall state forbids Raise/All-In",
+            BettingRejectReason.NoRaiseCapacity      => "not enough stack to complete raise",
+            BettingRejectReason.NoAllInChips         => "no chips left for all-in",
+            _                                        => "none"
+        };
+    }
+
+    public static string BuildRejectMessage(Character character, ActionType actionType, BettingRejectReason reason,
+                                            string extra = "")
+    {
+        var actorName = character == null ? "Unknown" : character.CharacterName;
+        var code = RejectReasonToCode(reason);
+        var text = RejectReasonToText(reason);
+        if (string.IsNullOrWhiteSpace(extra))
+            return $"[Betting] REJECT actor={actorName}, action={actionType.ToTerm()}, reason={code} ({text})";
+        return
+            $"[Betting] REJECT actor={actorName}, action={actionType.ToTerm()}, reason={code} ({text}), detail={extra}";
+    }
+
+    public static string BuildActionMessage(Character character, ActionType actionType, string detail = "")
+    {
+        var actorName = character == null ? "Unknown" : character.CharacterName;
+        if (string.IsNullOrWhiteSpace(detail))
+            return $"[Betting] ACT actor={actorName}, action={actionType.ToTerm()}";
+        return $"[Betting] ACT actor={actorName}, action={actionType.ToTerm()}, detail={detail}";
+    }
+}
+
 public class BettingSystem : BaseSystem
 {
     private bool               _thisGameFirst = true;
@@ -13,6 +100,16 @@ public class BettingSystem : BaseSystem
     public void Init()
     {
         EventListener();
+    }
+
+    private static void LogReject(Character character, ActionType actionType, BettingRejectReason reason, string extra = "")
+    {
+        Debug.LogWarning(BettingTerminology.BuildRejectMessage(character, actionType, reason, extra));
+    }
+
+    private static void LogAction(Character character, ActionType actionType, string detail = "")
+    {
+        Debug.Log(BettingTerminology.BuildActionMessage(character, actionType, detail));
     }
 
     private static bool IsValidActor(Character character)
@@ -29,38 +126,39 @@ public class BettingSystem : BaseSystem
         toCall = 0;
         if (!IsValidActor(character))
         {
-            Debug.LogWarning($"[Betting] Invalid actor for action {actionType}.");
+            LogReject(character, actionType, BettingRejectReason.InvalidActor);
             return false;
         }
 
         if (DataStream.I == null || DataStream.I.CurrentTurnPhase != TurnPhaseExternal.Betting)
         {
-            Debug.LogWarning($"[Betting] Action rejected(outside betting phase): {character.CharacterName}/{actionType}");
+            LogReject(character, actionType, BettingRejectReason.OutsideBettingPhase);
             return false;
         }
 
         if (!DataStream.I.IsCurrentTurnActor(character.Attribute))
         {
-            Debug.LogWarning($"[Betting] Action rejected(not current actor): {character.CharacterName}/{actionType}");
+            LogReject(character, actionType, BettingRejectReason.NotCurrentActor);
             return false;
         }
 
         if (character.HasActed)
         {
-            Debug.LogWarning($"[Betting] Action rejected(already acted): {character.CharacterName}/{actionType}");
+            LogReject(character, actionType, BettingRejectReason.AlreadyActed);
             return false;
         }
 
         if (character.ActionType is ActionType.Fold or ActionType.AllIn)
         {
-            Debug.LogWarning($"[Betting] Action rejected(inactive actor state): {character.CharacterName}/{character.ActionType}");
+            LogReject(character, actionType, BettingRejectReason.InactiveActorState,
+                      $"state={character.ActionType.ToTerm()}");
             return false;
         }
 
         enemy = character.Enemy;
         if (enemy.ActionType == ActionType.Fold)
         {
-            Debug.LogWarning($"[Betting] Action ignored because enemy already folded: {character.CharacterName}/{actionType}");
+            LogReject(character, actionType, BettingRejectReason.EnemyAlreadyFolded);
             return false;
         }
 
@@ -87,20 +185,20 @@ public class BettingSystem : BaseSystem
         {
             if (!character.IsPlayer)
             {
-                Debug.LogWarning($"[Betting] AI Check invalid(toCall={toCall}), fallback to Call.");
+                LogReject(character, ActionType.Check, BettingRejectReason.CheckRequiresCall, $"toCall={toCall}");
                 Call(character);
             }
             else
             {
-                Debug.LogWarning($"[Betting] Check invalid(toCall={toCall}): {character.CharacterName}");
+                LogReject(character, ActionType.Check, BettingRejectReason.CheckRequiresCall, $"toCall={toCall}");
             }
             return;
         }
 
         EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
         character.HasActed = true;
-        Debug.Log($"{character.CharacterName}Check");
         character.ActionType = ActionType.Check;
+        LogAction(character, ActionType.Check, $"toCall={toCall}");
         CompleteBettingAction(character);
     }
 
@@ -117,7 +215,7 @@ public class BettingSystem : BaseSystem
         // 触发弃牌事件（不要在这里直接触发 OnPhaseCompleted，
         // 否则可能导致 GameFlow 被推进多次或跳过阶段）
         character.Event.CharacterFold.Invoke();
-        Debug.Log($"{character.CharacterName}Fold");
+        LogAction(character, ActionType.Fold);
         CompleteBettingAction(character);
     }
 
@@ -137,14 +235,16 @@ public class BettingSystem : BaseSystem
         var intended  = diff;
         var actualBet = Math.Min(intended, character.Chips);
 
-        Debug.Log($"{character.CharacterName} attempting to Call: intended={intended}, actualBet={actualBet}, beforeChips={character.Chips}");
+        LogAction(character, ActionType.Call,
+                  $"attempt intended={intended}, actualBet={actualBet}, beforeChips={character.Chips}");
 
         character.LastBetAmount = actualBet; // 记录本次下注，供错位时空回溯
         var contributed = character.Attribute.CommitBet(actualBet); // 实际贡献（考虑 all-in 或受限筹码）
         if (contributed > 0)
             DataStream.I.CurGameSaveData.AddToPot(contributed);
 
-        Debug.Log($"{character.CharacterName} after Call: chips={character.Chips}, CurrentBet={character.CurrentBet}, contributed={contributed}");
+        LogAction(character, ActionType.Call,
+                  $"result chips={character.Chips}, currentBet={character.CurrentBet}, contributed={contributed}");
 
         character.HasActed   = true;
         character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Call;
@@ -154,7 +254,7 @@ public class BettingSystem : BaseSystem
             character.Event.AllIn.Invoke();
         }
 
-        Debug.Log($"{character.CharacterName}Call");
+        LogAction(character, character.ActionType, $"finalBet={character.CurrentBet}");
         CompleteBettingAction(character);
     }
 
@@ -165,7 +265,7 @@ public class BettingSystem : BaseSystem
 
         if (character.Attribute.OnlyCall)
         {
-            Debug.Log($"{character.CharacterName} is restricted to Call only.");
+            LogReject(character, ActionType.Raise, BettingRejectReason.OnlyCallRestricted);
             Call(character);
             return;
         }
@@ -180,7 +280,8 @@ public class BettingSystem : BaseSystem
         }
         if (maxRaiseByStack < minRaise)
         {
-            Debug.Log($"{character.CharacterName} cannot make full raise(minRaise={minRaise}), fallback to AllIn.");
+            LogReject(character, ActionType.Raise, BettingRejectReason.NoRaiseCapacity,
+                      $"toCall={toCall}, minRaise={minRaise}, stack={character.Chips}");
             AllIn(character);
             return;
         }
@@ -200,7 +301,8 @@ public class BettingSystem : BaseSystem
         {
             EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
             var actualBet = Math.Min(totalToBet, character.Chips);
-            Debug.Log($"{character.CharacterName} attempting to Raise: totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
+            LogAction(character, ActionType.Raise,
+                      $"attempt totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
 
             character.LastBetAmount = actualBet; // 记录本次下注，供错位时空回溯
             var contributed = character.Attribute.CommitBet(actualBet);
@@ -218,7 +320,8 @@ public class BettingSystem : BaseSystem
                 DataStream.I.CurGameSaveData.UpdateCurrentBet(newRoundBet, isFullRaise);
             }
 
-            Debug.Log($"{character.CharacterName} after Raise: chips={character.Chips}, CurrentBet={character.CurrentBet}, contributed={contributed}");
+            LogAction(character, ActionType.Raise,
+                      $"result chips={character.Chips}, currentBet={character.CurrentBet}, contributed={contributed}");
             character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Raise;
             character.HasActed   = true;
 
@@ -238,7 +341,7 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        Debug.Log($"{character.CharacterName}Raise");
+        LogAction(character, character.ActionType, $"finalBet={character.CurrentBet}");
         CompleteBettingAction(character);
     }
 
@@ -249,7 +352,7 @@ public class BettingSystem : BaseSystem
 
         if (character.Attribute.OnlyCall && character.Chips > toCall)
         {
-            Debug.Log($"{character.CharacterName} is restricted to Call only. AllIn downgraded to Call.");
+            LogReject(character, ActionType.AllIn, BettingRejectReason.OnlyCallRestricted, $"toCall={toCall}");
             Call(character);
             return;
         }
@@ -261,6 +364,7 @@ public class BettingSystem : BaseSystem
         {
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
+            LogReject(character, ActionType.AllIn, BettingRejectReason.NoAllInChips);
             CompleteBettingAction(character);
             return;
         }
@@ -290,7 +394,7 @@ public class BettingSystem : BaseSystem
             character.ActionType = ActionType.AllIn;
             GlobalEventCenter.AllIn.Invoke();
             character.Event.AllIn.Invoke();
-            Debug.Log($"{character.CharacterName}AllIn contributed={contributed}");
+            LogAction(character, ActionType.AllIn, $"contributed={contributed}, finalBet={character.CurrentBet}");
             CompleteBettingAction(character);
         }
     }

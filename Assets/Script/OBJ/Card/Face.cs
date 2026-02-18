@@ -82,22 +82,26 @@ public class Face : MonoBase
         if (IsFaceUp)
         {
             Show();
-            bg.sprite = parent.frontSprite;
+            if (bg != null)
+                bg.sprite = parent.frontSprite;
         }
         else
         {
             Hide();
-            bg.sprite = parent.backSprite;
+            if (bg != null)
+                bg.sprite = parent.backSprite;
         }
     }
 
     private void Show()
     {
-        cardInformation.SetActive(true);
+        if (cardInformation != null)
+            cardInformation.SetActive(true);
     }
 
     private void Hide()
     {
-        cardInformation.SetActive(false);
+        if (cardInformation != null)
+            cardInformation.SetActive(false);
     }
 }
