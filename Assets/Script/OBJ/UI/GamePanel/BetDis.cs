@@ -13,6 +13,8 @@ public class BetDis : BaseUI
     public TMP_Text notDealerBet;
     public TMP_Text diceCount;
     public TMP_Text skillTrace;
+    public TMP_Text dealerState;
+    public TMP_Text notDealerState;
     public int      skillTraceMaxLines = 6;
     private readonly Queue<string> _skillLines = new();
 
@@ -52,6 +54,8 @@ public class BetDis : BaseUI
         notDealerName.text = "";
         notDealerBet.text  = "0";
         diceCount.text     = "0";
+        if (dealerState != null) dealerState.text = "-";
+        if (notDealerState != null) notDealerState.text = "-";
         ClearSkillTrace();
     }
 
@@ -67,17 +71,21 @@ public class BetDis : BaseUI
 
         if (player.SelfSaveData.IsDealer)
         {
-            dealerName.text    = player.CharacterName;
+            dealerName.text    = BuildDisplayName(player);
             dealerBet.text     = player.CurrentBet.ToString();
-            notDealerName.text = npc.CharacterName;
+            notDealerName.text = BuildDisplayName(npc);
             notDealerBet.text  = npc.CurrentBet.ToString();
+            if (dealerState != null) dealerState.text       = BuildStatusText(player);
+            if (notDealerState != null) notDealerState.text = BuildStatusText(npc);
         }
         else
         {
-            notDealerName.text = player.CharacterName;
+            notDealerName.text = BuildDisplayName(player);
             notDealerBet.text  = player.CurrentBet.ToString();
-            dealerName.text    = npc.CharacterName;
+            dealerName.text    = BuildDisplayName(npc);
             dealerBet.text     = npc.CurrentBet.ToString();
+            if (dealerState != null) dealerState.text       = BuildStatusText(npc);
+            if (notDealerState != null) notDealerState.text = BuildStatusText(player);
         }
 
         total.text = MainPotLabel + $"{DataStream.I.CurGameSaveData.MainPot}";
@@ -151,5 +159,39 @@ public class BetDis : BaseUI
         _skillLines.Clear();
         if (skillTrace != null)
             skillTrace.text = "";
+    }
+
+    private static string BuildDisplayName(CharacterAttribute attr)
+    {
+        if (attr == null) return "-";
+        return
+            $"{attr.CharacterName} [M{attr.MagicCardCount} J(S{attr.SmallJokerCharges}/B{attr.BigJokerCharges}/+{attr.ExtraJokerCount})]";
+    }
+
+    private static string BuildStatusText(CharacterAttribute attr)
+    {
+        if (attr == null) return "-";
+        var sb = new StringBuilder();
+
+        void Add(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            if (sb.Length > 0) sb.Append(" | ");
+            sb.Append(text);
+        }
+
+        if (attr.IsSilenced || attr.SilenceRoundsPending > 0 || attr.SilenceRoundsRemaining > 0)
+            Add($"Silence:{System.Math.Max(attr.SilenceRoundsRemaining, attr.SilenceRoundsPending)}");
+        if (attr.OnlyCall) Add("OnlyCall");
+        if (attr.LockedGame || attr.LockedGamePending) Add("Locked");
+        if (attr.IsSkipNextTurn || attr.SkipNextTurnPending) Add("SkipTurn");
+        if (attr.ForceNextDiceBad || attr.ForceNextDiceBadPending) Add("ForcedBadDice");
+        if (attr.ConvertBadToGood) Add("Bad->Good");
+        if (attr.LoseVision || attr.LoseVisionPending) Add("LoseVision");
+        if (attr.LuckBonus != 0) Add($"Luck:{attr.LuckBonus:+#;-#;0}");
+        if (attr.NextDiceBonus > 0) Add($"Dice+{attr.NextDiceBonus}");
+        if (attr.MisfortuneImmunityRate > 0f) Add($"Immune:{attr.MisfortuneImmunityRate:P0}");
+
+        return sb.Length == 0 ? "-" : sb.ToString();
     }
 }

@@ -108,8 +108,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void PushCard()
     {
         PrepareSkill();
-        GlobalEventCenter.OnAnyCardPlayed.Invoke();
-        EmitSkillTiming(TriggerTiming.OnCardPlayed, SkillSourceType.Card);
+        SkillFlow.EmitCardPlayStart(CardType, ResolveSkillOwner(), this);
         switch (CardType)
         {
             case CardType.Poker:
@@ -135,7 +134,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void PushEnd()
     {
-        GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
+        SkillFlow.EmitCardPlayEnd(CardType, ResolveSkillOwner(), this);
         switch (CardType)
         {
             case CardType.Poker:
@@ -254,22 +253,6 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         return gameObject != null ? gameObject.name : "UnknownCard";
     }
 
-    private void EmitSkillTiming(TriggerTiming timing, SkillSourceType sourceType)
-    {
-        var context = BuildSkillContext(timing, sourceType);
-        GlobalEventCenter.OnSkillTrigger.Invoke(context);
-    }
-
-    private SkillTriggerContext BuildSkillContext(TriggerTiming timing, SkillSourceType sourceType)
-    {
-        var sourceCharacter = ResolveSkillOwner();
-        var context         = SkillTriggerContext.Create(timing, sourceType, sourceCharacter);
-        context.SourceCard = this;
-        context.TargetCharacter = sourceCharacter?.Enemy;
-        context.GameState = DataStream.I.CurrentState;
-        return context;
-    }
-
     private void TriggerMagicCardSkill(bool isEnd)
     {
         if (CardType != CardType.Magic)
@@ -281,13 +264,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         if (isEnd)
         {
-            EmitSkillTiming(TriggerTiming.OnMagicCardPlayedEnd, SkillSourceType.MagicCard);
             Skill.TriggerEnd();
             return;
         }
 
-        var context = BuildSkillContext(TriggerTiming.OnMagicCardPlayed, SkillSourceType.MagicCard);
-        GlobalEventCenter.OnSkillTrigger.Invoke(context);
+        var context = SkillFlow.EmitCardSpecificTiming(CardType.Magic, ResolveSkillOwner(), this);
         Skill.Trigger(context);
     }
 
@@ -302,58 +283,48 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         if (isEnd)
         {
-            EmitSkillTiming(TriggerTiming.OnJokerCardPlayedEnd, SkillSourceType.Joker);
             Skill.TriggerEnd();
             return;
         }
 
-        var context = BuildSkillContext(TriggerTiming.OnJokerCardPlayed, SkillSourceType.Joker);
-        GlobalEventCenter.OnSkillTrigger.Invoke(context);
+        var context = SkillFlow.EmitCardSpecificTiming(CardType.Joker, ResolveSkillOwner(), this);
         Skill.Trigger(context);
     }
 
     private void OnPokerCardEvent()
     {
-        GlobalEventCenter.OnPokerCardPlayed.Invoke();
     }
 
     private void OnPokerCardEventEnd()
     {
-        GlobalEventCenter.OnPokerCardPlayedEnd.Invoke();
     }
 
     private void MagicCardEvent()
     {
-        GlobalEventCenter.OnMagicCardPlayed.Invoke();
         TriggerMagicCardSkill(false);
     }
 
     private void MagicCardEventEnd()
     {
         TriggerMagicCardSkill(true);
-        GlobalEventCenter.OnMagicCardPlayedEnd.Invoke();
     }
 
     private void JokerCardEvent()
     {
-        GlobalEventCenter.OnJokerCardPlayed.Invoke();
         TriggerJokerSkill(false);
     }
 
     private void JokerCardEventEnd()
     {
         TriggerJokerSkill(true);
-        GlobalEventCenter.OnJokerCardPlayedEnd.Invoke();
     }
 
     private void NoneCardEvent()
     {
-        GlobalEventCenter.OnNoneCardPlayed.Invoke();
     }
 
     private void NoneCardEventEnd()
     {
-        GlobalEventCenter.OnNoneCardPlayedEnd.Invoke();
     }
 
     private void SendCardUI()

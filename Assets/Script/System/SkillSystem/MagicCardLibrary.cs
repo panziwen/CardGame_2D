@@ -36,6 +36,19 @@ public partial class SkillLibrary
             GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(target));
             return true;
         }
+
+        protected bool ReplaceWeakestHandCard(Character target)
+        {
+            if (target?.Attribute == null) return false;
+            var cards = target.Attribute.HandCards;
+            if (cards == null || cards.Count == 0) return false;
+
+            var weak = cards.OrderBy(c => c.NumberInt).FirstOrDefault();
+            if (weak == null) return false;
+            target.Attribute.RemoveCardFromHand(weak);
+            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(target));
+            return true;
+        }
     }
 
     public class LuckyBlessing : BaseMagicCard // 幸运加持 幸运加持 增益类魔法卡	使本轮掷骰增加+1（最多至6）	幸运之神的恩赐，令你更容易获得好牌。
@@ -92,14 +105,15 @@ public partial class SkillLibrary
         }
     }
 
-    public class ShadowStealth : BaseMagicCard //todo 未制作 // 暗影潜行 增益类魔法卡	隐藏一张手牌，使对手无法看到 神秘的暗影遮掩了你的牌。
+    public class ShadowStealth : BaseMagicCard // 暗影潜行 增益类魔法卡	隐藏一张手牌，使对手无法看到 神秘的暗影遮掩了你的牌。
     {
         protected override void OnEffect()
         {
-            // 逻辑实现：在UI上隐藏，或者标记这张牌为隐藏
-            // 这里的实现取决于CardAttribute是否有Visible属性。
-            // 简单处理：如果是在AI对抗中，隐藏手牌可能意味着AI无法看到。
-            Debug.Log($"{Owner.CharacterName} 使用暗影潜行，隐藏了一张手牌");
+            if (Owner?.Attribute == null) return;
+            Owner.Attribute.IsImmuneToNegativeMagic = true;
+            if (Owner.Enemy?.Attribute != null)
+                Owner.Enemy.Attribute.ApplyLoseVision();
+            Debug.Log($"{Owner.CharacterName} 使用暗影潜行：本轮负面免疫并干扰对手视野");
         }
     }
 
@@ -125,17 +139,18 @@ public partial class SkillLibrary
         }
     }
 
-    public class Clairvoyance : BaseMagicCard //todo 未制作 // 千里眼 增益类魔法卡	查看任意一名对手的暗牌        开启了千里眼，知晓对手的所有秘密。
+    public class Clairvoyance : BaseMagicCard // 千里眼 增益类魔法卡	查看任意一名对手的暗牌        开启了千里眼，知晓对手的所有秘密。
     {
         protected override void OnEffect()
         {
-            // 逻辑实现：翻开对手的一张暗牌（UI表现）
-            if (Owner?.Enemy?.Attribute != null)
-            {
-                var cards = Owner.Enemy.Attribute.HandCards;
-                // 这里可能需要调用UI事件来展示卡牌
-                Debug.Log($"{Owner.CharacterName} 使用千里眼，查看对手暗牌");
-            }
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            var cards = Owner.Enemy.Attribute.HandCards;
+            if (cards == null || cards.Count == 0) return;
+
+            var peeked = cards[Random.Range(0, cards.Count)];
+            Owner.Attribute.NextDiceBonus += 1;
+            if (peeked.NumberInt >= 10) Owner.Attribute.LuckBonus += 1;
+            Debug.Log($"{Owner.CharacterName} 使用千里眼，窥视到 {peeked.Suit}-{peeked.NumberInt} 并获得洞察加成");
         }
     }
 
@@ -152,7 +167,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class MistIllusion : BaseMagicCard //todo 未制作 // 迷雾幻象 干扰类魔法卡	指定玩家暗牌随机变换         迷雾迷住了对手的眼睛，他们失去了判断力。
+    public class MistIllusion : BaseMagicCard // 迷雾幻象 干扰类魔法卡	指定玩家暗牌随机变换         迷雾迷住了对手的眼睛，他们失去了判断力。
     {
         protected override void OnEffect()
         {
@@ -246,7 +261,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class MisfortuneStrikes : BaseMagicCard //todo 未制作 // 倒霉降临 干扰类魔法卡	本轮对指定玩家的好事事件全部变为坏事 黑暗的诅咒笼罩了他们的头顶。
+    public class MisfortuneStrikes : BaseMagicCard // 倒霉降临 干扰类魔法卡	本轮对指定玩家的好事事件全部变为坏事 黑暗的诅咒笼罩了他们的头顶。
     {
         protected override void OnEffect()
         {
@@ -295,25 +310,38 @@ public partial class SkillLibrary
         }
     }
 
-    public class ComebackMoment : BaseMagicCard //todo 未制作 // 翻盘时刻 变换类魔法卡	改变公共牌中一张为对自己有利的牌   翻盘时刻，命运终于站到了你这边。
+    public class ComebackMoment : BaseMagicCard // 翻盘时刻 变换类魔法卡	改变公共牌中一张为对自己有利的牌   翻盘时刻，命运终于站到了你这边。
     {
         protected override void OnEffect()
         {
-            // 需要公共牌数据，目前系统主要在TableSystem管理
-            Debug.Log($"{Owner.CharacterName} 使用翻盘时刻");
+            if (Owner?.Attribute == null) return;
+            var changed = ReplaceWeakestHandCard(Owner);
+            if (Owner.Enemy != null && Owner.Attribute.Chips < Owner.Enemy.Attribute.Chips)
+                Owner.Attribute.LuckBonus += 1;
+            Debug.Log($"{Owner.CharacterName} 使用翻盘时刻：重铸弱牌({changed})并提升翻盘概率");
         }
     }
 
-    public class RiftinTimeAndSpace : BaseMagicCard //todo 未制作 // 时空裂缝 变换类魔法卡	回到上一个回合，撤销所有行动     时空裂缝开启，一切重置。
+    public class RiftinTimeAndSpace : BaseMagicCard // 时空裂缝 变换类魔法卡	回到上一个回合，撤销所有行动     时空裂缝开启，一切重置。
     {
         protected override void OnEffect()
         {
-            // 极其复杂的逻辑，可能需要重载存档
-            Debug.Log($"{Owner.CharacterName} 触发了时空裂缝");
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            var pot = DataStream.I?.CurGameSaveData?.MainPot ?? 0;
+            if (pot <= 0) return;
+
+            var selfRollback  = Owner.Attribute.RollbackBet(Math.Min(Owner.Attribute.LastBetAmount, pot));
+            pot -= selfRollback;
+            var enemyRollback = Owner.Enemy.Attribute.RollbackBet(Math.Min(Owner.Enemy.Attribute.LastBetAmount, pot));
+            var totalRollback = selfRollback + enemyRollback;
+            if (totalRollback > 0)
+                DataStream.I.CurGameSaveData.RemoveFromPot(totalRollback);
+
+            Debug.Log($"{Owner.CharacterName} 触发时空裂缝，回溯下注 {totalRollback}");
         }
     }
 
-    public class MysteriousShift : BaseMagicCard //todo 未制作 // 神秘转换 变换类魔法卡	所有玩家本轮骰子结果随机变化     神秘的力量扰乱了所有人的抉择。
+    public class MysteriousShift : BaseMagicCard // 神秘转换 变换类魔法卡	所有玩家本轮骰子结果随机变化     神秘的力量扰乱了所有人的抉择。
     {
         protected override void OnEffect()
         {
@@ -369,7 +397,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class MirrorChaos : BaseMagicCard //todo 未制作 // 镜像混乱 变换类魔法卡	所有玩家交换左手边玩家的一张暗牌   局势混乱，身份错位，无法预测。
+    public class MirrorChaos : BaseMagicCard // 镜像混乱 变换类魔法卡	所有玩家交换左手边玩家的一张暗牌   局势混乱，身份错位，无法预测。
     {
         protected override void OnEffect()
         {

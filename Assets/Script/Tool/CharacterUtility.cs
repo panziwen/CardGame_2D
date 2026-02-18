@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -13,32 +13,31 @@ public static class CharacterUtility
 
     public static Character CreateCharacter(CharacterData data, bool isPlayer)
     {
-        //bug 这里要重新调整内容了
-        if (data != null)
+        if (data == null)
         {
-            var       character       = _allGameUseDataSet.Character.Find(d => d.Name == data.f_CID);
-            Character characterPrefab = null;
-            if (character != null && character.Prefab != null)
-            {
-                characterPrefab = Object.Instantiate(character.Prefab);
-                //
-                DataStream.I.CreateCharacterSaveData(isPlayer);
-                characterPrefab.CharacterInit(data);
-            }
-
-            DataStream.I.SetCharacter(characterPrefab);
-            return characterPrefab;
+            Debug.LogException(new Exception("CharacterData is null."));
+            return null;
         }
 
-        Debug.LogException(new Exception("当前传入数据为空,请检查表格数据"));
-        return null;
+        var characterRef = _allGameUseDataSet.Character.Find(d => d.Name == data.f_CID);
+        if (characterRef == null || characterRef.Prefab == null)
+        {
+            Debug.LogException(new Exception($"Character prefab missing: CID={data.f_CID}"));
+            return null;
+        }
+
+        var characterPrefab = Object.Instantiate(characterRef.Prefab);
+        DataStream.I.CreateCharacterSaveData(isPlayer);
+        characterPrefab.CharacterInit(data);
+        DataStream.I.SetCharacter(characterPrefab);
+        return characterPrefab;
     }
 
     public static void CreateCharacterDataByName(string characterName)
     {
         if (string.IsNullOrEmpty(characterName))
         {
-            Debug.LogException(new Exception($"传入名字为空请检查调用"));
+            Debug.LogException(new Exception("characterName is null or empty."));
             return;
         }
 
@@ -49,7 +48,7 @@ public static class CharacterUtility
         }
         else
         {
-            Debug.LogException(new Exception($"名字为{characterName}的角色数据不存在,请检查表格"));
+            Debug.LogException(new Exception($"Character data not found by name: {characterName}"));
         }
     }
 
@@ -57,7 +56,7 @@ public static class CharacterUtility
     {
         if (string.IsNullOrEmpty(characterID))
         {
-            Debug.LogException(new Exception($"传入ID为空请检查调用"));
+            Debug.LogException(new Exception("characterID is null or empty."));
             return;
         }
 
@@ -68,7 +67,7 @@ public static class CharacterUtility
         }
         else
         {
-            Debug.LogException(new Exception($"ID为{characterID}的角色数据不存在,请检查表格"));
+            Debug.LogException(new Exception($"Character data not found by id: {characterID}"));
         }
     }
 
@@ -76,18 +75,30 @@ public static class CharacterUtility
     {
         if (saveData == null)
         {
-            Debug.LogException(new Exception("传入的存档数据为空请检查调用"));
+            Debug.LogException(new Exception("Save data is null."));
             return;
         }
 
-        Character character = null;
         var characterData = DBTool.AllCharacterData.Find(d => d.f_CharacterName == saveData.CharacterName) ??
-                            DBTool.AllCharacterData.Find(d => d.f_CID           == saveData.CID);
-        character = CreateCharacter(characterData, characterData.IsPlayer());
-        if (character != null)
+                            DBTool.AllCharacterData.Find(d => d.f_CID == saveData.CID);
+        if (characterData == null)
         {
-            character.Attribute.Init(saveData);
-            //todo 存档内容赋值
+            Debug.LogException(new Exception($"No character data matched save: CID={saveData.CID}, Name={saveData.CharacterName}"));
+            return;
         }
+
+        var characterRef = _allGameUseDataSet.Character.Find(d => d.Name == characterData.f_CID);
+        if (characterRef == null || characterRef.Prefab == null)
+        {
+            Debug.LogException(new Exception($"Character prefab missing: CID={characterData.f_CID}"));
+            return;
+        }
+
+        var characterPrefab = Object.Instantiate(characterRef.Prefab);
+        characterPrefab.CharacterInit(characterData);
+
+        // Continue mode: keep loaded save values (chips/history/etc.) and only bind runtime object.
+        DataStream.I.SetCharacter(characterPrefab, overwriteSaveData: false, forceSave: false);
+        characterPrefab.Attribute.Init(saveData);
     }
 }

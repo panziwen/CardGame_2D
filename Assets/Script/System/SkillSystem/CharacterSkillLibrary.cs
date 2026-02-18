@@ -8,6 +8,80 @@ public partial class SkillLibrary
 {
     public class BaseCharacterSkill : CharacterSkill
     {
+        protected BelongTo ResolveBelong(Character target)
+        {
+            if (target == null) return BelongTo.No;
+            return target.IsPlayer ? BelongTo.Player : BelongTo.Npc;
+        }
+
+        protected int ResolveBigBlindSafe()
+        {
+            return Mathf.Max(20, DataStream.I?.CurGameSaveData?.BigBlind ?? 20);
+        }
+
+        protected bool IsOwnerContext(SkillTriggerContext context, TriggerTiming timing)
+        {
+            if (context == null || Owner == null) return false;
+            return context.Timing == timing && context.SourceCharacter == Owner;
+        }
+
+        protected void DrawHandCard(Character target, int count = 1)
+        {
+            if (target == null || count <= 0) return;
+            var belong = ResolveBelong(target);
+            for (var i = 0; i < count; i++)
+                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
+        }
+
+        protected bool RemoveWeakestHandCard(Character target, out CardAttribute removed)
+        {
+            removed = null;
+            if (target?.Attribute == null) return false;
+
+            var cards = target.Attribute.HandCards;
+            if (cards == null || cards.Count == 0) return false;
+
+            removed = cards.OrderBy(c => c.NumberInt).FirstOrDefault();
+            if (removed == null) return false;
+
+            return target.Attribute.RemoveCardFromHand(removed);
+        }
+
+        protected bool RemoveRandomHandCard(Character target, out CardAttribute removed)
+        {
+            removed = null;
+            if (target?.Attribute == null) return false;
+
+            var cards = target.Attribute.HandCards;
+            if (cards == null || cards.Count == 0) return false;
+
+            removed = cards[Random.Range(0, cards.Count)];
+            if (removed == null) return false;
+
+            return target.Attribute.RemoveCardFromHand(removed);
+        }
+
+        protected bool ReplaceWeakestHandCard(Character target)
+        {
+            if (RemoveWeakestHandCard(target, out _))
+            {
+                DrawHandCard(target, 1);
+                return true;
+            }
+
+            return false;
+        }
+
+        protected bool ReplaceRandomHandCard(Character target)
+        {
+            if (RemoveRandomHandCard(target, out _))
+            {
+                DrawHandCard(target, 1);
+                return true;
+            }
+
+            return false;
+        }
     }
 
     public class HotHand : BaseCharacterSkill // 每局第一次掷骰时，点数自动 + 1（最高不超过6）。                          
@@ -301,29 +375,101 @@ public partial class SkillLibrary
         }
     }
 
-    public class RoundCalculator : BaseCharacterSkill //todo 未制作 // 具备利用每轮结束后所有玩家筹码和牌局情况的特殊技能。                  
+    public class RoundCalculator : BaseCharacterSkill // 具备利用每轮结束后所有玩家筹码和牌局情况的特殊技能。                  
     {
+        private int _roundStartSelfChips;
+        private int _roundStartEnemyChips;
+
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
             {
-                GlobalEventCenter.OnTurnEnd.AddListener(Execute);
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.GameFlowEndRound.AddListener(OnRoundEnd);
+            }
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (!IsOwnerContext(context, TriggerTiming.OnRoundStart)) return;
+            _roundStartSelfChips  = Owner?.Attribute?.Chips ?? 0;
+            _roundStartEnemyChips = Owner?.Enemy?.Attribute?.Chips ?? 0;
+        }
+
+        private void OnRoundEnd()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            var selfDelta  = Owner.Attribute.Chips - _roundStartSelfChips;
+            var enemyDelta = Owner.Enemy.Attribute.Chips - _roundStartEnemyChips;
+
+            if (selfDelta < enemyDelta)
+            {
+                var bonus = Mathf.Max(10, ResolveBigBlindSafe() / 2);
+                Owner.Attribute.Event.CharacterModifyChips.Invoke(bonus);
+                Owner.Attribute.LuckBonus += 1;
+                Debug.Log($"{Owner.CharacterName} 触发 [RoundCalculator]：局势劣势，获得补偿筹码 {bonus} 与运气+1");
+                return;
+            }
+
+            Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.1f);
+            Debug.Log($"{Owner.CharacterName} 触发 [RoundCalculator]：局势平稳，负面免疫率提升到 {Owner.Attribute.MisfortuneImmunityRate:P0}");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter == null) return;
+            GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+            GlobalEventCenter.GameFlowEndRound.RemoveListener(OnRoundEnd);
+        }
+    }
+
+    public class ArcaneProfit : BaseCharacterSkill // 偶尔使用魔法牌，帮助玩家获取更多筹码。                            
+    {
+        private bool _armed;
+
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (IsOwnerContext(context, TriggerTiming.OnRoundStart))
+            {
+                _armed = false;
+                return;
+            }
+
+            if (IsOwnerContext(context, TriggerTiming.OnMagicCardPlayed))
+            {
+                _armed = true;
+                Execute();
             }
         }
 
         protected override void OnEffect()
         {
-            // 逻辑：计算当前局势。可能影响 AI 决策或给予小奖励。
-            Debug.Log($"{Owner.CharacterName} 触发 [RoundCalculator]，正在计算...");
-        }
-    }
+            if (!_armed || Owner?.Attribute == null) return;
+            _armed = false;
 
-    public class ArcaneProfit : BaseCharacterSkill //todo 未制作 // 偶尔使用魔法牌，帮助玩家获取更多筹码。                            
-    {
-        protected override void OnEffect()
+            if (Random.value > 0.45f) return;
+
+            var floorReward = Mathf.Max(10, ResolveBigBlindSafe() / 2);
+            var rebate      = Mathf.Max(floorReward, Mathf.RoundToInt(Owner.Attribute.LastBetAmount * 0.2f));
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(rebate);
+            Debug.Log($"{Owner.CharacterName} 触发 [ArcaneProfit]：魔法回利 +{rebate}");
+        }
+
+        protected override void OnUnload()
         {
-            // 逻辑：使用魔法牌时获得 10% 下注额的回扣
-            Debug.Log($"{Owner.CharacterName} 触发 [ArcaneProfit]");
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -355,12 +501,63 @@ public partial class SkillLibrary
         }
     }
 
-    public class ProfitSelection : BaseCharacterSkill //todo 未制作 // 通过骰子选择能够增加收入的手段。                            
+    public class ProfitSelection : BaseCharacterSkill // 通过骰子选择能够增加收入的手段。                            
     {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (IsOwnerContext(context, TriggerTiming.OnDiceSkill))
+                Execute();
+        }
+
         protected override void OnEffect()
         {
-            // 逻辑：获胜时额外获得 10% 奖池
-            Debug.Log($"{Owner.CharacterName} 触发 [ProfitSelection]");
+            if (Owner?.Attribute == null) return;
+
+            var choice = Random.Range(0, 3);
+            switch (choice)
+            {
+                case 0:
+                {
+                    var chips = Mathf.Max(20, ResolveBigBlindSafe() / 2);
+                    Owner.Attribute.Event.CharacterModifyChips.Invoke(chips);
+                    Owner.Attribute.LuckBonus += 1;
+                    Debug.Log($"{Owner.CharacterName} 触发 [ProfitSelection]：稳健收益 +{chips}，运气+1");
+                    return;
+                }
+                case 1:
+                {
+                    var gotMagic = Owner.Attribute.TryAddRandomMagicCard();
+                    if (gotMagic)
+                    {
+                        Debug.Log($"{Owner.CharacterName} 触发 [ProfitSelection]：获得额外魔法卡");
+                    }
+                    else
+                    {
+                        var chips = Mathf.Max(15, ResolveBigBlindSafe() / 3);
+                        Owner.Attribute.Event.CharacterModifyChips.Invoke(chips);
+                        Debug.Log($"{Owner.CharacterName} 触发 [ProfitSelection]：魔法卡栏已满，转为筹码 +{chips}");
+                    }
+
+                    return;
+                }
+                default:
+                    Owner.Attribute.NextDiceBonus += 1;
+                    Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.2f);
+                    Debug.Log($"{Owner.CharacterName} 触发 [ProfitSelection]：强化下一次骰子并提升负面免疫");
+                    return;
+            }
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -403,39 +600,154 @@ public partial class SkillLibrary
         }
     }
 
-    public class AdvancedTactics : BaseCharacterSkill //todo 未制作 // 依赖高级骰子，频繁交换卡牌或公共牌，擅长战术。                     
+    public class AdvancedTactics : BaseCharacterSkill // 依赖高级骰子，频繁交换卡牌或公共牌，擅长战术。                     
     {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (IsOwnerContext(context, TriggerTiming.OnDiceSkill))
+                Execute();
+        }
+
         protected override void OnEffect()
         {
-            // 逻辑：允许交换一张手牌
-            Debug.Log($"{Owner.CharacterName} 触发 [AdvancedTactics]");
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+
+            var upgradedSelf = ReplaceWeakestHandCard(Owner);
+            var disturbedEnemy = Random.value < 0.5f && ReplaceRandomHandCard(Owner.Enemy);
+
+            if (upgradedSelf)
+                Owner.Attribute.NextDiceBonus += 1;
+            if (disturbedEnemy)
+                Owner.Enemy.Attribute.ApplyLoseVision();
+
+            Debug.Log($"{Owner.CharacterName} 触发 [AdvancedTactics]：优化自身手牌({upgradedSelf})，扰动对手({disturbedEnemy})");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
-    public class DoubleGain : BaseCharacterSkill //todo 未制作 // 每回合有一次翻倍机会来增加自己得到的筹码。                            
+    public class DoubleGain : BaseCharacterSkill // 每回合有一次翻倍机会来增加自己得到的筹码。                            
     {
+        private bool _availableThisRound;
+
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (IsOwnerContext(context, TriggerTiming.OnRoundStart))
+            {
+                _availableThisRound = true;
+                return;
+            }
+
+            if (!_availableThisRound || context?.SourceCharacter != Owner) return;
+            if (context.Timing != TriggerTiming.OnBettingAction) return;
+            if (context.BettingAction is ActionType.Raise or ActionType.AllIn)
+                Execute();
+        }
+
         protected override void OnEffect()
         {
-            // 逻辑：下一轮下注额翻倍
-            Debug.Log($"{Owner.CharacterName} 触发 [DoubleGain]");
+            if (!_availableThisRound || Owner?.Attribute == null) return;
+            _availableThisRound = false;
+
+            var cap    = ResolveBigBlindSafe() * 2;
+            var reward = Mathf.Clamp(Owner.Attribute.LastBetAmount, 0, cap);
+            if (reward <= 0)
+                reward = Mathf.Max(10, ResolveBigBlindSafe() / 2);
+
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(reward);
+            Debug.Log($"{Owner.CharacterName} 触发 [DoubleGain]：本轮翻倍收益 +{reward}");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
-    public class CardBurglar : BaseCharacterSkill //todo 未制作 // 擅长盗取其他玩家的卡牌。                                    
+    public class CardBurglar : BaseCharacterSkill // 擅长盗取其他玩家的卡牌。                                    
     {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (!IsOwnerContext(context, TriggerTiming.OnTurnStart)) return;
+            if (Random.value > 0.35f) return;
+            Execute();
+        }
+
         protected override void OnEffect()
         {
-            // 逻辑：盗取对手一张手牌
-            Debug.Log($"{Owner.CharacterName} 触发 [CardBurglar]");
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+
+            if (!RemoveRandomHandCard(Owner.Enemy, out var stolenCard)) return;
+
+            DrawHandCard(Owner, 1);
+            var chips = Mathf.Max(10, ResolveBigBlindSafe() / 4);
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(chips);
+            Debug.Log(
+                $"{Owner.CharacterName} 触发 [CardBurglar]：偷走对手一张牌({stolenCard?.Suit}-{stolenCard?.NumberInt})，并获得筹码 +{chips}");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
-    public class StateMorph : BaseCharacterSkill //todo 未制作 // 能随机改变对局中的牌面，变换成另一种状态。                            
+    public class StateMorph : BaseCharacterSkill // 能随机改变对局中的牌面，变换成另一种状态。                            
     {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (!IsOwnerContext(context, TriggerTiming.OnTurnEnd)) return;
+            if (Random.value > 0.3f) return;
+            Execute();
+        }
+
         protected override void OnEffect()
         {
-            // 逻辑：随机改变一张公共牌
-            Debug.Log($"{Owner.CharacterName} 触发 [StateMorph]");
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+
+            var affectSelf = Random.value < 0.5f;
+            var changed = affectSelf ? ReplaceRandomHandCard(Owner) : ReplaceRandomHandCard(Owner.Enemy);
+
+            if (changed)
+                Owner.Attribute.LuckBonus += 1;
+
+            Debug.Log($"{Owner.CharacterName} 触发 [StateMorph]：{(affectSelf ? "重塑自身牌面" : "扰乱对手牌面")} ({changed})");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -451,21 +763,88 @@ public partial class SkillLibrary
         }
     }
 
-    public class VictoryRecovery : BaseCharacterSkill //todo 未制作 // 每次获胜后可以恢复部分筹码。                              
+    public class VictoryRecovery : BaseCharacterSkill // 每次获胜后可以恢复部分筹码。                              
     {
+        private int _roundStartChips;
+
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter == null) return;
+            GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+            GlobalEventCenter.GameFlowEndRound.AddListener(OnRoundEnd);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (!IsOwnerContext(context, TriggerTiming.OnRoundStart)) return;
+            _roundStartChips = Owner?.Attribute?.Chips ?? 0;
+        }
+
+        private void OnRoundEnd()
+        {
+            if (Owner?.Attribute == null) return;
+            Execute();
+        }
+
         protected override void OnEffect()
         {
-            // 逻辑：获胜时恢复 5% 初始筹码
-            Debug.Log($"{Owner.CharacterName} 触发 [VictoryRecovery]");
+            if (Owner?.Attribute == null) return;
+            if (Owner.Attribute.Chips <= _roundStartChips) return;
+
+            var recover = Mathf.Max(ResolveBigBlindSafe() / 2,
+                                    Mathf.RoundToInt(Owner.Attribute.Data.f_Chips * 0.05f));
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(recover);
+            Debug.Log($"{Owner.CharacterName} 触发 [VictoryRecovery]：胜利回补筹码 +{recover}");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter == null) return;
+            GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+            GlobalEventCenter.GameFlowEndRound.RemoveListener(OnRoundEnd);
         }
     }
 
-    public class ShadowTrade : BaseCharacterSkill //todo 未制作 // 能通过不可预知的方式出售卡牌，增加对局难度。                          
+    public class ShadowTrade : BaseCharacterSkill // 能通过不可预知的方式出售卡牌，增加对局难度。                          
     {
+        private bool _usedThisRound;
+
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (IsOwnerContext(context, TriggerTiming.OnRoundStart))
+            {
+                _usedThisRound = false;
+                return;
+            }
+
+            if (_usedThisRound || context?.SourceCharacter != Owner) return;
+            if (context.Timing != TriggerTiming.OnBettingAction) return;
+            if (Random.value > 0.35f) return;
+            Execute();
+        }
+
         protected override void OnEffect()
         {
-            // 逻辑：卖掉一张不需要的牌换取筹码
-            Debug.Log($"{Owner.CharacterName} 触发 [ShadowTrade]");
+            if (_usedThisRound || Owner?.Attribute == null) return;
+            if (!RemoveWeakestHandCard(Owner, out var soldCard)) return;
+
+            _usedThisRound = true;
+            var payout = Mathf.Max(ResolveBigBlindSafe(), soldCard.NumberInt * 5);
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(payout);
+            Debug.Log(
+                $"{Owner.CharacterName} 触发 [ShadowTrade]：出售 {soldCard.Suit}-{soldCard.NumberInt}，获得筹码 +{payout}");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -557,11 +936,64 @@ public partial class SkillLibrary
         }
     }
 
-    public class RuleBender : BaseCharacterSkill //todo 未制作 // 多次使用魔法牌来改变游戏规则，拥有多面骰子来调整战局。                      
+    public class RuleBender : BaseCharacterSkill // 多次使用魔法牌来改变游戏规则，拥有多面骰子来调整战局。                      
     {
+        private bool _pendingRoundStart;
+        private bool _pendingDiceSkill;
+
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (IsOwnerContext(context, TriggerTiming.OnRoundStart))
+            {
+                _pendingRoundStart = true;
+                Execute();
+                return;
+            }
+
+            if (IsOwnerContext(context, TriggerTiming.OnDiceSkill))
+            {
+                _pendingDiceSkill = true;
+                Execute();
+            }
+        }
+
         protected override void OnEffect()
         {
-            Debug.Log($"{Owner.CharacterName} 触发 [RuleBender]");
+            if (Owner?.Attribute == null) return;
+
+            if (_pendingRoundStart)
+            {
+                _pendingRoundStart = false;
+                var granted = Owner.Attribute.TryAddRandomMagicCard();
+                if (!granted)
+                {
+                    var chips = Mathf.Max(15, ResolveBigBlindSafe() / 2);
+                    Owner.Attribute.Event.CharacterModifyChips.Invoke(chips);
+                }
+
+                Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.2f);
+                Debug.Log($"{Owner.CharacterName} 触发 [RuleBender]：回合开始重写规则，强化资源上限");
+            }
+
+            if (_pendingDiceSkill)
+            {
+                _pendingDiceSkill = false;
+                Owner.Attribute.ConvertBadToGood = true;
+                Owner.Attribute.NextDiceBonus += 1;
+                Debug.Log($"{Owner.CharacterName} 触发 [RuleBender]：骰子规则扭转，负面转正面并获得额外点数");
+            }
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -592,19 +1024,109 @@ public partial class SkillLibrary
         }
     }
 
-    public class BlankFaceBluff : BaseCharacterSkill //todo 未制作 // 能够在每个回合用独特的规则影响玩家的选择，并擅长利用“空白”骰面来欺骗。         
+    public class BlankFaceBluff : BaseCharacterSkill // 能够在每个回合用独特的规则影响玩家的选择，并擅长利用“空白”骰面来欺骗。         
     {
+        private bool _usedThisRound;
+
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (IsOwnerContext(context, TriggerTiming.OnRoundStart))
+            {
+                _usedThisRound = false;
+                return;
+            }
+
+            if (_usedThisRound) return;
+            if (!IsOwnerContext(context, TriggerTiming.OnTurnStart)) return;
+            if (Random.value > 0.4f) return;
+            Execute();
+        }
+
         protected override void OnEffect()
         {
-            Debug.Log($"{Owner.CharacterName} 触发 [BlankFaceBluff]");
+            if (_usedThisRound || Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            _usedThisRound = true;
+
+            Owner.Enemy.Attribute.OnlyCall = true;
+            if (Random.value < 0.5f)
+                Owner.Enemy.Attribute.ApplyLoseVision();
+
+            Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.25f);
+            Debug.Log($"{Owner.CharacterName} 触发 [BlankFaceBluff]：欺骗成功，压制对手决策");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
-    public class ExtremeGamble : BaseCharacterSkill //todo 未制作 // 通过极度冒险和高风险策略，每回合有机会进行一次多重掷骰，可能改变全局。       
+    public class ExtremeGamble : BaseCharacterSkill // 通过极度冒险和高风险策略，每回合有机会进行一次多重掷骰，可能改变全局。       
     {
+        private bool _usedThisRound;
+
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (IsOwnerContext(context, TriggerTiming.OnRoundStart))
+            {
+                _usedThisRound = false;
+                return;
+            }
+
+            if (_usedThisRound) return;
+            if (IsOwnerContext(context, TriggerTiming.OnDiceSkill))
+                Execute();
+        }
+
         protected override void OnEffect()
         {
-            Debug.Log($"{Owner.CharacterName} 触发 [ExtremeGamble]");
+            if (_usedThisRound || Owner?.Attribute == null) return;
+            _usedThisRound = true;
+
+            var a   = Random.Range(1, 7);
+            var b   = Random.Range(1, 7);
+            var c   = Random.Range(1, 7);
+            var sum = a + b + c;
+
+            if (sum >= 14)
+            {
+                var gain = ResolveBigBlindSafe() * 2;
+                Owner.Attribute.Event.CharacterModifyChips.Invoke(gain);
+                Owner.Attribute.LuckBonus += 1;
+                Debug.Log($"{Owner.CharacterName} 触发 [ExtremeGamble]：高风险成功({a}+{b}+{c})，收益 +{gain}");
+                return;
+            }
+
+            if (sum >= 9)
+            {
+                var gain = ResolveBigBlindSafe();
+                Owner.Attribute.Event.CharacterModifyChips.Invoke(gain);
+                Debug.Log($"{Owner.CharacterName} 触发 [ExtremeGamble]：中等收益({a}+{b}+{c})，筹码 +{gain}");
+                return;
+            }
+
+            var loss = Mathf.Max(ResolveBigBlindSafe() / 2, Mathf.RoundToInt(Owner.Attribute.Chips * 0.1f));
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(-loss);
+            Debug.Log($"{Owner.CharacterName} 触发 [ExtremeGamble]：冒险失败({a}+{b}+{c})，筹码 -{loss}");
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 }

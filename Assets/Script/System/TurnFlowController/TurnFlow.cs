@@ -31,6 +31,8 @@ public class TurnFlow : BaseSystem
         }
 
         _turnPhaseExternal = turnPhaseExternal;
+        DataStream.I.SetCurrentTurnPhase(_turnPhaseExternal);
+        DataStream.I.CurGameSaveData.SetSavedTurnPhase(_turnPhaseExternal);
         curCharacterAtt    = GetCurCharacter(_turnPhaseExternal);
         StartTurn();
     }
@@ -90,6 +92,8 @@ public class TurnFlow : BaseSystem
     private void EndTurn()
     {
         DataStream.I.SetCurrentTurnActor(null);
+        DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
+        DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
         GlobalUIManager.gamePanel_InGame?.RequestRefresh();
         GlobalEventCenter.OnTurnEnd.Invoke();
         GlobalEventCenter.TurnEnd.Invoke(_turnPhaseExternal);
@@ -255,9 +259,6 @@ public class TurnFlow : BaseSystem
     private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)
     {
         if (characterAttribute?.Self == null) return;
-        var context = SkillTriggerContext.Create(timing, SkillSourceType.System, characterAttribute.Self);
-        context.TargetCharacter = characterAttribute.Self.Enemy;
-        context.GameState = DataStream.I.CurrentState;
-        GlobalEventCenter.OnSkillTrigger.Invoke(context);
+        SkillFlow.EmitSkillTiming(timing, SkillSourceType.System, characterAttribute.Self, characterAttribute.Self.Enemy);
     }
 }

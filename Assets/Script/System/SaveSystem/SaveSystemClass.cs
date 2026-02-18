@@ -5,6 +5,34 @@ using UnityEngine;
 
 public partial class SaveSystemClass
 {
+    private static void MarkDirty()
+    {
+        if (SaveSystemSever.I == null) return;
+        SaveSystemSever.I.MarkDirty();
+    }
+
+    [Serializable]
+    public class SaveSnapshot
+    {
+        public int                 Version        = 2;
+        public string              SavedAt;
+        public CurGameSaveData     CurGameSaveData = new();
+        public CharacterSaveData   PlayerSaveData  = new();
+        public CharacterSaveData   NpcSaveData     = new();
+        public GameSettingSaveData GameSetting     = new();
+
+        public void EnsureValid()
+        {
+            CurGameSaveData ??= new CurGameSaveData();
+            PlayerSaveData  ??= new CharacterSaveData();
+            NpcSaveData     ??= new CharacterSaveData();
+            GameSetting     ??= new GameSettingSaveData();
+
+            CurGameSaveData.PlayerSaveData = PlayerSaveData;
+            CurGameSaveData.NpcSaveData    = NpcSaveData;
+        }
+    }
+
     [Serializable]
     public class CurGameSaveData
     {
@@ -17,6 +45,8 @@ public partial class SaveSystemClass
         public int               CurrentBet;     // 当前本轮最高下注
         public int               LastBet;        // 锟斤拷一锟斤拷锟斤拷注
         public int               LastRaiseSize;  // 涓婁竴娆″姞娉ㄧ殑灏哄锛堢敤浜庢渶灏忓姞娉級
+        public GameState         SavedGameState  = GameState.NotStarted;
+        public TurnPhaseExternal SavedTurnPhase  = TurnPhaseExternal.None;
 
         public List<CardInHand> PublicCard     = new();
         public List<DiceInHand> PublicDicePool = new(); //todo 鑰冭檻鏄惁闇€瑕佽褰曟瘡涓€闈㈢殑鏁堟灉濡傛灉闇€瑕佽褰曞垯闇€瑕佷慨鏀归瀛愮敓鎴愮殑鏂规硶
@@ -35,6 +65,7 @@ public partial class SaveSystemClass
             LastBet    = 0;
             CurrentBet = 0;
             LastRaiseSize = 0;
+            SavedTurnPhase = TurnPhaseExternal.None;
             MainPot    = 0;
             PublicCard.Clear();
             PublicDicePool.Clear();
@@ -43,6 +74,7 @@ public partial class SaveSystemClass
                 SidePot.Add(DataStream.I.PlayerAtt.CharacterName, 0);
             if (DataStream.I.NpcAtt != null)
                 SidePot.Add(DataStream.I.NpcAtt.CharacterName, 0);
+            MarkDirty();
         }
 
         public void SetBlinds(int bb, int sb)
@@ -52,6 +84,7 @@ public partial class SaveSystemClass
             LastBet    = 0;
             CurrentBet = BigBlind;
             LastRaiseSize = BigBlind;
+            MarkDirty();
         }
 
         public void ResetBettingRound()
@@ -59,12 +92,14 @@ public partial class SaveSystemClass
             LastBet       = 0;
             CurrentBet    = 0;
             LastRaiseSize = BigBlind;
+            MarkDirty();
         }
 
         public void AddToPot(int amount)
         {
             if (amount <= 0) return;
             MainPot += amount;
+            MarkDirty();
         }
 
         public int RemoveFromPot(int amount)
@@ -72,6 +107,7 @@ public partial class SaveSystemClass
             if (amount <= 0) return 0;
             var removed = Math.Min(amount, MainPot);
             MainPot -= removed;
+            if (removed > 0) MarkDirty();
             return removed;
         }
 
@@ -85,6 +121,7 @@ public partial class SaveSystemClass
             }
 
             CurrentBet = newCurrentBet;
+            MarkDirty();
         }
 
         public void SetCurrentBet(int bet)
@@ -146,7 +183,22 @@ public partial class SaveSystemClass
             MainPot                                       = 0;
             SidePot[DataStream.I.PlayerAtt.CharacterName] = 0;
             SidePot[DataStream.I.NpcAtt.CharacterName]    = 0;
+            MarkDirty();
             // DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
+        }
+
+        public void SetSavedGameState(GameState state)
+        {
+            if (SavedGameState == state) return;
+            SavedGameState = state;
+            MarkDirty();
+        }
+
+        public void SetSavedTurnPhase(TurnPhaseExternal phase)
+        {
+            if (SavedTurnPhase == phase) return;
+            SavedTurnPhase = phase;
+            MarkDirty();
         }
     }
 
@@ -171,6 +223,7 @@ public partial class SaveSystemClass
             CID           = characterData.f_CID;
             Chips         = characterData.f_Chips;
             Score         = 0;
+            MarkDirty();
         }
 
         public void SetData(Character character)
@@ -184,6 +237,7 @@ public partial class SaveSystemClass
         public void AddHistory(string characterName)
         {
             History.Add(characterName);
+            MarkDirty();
         }
     }
 

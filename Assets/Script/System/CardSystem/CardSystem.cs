@@ -9,9 +9,10 @@ public class CardSystem : BaseSystem
     private AllGameUseDataSet _allGameUseDataSet;
     private List<PokerData>   _deck = new();
     private BelongTo          _drawOwnerOverride = BelongTo.No;
-    private int               _drawsWithoutJoker;
-    private bool              _publicSmallJokerTriggered;
-    private bool              _publicBigJokerTriggered;
+    private int               _drawsWithoutJokerPublic;
+    private int               _drawsWithoutJokerCharacter;
+    private int               _publicSmallJokerTriggeredCount;
+    private int               _publicBigJokerTriggeredCount;
 
     // 标记当前已经发出的牌索引
     private int _deckIndex    = 1;
@@ -97,10 +98,9 @@ public class CardSystem : BaseSystem
         if (_deckIndex < _deck.Count)
         {
             var burned = _deck[_deckIndex++];
-            var context = SkillTriggerContext.Create(TriggerTiming.OnBurnCard, SkillSourceType.System);
-            context.BurnedCard = burned;
-            context.GameState  = DataStream.I.CurrentState;
-            GlobalEventCenter.OnSkillTrigger.Invoke(context);
+            SkillFlow.EmitSkillTiming(TriggerTiming.BeforeBurnCard, SkillSourceType.System, burnedCard: burned);
+            SkillFlow.EmitSkillTiming(TriggerTiming.OnBurnCard, SkillSourceType.System, burnedCard: burned);
+            SkillFlow.EmitSkillTiming(TriggerTiming.AfterBurnCard, SkillSourceType.System, burnedCard: burned);
             Debug.Log($"Burned card: {burned.f_Suits}-{burned.f_Number} (index {_deckIndex - 1})");
         }
     }
@@ -119,18 +119,19 @@ public class CardSystem : BaseSystem
 
     private void ResetJokerRoundState()
     {
-        _drawsWithoutJoker         = 0;
-        _publicSmallJokerTriggered = false;
-        _publicBigJokerTriggered   = false;
+        _drawsWithoutJokerPublic      = 0;
+        _drawsWithoutJokerCharacter   = 0;
+        _publicSmallJokerTriggeredCount = 0;
+        _publicBigJokerTriggeredCount   = 0;
     }
 
     private bool TryGrantJokerOnDraw(BelongTo owner)
     {
         if (owner == BelongTo.No) return false;
         if (!CanRollJokerNow()) return false;
-        if (!ShouldTriggerJokerNow())
+        if (!ShouldTriggerJokerNow(owner))
         {
-            _drawsWithoutJoker++;
+            IncreaseJokerPityCounter(owner);
             return false;
         }
 
@@ -144,7 +145,7 @@ public class CardSystem : BaseSystem
                     kind = fallbackKind;
                 else
                 {
-                    _drawsWithoutJoker++;
+                    IncreaseJokerPityCounter(owner);
                     return false;
                 }
             }
@@ -152,7 +153,7 @@ public class CardSystem : BaseSystem
             GrantJokerToCharacter(DataStream.I?.PlayerAtt, kind);
             GrantJokerToCharacter(DataStream.I?.NpcAtt, kind);
             MarkPublicJokerTriggered(kind);
-            _drawsWithoutJoker = 0;
+            ResetJokerPityCounter(owner);
             Debug.Log($"Public draw triggered {kind} Joker for both Player and NPC.");
             return true;
         }
@@ -160,12 +161,12 @@ public class CardSystem : BaseSystem
         var target = ResolveOwnerAttribute(owner);
         if (target == null)
         {
-            _drawsWithoutJoker++;
+            IncreaseJokerPityCounter(owner);
             return false;
         }
 
         GrantJokerToCharacter(target, kind);
-        _drawsWithoutJoker = 0;
+        ResetJokerPityCounter(owner);
         Debug.Log($"{target.CharacterName} draw triggered {kind} Joker.");
         return true;
     }
@@ -185,12 +186,13 @@ public class CardSystem : BaseSystem
             or GameState.RiverBetting;
     }
 
-    private bool ShouldTriggerJokerNow()
+    private bool ShouldTriggerJokerNow(BelongTo owner)
     {
-        var drawChance = Mathf.Clamp01(_gameOperation != null ? _gameOperation.JokerDrawChance : 0f);
-        var pityDraws  = Mathf.Max(0, _gameOperation != null ? _gameOperation.JokerPityDraws : 0);
+        var drawChance = ResolveJokerDrawChance(owner);
+        var pityDraws  = ResolveJokerPityDraws(owner);
+        var pityCount  = GetJokerPityCounter(owner);
 
-        if (pityDraws > 0 && _drawsWithoutJoker >= pityDraws)
+        if (pityDraws > 0 && pityCount >= pityDraws)
             return true;
 
         return Random.value <= drawChance;
@@ -204,10 +206,13 @@ public class CardSystem : BaseSystem
 
     private bool CanGrantPublicJoker(JokerKind kind)
     {
+        var smallLimit = ResolvePublicJokerRoundLimit(JokerKind.Small);
+        var bigLimit   = ResolvePublicJokerRoundLimit(JokerKind.Big);
+
         return kind switch
         {
-            JokerKind.Small => !_publicSmallJokerTriggered,
-            JokerKind.Big   => !_publicBigJokerTriggered,
+            JokerKind.Small => smallLimit > 0 && _publicSmallJokerTriggeredCount < smallLimit,
+            JokerKind.Big   => bigLimit > 0 && _publicBigJokerTriggeredCount < bigLimit,
             _               => false
         };
     }
@@ -217,12 +222,60 @@ public class CardSystem : BaseSystem
         switch (kind)
         {
             case JokerKind.Small:
-                _publicSmallJokerTriggered = true;
+                _publicSmallJokerTriggeredCount++;
                 break;
             case JokerKind.Big:
-                _publicBigJokerTriggered = true;
+                _publicBigJokerTriggeredCount++;
                 break;
         }
+    }
+
+    private float ResolveJokerDrawChance(BelongTo owner)
+    {
+        if (_gameOperation == null) return 0f;
+        if (owner == BelongTo.Public && _gameOperation.UseSeparatePublicJokerChance)
+            return Mathf.Clamp01(_gameOperation.PublicJokerDrawChance);
+        return Mathf.Clamp01(_gameOperation.JokerDrawChance);
+    }
+
+    private int ResolveJokerPityDraws(BelongTo owner)
+    {
+        if (_gameOperation == null) return 0;
+        if (owner == BelongTo.Public && _gameOperation.UseSeparatePublicJokerPity)
+            return Mathf.Max(0, _gameOperation.PublicJokerPityDraws);
+        return Mathf.Max(0, _gameOperation.JokerPityDraws);
+    }
+
+    private int GetJokerPityCounter(BelongTo owner)
+    {
+        return owner == BelongTo.Public ? _drawsWithoutJokerPublic : _drawsWithoutJokerCharacter;
+    }
+
+    private void IncreaseJokerPityCounter(BelongTo owner)
+    {
+        if (owner == BelongTo.Public)
+            _drawsWithoutJokerPublic++;
+        else
+            _drawsWithoutJokerCharacter++;
+    }
+
+    private void ResetJokerPityCounter(BelongTo owner)
+    {
+        if (owner == BelongTo.Public)
+            _drawsWithoutJokerPublic = 0;
+        else
+            _drawsWithoutJokerCharacter = 0;
+    }
+
+    private int ResolvePublicJokerRoundLimit(JokerKind kind)
+    {
+        if (_gameOperation == null) return 1;
+        return kind switch
+        {
+            JokerKind.Small => Mathf.Max(0, _gameOperation.PublicSmallJokerPerRoundLimit),
+            JokerKind.Big   => Mathf.Max(0, _gameOperation.PublicBigJokerPerRoundLimit),
+            _               => 0
+        };
     }
 
     private static void GrantJokerToCharacter(CharacterAttribute character, JokerKind kind)

@@ -275,20 +275,20 @@ public class DiceSystem : BaseSystem
 
         if (skill != null)
         {
-            var beforeContext = BuildDiceSkillContext(TriggerTiming.BeforeDiceSkill, skill);
-            var onContext     = BuildDiceSkillContext(TriggerTiming.OnDiceSkill,     skill);
-            var afterContext  = BuildDiceSkillContext(TriggerTiming.AfterDiceSkill,  skill);
-
-            GlobalEventCenter.OnSkillTrigger.Invoke(beforeContext);
+            var sourceCharacter = skill.SkillOwner;
+            SkillFlow.EmitSkillTiming(TriggerTiming.BeforeDiceSkill, SkillSourceType.Dice, sourceCharacter,
+                                      sourceCharacter?.Enemy, diceSkill: skill);
             GlobalEventCenter.BeforeDiceSkillEff.Invoke();
 
-            GlobalEventCenter.OnSkillTrigger.Invoke(onContext);
+            var onContext = SkillFlow.EmitSkillTiming(TriggerTiming.OnDiceSkill, SkillSourceType.Dice, sourceCharacter,
+                                                      sourceCharacter?.Enemy, diceSkill: skill);
             skill.Trigger(onContext);
             GlobalEventCenter.OnDiceSkillEff.Invoke();
 
             skill.TriggerEnd();
 
-            GlobalEventCenter.OnSkillTrigger.Invoke(afterContext);
+            SkillFlow.EmitSkillTiming(TriggerTiming.AfterDiceSkill, SkillSourceType.Dice, sourceCharacter,
+                                      sourceCharacter?.Enemy, diceSkill: skill);
             GlobalEventCenter.AfterDiceSkillEff.Invoke();
         }
 
@@ -433,13 +433,4 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(SyncPublicDicePool);
     }
 
-    private static SkillTriggerContext BuildDiceSkillContext(TriggerTiming timing, DiceSkill skill)
-    {
-        var sourceCharacter = skill?.SkillOwner;
-        var context = SkillTriggerContext.Create(timing, SkillSourceType.Dice, sourceCharacter);
-        context.DiceSkill = skill;
-        context.TargetCharacter = sourceCharacter?.Enemy;
-        context.GameState = DataStream.I.CurrentState;
-        return context;
-    }
 }

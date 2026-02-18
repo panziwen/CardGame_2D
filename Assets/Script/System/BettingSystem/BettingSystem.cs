@@ -224,6 +224,8 @@ public class BettingSystem : BaseSystem
     {
         PlayerAtt.SelfSaveData.IsDealer = isPlayer;
         NpcAtt.SelfSaveData.IsDealer    = !isPlayer;
+        if (SaveSystemSever.I != null)
+            SaveSystemSever.I.MarkDirty();
     }
 
     private void SetBlinds(int bb, int sb)
@@ -374,11 +376,6 @@ public class BettingSystem : BaseSystem
     private void EmitBettingSkillTiming(Character character, TriggerTiming timing, ActionType actionType)
     {
         if (character == null) return;
-
-        var context = SkillTriggerContext.Create(timing, SkillSourceType.Betting, character);
-        context.BettingAction = actionType;
-        context.TargetCharacter = character.Enemy;
-        context.GameState = DataStream.I.CurrentState;
-        GlobalEventCenter.OnSkillTrigger.Invoke(context);
+        SkillFlow.EmitSkillTiming(timing, SkillSourceType.Betting, character, character.Enemy, bettingAction: actionType);
     }
 }

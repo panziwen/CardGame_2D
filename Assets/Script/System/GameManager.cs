@@ -15,6 +15,7 @@ public class GameManager : CustomSingleton<GameManager>
     private CardSystem          _cardSystem;
     private DiceSystem          _diceSystem;
     private SkillVfxSystem      _skillVfxSystem;
+    private BattleAnalyticsSystem _battleAnalyticsSystem;
     public  GameFlow            Game;
     private SceneFlowController _sceneFlowController;
     private TableSystem         _tableSystem;
@@ -50,6 +51,7 @@ public class GameManager : CustomSingleton<GameManager>
         _bettingSystem       = new BettingSystem();
         _diceSystem          = new DiceSystem();
         _skillVfxSystem      = new SkillVfxSystem();
+        _battleAnalyticsSystem = new BattleAnalyticsSystem();
         _gameRule            = new GameRule();
         _cardSystem          = new CardSystem();
         _turnFlow            = new TurnFlow();
@@ -59,6 +61,7 @@ public class GameManager : CustomSingleton<GameManager>
     private void SaveSystemInit()
     {
         SaveSystemSever.I.Connect(gameOperation);
+        SaveSystemSever.I.Load();
         SaveSystemSever.I.Init();
     }
 
@@ -81,6 +84,7 @@ public class GameManager : CustomSingleton<GameManager>
         _gameRule.Init();
         _diceSystem.Init(gameOperation);
         _skillVfxSystem.Init(allGameUseDataSet);
+        _battleAnalyticsSystem.Init();
         _cardSystem.Init(gameOperation, allGameUseDataSet);
         _turnFlow.Init();
         Game.Init();

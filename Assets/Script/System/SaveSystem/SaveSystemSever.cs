@@ -1,91 +1,115 @@
 using System;
-using System.Collections.Generic;
+using System.Collections;
 using System.IO;
-using Sirenix.OdinInspector;
 using UnityEngine;
-using UnityEngine.U2D;
 
 public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 {
-    public           string        GameData    = "SaveData/CurGameSaveData";
-    public           string        PlayerData  = "SaveData/PlayerCharacter";
-    public           string        NpcData     = "SaveData/NpcCharacter";
-    public           string        GameSetting = "SaveData/GameSetting";
-    private          GameOperation _gameOperation;
-    private          Coroutine     _autoSaveRoutine;
-    private          bool          _isSaving = false;        // 防重入
-    private readonly object        _saveLock = new object(); // 简单互斥
+    // New single snapshot file.
+    public string SaveSlotData = "SaveData/Slot_0";
+
+    // Legacy split files (for migration fallback).
+    public string LegacyGameData    = "SaveData/CurGameSaveData";
+    public string LegacyPlayerData  = "SaveData/PlayerCharacter";
+    public string LegacyNpcData     = "SaveData/NpcCharacter";
+    public string LegacyGameSetting = "SaveData/GameSetting";
+
+    private const string SnapshotKey = "SaveSnapshot";
+
+    private GameOperation _gameOperation;
+    private Coroutine     _autoSaveRoutine;
+    private bool          _isSaving;
+    private bool          _isDirty = true;
+    private readonly object _saveLock = new();
+
+    private string SnapshotPath => Path.Combine(Application.persistentDataPath, SaveSlotData + ".es3");
+    private string SnapshotTempPath => SnapshotPath + ".tmp";
 
     public void Connect(GameOperation gameOperation)
     {
         _gameOperation = gameOperation;
     }
 
-
     public void Init()
     {
-        if (DataStream.I.GameSetting != null && _gameOperation != null)
-        {
-            if (DataStream.I.GameSetting.AutoSave)
-            {
-                // 启动自动存档协程（若已存在则先停止）
-                if (_autoSaveRoutine != null)
-                {
-                    CoroutineHost.I.StopCoroutine(_autoSaveRoutine);
-                }
+        EnsureSaveDirectory();
 
-                _autoSaveRoutine = CoroutineHost.I.StartCoroutine(AutoSaveLoop());
-            }
-            else
-            {
-                // 关闭自动存档
-                if (_autoSaveRoutine != null)
-                {
-                    CoroutineHost.I.StopCoroutine(_autoSaveRoutine);
-                    _autoSaveRoutine = null;
-                }
-            }
-        }
+        if (DataStream.I?.GameSetting != null && _gameOperation != null && DataStream.I.GameSetting.AutoSave)
+            StartAutoSaveLoop();
+        else
+            StopAutoSaveLoop();
     }
 
-    private System.Collections.IEnumerator AutoSaveLoop()
+    private void OnApplicationPause(bool pauseStatus)
     {
-        // 初次延迟可选：yield return null;
+        if (!pauseStatus) return;
+        Save(force: true);
+    }
+
+    private void OnApplicationQuit()
+    {
+        Save(force: true);
+    }
+
+    public void MarkDirty()
+    {
+        _isDirty = true;
+    }
+
+    public bool HasAnySaveData()
+    {
+        if (File.Exists(SnapshotPath)) return true;
+        if (HasLegacySaveData(Application.persistentDataPath)) return true;
+        if (HasLegacySaveData(Application.dataPath)) return true;
+        return false;
+    }
+
+    private void StartAutoSaveLoop()
+    {
+        if (_autoSaveRoutine != null)
+            CoroutineHost.I.StopCoroutine(_autoSaveRoutine);
+
+        _autoSaveRoutine = CoroutineHost.I.StartCoroutine(AutoSaveLoop());
+    }
+
+    private void StopAutoSaveLoop()
+    {
+        if (_autoSaveRoutine == null) return;
+        CoroutineHost.I.StopCoroutine(_autoSaveRoutine);
+        _autoSaveRoutine = null;
+    }
+
+    private IEnumerator AutoSaveLoop()
+    {
         while (true)
         {
-            yield return new WaitForSeconds(_gameOperation.AutoSaveTime);
-            // 可根据游戏状态判断是否允许保存，如在战斗/加载中跳过
+            var interval = _gameOperation != null ? Mathf.Max(5f, _gameOperation.AutoSaveTime) : 30f;
+            yield return new WaitForSeconds(interval);
             Save();
-            // 也可在这里做日志或提示：Debug.Log("Auto-saved");
         }
     }
 
-
-    public void Save()
+    public void Save(bool force = false)
     {
         if (_isSaving) return;
-        var curTime = System.DateTime.Now;
-        DataStream.I.CurGameSaveData.Time = curTime.ToString("yy-MM-dd HH:mm:ss");
-        _isSaving                         = true;
+        if (!force && !_isDirty) return;
+        if (DataStream.I == null) return;
+
+        _isSaving = true;
         try
         {
             lock (_saveLock)
             {
-                var GamePath        = Path.Combine(Application.dataPath, GameData    + ".es3");
-                var PlayerPath      = Path.Combine(Application.dataPath, PlayerData  + ".es3");
-                var NpcPath         = Path.Combine(Application.dataPath, NpcData     + ".es3");
-                var GameSettingPath = Path.Combine(Application.dataPath, GameSetting + ".es3");
-
-                Directory.CreateDirectory(Path.GetDirectoryName(GamePath));
-                Directory.CreateDirectory(Path.GetDirectoryName(PlayerPath));
-                Directory.CreateDirectory(Path.GetDirectoryName(NpcPath));
-                Directory.CreateDirectory(Path.GetDirectoryName(GameSettingPath));
-
-                ES3.Save("CurGameSaveData", DataStream.I.CurGameSaveData, GamePath);
-                ES3.Save("PlayerCharacter", DataStream.I.PlayerSaveData,  PlayerPath);
-                ES3.Save("NpcCharacter",    DataStream.I.NpcSaveData,     NpcPath);
-                ES3.Save("GameSetting",     DataStream.I.GameSetting,     GameSettingPath);
+                EnsureSaveDirectory();
+                var snapshot = BuildSnapshotFromRuntime();
+                ES3.Save(SnapshotKey, snapshot, SnapshotTempPath);
+                ReplaceSnapshotFile();
+                _isDirty = false;
             }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[SaveSystem] Save failed: {e.Message}");
         }
         finally
         {
@@ -96,17 +120,178 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     public void Save<T>(string key, string path, T data)
     {
         ES3.Save(key, data, path);
+        MarkDirty();
     }
 
     public void Load()
     {
-        var GamePath = Path.Combine(Application.dataPath, GameData + ".es3");
-        var PlayerPath = Path.Combine(Application.dataPath, PlayerData + ".es3");
-        var NpcPath = Path.Combine(Application.dataPath, NpcData + ".es3");
-        var GameSettingPath = Path.Combine(Application.dataPath, GameSetting + ".es3");
-        DataStream.I.CurGameSaveData = ES3.Load("CurGameSaveData", GamePath) as SaveSystemClass.CurGameSaveData;
-        DataStream.I.PlayerSaveData  = ES3.Load("PlayerCharacter", PlayerPath) as SaveSystemClass.CharacterSaveData;
-        DataStream.I.NpcSaveData     = ES3.Load("NpcCharacter", NpcPath) as SaveSystemClass.CharacterSaveData;
-        DataStream.I.GameSetting     = ES3.Load("GameSetting", GameSettingPath) as SaveSystemClass.GameSettingSaveData;
+        if (DataStream.I == null) return;
+
+        try
+        {
+            if (TryLoadSnapshot(SnapshotPath, out var snapshot))
+            {
+                ApplySnapshot(snapshot);
+                _isDirty = false;
+                return;
+            }
+
+            if (TryLoadLegacy(out var legacySnapshot))
+            {
+                ApplySnapshot(legacySnapshot);
+                Save(force: true); // migrate to new single-file format.
+                _isDirty = false;
+                return;
+            }
+
+            // No save data found, keep defaults.
+            var defaultSnapshot = new SaveSystemClass.SaveSnapshot();
+            defaultSnapshot.EnsureValid();
+            ApplySnapshot(defaultSnapshot);
+            _isDirty = true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[SaveSystem] Load failed: {e.Message}");
+            var fallback = new SaveSystemClass.SaveSnapshot();
+            fallback.EnsureValid();
+            ApplySnapshot(fallback);
+            _isDirty = true;
+        }
+    }
+
+    private static void ApplySnapshot(SaveSystemClass.SaveSnapshot snapshot)
+    {
+        snapshot ??= new SaveSystemClass.SaveSnapshot();
+        snapshot.EnsureValid();
+        DataStream.I.ApplyLoadedSaveData(snapshot);
+    }
+
+    private static SaveSystemClass.SaveSnapshot BuildSnapshotFromRuntime()
+    {
+        var now = DateTime.Now;
+        if (DataStream.I.CurGameSaveData != null)
+        {
+            DataStream.I.CurGameSaveData.Time = now.ToString("yy-MM-dd HH:mm:ss");
+            DataStream.I.CurGameSaveData.SetSavedGameState(DataStream.I.CurrentState);
+            DataStream.I.CurGameSaveData.SetSavedTurnPhase(DataStream.I.CurrentTurnPhase);
+        }
+
+        var snapshot = new SaveSystemClass.SaveSnapshot
+        {
+            SavedAt         = now.ToString("O"),
+            CurGameSaveData = DataStream.I.CurGameSaveData,
+            PlayerSaveData  = DataStream.I.PlayerSaveData,
+            NpcSaveData     = DataStream.I.NpcSaveData,
+            GameSetting     = DataStream.I.GameSetting
+        };
+
+        snapshot.EnsureValid();
+        return snapshot;
+    }
+
+    private bool TryLoadSnapshot(string path, out SaveSystemClass.SaveSnapshot snapshot)
+    {
+        snapshot = null;
+        if (string.IsNullOrWhiteSpace(path) || File.Exists(path) == false) return false;
+
+        try
+        {
+            var loaded = ES3.Load<SaveSystemClass.SaveSnapshot>(SnapshotKey, path);
+            if (loaded == null) return false;
+            loaded.EnsureValid();
+            snapshot = loaded;
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[SaveSystem] Snapshot load skipped ({path}): {e.Message}");
+            return false;
+        }
+    }
+
+    private bool TryLoadLegacy(out SaveSystemClass.SaveSnapshot snapshot)
+    {
+        // Try migration from persistentDataPath first.
+        if (TryLoadLegacyFromBasePath(Application.persistentDataPath, out snapshot))
+            return true;
+
+        // Backward compatibility with old dataPath storage.
+        if (TryLoadLegacyFromBasePath(Application.dataPath, out snapshot))
+            return true;
+
+        snapshot = null;
+        return false;
+    }
+
+    private bool TryLoadLegacyFromBasePath(string basePath, out SaveSystemClass.SaveSnapshot snapshot)
+    {
+        snapshot = new SaveSystemClass.SaveSnapshot();
+
+        var gamePath = Path.Combine(basePath, LegacyGameData + ".es3");
+        var playerPath = Path.Combine(basePath, LegacyPlayerData + ".es3");
+        var npcPath = Path.Combine(basePath, LegacyNpcData + ".es3");
+        var settingPath = Path.Combine(basePath, LegacyGameSetting + ".es3");
+
+        var hasAnyFile = File.Exists(gamePath) || File.Exists(playerPath) || File.Exists(npcPath) || File.Exists(settingPath);
+        if (!hasAnyFile)
+        {
+            snapshot = null;
+            return false;
+        }
+
+        TryLoadLegacyObject("CurGameSaveData", gamePath, out SaveSystemClass.CurGameSaveData gameData);
+        TryLoadLegacyObject("PlayerCharacter", playerPath, out SaveSystemClass.CharacterSaveData playerData);
+        TryLoadLegacyObject("NpcCharacter", npcPath, out SaveSystemClass.CharacterSaveData npcData);
+        TryLoadLegacyObject("GameSetting", settingPath, out SaveSystemClass.GameSettingSaveData gameSetting);
+
+        snapshot.CurGameSaveData = gameData ?? new SaveSystemClass.CurGameSaveData();
+        snapshot.PlayerSaveData  = playerData ?? new SaveSystemClass.CharacterSaveData();
+        snapshot.NpcSaveData     = npcData ?? new SaveSystemClass.CharacterSaveData();
+        snapshot.GameSetting     = gameSetting ?? new SaveSystemClass.GameSettingSaveData();
+        snapshot.SavedAt         = DateTime.Now.ToString("O");
+        snapshot.EnsureValid();
+        return true;
+    }
+
+    private static bool TryLoadLegacyObject<T>(string key, string path, out T data) where T : class
+    {
+        data = null;
+        if (File.Exists(path) == false) return false;
+
+        try
+        {
+            data = ES3.Load<T>(key, path);
+            return data != null;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[SaveSystem] Legacy load skipped ({key}@{path}): {e.Message}");
+            return false;
+        }
+    }
+
+    private void EnsureSaveDirectory()
+    {
+        var dir = Path.GetDirectoryName(SnapshotPath);
+        if (string.IsNullOrWhiteSpace(dir)) return;
+        Directory.CreateDirectory(dir);
+    }
+
+    private bool HasLegacySaveData(string basePath)
+    {
+        var gamePath    = Path.Combine(basePath, LegacyGameData + ".es3");
+        var playerPath  = Path.Combine(basePath, LegacyPlayerData + ".es3");
+        var npcPath     = Path.Combine(basePath, LegacyNpcData + ".es3");
+        var settingPath = Path.Combine(basePath, LegacyGameSetting + ".es3");
+        return File.Exists(gamePath) || File.Exists(playerPath) || File.Exists(npcPath) || File.Exists(settingPath);
+    }
+
+    private void ReplaceSnapshotFile()
+    {
+        if (File.Exists(SnapshotTempPath) == false) return;
+        if (File.Exists(SnapshotPath))
+            File.Delete(SnapshotPath);
+        File.Move(SnapshotTempPath, SnapshotPath);
     }
 }

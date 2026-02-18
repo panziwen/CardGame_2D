@@ -55,9 +55,10 @@ public class CharacterAttribute : BaseSystem
     public bool AllDiceBadThisRound;      // MisfortuneStrikes: 本轮骰面全部视为坏事
     private int  _smallJokerCharges;
     private int  _bigJokerCharges;
-    private bool _smallJokerUsedThisRound;
-    private bool _bigJokerUsedThisRound;
-    private bool _magicUsedThisTurn;
+    private int  _smallJokerUsedThisRoundCount;
+    private int  _bigJokerUsedThisRoundCount;
+    private int  _magicUsedThisBettingTurn;
+    private bool _jokerConsumedFromExtra;
     private bool _listenerBound;
 
     public SaveSystemClass.CharacterSaveData SelfSaveData =>
@@ -67,11 +68,27 @@ public class CharacterAttribute : BaseSystem
 
     public int CurrentBet { get; private set; }
     public int MaxMagicCardCount { get; private set; } = 3;
+    public int MagicCardUsePerBettingTurn { get; private set; } = 1;
+    public int SmallJokerUsePerRoundLimit { get; private set; } = 1;
+    public int BigJokerUsePerRoundLimit { get; private set; } = 1;
+    public int SmallJokerEffectTriggerCount { get; private set; } = 1;
+    public int BigJokerEffectTriggerCount { get; private set; } = 2;
+
+    private static void MarkSaveDirty()
+    {
+        if (SaveSystemSever.I == null) return;
+        SaveSystemSever.I.MarkDirty();
+    }
 
     public int Chips
     {
         get => SelfSaveData.Chips;
-        set => SelfSaveData.Chips = value;
+        set
+        {
+            if (SelfSaveData.Chips == value) return;
+            SelfSaveData.Chips = value;
+            MarkSaveDirty();
+        }
     }
 
     public int DiceCount => dicePackger.Count; // 当前积分（用于累计得分或升级）
@@ -88,6 +105,8 @@ public class CharacterAttribute : BaseSystem
         HandCards.Clear();
         MagicCards.Clear();
         SelfSaveData.Score = 0;
+        MarkSaveDirty();
+        SyncRuleConfig();
         EventListener();
         Debug.Log($"{Self.CType.ToString()},角色属性初始化完毕");
         Debug.Log($"角色名字:{characterData.f_CharacterName}");
@@ -97,6 +116,7 @@ public class CharacterAttribute : BaseSystem
 
     public void Init(SaveSystemClass.CharacterSaveData characterSaveData)
     {
+        SyncRuleConfig();
         EventListener();
     }
 
@@ -135,6 +155,12 @@ public class CharacterAttribute : BaseSystem
     {
         if (IsPlayer)
         {
+            if (GameOperation.I != null && GameOperation.I.EnableAutoPlayForPlayer)
+            {
+                GlobalEventCenter.AIBet.Invoke(Self);
+                return;
+            }
+
             GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
         }
         else
@@ -146,6 +172,12 @@ public class CharacterAttribute : BaseSystem
         if (HasUsedDice) return;
         if (IsPlayer)
         {
+            if (GameOperation.I != null && GameOperation.I.EnableAutoPlayForPlayer)
+            {
+                GlobalEventCenter.AIUseDice.Invoke(Self);
+                return;
+            }
+
             if (dicePackger.Count > 0)
             {
                 GlobalUIManager.I.gamePanel_InGame.EnableDiceBtn();
@@ -209,7 +241,7 @@ public class CharacterAttribute : BaseSystem
             return false;
         }
 
-        _magicUsedThisTurn = true;
+        _magicUsedThisBettingTurn++;
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
         return true;
     }
@@ -220,7 +252,7 @@ public class CharacterAttribute : BaseSystem
         if (ActionType is ActionType.Fold or ActionType.AllIn) return false;
         if (IsSilenced) return false;
         if (MagicCards.Count == 0) return false;
-        if (_magicUsedThisTurn) return false;
+        if (_magicUsedThisBettingTurn >= MagicCardUsePerBettingTurn) return false;
         if (IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted) == false) return false;
         return DataStream.I != null && DataStream.I.IsCurrentTurnActor(this);
     }
@@ -228,7 +260,7 @@ public class CharacterAttribute : BaseSystem
     public void OnTurnStart(TurnPhaseExternal phase)
     {
         if (phase == TurnPhaseExternal.Betting)
-            _magicUsedThisTurn = false;
+            _magicUsedThisBettingTurn = 0;
     }
 
     public bool CanUseJoker(JokerKind kind)
@@ -239,10 +271,11 @@ public class CharacterAttribute : BaseSystem
         if (IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted) == false) return false;
         if (DataStream.I == null || DataStream.I.IsCurrentTurnActor(this) == false) return false;
 
+        var hasExtra = ExtraJokerCount > 0;
         return kind switch
         {
-            JokerKind.Small => _smallJokerCharges > 0 && !_smallJokerUsedThisRound,
-            JokerKind.Big   => _bigJokerCharges > 0 && !_bigJokerUsedThisRound,
+            JokerKind.Small => (_smallJokerCharges > 0 && _smallJokerUsedThisRoundCount < SmallJokerUsePerRoundLimit) || hasExtra,
+            JokerKind.Big   => (_bigJokerCharges > 0 && _bigJokerUsedThisRoundCount < BigJokerUsePerRoundLimit) || hasExtra,
             _               => false
         };
     }
@@ -303,33 +336,55 @@ public class CharacterAttribute : BaseSystem
 
     private bool ConsumeJokerCharge(JokerKind kind)
     {
+        _jokerConsumedFromExtra = false;
+
         switch (kind)
         {
             case JokerKind.Small:
-                if (_smallJokerCharges <= 0 || _smallJokerUsedThisRound) return false;
-                _smallJokerCharges--;
-                _smallJokerUsedThisRound = true;
-                return true;
+                if (_smallJokerCharges > 0 && _smallJokerUsedThisRoundCount < SmallJokerUsePerRoundLimit)
+                {
+                    _smallJokerCharges--;
+                    _smallJokerUsedThisRoundCount++;
+                    return true;
+                }
+
+                break;
             case JokerKind.Big:
-                if (_bigJokerCharges <= 0 || _bigJokerUsedThisRound) return false;
-                _bigJokerCharges--;
-                _bigJokerUsedThisRound = true;
-                return true;
+                if (_bigJokerCharges > 0 && _bigJokerUsedThisRoundCount < BigJokerUsePerRoundLimit)
+                {
+                    _bigJokerCharges--;
+                    _bigJokerUsedThisRoundCount++;
+                    return true;
+                }
+
+                break;
             default:
                 return false;
         }
+
+        if (ExtraJokerCount <= 0) return false;
+        ExtraJokerCount--;
+        _jokerConsumedFromExtra = true;
+        return true;
     }
 
     private void RestoreJokerAfterFailedUse(JokerKind kind)
     {
+        if (_jokerConsumedFromExtra)
+        {
+            ExtraJokerCount++;
+            _jokerConsumedFromExtra = false;
+            return;
+        }
+
         switch (kind)
         {
             case JokerKind.Small:
-                _smallJokerUsedThisRound = false;
+                _smallJokerUsedThisRoundCount = Math.Max(0, _smallJokerUsedThisRoundCount - 1);
                 _smallJokerCharges++;
                 break;
             case JokerKind.Big:
-                _bigJokerUsedThisRound = false;
+                _bigJokerUsedThisRoundCount = Math.Max(0, _bigJokerUsedThisRoundCount - 1);
                 _bigJokerCharges++;
                 break;
         }
@@ -341,19 +396,11 @@ public class CharacterAttribute : BaseSystem
         if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0)
             return false;
 
-        var triggerCount = kind == JokerKind.Big ? 2 : 1;
+        var triggerCount = kind == JokerKind.Big ? BigJokerEffectTriggerCount : SmallJokerEffectTriggerCount;
 
-        GlobalEventCenter.OnAnyCardPlayed.Invoke();
-        var cardContext = SkillTriggerContext.Create(TriggerTiming.OnCardPlayed, SkillSourceType.Card, Self);
-        cardContext.TargetCharacter = Self.Enemy;
-        cardContext.JokerKind       = kind;
-        GlobalEventCenter.OnSkillTrigger.Invoke(cardContext);
-
-        GlobalEventCenter.OnJokerCardPlayed.Invoke();
-        var jokerContext = SkillTriggerContext.Create(TriggerTiming.OnJokerCardPlayed, SkillSourceType.Joker, Self);
-        jokerContext.TargetCharacter = Self.Enemy;
-        jokerContext.JokerKind       = kind;
-        GlobalEventCenter.OnSkillTrigger.Invoke(jokerContext);
+        SkillFlow.EmitCardPlayStart(CardType.Joker, Self, targetCharacter: Self.Enemy, jokerKind: kind);
+        var jokerContext = SkillFlow.EmitCardSpecificTiming(CardType.Joker, Self, targetCharacter: Self.Enemy,
+                                                            jokerKind: kind);
 
         var executedCount = 0;
         for (var i = 0; i < triggerCount; i++)
@@ -365,19 +412,16 @@ public class CharacterAttribute : BaseSystem
             if (skill == null) continue;
 
             skill.Setup(skillData, Self, GlobalEventCenter);
-            var effectContext = jokerContext.Clone();
+            var effectContext = jokerContext?.Clone() ??
+                                SkillFlow.EmitSkillTiming(TriggerTiming.OnJokerCardPlayed, SkillSourceType.Joker, Self,
+                                                          Self.Enemy, jokerKind: kind);
             effectContext.JokerKind = kind;
             skill.Trigger(effectContext);
             skill.TriggerEnd();
             executedCount++;
         }
 
-        GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
-        var endContext = SkillTriggerContext.Create(TriggerTiming.OnJokerCardPlayedEnd, SkillSourceType.Joker, Self);
-        endContext.TargetCharacter = Self.Enemy;
-        endContext.JokerKind       = kind;
-        GlobalEventCenter.OnSkillTrigger.Invoke(endContext);
-        GlobalEventCenter.OnJokerCardPlayedEnd.Invoke();
+        SkillFlow.EmitCardPlayEnd(CardType.Joker, Self, targetCharacter: Self.Enemy, jokerKind: kind);
 
         if (executedCount <= 0) return false;
 
@@ -391,6 +435,28 @@ public class CharacterAttribute : BaseSystem
             or GameState.FlopBetting
             or GameState.TurnBetting
             or GameState.RiverBetting;
+    }
+
+    private void SyncRuleConfig()
+    {
+        var op = GameOperation.I;
+        if (op == null)
+        {
+            MaxMagicCardCount          = Math.Max(1, MaxMagicCardCount);
+            MagicCardUsePerBettingTurn = Math.Max(1, MagicCardUsePerBettingTurn);
+            SmallJokerUsePerRoundLimit = Math.Max(1, SmallJokerUsePerRoundLimit);
+            BigJokerUsePerRoundLimit   = Math.Max(1, BigJokerUsePerRoundLimit);
+            SmallJokerEffectTriggerCount = Math.Max(1, SmallJokerEffectTriggerCount);
+            BigJokerEffectTriggerCount   = Math.Max(1, BigJokerEffectTriggerCount);
+            return;
+        }
+
+        MaxMagicCardCount          = Math.Max(1, op.MaxMagicCardCount);
+        MagicCardUsePerBettingTurn = Math.Max(1, op.MagicCardUsePerBettingTurn);
+        SmallJokerUsePerRoundLimit = Math.Max(1, op.SmallJokerUsePerRoundLimit);
+        BigJokerUsePerRoundLimit   = Math.Max(1, op.BigJokerUsePerRoundLimit);
+        SmallJokerEffectTriggerCount = Math.Max(1, op.SmallJokerEffectTriggerCount);
+        BigJokerEffectTriggerCount   = Math.Max(1, op.BigJokerEffectTriggerCount);
     }
 
     public void ApplySilenceNextRound(int rounds = 1)
@@ -461,24 +527,11 @@ public class CharacterAttribute : BaseSystem
 
         skill.Setup(skillData, Self, GlobalEventCenter);
 
-        // Mirror the timing sequence used by CardCell.PushCard for magic cards.
-        GlobalEventCenter.OnAnyCardPlayed.Invoke();
-        var cardContext = SkillTriggerContext.Create(TriggerTiming.OnCardPlayed, SkillSourceType.Card, Self);
-        cardContext.TargetCharacter = Self.Enemy;
-        GlobalEventCenter.OnSkillTrigger.Invoke(cardContext);
-
-        GlobalEventCenter.OnMagicCardPlayed.Invoke();
-        var magicContext = SkillTriggerContext.Create(TriggerTiming.OnMagicCardPlayed, SkillSourceType.MagicCard, Self);
-        magicContext.TargetCharacter = Self.Enemy;
-        GlobalEventCenter.OnSkillTrigger.Invoke(magicContext);
+        SkillFlow.EmitCardPlayStart(CardType.Magic, Self, targetCharacter: Self.Enemy);
+        var magicContext = SkillFlow.EmitCardSpecificTiming(CardType.Magic, Self, targetCharacter: Self.Enemy);
         skill.Trigger(magicContext);
-
-        GlobalEventCenter.OnAnyCardPlayedEnd.Invoke();
-        var endContext = SkillTriggerContext.Create(TriggerTiming.OnMagicCardPlayedEnd, SkillSourceType.MagicCard, Self);
-        endContext.TargetCharacter = Self.Enemy;
-        GlobalEventCenter.OnSkillTrigger.Invoke(endContext);
+        SkillFlow.EmitCardPlayEnd(CardType.Magic, Self, targetCharacter: Self.Enemy);
         skill.TriggerEnd();
-        GlobalEventCenter.OnMagicCardPlayedEnd.Invoke();
         return true;
     }
 
@@ -514,6 +567,7 @@ public class CharacterAttribute : BaseSystem
     private void ResetForNewRound()
     {
         SelfSaveData.Score = 0;
+        MarkSaveDirty();
         HasActed = (ActionType is ActionType.Fold or ActionType.AllIn) ||
                    (Enemy.ActionType is ActionType.Fold);
         CurrentBet = 0;
@@ -526,6 +580,7 @@ public class CharacterAttribute : BaseSystem
                            ? DataStream.I.PlayerSaveData.DiceInHand
                            : DataStream.I.NpcSaveData.DiceInHand;
         saveDice.Clear();
+        MarkSaveDirty();
 
         if (dice == null || dice.Count == 0)
         {
@@ -554,7 +609,10 @@ public class CharacterAttribute : BaseSystem
 
         var saveIndex = SelfSaveData.CardInHand.FindIndex(o => o.Suits == cardAttribute.Suit && o.Number == cardAttribute.NumberInt);
         if (saveIndex >= 0)
+        {
             SelfSaveData.CardInHand.RemoveAt(saveIndex);
+            MarkSaveDirty();
+        }
 
         if (destroyVisual && cardAttribute.Parent != null)
         {
@@ -593,6 +651,7 @@ public class CharacterAttribute : BaseSystem
         HandCards.Clear();
         allCardsState.Clear();
         SelfSaveData.CardInHand.Clear();
+        MarkSaveDirty();
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
     }
 
@@ -611,6 +670,7 @@ public class CharacterAttribute : BaseSystem
             });
         }
 
+        MarkSaveDirty();
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
     }
 
@@ -641,6 +701,7 @@ public class CharacterAttribute : BaseSystem
         {
             SelfSaveData.CardInHand.Clear();
             SelfSaveData.Score = 0;
+            MarkSaveDirty();
         }
 
         ActionType  = ActionType.None;
@@ -676,9 +737,10 @@ public class CharacterAttribute : BaseSystem
         LastBetAmount = 0;
         _smallJokerCharges = 0;
         _bigJokerCharges = 0;
-        _smallJokerUsedThisRound = false;
-        _bigJokerUsedThisRound = false;
-        _magicUsedThisTurn = false;
+        _smallJokerUsedThisRoundCount = 0;
+        _bigJokerUsedThisRoundCount = 0;
+        _magicUsedThisBettingTurn = 0;
+        SyncRuleConfig();
 
         GlobalEventCenter.CharacterAfterNewTurnReset.Invoke();
     }

@@ -12,7 +12,9 @@ public enum TriggerTiming
     OnMagicCardPlayedEnd,
     OnJokerCardPlayed,
     OnJokerCardPlayedEnd,
+    BeforeBurnCard,
     OnBurnCard,
+    AfterBurnCard,
     BeforeDiceSkill,
     OnDiceSkill,
     AfterDiceSkill

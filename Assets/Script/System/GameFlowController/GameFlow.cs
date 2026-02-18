@@ -1,4 +1,8 @@
 ﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using UnityEngine;
 
 public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑定
@@ -21,6 +25,10 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         ChangeGameState.AddListener(ChangeNextStep);
         GlobalEventCenter.GameStart.RemoveListener(StartGame);
         GlobalEventCenter.GameStart.AddListener(StartGame);
+        GlobalEventCenter.GameResume.RemoveListener(ResumeGame);
+        GlobalEventCenter.GameResume.AddListener(ResumeGame);
+        GlobalEventCenter.RestoreGameFromSave.RemoveListener(OnRestoreGameFromSave);
+        GlobalEventCenter.RestoreGameFromSave.AddListener(OnRestoreGameFromSave);
         GlobalEventCenter.OnPhaseCompleted.RemoveListener(HandlePhaseCompleted);
         GlobalEventCenter.OnPhaseCompleted.AddListener(HandlePhaseCompleted);
         GlobalEventCenter.AllIn.RemoveListener(SomeOneAllIn);
@@ -88,7 +96,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             or GameState.RiverBetting;
     }
 
-    private void ConnectCharacter()
+    private void ConnectCharacter(bool resetTable = true)
     {
         if (DataStream.I.Player == null || DataStream.I.Npc == null)
         {
@@ -98,7 +106,8 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
         DataStream.I.Player.Event.CharacterConnectEnemy.Invoke(DataStream.I.Npc);
         DataStream.I.Npc.Event.CharacterConnectEnemy.Invoke(DataStream.I.Player);
-        GlobalEventCenter.TableNewGameInit.Invoke();
+        if (resetTable)
+            GlobalEventCenter.TableNewGameInit.Invoke();
     }
 
     #region GameFlow
@@ -107,6 +116,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     {
         _phaseStamp          = 0;
         _phaseCompletedStamp = -1;
+        DataStream.I.EndResumeFromSave();
         ConnectCharacter();
         DataStream.I.CurrentState = GameState.NotStarted;
         OnPhaseStart();
@@ -328,11 +338,192 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)
     {
         if (characterAttribute?.Self == null) return;
-        var context = SkillTriggerContext.Create(timing, SkillSourceType.System, characterAttribute.Self);
-        context.TargetCharacter = characterAttribute.Self.Enemy;
-        context.GameState       = DataStream.I.CurrentState;
-        GlobalEventCenter.OnSkillTrigger.Invoke(context);
+        SkillFlow.EmitSkillTiming(timing, SkillSourceType.System, characterAttribute.Self, characterAttribute.Self.Enemy);
     }
 
     #endregion
 }
+
+
+public class BattleAnalyticsSystem : BaseSystem
+{
+    private readonly Dictionary<TriggerTiming, int> _triggerCount = new();
+    private int  _sessionRoundCount;
+    private int  _playerRoundWinCount;
+    private int  _npcRoundWinCount;
+    private int  _drawRoundCount;
+    private int  _roundStartPlayerChips;
+    private int  _roundStartNpcChips;
+    private int  _currentRoundTurnActions;
+    private int  _currentRoundSkillTriggers;
+    private int  _sumRoundTurnActions;
+    private int  _sumRoundSkillTriggers;
+    private int  _sumRoundMainPot;
+    private bool _autoContinueQueued;
+
+    private const int TriggerTopCount = 8;
+
+    public void Init()
+    {
+        EventListener();
+    }
+
+    protected override void EventListener()
+    {
+        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+        GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
+        GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
+        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        GlobalEventCenter.DS_BackToWorld.RemoveListener(OnBackToWorld);
+        GlobalEventCenter.DS_BackToWorld.AddListener(OnBackToWorld);
+    }
+
+    private void OnSkillTrigger(SkillTriggerContext context)
+    {
+        if (context == null) return;
+
+        if (_triggerCount.TryGetValue(context.Timing, out var count))
+            _triggerCount[context.Timing] = count + 1;
+        else
+            _triggerCount[context.Timing] = 1;
+
+        _currentRoundSkillTriggers++;
+
+        if (context.Timing == TriggerTiming.OnRoundStart && context.SourceCharacter != null && context.SourceCharacter.IsPlayer)
+        {
+            _sessionRoundCount++;
+            _roundStartPlayerChips = DataStream.I?.PlayerAtt?.Chips ?? 0;
+            _roundStartNpcChips    = DataStream.I?.NpcAtt?.Chips ?? 0;
+            _currentRoundTurnActions   = 0;
+            _currentRoundSkillTriggers = 1;
+        }
+    }
+
+    private void OnTurnActionCompleted(CharacterAttribute _)
+    {
+        _currentRoundTurnActions++;
+    }
+
+    private void OnGameFlowEndRound()
+    {
+        ResolveRoundWinner();
+        _sumRoundTurnActions   += _currentRoundTurnActions;
+        _sumRoundSkillTriggers += _currentRoundSkillTriggers;
+        _sumRoundMainPot       += Mathf.Max(0, DataStream.I?.CurGameSaveData?.MainPot ?? 0);
+
+        if (GameOperation.I != null && GameOperation.I.EnableRoundMetricsLog)
+            Debug.Log(BuildRoundSummary());
+
+        TryAutoContinue();
+    }
+
+    private void ResolveRoundWinner()
+    {
+        var player = DataStream.I?.PlayerAtt;
+        var npc    = DataStream.I?.NpcAtt;
+        if (player == null || npc == null) return;
+
+        var playerDelta = player.Chips - _roundStartPlayerChips;
+        var npcDelta    = npc.Chips - _roundStartNpcChips;
+
+        if (playerDelta > npcDelta)
+            _playerRoundWinCount++;
+        else if (npcDelta > playerDelta)
+            _npcRoundWinCount++;
+        else
+            _drawRoundCount++;
+    }
+
+    private string BuildRoundSummary()
+    {
+        var player = DataStream.I?.PlayerAtt;
+        var npc    = DataStream.I?.NpcAtt;
+        var playerChips = player?.Chips ?? 0;
+        var npcChips    = npc?.Chips ?? 0;
+        var pot         = Mathf.Max(0, DataStream.I?.CurGameSaveData?.MainPot ?? 0);
+
+        var sb = new StringBuilder();
+        sb.Append("[RoundMetrics] ");
+        sb.Append($"round={_sessionRoundCount}, ");
+        sb.Append($"wins(Player/Npc/Draw)={_playerRoundWinCount}/{_npcRoundWinCount}/{_drawRoundCount}, ");
+        sb.Append($"chips(Player/Npc)={playerChips}/{npcChips}, ");
+        sb.Append($"pot={pot}, ");
+        sb.Append($"turnActions={_currentRoundTurnActions}, ");
+        sb.Append($"skillTriggers={_currentRoundSkillTriggers}");
+        return sb.ToString();
+    }
+
+    private void TryAutoContinue()
+    {
+        var op = GameOperation.I;
+        if (op == null || !op.AutoContinueNextRound) return;
+        if (_autoContinueQueued) return;
+
+        var maxRounds = Mathf.Max(0, op.AutoContinueMaxRounds);
+        if (maxRounds > 0 && _sessionRoundCount >= maxRounds)
+        {
+            if (op.EnableRoundMetricsLog)
+                Debug.Log(BuildSessionSummary());
+            return;
+        }
+
+        _autoContinueQueued = true;
+        CoroutineHost.I.Run(AutoContinueRoutine(Mathf.Max(0f, op.AutoContinueDelay)));
+    }
+
+    private IEnumerator AutoContinueRoutine(float delay)
+    {
+        if (delay > 0f)
+            yield return new WaitForSeconds(delay);
+
+        _autoContinueQueued = false;
+        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
+        GlobalEventCenter.TableReTurn.Invoke();
+        GlobalEventCenter.StartGameCardSystemInit.Invoke();
+        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
+        GlobalEventCenter.OnPhaseCompleted.Invoke();
+    }
+
+    private void OnBackToWorld()
+    {
+        if (GameOperation.I != null && GameOperation.I.EnableRoundMetricsLog)
+            Debug.Log(BuildSessionSummary());
+    }
+
+    private string BuildSessionSummary()
+    {
+        var rounds = Mathf.Max(1, _sessionRoundCount);
+        var playerWinRate = _playerRoundWinCount * 100f / rounds;
+        var npcWinRate    = _npcRoundWinCount * 100f / rounds;
+        var drawRate      = _drawRoundCount * 100f / rounds;
+        var avgActions    = _sumRoundTurnActions   / (float)rounds;
+        var avgTriggers   = _sumRoundSkillTriggers / (float)rounds;
+        var avgPot        = _sumRoundMainPot       / (float)rounds;
+
+        var sb = new StringBuilder();
+        sb.Append("[SessionMetrics] ");
+        sb.Append($"rounds={_sessionRoundCount}, ");
+        sb.Append($"wins(Player/Npc/Draw)={_playerRoundWinCount}/{_npcRoundWinCount}/{_drawRoundCount}, ");
+        sb.Append($"winRate(Player/Npc/Draw)={playerWinRate:F1}%/{npcWinRate:F1}%/{drawRate:F1}%, ");
+        sb.Append($"avgTurnActions={avgActions:F2}, ");
+        sb.Append($"avgSkillTriggers={avgTriggers:F2}, ");
+        sb.Append($"avgMainPot={avgPot:F1}");
+
+        if (_triggerCount.Count > 0)
+        {
+            sb.Append(", triggerTop=");
+            var first = true;
+            foreach (var pair in _triggerCount.OrderByDescending(p => p.Value).Take(TriggerTopCount))
+            {
+                if (!first) sb.Append("|");
+                sb.Append(pair.Key).Append(":").Append(pair.Value);
+                first = false;
+            }
+        }
+
+        return sb.ToString();
+    }
+}
+

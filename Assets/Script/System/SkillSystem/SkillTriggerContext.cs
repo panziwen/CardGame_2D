@@ -53,3 +53,125 @@ public class SkillTriggerContext
         };
     }
 }
+
+public static class SkillFlow
+{
+    private static EventCenter GlobalEventCenter => DataStream.I?.EventCenter;
+
+    public static SkillTriggerContext EmitSkillTiming(
+        TriggerTiming timing,
+        SkillSourceType sourceType = SkillSourceType.None,
+        Character sourceCharacter = null,
+        Character targetCharacter = null,
+        CardCell sourceCard = null,
+        DiceSkill diceSkill = null,
+        JokerKind jokerKind = JokerKind.None,
+        ActionType bettingAction = ActionType.None,
+        PokerData burnedCard = null)
+    {
+        var eventCenter = GlobalEventCenter;
+        if (eventCenter == null) return null;
+
+        var context = SkillTriggerContext.Create(timing, sourceType, sourceCharacter);
+        context.TargetCharacter = targetCharacter ?? sourceCharacter?.Enemy;
+        context.SourceCard      = sourceCard;
+        context.DiceSkill       = diceSkill;
+        context.JokerKind       = jokerKind;
+        context.BettingAction   = bettingAction;
+        context.BurnedCard      = burnedCard;
+        if (DataStream.I != null)
+            context.GameState = DataStream.I.CurrentState;
+
+        eventCenter.OnSkillTrigger.Invoke(context);
+        return context;
+    }
+
+    public static void EmitCardPlayStart(CardType cardType, Character sourceCharacter, CardCell sourceCard = null,
+                                         Character targetCharacter = null, JokerKind jokerKind = JokerKind.None)
+    {
+        var eventCenter = GlobalEventCenter;
+        if (eventCenter == null) return;
+
+        eventCenter.OnAnyCardPlayed.Invoke();
+        EmitSkillTiming(TriggerTiming.OnCardPlayed, SkillSourceType.Card, sourceCharacter, targetCharacter, sourceCard,
+                        jokerKind: jokerKind);
+        InvokeCardLifecycleEvent(cardType, isEnd: false);
+    }
+
+    public static void EmitCardPlayEnd(CardType cardType, Character sourceCharacter, CardCell sourceCard = null,
+                                       Character targetCharacter = null, JokerKind jokerKind = JokerKind.None)
+    {
+        var eventCenter = GlobalEventCenter;
+        if (eventCenter == null) return;
+
+        eventCenter.OnAnyCardPlayedEnd.Invoke();
+
+        var endTiming = cardType switch
+        {
+            CardType.Magic => TriggerTiming.OnMagicCardPlayedEnd,
+            CardType.Joker => TriggerTiming.OnJokerCardPlayedEnd,
+            _              => TriggerTiming.None
+        };
+
+        if (endTiming != TriggerTiming.None)
+        {
+            EmitSkillTiming(endTiming, ResolveCardSourceType(cardType), sourceCharacter, targetCharacter, sourceCard,
+                            jokerKind: jokerKind);
+        }
+
+        InvokeCardLifecycleEvent(cardType, isEnd: true);
+    }
+
+    public static SkillTriggerContext EmitCardSpecificTiming(CardType cardType, Character sourceCharacter,
+                                                             CardCell sourceCard = null, Character targetCharacter = null,
+                                                             JokerKind jokerKind = JokerKind.None)
+    {
+        var timing = cardType switch
+        {
+            CardType.Magic => TriggerTiming.OnMagicCardPlayed,
+            CardType.Joker => TriggerTiming.OnJokerCardPlayed,
+            _              => TriggerTiming.None
+        };
+
+        if (timing == TriggerTiming.None) return null;
+
+        return EmitSkillTiming(timing, ResolveCardSourceType(cardType), sourceCharacter, targetCharacter, sourceCard,
+                               jokerKind: jokerKind);
+    }
+
+    private static SkillSourceType ResolveCardSourceType(CardType cardType)
+    {
+        return cardType switch
+        {
+            CardType.Magic => SkillSourceType.MagicCard,
+            CardType.Joker => SkillSourceType.Joker,
+            _              => SkillSourceType.Card
+        };
+    }
+
+    private static void InvokeCardLifecycleEvent(CardType cardType, bool isEnd)
+    {
+        var eventCenter = GlobalEventCenter;
+        if (eventCenter == null) return;
+
+        switch (cardType)
+        {
+            case CardType.Poker:
+                if (isEnd) eventCenter.OnPokerCardPlayedEnd.Invoke();
+                else eventCenter.OnPokerCardPlayed.Invoke();
+                return;
+            case CardType.Magic:
+                if (isEnd) eventCenter.OnMagicCardPlayedEnd.Invoke();
+                else eventCenter.OnMagicCardPlayed.Invoke();
+                return;
+            case CardType.Joker:
+                if (isEnd) eventCenter.OnJokerCardPlayedEnd.Invoke();
+                else eventCenter.OnJokerCardPlayed.Invoke();
+                return;
+            case CardType.None:
+                if (isEnd) eventCenter.OnNoneCardPlayedEnd.Invoke();
+                else eventCenter.OnNoneCardPlayed.Invoke();
+                return;
+        }
+    }
+}

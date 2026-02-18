@@ -29,6 +29,8 @@ public class ContinuePanel : BaseUI
 
     private void OnGameFlowEndRound()
     {
+        if (GameOperation.I != null && GameOperation.I.AutoContinueNextRound)
+            return;
         Show();
     }
 

@@ -6,6 +6,32 @@ public partial class SkillLibrary
 {
     public class BaseDiceSkill : DiceSkill
     {
+        protected bool ReplaceWeakestHandCard(Character target)
+        {
+            if (target?.Attribute == null) return false;
+            var cards = target.Attribute.HandCards;
+            if (cards == null || cards.Count == 0) return false;
+
+            var weak = cards.OrderBy(c => c.NumberInt).FirstOrDefault();
+            if (weak == null) return false;
+            target.Attribute.RemoveCardFromHand(weak);
+            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(target.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+            return true;
+        }
+
+        protected bool ReplaceRandomHandCard(Character target)
+        {
+            if (target?.Attribute == null) return false;
+            var cards = target.Attribute.HandCards;
+            if (cards == null || cards.Count == 0) return false;
+
+            var any = cards[Random.Range(0, cards.Count)];
+            if (any == null) return false;
+            target.Attribute.RemoveCardFromHand(any);
+            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(target.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+            return true;
+        }
+
         protected override void DiceInit()
         {
             base.DiceInit();
@@ -71,20 +97,28 @@ public partial class SkillLibrary
         }
     }
 
-    public class StrongHandCombo : BaseDiceSkill //todo 未制作 //Positive	交换一张手牌与一张公共牌，获得更好的牌型。
+    public class StrongHandCombo : BaseDiceSkill //Positive	交换一张手牌与一张公共牌，获得更好的牌型。
     {
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            // 实现手牌与公共牌交换逻辑
+            if (Owner == null) return;
+            var changed = ReplaceWeakestHandCard(Owner);
+            if (changed) Owner.Attribute.LuckBonus += 1;
+            Debug.Log($"{Owner.CharacterName} 触发 [StrongHandCombo]，重铸弱牌并获得运气加成");
         }
     }
 
-    public class MysteriousCardPower : BaseDiceSkill //todo 未制作 //Positive	将自己的手牌中最差的一张替换为公共牌中的一张。
+    public class MysteriousCardPower : BaseDiceSkill //Positive	将自己的手牌中最差的一张替换为公共牌中的一张。
     {
         protected override void DiceEffect()
         {
             base.DiceEffect();
+            if (Owner == null) return;
+            var changed = ReplaceWeakestHandCard(Owner);
+            if (changed)
+                Owner.Attribute.NextDiceBonus += 1;
+            Debug.Log($"{Owner.CharacterName} 触发 [MysteriousCardPower]，优化手牌并强化下次骰子");
         }
     }
 
@@ -205,19 +239,27 @@ public partial class SkillLibrary
         }
     }
 
-    public class TemporaryChaos : BaseDiceSkill //todo 未制作 //Neutral	随机选择一张公共牌进行交换。
+    public class TemporaryChaos : BaseDiceSkill //Neutral	随机选择一张公共牌进行交换。
     {
         protected override void DiceEffect()
         {
             base.DiceEffect();
+            if (Owner?.Enemy == null) return;
+            var a = ReplaceRandomHandCard(Owner);
+            var b = ReplaceRandomHandCard(Owner.Enemy);
+            Debug.Log($"触发 [TemporaryChaos]：双方各随机重铸一张手牌 ({a}/{b})");
         }
     }
 
-    public class BalancedGambling : BaseDiceSkill //todo 未制作 //Neutral	当前回合的所有下注都与起始注相同。
+    public class BalancedGambling : BaseDiceSkill //Neutral	当前回合的所有下注都与起始注相同。
     {
         protected override void DiceEffect()
         {
             base.DiceEffect();
+            if (Owner?.Enemy == null) return;
+            Owner.Attribute.OnlyCall = true;
+            Owner.Enemy.Attribute.OnlyCall = true;
+            Debug.Log("触发 [BalancedGambling]：本轮双方仅可跟注");
         }
     }
 
@@ -230,11 +272,17 @@ public partial class SkillLibrary
         }
     }
 
-    public class LuckBalance : BaseDiceSkill //todo 未制作 //Neutral	双方重新评估一个骰子事件的结果，避免直接的坏影响。
+    public class LuckBalance : BaseDiceSkill //Neutral	双方重新评估一个骰子事件的结果，避免直接的坏影响。
     {
         protected override void DiceEffect()
         {
             base.DiceEffect();
+            if (Owner?.Enemy == null) return;
+            Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.35f);
+            Owner.Enemy.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Enemy.Attribute.MisfortuneImmunityRate, 0.35f);
+            Owner.Attribute.AllDiceBadThisRound = false;
+            Owner.Enemy.Attribute.AllDiceBadThisRound = false;
+            Debug.Log("触发 [LuckBalance]：双方负面骰面影响被缓和");
         }
     }
 

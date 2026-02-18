@@ -4,6 +4,7 @@ public class EventCenter : BaseSystem
 {
     public CustomEvent AllIn     = new();
     public CustomEvent GameStart = new();
+    public CustomEvent GameResume = new();
 
     // Flow control
     public CustomEvent OnPhaseCompleted = new();
@@ -27,6 +28,7 @@ public class EventCenter : BaseSystem
     public CustomEvent                      TableAfterDealCheck = new();
     public CustomEvent                      EndTableInit        = new();
     public CustomEvent                      TableCallDice       = new();
+    public CustomEvent                      RestoreGameFromSave = new();
 
     // Card system
     public CustomEvent<int>      CardSystemSetDeck        = new();
