@@ -13,6 +13,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private GameState _allInOriginState = GameState.NotStarted;
     private int       _phaseStamp;
     private int       _phaseCompletedStamp = -1;
+    private bool      _resumeDispatching;
 
     public void Init()
     {
@@ -53,6 +54,12 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         switch (turnPhaseExternal)
         {
             case TurnPhaseExternal.Betting:
+                if (HasAnyFolded())
+                {
+                    ForceEndRoundByFold();
+                    break;
+                }
+
                 CompleteCurrentPhase("TurnEnd.Betting");
                 break;
             case TurnPhaseExternal.Dice:
@@ -96,6 +103,23 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             or GameState.RiverBetting;
     }
 
+    private static bool HasAnyFolded()
+    {
+        var player = DataStream.I?.PlayerAtt;
+        var npc    = DataStream.I?.NpcAtt;
+        return (player != null && player.ActionType == ActionType.Fold) ||
+               (npc != null && npc.ActionType == ActionType.Fold);
+    }
+
+    private void ForceEndRoundByFold()
+    {
+        if (DataStream.I == null) return;
+        var previous = DataStream.I.CurrentState;
+        DataStream.I.CurrentState = GameState.EndRound;
+        ValidateTransition(previous, DataStream.I.CurrentState);
+        OnPhaseStart();
+    }
+
     private void ConnectCharacter(bool resetTable = true)
     {
         if (DataStream.I.Player == null || DataStream.I.Npc == null)
@@ -120,6 +144,104 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         ConnectCharacter();
         DataStream.I.CurrentState = GameState.NotStarted;
         OnPhaseStart();
+    }
+
+    private void ResumeGame()
+    {
+        _phaseStamp          = 0;
+        _phaseCompletedStamp = -1;
+
+        ConnectCharacter(resetTable: false);
+        DataStream.I.CurrentState = ResolveResumeState();
+        DataStream.I.CurGameSaveData.SetSavedGameState(DataStream.I.CurrentState);
+        DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
+        DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
+        GlobalEventCenter.StartTableInit.Invoke();
+    }
+
+    private static GameState ResolveResumeState()
+    {
+        var saved = DataStream.I?.CurGameSaveData?.SavedGameState ?? GameState.NotStarted;
+        var normalized = saved switch
+        {
+            GameState.NotStarted    => InferStateByPublicCardCount(),
+            GameState.StartRound    => GameState.PreFlopBetting,
+            GameState.DealHoleCards => GameState.PreFlopBetting,
+            GameState.DealFlop      => GameState.FlopBetting,
+            GameState.DealTurn      => GameState.TurnBetting,
+            GameState.DealRiver     => GameState.RiverBetting,
+            GameState.EndRound      => GameState.PreFlopBetting,
+            GameState.SomeOneAllIn  => GameState.Showdown,
+            _                       => saved
+        };
+
+        return NormalizeResumeState(normalized);
+    }
+
+    private static GameState NormalizeResumeState(GameState state)
+    {
+        var publicCount = DataStream.I?.CurGameSaveData?.PublicCard?.Count ?? 0;
+
+        if (publicCount == 0 && state is GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
+            return GameState.PreFlopBetting;
+        if (publicCount <= 3 && state is GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
+            return GameState.FlopBetting;
+        if (publicCount == 4 && state is GameState.RiverBetting or GameState.Showdown)
+            return GameState.TurnBetting;
+        if (publicCount >= 5 && state == GameState.PreFlopBetting)
+            return GameState.RiverBetting;
+
+        return state;
+    }
+
+    private static GameState InferStateByPublicCardCount()
+    {
+        var publicCount = DataStream.I?.CurGameSaveData?.PublicCard?.Count ?? 0;
+        return publicCount switch
+        {
+            <= 0 => GameState.PreFlopBetting,
+            <= 3 => GameState.FlopBetting,
+            4    => GameState.TurnBetting,
+            _    => GameState.RiverBetting
+        };
+    }
+
+    private void OnRestoreGameFromSave()
+    {
+        if (DataStream.I == null || DataStream.I.IsResumingGame == false)
+            return;
+        if (_resumeDispatching) return;
+        _resumeDispatching = true;
+        CoroutineHost.I.Run(ResumeAfterRestoreRoutine());
+    }
+
+    private IEnumerator ResumeAfterRestoreRoutine()
+    {
+        yield return null;
+        _resumeDispatching = false;
+
+        if (DataStream.I == null || DataStream.I.IsResumingGame == false)
+            yield break;
+
+        if (DataStream.I.CurrentState == GameState.Showdown)
+        {
+            DataStream.I.EndResumeFromSave();
+            Showdown();
+            yield break;
+        }
+
+        var state = DataStream.I.CurrentState;
+        if (IsTurnDrivenState(state))
+        {
+            var firstPhase = NeedsDiceSubPhase(state) ? TurnPhaseExternal.Dice : TurnPhaseExternal.Betting;
+            DataStream.I.EndResumeFromSave();
+            GlobalEventCenter.TurnStart.Invoke(firstPhase);
+            GlobalUIManager.gamePanel_InGame?.RequestRefresh();
+            yield break;
+        }
+
+        DataStream.I.EndResumeFromSave();
+        ChangeGameState.Invoke();
     }
 
     private void ChangeNextStep()
@@ -181,13 +303,13 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
             GameState.NotStarted     => to == GameState.StartRound,
             GameState.StartRound     => to == GameState.DealHoleCards,
             GameState.DealHoleCards  => to == GameState.PreFlopBetting,
-            GameState.PreFlopBetting => to == GameState.DealFlop,
+            GameState.PreFlopBetting => to == GameState.DealFlop || to == GameState.EndRound,
             GameState.DealFlop       => to == GameState.FlopBetting,
-            GameState.FlopBetting    => to == GameState.DealTurn,
+            GameState.FlopBetting    => to == GameState.DealTurn || to == GameState.EndRound,
             GameState.DealTurn       => to == GameState.TurnBetting,
-            GameState.TurnBetting    => to == GameState.DealRiver,
+            GameState.TurnBetting    => to == GameState.DealRiver || to == GameState.EndRound,
             GameState.DealRiver      => to == GameState.RiverBetting,
-            GameState.RiverBetting   => to == GameState.Showdown,
+            GameState.RiverBetting   => to == GameState.Showdown || to == GameState.EndRound,
             GameState.Showdown       => to == GameState.EndRound,
             GameState.EndRound       => to == GameState.StartRound,
             GameState.SomeOneAllIn => to is GameState.DealFlop
@@ -201,6 +323,12 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private void OnPhaseStart()
     {
         _phaseStamp++;
+        DataStream.I.CurGameSaveData.SetSavedGameState(DataStream.I.CurrentState);
+        if (IsTurnDrivenState(DataStream.I.CurrentState) == false)
+        {
+            DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
+            DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
+        }
 
         switch (DataStream.I.CurrentState)
         {

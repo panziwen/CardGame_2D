@@ -17,13 +17,32 @@ public class BettingPanel : BaseUI
         UpdateButtonsByState();
     }
 
+    private bool CanActNow()
+    {
+        var playerAttr = DataStream.I?.PlayerAtt;
+        if (self == null || self.Enemy == null || playerAttr == null) return false;
+        if (DataStream.I.CurrentTurnPhase != TurnPhaseExternal.Betting) return false;
+        if (!DataStream.I.IsCurrentTurnActor(playerAttr)) return false;
+        if (playerAttr.HasActed) return false;
+        if (playerAttr.ActionType is ActionType.Fold or ActionType.AllIn) return false;
+        return true;
+    }
+
     private void UpdateButtonsByState()
     {
-        if (self == null || self.Enemy == null) return;
+        if (!CanActNow())
+        {
+            Check.gameObject.SetActive(false);
+            Call.gameObject.SetActive(false);
+            Raise.gameObject.SetActive(false);
+            Fold.gameObject.SetActive(false);
+            AllIn.gameObject.SetActive(false);
+            return;
+        }
 
         var myBet    = self.Attribute.CurrentBet;
         var enemyBet = self.Enemy.Attribute.CurrentBet;
-        var toCall   = enemyBet - myBet;
+        var toCall   = Math.Max(0, enemyBet - myBet);
 
         // Check 仅在无需补注时可见
         Check.gameObject.SetActive(toCall <= 0);
@@ -32,13 +51,13 @@ public class BettingPanel : BaseUI
         Call.gameObject.SetActive(toCall > 0 && self.Chips > 0);
 
         // Raise 仅在有多于跟注筹码时可见（可加注）
-        Raise.gameObject.SetActive(self.Chips > Math.Max(0, toCall));
+        Raise.gameObject.SetActive(!self.Attribute.OnlyCall && self.Chips > toCall);
 
-        // Fold 在有需要跟注时可见（也可视为始终可见，这里只在有下注需应对时显示）
-        Fold.gameObject.SetActive(toCall > 0);
+        // Fold 在轮到行动时始终可用
+        Fold.gameObject.SetActive(true);
 
         // AllIn 仅在有筹码时可见
-        AllIn.gameObject.SetActive(self.Chips > 0);
+        AllIn.gameObject.SetActive(self.Chips > 0 && !self.Attribute.OnlyCall);
     }
 
     protected override void Init()
@@ -91,6 +110,12 @@ public class BettingPanel : BaseUI
 
     private void SetAction(ActionType action)
     {
+        if (!CanActNow())
+        {
+            ClosePanel();
+            return;
+        }
+
         switch (action)
         {
             case ActionType.Check:

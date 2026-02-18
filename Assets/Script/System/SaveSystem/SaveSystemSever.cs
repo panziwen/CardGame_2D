@@ -176,6 +176,8 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             DataStream.I.CurGameSaveData.SetSavedGameState(DataStream.I.CurrentState);
             DataStream.I.CurGameSaveData.SetSavedTurnPhase(DataStream.I.CurrentTurnPhase);
         }
+        SyncCharacterRuntimeStateToSaveData(DataStream.I.PlayerAtt, DataStream.I.PlayerSaveData);
+        SyncCharacterRuntimeStateToSaveData(DataStream.I.NpcAtt, DataStream.I.NpcSaveData);
 
         var snapshot = new SaveSystemClass.SaveSnapshot
         {
@@ -188,6 +190,15 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
         snapshot.EnsureValid();
         return snapshot;
+    }
+
+    private static void SyncCharacterRuntimeStateToSaveData(CharacterAttribute attribute,
+                                                            SaveSystemClass.CharacterSaveData saveData)
+    {
+        if (attribute == null || saveData == null) return;
+
+        saveData.SetRoundRuntimeState(attribute.ActionType, attribute.HasActed, attribute.HasUsedDice,
+                                      attribute.CurrentBet, attribute.RoundContribution, attribute.LastBetAmount);
     }
 
     private bool TryLoadSnapshot(string path, out SaveSystemClass.SaveSnapshot snapshot)

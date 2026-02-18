@@ -67,6 +67,7 @@ public class CharacterAttribute : BaseSystem
     public bool IsPlayer => Self.IsPlayer; // 是否是玩家本身
 
     public int CurrentBet { get; private set; }
+    public int RoundContribution { get; private set; }
     public int MaxMagicCardCount { get; private set; } = 3;
     public int MagicCardUsePerBettingTurn { get; private set; } = 1;
     public int SmallJokerUsePerRoundLimit { get; private set; } = 1;
@@ -116,6 +117,16 @@ public class CharacterAttribute : BaseSystem
 
     public void Init(SaveSystemClass.CharacterSaveData characterSaveData)
     {
+        if (characterSaveData != null)
+        {
+            ActionType    = characterSaveData.ActionType;
+            HasActed      = characterSaveData.HasActed;
+            HasUsedDice   = characterSaveData.HasUsedDice;
+            CurrentBet    = Mathf.Max(0, characterSaveData.CurrentBet);
+            RoundContribution = Mathf.Max(0, characterSaveData.RoundContribution);
+            LastBetAmount = Mathf.Max(0, characterSaveData.LastBetAmount);
+        }
+
         SyncRuleConfig();
         EventListener();
     }
@@ -546,13 +557,6 @@ public class CharacterAttribute : BaseSystem
 
         Debug.Log($"ModifyChips called on {CharacterName}: delta={delta}, oldChips={oldChips}, newChips={Chips}, actualDelta={actualDelta}");
 
-        // 如果是下注（减少筹码），CurrentBet 增加实际减少的数量
-        if (actualDelta < 0)
-        {
-            CurrentBet += -actualDelta;
-            Debug.Log($"Updated CurrentBet for {CharacterName}: CurrentBet={CurrentBet}");
-        }
-
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
     }
 
@@ -562,6 +566,18 @@ public class CharacterAttribute : BaseSystem
     {
         Chips += delta;
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public int CommitBet(int amount)
+    {
+        if (amount <= 0 || Chips <= 0) return 0;
+
+        var paid = Math.Min(amount, Chips);
+        Chips -= paid;
+        CurrentBet        += paid;
+        RoundContribution += paid;
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return paid;
     }
 
     private void ResetForNewRound()
@@ -681,8 +697,9 @@ public class CharacterAttribute : BaseSystem
         var rollback = Math.Min(amount, CurrentBet);
         if (rollback <= 0) return 0;
 
-        CurrentBet = Math.Max(0, CurrentBet - rollback);
-        Chips     += rollback;
+        CurrentBet        = Math.Max(0, CurrentBet - rollback);
+        RoundContribution = Math.Max(0, RoundContribution - rollback);
+        Chips             += rollback;
         LastBetAmount = Math.Max(0, LastBetAmount - rollback);
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
         return rollback;
@@ -707,6 +724,7 @@ public class CharacterAttribute : BaseSystem
         ActionType  = ActionType.None;
         HasActed    = false;
         CurrentBet  = 0;
+        RoundContribution = 0;
         HasUsedDice = false;
         IsFirstDiceInRound = true;
         OpeningArcanaBonusGiven = false;

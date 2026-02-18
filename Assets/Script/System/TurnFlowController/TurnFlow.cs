@@ -10,6 +10,12 @@ public class TurnFlow : BaseSystem
     private CharacterAttribute curCharacterAtt;
     private bool               _firtBet;
 
+    private static void MarkSaveDirty()
+    {
+        if (SaveSystemSever.I == null) return;
+        SaveSystemSever.I.MarkDirty();
+    }
+
     public void Init()
     {
         EventListener();
@@ -33,6 +39,7 @@ public class TurnFlow : BaseSystem
         _turnPhaseExternal = turnPhaseExternal;
         DataStream.I.SetCurrentTurnPhase(_turnPhaseExternal);
         DataStream.I.CurGameSaveData.SetSavedTurnPhase(_turnPhaseExternal);
+        MarkSaveDirty();
         curCharacterAtt    = GetCurCharacter(_turnPhaseExternal);
         StartTurn();
     }
@@ -40,6 +47,7 @@ public class TurnFlow : BaseSystem
     private void StartTurn()
     {
         DataStream.I.SetCurrentTurnActor(curCharacterAtt);
+        MarkSaveDirty();
         GlobalEventCenter.OnTurnStart.Invoke();
         GlobalUIManager.gamePanel_InGame?.RequestRefresh();
         if (curCharacterAtt == null)
@@ -94,6 +102,7 @@ public class TurnFlow : BaseSystem
         DataStream.I.SetCurrentTurnActor(null);
         DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
         DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
+        MarkSaveDirty();
         GlobalUIManager.gamePanel_InGame?.RequestRefresh();
         GlobalEventCenter.OnTurnEnd.Invoke();
         GlobalEventCenter.TurnEnd.Invoke(_turnPhaseExternal);
@@ -131,6 +140,7 @@ public class TurnFlow : BaseSystem
         }
 
         EmitSkillTiming(characterAttribute, TriggerTiming.OnTurnEnd);
+        MarkSaveDirty();
 
         curCharacterAtt = GetCurCharacter(_turnPhaseExternal);
 

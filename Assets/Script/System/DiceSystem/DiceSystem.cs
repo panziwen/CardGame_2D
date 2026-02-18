@@ -379,6 +379,63 @@ public class DiceSystem : BaseSystem
         SyncPublicDicePool();
     }
 
+    private void RestoreFromSave()
+    {
+        if (DataStream.I == null) return;
+
+        _pendingDiceActor = null;
+        PublicDiceCells.Clear();
+        UsedDiceCells.Clear();
+
+        var publicSave = DataStream.I.CurGameSaveData?.PublicDicePool;
+        if (publicSave != null)
+        {
+            foreach (var saveDice in publicSave)
+            {
+                var dice = CreateDiceAttribute(saveDice?.DiceType ?? DiceType.D4);
+                PublicDiceCells.Add(dice);
+            }
+        }
+
+        RestoreCharacterDice(PlayerAtt, DataStream.I.PlayerSaveData?.DiceInHand, DataStream.I.Player);
+        RestoreCharacterDice(NpcAtt, DataStream.I.NpcSaveData?.DiceInHand, DataStream.I.Npc);
+
+        _totalDiceCreated = PublicDiceCells.Count
+                            + (PlayerAtt?.dicePackger?.Count ?? 0)
+                            + (NpcAtt?.dicePackger?.Count ?? 0)
+                            + UsedDiceCells.Count;
+
+        GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        VerifyDiceConservation("RestoreFromSave");
+    }
+
+    private void RestoreCharacterDice(CharacterAttribute target, List<SaveSystemClass.DiceInHand> saveDice,
+                                      Character owner)
+    {
+        if (target == null) return;
+
+        target.dicePackger.Clear();
+        if (saveDice == null || saveDice.Count == 0) return;
+
+        foreach (var diceData in saveDice)
+        {
+            var dice = CreateDiceAttribute(diceData?.DiceType ?? DiceType.D4);
+            if (owner != null)
+                dice.InitDice(owner);
+            target.dicePackger.Add(dice);
+        }
+    }
+
+    private DiceAttribute CreateDiceAttribute(DiceType diceType)
+    {
+        return new DiceAttribute
+        {
+            DiceType = diceType,
+            Sides    = SidesForDiceType(diceType)
+        };
+    }
+
     private void VerifyDiceConservation(string source)
     {
         if (_totalDiceCreated <= 0) return;
@@ -429,6 +486,8 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
         GlobalEventCenter.TableGetUsedDice.RemoveListener(AddUsedDice);
         GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
+        GlobalEventCenter.RestoreGameFromSave.RemoveListener(RestoreFromSave);
+        GlobalEventCenter.RestoreGameFromSave.AddListener(RestoreFromSave);
         GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(SyncPublicDicePool);
         GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(SyncPublicDicePool);
     }

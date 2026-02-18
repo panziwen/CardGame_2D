@@ -23,6 +23,20 @@ public class GameRule : BaseSystem
 
     private void EndRound()
     {
+        var playerAtt = DataStream.I?.PlayerAtt;
+        var npcAtt    = DataStream.I?.NpcAtt;
+        if (playerAtt == null || npcAtt == null || DataStream.I?.CurGameSaveData == null)
+            return;
+
+        // 弃牌优先于牌型比较：一方弃牌则另一方直接赢池。
+        var playerFolded = playerAtt.ActionType == ActionType.Fold;
+        var npcFolded    = npcAtt.ActionType == ActionType.Fold;
+        if (playerFolded ^ npcFolded)
+        {
+            DataStream.I.CurGameSaveData.ClearPot(playerFolded ? 0 : 1, npcFolded ? 0 : 1);
+            return;
+        }
+
         var playerCard = DataStream.I.Player.Attribute.allCardsState;
         var npcCard    = DataStream.I.Npc.Attribute.allCardsState;
         var publicCard = DataStream.I.publicCardsState;

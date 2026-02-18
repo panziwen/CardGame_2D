@@ -315,7 +315,127 @@ public class TableSystem : BaseSystem
     private void OnTableInitedOnce()
     {
         GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
+        if (DataStream.I != null && DataStream.I.IsResumingGame)
+        {
+            RestoreTableFromSave();
+            GlobalEventCenter.RestoreGameFromSave.Invoke();
+            return;
+        }
+
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
         GlobalEventCenter.StartGameDiceSystemInit.Invoke();
+    }
+
+    private void RestoreTableFromSave()
+    {
+        ReTurn();
+
+        if (Table == null || DataStream.I == null) return;
+
+        CurrentState = DataStream.I.CurrentState;
+
+        ResetCharacterRuntimeCards(PlayerAtt);
+        ResetCharacterRuntimeCards(NpcAtt);
+        DataStream.I.PlayerSaveData?.CardInHand?.RemoveAll(c => c == null);
+        DataStream.I.NpcSaveData?.CardInHand?.RemoveAll(c => c == null);
+        DataStream.I.CurGameSaveData?.PublicCard?.RemoveAll(c => c == null);
+
+        RestoreOwnerCards(DataStream.I.PlayerSaveData?.CardInHand, BelongTo.Player);
+        RestoreOwnerCards(DataStream.I.NpcSaveData?.CardInHand, BelongTo.Npc);
+        RestoreOwnerCards(DataStream.I.CurGameSaveData?.PublicCard, BelongTo.Public);
+        RevealRestoredCards();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    private void ResetCharacterRuntimeCards(CharacterAttribute characterAttribute)
+    {
+        if (characterAttribute == null) return;
+        characterAttribute.HandCards.Clear();
+        characterAttribute.allCardsState.Clear();
+    }
+
+    private void RestoreOwnerCards(List<SaveSystemClass.CardInHand> cards, BelongTo belongTo)
+    {
+        if (cards == null || cards.Count == 0) return;
+
+        foreach (var saveCard in cards)
+        {
+            if (!TryResolvePokerData(saveCard, out var pokerData)) continue;
+            var card = PoolManager.Spawn(_allGameUseDataSet.Card);
+            if (card == null) continue;
+
+            card.DealStartPos = _allGameUseDataSet != null && GameOperation.I != null
+                                    ? GameOperation.I.DealStartPos
+                                    : Vector3.zero;
+            card.CardInit(pokerData);
+            card.owner = belongTo;
+            _allCardCells.Add(card);
+            ApplyRestoredCardToOwner(card, belongTo);
+        }
+    }
+
+    private bool TryResolvePokerData(SaveSystemClass.CardInHand saveCard, out PokerData pokerData)
+    {
+        pokerData = null;
+        if (saveCard == null) return false;
+
+        var suit = saveCard.Suits.ToString();
+        var number = saveCard.Number;
+
+        if (number is 0 or 999)
+            pokerData = DBTool.Joker.FirstOrDefault(d => d.f_Number == number);
+        else
+            pokerData = DBTool.AllCardNoJoker.FirstOrDefault(d => d.f_Number == number && d.f_Suits == suit);
+
+        if (pokerData != null) return true;
+
+        // Fallback: suit mismatch or legacy value corruption.
+        pokerData = DBTool.AllCardNoJoker.FirstOrDefault(d => d.f_Number == number)
+                    ?? DBTool.Joker.FirstOrDefault(d => d.f_Number == number);
+        return pokerData != null;
+    }
+
+    private void ApplyRestoredCardToOwner(CardCell card, BelongTo belongTo)
+    {
+        if (card == null || Table == null) return;
+
+        switch (belongTo)
+        {
+            case BelongTo.Player:
+                Table.playerCardBoxParent.SetCell(card);
+                if (PlayerAtt != null && PlayerAtt.HandCards.Contains(card.Attribute) == false)
+                {
+                    PlayerAtt.HandCards.Add(card.Attribute);
+                    PlayerAtt.allCardsState.Add((card.Attribute.Suit, card.Attribute.NumberInt));
+                }
+
+                break;
+            case BelongTo.Npc:
+                Table.npcCardBoxParent.SetCell(card);
+                if (NpcAtt != null && NpcAtt.HandCards.Contains(card.Attribute) == false)
+                {
+                    NpcAtt.HandCards.Add(card.Attribute);
+                    NpcAtt.allCardsState.Add((card.Attribute.Suit, card.Attribute.NumberInt));
+                }
+
+                break;
+            case BelongTo.Public:
+                Table.publicCardBoxParent.SetCell(card);
+                if (PublicCardCells.Contains(card.Attribute) == false)
+                    PublicCardCells.Add(card.Attribute);
+                break;
+        }
+    }
+
+    private void RevealRestoredCards()
+    {
+        var revealNpc = DataStream.I.CurrentState == GameState.Showdown;
+        foreach (var card in _allCardCells)
+        {
+            if (card == null) continue;
+
+            if (card.owner is BelongTo.Player or BelongTo.Public || (revealNpc && card.owner == BelongTo.Npc))
+                card.Event.FlopCardUpOne.Invoke();
+        }
     }
 }

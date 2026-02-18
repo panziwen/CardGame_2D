@@ -4,7 +4,6 @@ using UnityEngine;
 public class BettingRaise : BaseUI
 {
     private                  Character     self => DataStream.I.Player;
-    private                  BettingSystem _bettingSystem;
     [SerializeField] private TMP_Text      txt;
     [SerializeField] private TitleBtn      Add;
     [SerializeField] private TitleBtn      Sub;
@@ -12,7 +11,31 @@ public class BettingRaise : BaseUI
     [SerializeField] private TitleBtn      Back;
     private                  int           _minBet;
     private                  int           _curBet;
-    private                  bool          CantAddOrSub => _minBet >= self.Chips;
+    private                  bool          CantAddOrSub => GetMaxRaiseAmount() <= _minBet;
+
+    private bool CanRaiseNow()
+    {
+        var player = DataStream.I?.PlayerAtt;
+        if (self == null || player == null || self.Enemy == null) return false;
+        if (DataStream.I.CurrentTurnPhase != TurnPhaseExternal.Betting) return false;
+        if (!DataStream.I.IsCurrentTurnActor(player)) return false;
+        if (player.HasActed) return false;
+        if (player.ActionType is ActionType.Fold or ActionType.AllIn) return false;
+        if (player.OnlyCall) return false;
+        return player.Chips > Mathf.Max(0, self.Enemy.CurrentBet - self.CurrentBet);
+    }
+
+    private int GetToCall()
+    {
+        if (self == null || self.Enemy == null) return 0;
+        return Mathf.Max(0, self.Enemy.CurrentBet - self.CurrentBet);
+    }
+
+    private int GetMaxRaiseAmount()
+    {
+        if (self == null) return 0;
+        return Mathf.Max(0, self.Chips - GetToCall());
+    }
 
     protected override void Init()
     {
@@ -28,11 +51,24 @@ public class BettingRaise : BaseUI
         SetBet();
     }
 
+    public override void Show()
+    {
+        base.Show();
+        SetBet();
+    }
+
     public void SetBet()
     {
+        if (!CanRaiseNow())
+        {
+            ClosePanel();
+            return;
+        }
+
         _minBet  = DataStream.I.CurGameSaveData.MinRaise;
-        _curBet  = _minBet;
-        txt.text = _minBet >= self.Chips ? self.Chips.ToString() : _curBet.ToString();
+        var maxRaise = GetMaxRaiseAmount();
+        _curBet  = maxRaise >= _minBet ? _minBet : maxRaise;
+        txt.text = _curBet.ToString();
     }
 
     private void AddEvent()
@@ -44,9 +80,10 @@ public class BettingRaise : BaseUI
         }
 
         _curBet += _minBet;
-        if (_curBet >= DataStream.I.PlayerAtt.Chips)
+        var maxRaise = GetMaxRaiseAmount();
+        if (_curBet >= maxRaise)
         {
-            _curBet = DataStream.I.PlayerAtt.Chips;
+            _curBet = maxRaise;
         }
 
         txt.text = _curBet.ToString();
@@ -73,6 +110,12 @@ public class BettingRaise : BaseUI
 
     private void ConfirmEvent()
     {
+        if (!CanRaiseNow())
+        {
+            ClosePanel();
+            return;
+        }
+
         var self = DataStream.I.PlayerAtt.Self;
         ClosePanel();
         self.WantToBet = _curBet;

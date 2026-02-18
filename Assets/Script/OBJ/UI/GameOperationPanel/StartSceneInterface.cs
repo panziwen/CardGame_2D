@@ -48,11 +48,13 @@ public class StartSceneInterface : BaseUI
             return;
         }
 
+        DataStream.I.EndResumeFromSave();
         _flow.LoadScene(AppScene.Game);
     }
 
     private void OnNewGameClicked()
     {
+        DataStream.I.EndResumeFromSave();
         // 重置游戏数据
         // GameManager.I.AllGameUseDataSet.ResetToDefault();
         // 进入选角流程

@@ -131,60 +131,78 @@ public partial class SaveSystemClass
 
         public void ClearPot(int playerScore, int npcScore)
         {
-            //node 涓存椂鐣欐祴璇曠粨鏋滅敤
-            // 杈撳嚭璋冭瘯淇℃伅鎴栧悗缁父鎴忛€昏緫
-            Debug.Log($"鐜╁鐗屽瀷寰楀垎: {playerScore}, 瀵瑰鐗屽瀷寰楀垎: {npcScore}");
-            if (playerScore > npcScore)
+            var player = DataStream.I?.PlayerAtt;
+            var npc    = DataStream.I?.NpcAtt;
+            if (player == null || npc == null)
             {
-                DataStream.I.Player.Event.CharacterAddChips.Invoke(MainPot);
-                DataStream.I.Player.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Player.CharacterName]);
-                // DataStream.I.PlayerAtt.AddChips(MainPot);
-                // DataStream.I.PlayerAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
-                Debug.Log("鐜╁鑳滃埄");
+                MainPot = 0;
+                SidePot.Clear();
+                MarkDirty();
+                return;
             }
-            else if (playerScore < npcScore)
+
+            EnsureSidePotKey(player.CharacterName);
+            EnsureSidePotKey(npc.CharacterName);
+
+            var sideTotal = 0;
+            foreach (var pair in SidePot)
+                sideTotal += Mathf.Max(0, pair.Value);
+
+            var totalPot = Mathf.Max(0, MainPot + sideTotal);
+            var playerContrib = Mathf.Max(0, player.RoundContribution);
+            var npcContrib    = Mathf.Max(0, npc.RoundContribution);
+
+            // Heads-up all-in unmatched chips should be returned to the over-contributor.
+            var unmatched = Mathf.Min(Mathf.Abs(playerContrib - npcContrib), totalPot);
+            if (unmatched > 0)
             {
-                DataStream.I.Npc.Event.CharacterAddChips.Invoke(MainPot);
-                DataStream.I.Npc.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Npc.CharacterName]);
-                // DataStream.I.NpcAtt.AddChips(MainPot);
-                // DataStream.I.NpcAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
-                Debug.Log("瀵瑰鑳滃埄");
+                var refundTarget = playerContrib > npcContrib ? player : npc;
+                refundTarget.Event.CharacterAddChips.Invoke(unmatched);
+                totalPot -= unmatched;
+                Debug.Log($"[Settlement] Unmatched all-in refund: {refundTarget.CharacterName} +{unmatched}");
             }
-            else
+
+            Debug.Log($"[Settlement] score Player/Npc = {playerScore}/{npcScore}, pot={totalPot}");
+            if (totalPot > 0)
             {
-                var splitAmount = MainPot / 2;
-                var remainder   = MainPot % 2;
-                DataStream.I.Player.Event.CharacterModifyChips.Invoke(splitAmount);
-                // DataStream.I.PlayerAtt.ModifyChips(splitAmount);
-                DataStream.I.Player.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Player.CharacterName]);
-                DataStream.I.Npc.Event.CharacterModifyChips.Invoke(splitAmount);
-                // DataStream.I.NpcAtt.ModifyChips(splitAmount);
-                DataStream.I.Npc.Event.CharacterAddChips.Invoke(SidePot[DataStream.I.Npc.CharacterName]);
-                // DataStream.I.PlayerAtt.ModifyChips(splitAmount);
-                // DataStream.I.PlayerAtt.AddChips(SidePot[DataStream.I.PlayerAtt.CharacterName]);
-                // DataStream.I.NpcAtt.ModifyChips(splitAmount);
-                // DataStream.I.NpcAtt.AddChips(SidePot[DataStream.I.NpcAtt.CharacterName]);
-                if (PlayerSaveData.IsDealer)
+                if (playerScore > npcScore)
                 {
-                    DataStream.I.Npc.Event.CharacterAddChips.Invoke(remainder);
-                    // DataStream.I.NpcAtt.AddChips(remainder);
+                    player.Event.CharacterAddChips.Invoke(totalPot);
+                    Debug.Log("[Settlement] Player wins");
+                }
+                else if (playerScore < npcScore)
+                {
+                    npc.Event.CharacterAddChips.Invoke(totalPot);
+                    Debug.Log("[Settlement] Npc wins");
                 }
                 else
                 {
-                    DataStream.I.Npc.Event.CharacterAddChips.Invoke(splitAmount);
-                    DataStream.I.Player.Event.CharacterAddChips.Invoke(remainder);
-                    // DataStream.I.NpcAtt.AddChips(splitAmount);
-                    // DataStream.I.PlayerAtt.AddChips(remainder);
-                }
+                    var splitAmount = totalPot / 2;
+                    var oddChip     = totalPot % 2;
+                    player.Event.CharacterAddChips.Invoke(splitAmount);
+                    npc.Event.CharacterAddChips.Invoke(splitAmount);
+                    if (oddChip > 0)
+                    {
+                        var oddWinner = player.SelfSaveData.IsDealer ? npc : player;
+                        oddWinner.Event.CharacterAddChips.Invoke(oddChip);
+                    }
 
-                Debug.Log("骞冲眬");
+                    Debug.Log("[Settlement] Draw");
+                }
             }
 
-            MainPot                                       = 0;
-            SidePot[DataStream.I.PlayerAtt.CharacterName] = 0;
-            SidePot[DataStream.I.NpcAtt.CharacterName]    = 0;
+            MainPot = 0;
+            var keys = SidePot.Keys.ToList();
+            foreach (var key in keys)
+                SidePot[key] = 0;
             MarkDirty();
-            // DataStream.I.EventCenter.OnPhaseCompleted.Invoke();
+        }
+
+        private void EnsureSidePotKey(string characterName)
+        {
+            if (string.IsNullOrWhiteSpace(characterName)) return;
+            if (SidePot.ContainsKey(characterName)) return;
+            SidePot[characterName] = 0;
         }
 
         public void SetSavedGameState(GameState state)
@@ -214,6 +232,12 @@ public partial class SaveSystemClass
         public bool             IsDealer; // 鏄惁鎷呬换搴勫
         public int              Score;    // 褰撳墠绉垎锛堢敤浜庣疮璁″緱鍒嗘垨鍗囩骇锟?
         public int              DiceCount => DiceInHand.Count;
+        public ActionType       ActionType = ActionType.None;
+        public bool             HasActed;
+        public bool             HasUsedDice;
+        public int              CurrentBet;
+        public int              RoundContribution;
+        public int              LastBetAmount;
 
         // public Dictionary<Suits, int>  PublicCard = new(); //todo 榄旀硶鍗r鎶€鑳藉晩
 
@@ -223,6 +247,12 @@ public partial class SaveSystemClass
             CID           = characterData.f_CID;
             Chips         = characterData.f_Chips;
             Score         = 0;
+            ActionType    = ActionType.None;
+            HasActed      = false;
+            HasUsedDice   = false;
+            CurrentBet    = 0;
+            RoundContribution = 0;
+            LastBetAmount = 0;
             MarkDirty();
         }
 
@@ -237,6 +267,19 @@ public partial class SaveSystemClass
         public void AddHistory(string characterName)
         {
             History.Add(characterName);
+            MarkDirty();
+        }
+
+        public void SetRoundRuntimeState(ActionType actionType, bool hasActed, bool hasUsedDice, int currentBet,
+                                         int roundContribution,
+                                         int lastBetAmount)
+        {
+            ActionType    = actionType;
+            HasActed      = hasActed;
+            HasUsedDice   = hasUsedDice;
+            CurrentBet    = Math.Max(0, currentBet);
+            RoundContribution = Math.Max(0, roundContribution);
+            LastBetAmount = Math.Max(0, lastBetAmount);
             MarkDirty();
         }
     }

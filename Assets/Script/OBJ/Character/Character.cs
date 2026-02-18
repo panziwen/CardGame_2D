@@ -30,6 +30,7 @@ public class Character : OBJ
     }
 
     public int CurrentBet => Attribute.CurrentBet;
+    public int RoundContribution => Attribute.RoundContribution;
 
     public int WantToBet
     {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
@@ -32,6 +33,10 @@ public class BetDis : BaseUI
         GlobalEventCenter.OnSkillEffect.AddListener(OnSkillEffect);
         GlobalEventCenter.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
         GlobalEventCenter.AfterSkillEffect.AddListener(OnAfterSkillEffect);
+        GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
+        GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
+        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
         RefreshDice();
     }
 
@@ -44,6 +49,8 @@ public class BetDis : BaseUI
         GlobalEventCenter.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
         GlobalEventCenter.OnSkillEffect.RemoveListener(OnSkillEffect);
         GlobalEventCenter.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
+        GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
+        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
     }
 
     public void InitTxt()
@@ -124,6 +131,34 @@ public class BetDis : BaseUI
         AppendSkillTrace("AFT", context);
     }
 
+    private void OnTurnActionCompleted(CharacterAttribute actor)
+    {
+        if (skillTrace == null || actor == null || DataStream.I == null) return;
+        if (DataStream.I.CurrentTurnPhase != TurnPhaseExternal.Betting) return;
+
+        var enemy     = actor.Enemy;
+        var toCall    = enemy == null ? 0 : Math.Max(0, enemy.CurrentBet - actor.CurrentBet);
+        var minRaise  = DataStream.I.CurGameSaveData?.MinRaise ?? 0;
+        var pot       = DataStream.I.CurGameSaveData?.MainPot ?? 0;
+        var actionPay = Math.Max(0, actor.LastBetAmount);
+        var line =
+            $"BET:{actor.CharacterName}/{actor.ActionType} pay={actionPay} bet={actor.CurrentBet} contrib={actor.RoundContribution} toCall={toCall} minR={minRaise} pot={pot}";
+        AppendTraceLine(line);
+    }
+
+    private void OnGameFlowEndRound()
+    {
+        if (skillTrace == null || DataStream.I == null) return;
+        var player = DataStream.I.PlayerAtt;
+        var npc    = DataStream.I.NpcAtt;
+        if (player == null || npc == null) return;
+
+        var pot = DataStream.I.CurGameSaveData?.MainPot ?? 0;
+        var line =
+            $"END:{player.CharacterName}/{npc.CharacterName} chips={player.Chips}/{npc.Chips} contrib={player.RoundContribution}/{npc.RoundContribution} pot={pot}";
+        AppendTraceLine(line);
+    }
+
     private void AppendSkillTrace(string stage, SkillTriggerContext context)
     {
         if (skillTrace == null || context == null) return;
@@ -140,15 +175,22 @@ public class BetDis : BaseUI
             source += "/" + context.JokerKind;
 
         var line = $"{stage}:{context.Timing} | {source} | {actor} | {context.GameState}";
+        AppendTraceLine(line);
+    }
+
+    private void AppendTraceLine(string line)
+    {
+        if (skillTrace == null || string.IsNullOrWhiteSpace(line)) return;
+
         _skillLines.Enqueue(line);
         while (_skillLines.Count > skillTraceMaxLines)
             _skillLines.Dequeue();
 
         var sb = new StringBuilder();
-        foreach (var skillLine in _skillLines)
+        foreach (var traceLine in _skillLines)
         {
             if (sb.Length > 0) sb.Append('\n');
-            sb.Append(skillLine);
+            sb.Append(traceLine);
         }
 
         skillTrace.text = sb.ToString();

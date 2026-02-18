@@ -18,6 +18,7 @@ public class GameSceneInterfaceInGame : BaseUI
         base.OnSceneEnter(sceneFlowController);
         InitBtn();
         CharacterIconInit();
+        DataStream.I?.EndResumeFromSave();
         GlobalEventCenter.GameStart.Invoke();
         BetDis.InitTxt();
         RefreshData();
@@ -35,6 +36,7 @@ public class GameSceneInterfaceInGame : BaseUI
         GlobalEventCenter.OnPhaseCompleted.AddListener(DisableDiceBtn);
         DisableDiceBtn();
         RefreshMagicBtn();
+        RefreshBettingBtn();
     }
 
     public void RefreshData()
@@ -44,6 +46,7 @@ public class GameSceneInterfaceInGame : BaseUI
         PlayerIcon.RefreshData();
         NpcIcon.RefreshData();
         RefreshMagicBtn();
+        RefreshBettingBtn();
     }
 
     public void RequestRefresh()
@@ -136,6 +139,15 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void BettingEvent()
     {
+        var canUse = CanOpenBettingPanel();
+        if (!canUse)
+        {
+            if (GlobalUIManager.bettingPanel.IsOpen)
+                GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
+            RefreshBettingBtn();
+            return;
+        }
+
         if (GlobalUIManager.bettingPanel.IsOpen)
         {
             GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
@@ -158,5 +170,26 @@ public class GameSceneInterfaceInGame : BaseUI
         if (dice == null || dice.self == null) return;
         dice.self.interactable = false;
         dice.self.enabled = false;
+    }
+
+    private bool CanOpenBettingPanel()
+    {
+        var player = DataStream.I?.PlayerAtt;
+        if (player == null || betting == null || betting.self == null) return false;
+        if (DataStream.I.CurrentTurnPhase != TurnPhaseExternal.Betting) return false;
+        if (!DataStream.I.IsCurrentTurnActor(player)) return false;
+        if (player.HasActed) return false;
+        if (player.ActionType is ActionType.Fold or ActionType.AllIn) return false;
+        return true;
+    }
+
+    private void RefreshBettingBtn()
+    {
+        if (betting == null || betting.self == null) return;
+        var canUse = CanOpenBettingPanel();
+        betting.self.interactable = canUse;
+        betting.self.enabled      = canUse;
+        if (!canUse && GlobalUIManager.bettingPanel.IsOpen)
+            GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
     }
 }
