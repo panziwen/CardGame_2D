@@ -153,7 +153,6 @@ public class InGameSettingsPanel : BaseUI
 
     private void ShowSystemSettingsPage()
     {
-        EnsureSystemSettingsPanel();
         if (systemSettingsPanel == null)
         {
             _lastAction = "System settings panel missing.";
@@ -183,12 +182,6 @@ public class InGameSettingsPanel : BaseUI
         if (autoSaveBtn  != null) autoSaveBtn.gameObject.SetActive(active);
         if (exitWorldBtn != null) exitWorldBtn.gameObject.SetActive(active);
         if (muteBtn      != null) muteBtn.gameObject.SetActive(active);
-    }
-
-    private void EnsureSystemSettingsPanel()
-    {
-        if (systemSettingsPanel != null) return;
-        systemSettingsPanel = GetComponentInChildren<StartSettingsPanel>(true);
     }
 
     private void BindButtons()

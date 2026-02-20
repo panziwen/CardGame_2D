@@ -7252,7 +7252,7 @@ MonoBehaviour:
   dicePanel: {fileID: 523300607420373458}
   magicJokerPanel: {fileID: 8358483361300483541}
   settingsPanel: {fileID: 2311824889209364334}
-  startSettingsPanel: {fileID: 0}
+  startSettingsPanel: {fileID: 4387775165467309331}
   allGameUseDataSet: {fileID: 0}
   gameOperation: {fileID: 0}
 --- !u!1 &1843462215966965953
@@ -12043,7 +12043,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2023356894139127617}
   - component: {fileID: 4756735711298954938}
-  - component: {fileID: 7281074843883158273}
   - component: {fileID: 4387775165467309331}
   m_Layer: 0
   m_Name: SystemSettingsPanel
@@ -12081,36 +12080,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5003734527000975104}
   m_CullTransparentMesh: 1
---- !u!114 &7281074843883158273
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5003734527000975104}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
 --- !u!114 &4387775165467309331
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14254,7 +14223,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.58}
+  m_Color: {r: 0.078431375, g: 0.10980392, b: 0.16078432, a: 0.9607843}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
