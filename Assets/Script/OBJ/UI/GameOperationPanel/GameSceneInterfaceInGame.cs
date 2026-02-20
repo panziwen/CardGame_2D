@@ -18,9 +18,9 @@ public class GameSceneInterfaceInGame : BaseUI
     [SerializeField] private TMP_Text turnPhaseText;
     [SerializeField] private TMP_Text turnActorText;
     [SerializeField] private TMP_Text turnHintSummaryText;
-    [SerializeField] private Vector2  turnIndicatorAnchoredPosition = new(0f, -8f);
-    [SerializeField] private Vector2  turnIndicatorSize             = new(700f, 72f);
-    [SerializeField] private Color    turnIndicatorBackgroundColor   = new(0.08f, 0.11f, 0.16f, 0.82f);
+    [SerializeField] private Vector2  turnIndicatorAnchoredPosition = new(0f, -2f);
+    [SerializeField] private Vector2  turnIndicatorSize             = new(560f, 58f);
+    [SerializeField] private Color    turnIndicatorBackgroundColor   = new(0.08f, 0.11f, 0.16f, 0.72f);
 
     [Header("Magic/Joker Detail")]
     [SerializeField] private TMP_Text magicRuleText;
@@ -417,7 +417,7 @@ public class GameSceneInterfaceInGame : BaseUI
 
         turnHintSummaryText = textGo.GetComponent<TextMeshProUGUI>();
         turnHintSummaryText.alignment = TextAlignmentOptions.Midline;
-        turnHintSummaryText.fontSize = 20f;
+        turnHintSummaryText.fontSize = 14f;
         turnHintSummaryText.enableWordWrapping = false;
         turnHintSummaryText.raycastTarget = false;
     }
@@ -475,12 +475,12 @@ public class GameSceneInterfaceInGame : BaseUI
         EnsureTurnIndicatorBackground(panelRoot);
         DisablePanelRaycast(panelRoot);
 
-        ConfigureInfoText(turnPhaseText, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
-                          TextAlignmentOptions.Center, 16f);
-        ConfigureInfoText(turnActorText, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
-                          TextAlignmentOptions.Center, 16f);
-        ConfigureInfoText(turnHintSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
-                          TextAlignmentOptions.Center, 15f);
+        ConfigureInfoText(turnPhaseText, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(6f, 2f), new Vector2(-6f, -2f),
+                          TextAlignmentOptions.Center, 14f);
+        ConfigureInfoText(turnActorText, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(6f, 2f), new Vector2(-6f, -2f),
+                          TextAlignmentOptions.Center, 14f);
+        ConfigureInfoText(turnHintSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(6f, 2f), new Vector2(-6f, -2f),
+                          TextAlignmentOptions.Center, 14f);
     }
 
     private void ApplyMagicDetailLayout()

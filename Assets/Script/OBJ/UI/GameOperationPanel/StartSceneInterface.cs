@@ -7,9 +7,11 @@ public class StartSceneInterface : BaseUI
     [Header("按钮引用")] [SerializeField] private TitleBtn      btnContinue; // 继续游戏
     [SerializeField]                  private TitleBtn      btnNewGame;  // 开始新游戏
     [SerializeField]                  private TitleBtn      btnSettings; // 设置
+    [SerializeField]                  private TitleBtn      btnMetaUnlock; // 解锁场景
     [SerializeField]                  private TitleBtn      btnQuit;     // 退出
     [Header("设置文案")] [SerializeField] private string        settingsOnText  = "设置";
     [SerializeField]                  private string        settingsOffText = "关闭设置";
+    [SerializeField]                  private string        metaUnlockText  = "Meta Unlock";
     [Header("调试入口")] [SerializeField] private RectTransform debugEntryPanelRoot;
     [SerializeField]                  private TMP_Text      debugStatusText;
     [SerializeField]                  private TitleBtn      btnDebugAutoPlay;
@@ -24,12 +26,16 @@ public class StartSceneInterface : BaseUI
     {
         base.OnSceneEnter(sceneFlowController);
         AutoResolveButtons();
+        EnsureMetaUnlockButton();
+        ApplyMainMenuButtonLayout();
         ResolveStartSettingsPanel();
         NormalizeSettingsButtonTexts();
+        NormalizeMetaUnlockButtonText();
         GlobalUIManager.startSettingsPanel?.ApplySavedSettingsToRuntime();
         GlobalUIManager.startSettingsPanel?.Hide();
         CheckContinueGame();
         RefreshSettingsButton();
+        RefreshMetaUnlockButton();
         _lastSettingsPanelOpen =
             GlobalUIManager.startSettingsPanel != null && GlobalUIManager.startSettingsPanel.IsOpen;
 
@@ -51,6 +57,7 @@ public class StartSceneInterface : BaseUI
         BindButton(btnContinue, OnContinueClicked);
         BindButton(btnNewGame,  OnNewGameClicked);
         BindButton(btnSettings, OnSettingsClicked);
+        BindButton(btnMetaUnlock, OnMetaUnlockClicked);
         BindButton(btnQuit,     OnQuitClicked);
     }
 
@@ -122,6 +129,18 @@ public class StartSceneInterface : BaseUI
         Application.Quit();
     }
 
+    private void OnMetaUnlockClicked()
+    {
+        GlobalUIManager.startSettingsPanel?.Hide();
+        if (_flow == null)
+        {
+            Debug.LogError("[StartUI] SceneFlow is null, cannot open MetaUnlock scene.");
+            return;
+        }
+
+        _flow.LoadScene(AppScene.MetaUnlock);
+    }
+
     private void OnDebugAutoPlayClicked()
     {
         if (!GameManager.IsDebugMode) return;
@@ -189,6 +208,7 @@ public class StartSceneInterface : BaseUI
         UnbindButton(btnContinue, OnContinueClicked);
         UnbindButton(btnNewGame,  OnNewGameClicked);
         UnbindButton(btnSettings, OnSettingsClicked);
+        UnbindButton(btnMetaUnlock, OnMetaUnlockClicked);
         UnbindButton(btnQuit,     OnQuitClicked);
         UnbindDebugButtons();
     }
@@ -437,14 +457,14 @@ public class StartSceneInterface : BaseUI
 
     private void AutoResolveButtons()
     {
-        if (btnContinue != null && btnNewGame != null && btnSettings != null && btnQuit != null)
+        if (btnContinue != null && btnNewGame != null && btnSettings != null && btnMetaUnlock != null && btnQuit != null)
             return;
 
         var allButtons = GetComponentsInChildren<TitleBtn>(true);
         foreach (var btn in allButtons)
         {
             var key = GetButtonKey(btn);
-            if (IsDebugKey(key))
+            if (ShouldSkipMainButtonCandidate(btn, key))
                 continue;
             if (btnContinue == null && IsContinueKey(key))
             {
@@ -464,6 +484,12 @@ public class StartSceneInterface : BaseUI
                 continue;
             }
 
+            if (btnMetaUnlock == null && IsMetaUnlockKey(key))
+            {
+                btnMetaUnlock = btn;
+                continue;
+            }
+
             if (btnQuit == null && IsQuitKey(key))
             {
                 btnQuit = btn;
@@ -474,7 +500,7 @@ public class StartSceneInterface : BaseUI
         foreach (var btn in allButtons)
         {
             var key = GetButtonKey(btn);
-            if (IsDebugKey(key))
+            if (ShouldSkipMainButtonCandidate(btn, key))
                 continue;
             if (btnContinue == null)
             {
@@ -510,6 +536,17 @@ public class StartSceneInterface : BaseUI
         btnSettings.Text.text = isOpen ? settingsOffText : settingsOnText;
     }
 
+    private void RefreshMetaUnlockButton()
+    {
+        if (btnMetaUnlock?.Text != null)
+            btnMetaUnlock.Text.text = metaUnlockText;
+        if (btnMetaUnlock?.self != null)
+        {
+            btnMetaUnlock.self.enabled = true;
+            btnMetaUnlock.self.interactable = true;
+        }
+    }
+
     private void ResolveStartSettingsPanel()
     {
         if (GlobalUIManager.startSettingsPanel != null) return;
@@ -528,6 +565,12 @@ public class StartSceneInterface : BaseUI
 
         if (string.IsNullOrWhiteSpace(settingsOffText) || settingsOffText.Contains("自动保存"))
             settingsOffText = "关闭设置";
+    }
+
+    private void NormalizeMetaUnlockButtonText()
+    {
+        if (string.IsNullOrWhiteSpace(metaUnlockText))
+            metaUnlockText = "Meta Unlock";
     }
 
     private static string GetButtonKey(TitleBtn btn)
@@ -557,10 +600,109 @@ public class StartSceneInterface : BaseUI
         return key.Contains("quit") || key.Contains("exit") || key.Contains("退");
     }
 
+    private static bool IsMetaUnlockKey(string key)
+    {
+        return key.Contains("metaunlock") || key.Contains("meta unlock") || key.Contains("unlock") || key.Contains("解锁");
+    }
+
     private static bool IsDebugKey(string key)
     {
         return key.Contains("debug") || key.Contains("autoplay") || key.Contains("autoround") ||
                key.Contains("log stats");
+    }
+
+    private static bool ShouldSkipMainButtonCandidate(TitleBtn btn, string key)
+    {
+        if (btn == null) return true;
+        if (IsDebugKey(key)) return true;
+        return IsUnderStartSettingsPanel(btn.transform);
+    }
+
+    private static bool IsUnderStartSettingsPanel(Transform tr)
+    {
+        var current = tr;
+        while (current != null)
+        {
+            if (current.GetComponent<StartSettingsPanel>() != null)
+                return true;
+            current = current.parent;
+        }
+
+        return false;
+    }
+
+    private void EnsureMetaUnlockButton()
+    {
+        if (btnMetaUnlock != null)
+        {
+            if (btnMetaUnlock.self == null)
+                btnMetaUnlock.self = btnMetaUnlock.GetComponent<Button>();
+            if (btnMetaUnlock.Text == null)
+                btnMetaUnlock.Text = btnMetaUnlock.GetComponentInChildren<TMP_Text>(true);
+            return;
+        }
+
+        var template = btnSettings ?? btnQuit ?? btnNewGame ?? btnContinue;
+        if (template == null || template.gameObject == null || template.transform.parent == null)
+            return;
+
+        var clone = Instantiate(template.gameObject, template.transform.parent, false);
+        clone.name = "MetaUnlock";
+        clone.SetActive(true);
+
+        var titleBtn = clone.GetComponent<TitleBtn>();
+        if (titleBtn == null)
+            titleBtn = clone.AddComponent<TitleBtn>();
+        titleBtn.self ??= clone.GetComponent<Button>();
+        titleBtn.Text ??= clone.GetComponentInChildren<TMP_Text>(true);
+        btnMetaUnlock = titleBtn;
+    }
+
+    private void ApplyMainMenuButtonLayout()
+    {
+        if (btnContinue == null || btnNewGame == null || btnSettings == null || btnMetaUnlock == null || btnQuit == null)
+            return;
+
+        if (btnContinue.transform is not RectTransform continueRect) return;
+        if (continueRect.parent is not RectTransform parentRect) return;
+
+        var rects = new RectTransform[5];
+        if (!TryGetRect(btnContinue, out rects[0])) return;
+        if (!TryGetRect(btnNewGame, out rects[1])) return;
+        if (!TryGetRect(btnSettings, out rects[2])) return;
+        if (!TryGetRect(btnMetaUnlock, out rects[3])) return;
+        if (!TryGetRect(btnQuit, out rects[4])) return;
+
+        for (var i = 0; i < rects.Length; i++)
+        {
+            if (rects[i].parent != parentRect)
+                return;
+        }
+
+        const float topMargin = 12f;
+        const float buttonHeight = 70f;
+        const float gap = 6f;
+        var x = continueRect.anchoredPosition.x;
+        var width = continueRect.sizeDelta.x;
+
+        for (var i = 0; i < rects.Length; i++)
+        {
+            var rect = rects[i];
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(width, buttonHeight);
+            var y = -(topMargin + buttonHeight * 0.5f + i * (buttonHeight + gap));
+            rect.anchoredPosition = new Vector2(x, y);
+        }
+    }
+
+    private static bool TryGetRect(TitleBtn btn, out RectTransform rect)
+    {
+        rect = null;
+        if (btn == null) return false;
+        rect = btn.transform as RectTransform;
+        return rect != null;
     }
 
     private void Update()

@@ -1,4 +1,5 @@
 ﻿using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,10 +22,20 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  MagicJokerPanel             magicJokerPanel;
     [SerializeField]  public  InGameSettingsPanel         settingsPanel;
     [SerializeField]  public  StartSettingsPanel          startSettingsPanel;
+    [Header("Meta Currency HUD")]
+    [SerializeField]  private bool                        enableMetaCurrencyHud = true;
+    [SerializeField]  private RectTransform               metaCurrencyHudRoot;
+    [SerializeField]  private TMP_Text                    metaCurrencyHudText;
+    [SerializeField]  private Vector2                     metaCurrencyHudAnchoredPosition = new(-16f, -16f);
+    [SerializeField]  private Vector2                     metaCurrencyHudSize = new(280f, 52f);
+    [SerializeField]  private Color                       metaCurrencyHudBackgroundColor = new(0.08f, 0.11f, 0.16f, 0.86f);
     [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
     [HideInInspector] public  GameOperation               gameOperation;
     public                    SceneFlowController         SceneFlow;
     private                   bool                        _isTearingDown;
+    private                   int                         _lastMetaHudRp = int.MinValue;
+    private                   int                         _lastMetaHudToken = int.MinValue;
+    private                   AppScene                    _lastMetaHudScene = (AppScene)(-1);
     protected override        bool                        ShouldUseDontDestroyOnLoad => true;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet, GameOperation _gameOperation)
@@ -34,6 +45,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         gameOperation     = _gameOperation;
         EnsureBindings();
         ApplyUnifiedUiTheme();
+        RefreshMetaCurrencyHud(force: true);
     }
 
     /// <summary>
@@ -55,6 +67,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         magicJokerPanel?.Hide();
         settingsPanel?.Hide();
         startSettingsPanel?.Hide();
+        SetMetaCurrencyHudActive(false);
     }
 
     public void HideBG()
@@ -95,6 +108,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         }
 
         ApplyUnifiedUiTheme();
+        RefreshMetaCurrencyHud(force: true);
 
         // 隐藏过渡面板
         // transition.HideInstant();
@@ -264,6 +278,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     private void Update()
     {
         if (_isTearingDown || !Application.isPlaying) return;
+
+        RefreshMetaCurrencyHud();
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
         HandleEscapeShortcut();
     }
@@ -378,5 +394,148 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     {
         if (!unifyUiToSettingsStyle || panel == null) return;
         UIRuntimeTheme.ApplyPanelTheme(panel.transform, removeLegacyBackgroundSprites);
+    }
+
+    private void RefreshMetaCurrencyHud(bool force = false)
+    {
+        if (!enableMetaCurrencyHud)
+        {
+            SetMetaCurrencyHudActive(false);
+            return;
+        }
+
+        if (!HasVisibleScenePanel())
+        {
+            SetMetaCurrencyHudActive(false);
+            return;
+        }
+
+        var scene = ResolveSceneForEscapeShortcut();
+        if (!ShouldShowMetaCurrencyHud(scene))
+        {
+            SetMetaCurrencyHudActive(false);
+            return;
+        }
+
+        EnsureMetaCurrencyHudRuntime();
+        if (metaCurrencyHudRoot == null || metaCurrencyHudText == null)
+            return;
+
+        ApplyMetaCurrencyHudLayout();
+        metaCurrencyHudRoot.SetAsLastSibling();
+        SetMetaCurrencyHudActive(true);
+
+        var rp = Mathf.Max(0, DataStream.I?.MetaProgress?.RP ?? 0);
+        var token = Mathf.Max(0, DataStream.I?.MetaProgress?.BossToken ?? 0);
+        if (!force && rp == _lastMetaHudRp && token == _lastMetaHudToken && scene == _lastMetaHudScene)
+            return;
+
+        _lastMetaHudRp = rp;
+        _lastMetaHudToken = token;
+        _lastMetaHudScene = scene;
+        metaCurrencyHudText.text = $"RP {rp} | BossToken {token}";
+    }
+
+    private static bool ShouldShowMetaCurrencyHud(AppScene scene)
+    {
+        return scene != AppScene.Title;
+    }
+
+    private bool HasVisibleScenePanel()
+    {
+        if (IsScenePanelVisible(titlePanel)) return true;
+        if (IsScenePanelVisible(startPanel)) return true;
+        if (IsScenePanelVisible(characterSelectPanel)) return true;
+        if (IsScenePanelVisible(npcTablePanel)) return true;
+        if (IsScenePanelVisible(gamePanel_InGame)) return true;
+        if (IsScenePanelVisible(gamePanel_NotInGame)) return true;
+        return false;
+    }
+
+    private static bool IsScenePanelVisible(BaseUI panel)
+    {
+        return panel != null && panel.gameObject.activeInHierarchy;
+    }
+
+    private void SetMetaCurrencyHudActive(bool active)
+    {
+        if (metaCurrencyHudRoot == null) return;
+        if (metaCurrencyHudRoot.gameObject.activeSelf == active) return;
+        metaCurrencyHudRoot.gameObject.SetActive(active);
+    }
+
+    private void EnsureMetaCurrencyHudRuntime()
+    {
+        if (metaCurrencyHudRoot == null)
+        {
+            var rootGo = new GameObject("MetaCurrencyHUD_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            rootGo.transform.SetParent(transform, false);
+            metaCurrencyHudRoot = (RectTransform)rootGo.transform;
+        }
+
+        var rootImage = metaCurrencyHudRoot.GetComponent<Image>();
+        if (rootImage == null)
+            rootImage = metaCurrencyHudRoot.gameObject.AddComponent<Image>();
+        rootImage.color = metaCurrencyHudBackgroundColor;
+        rootImage.raycastTarget = false;
+
+        var canvas = metaCurrencyHudRoot.GetComponent<Canvas>();
+        if (canvas == null)
+            canvas = metaCurrencyHudRoot.gameObject.AddComponent<Canvas>();
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = 260;
+
+        var raycaster = metaCurrencyHudRoot.GetComponent<GraphicRaycaster>();
+        if (raycaster == null)
+            raycaster = metaCurrencyHudRoot.gameObject.AddComponent<GraphicRaycaster>();
+        raycaster.enabled = false;
+
+        if (metaCurrencyHudText == null)
+        {
+            var textRect = metaCurrencyHudRoot.Find("Text") as RectTransform;
+            if (textRect == null)
+            {
+                var textGo = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                textRect = (RectTransform)textGo.transform;
+                textRect.SetParent(metaCurrencyHudRoot, false);
+            }
+
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(12f, 6f);
+            textRect.offsetMax = new Vector2(-12f, -6f);
+
+            var text = textRect.GetComponent<TextMeshProUGUI>();
+            if (text == null)
+                text = textRect.gameObject.AddComponent<TextMeshProUGUI>();
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            text.fontSize = 20f;
+            text.enableWordWrapping = false;
+            text.raycastTarget = false;
+
+            var template = GetComponentInChildren<TextMeshProUGUI>(true);
+            if (template != null)
+            {
+                text.font = template.font;
+                text.fontSharedMaterial = template.fontSharedMaterial;
+                text.color = template.color;
+            }
+            else
+            {
+                text.color = Color.white;
+            }
+
+            metaCurrencyHudText = text;
+        }
+    }
+
+    private void ApplyMetaCurrencyHudLayout()
+    {
+        if (metaCurrencyHudRoot == null) return;
+        metaCurrencyHudRoot.anchorMin = new Vector2(1f, 1f);
+        metaCurrencyHudRoot.anchorMax = new Vector2(1f, 1f);
+        metaCurrencyHudRoot.pivot = new Vector2(1f, 1f);
+        metaCurrencyHudRoot.anchoredPosition = metaCurrencyHudAnchoredPosition;
+        metaCurrencyHudRoot.sizeDelta = metaCurrencyHudSize;
     }
 }

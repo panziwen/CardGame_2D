@@ -384,6 +384,7 @@ public class BetDis : BaseUI
         var strip = root.GetComponent<StatusIconStrip>();
         if (strip == null)
             strip = root.gameObject.AddComponent<StatusIconStrip>();
+        strip.SetShowEmptyPlaceholder(false);
         return strip;
     }
 

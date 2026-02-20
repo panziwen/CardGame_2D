@@ -175,6 +175,6 @@
 - [x] `StatusIconStrip`：角色状态图标化（Silence/OnlyCall/Locked/SkipTurn/LoseVision/Luck等）（已接入运行时图标条，保留文本兜底）
 
 #### P2（场外成长与长期留存）
-- [ ] `MetaCurrencyHUD`：`RP` / `BossToken` 常驻显示（当前已在 `MetaUnlockPanel` 展示，尚未做独立常驻HUD）
-- [ ] `UnlockPanel`：角色、骰子、魔法卡解锁界面（含价格、解锁条件、已拥有状态）（当前已接入 `MetaUnlockPanel` 第一阶段）
+- [x] `MetaCurrencyHUD`：`RP` / `BossToken` 常驻显示（已接入独立常驻HUD，跨场景显示）
+- [x] `UnlockPanel`：角色、骰子、魔法卡解锁界面（含价格、解锁条件、已拥有状态）（已在 `MetaUnlockPanel` 接入并补齐拥有状态展示）
 - [ ] `PreBattleLoadoutPanel`：战前构筑（角色选择、骰子配置、魔法池配置）

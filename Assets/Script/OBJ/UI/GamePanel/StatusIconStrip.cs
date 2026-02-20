@@ -11,7 +11,7 @@ public class StatusIconStrip : MonoBehaviour
     [SerializeField] private float         iconHeight = 24f;
     [SerializeField] private float         iconSpacing = 4f;
     [SerializeField] private float         iconHorizontalPadding = 10f;
-    [SerializeField] private bool          showEmptyPlaceholder = true;
+    [SerializeField] private bool          showEmptyPlaceholder = false;
     [SerializeField] private string        emptyLabel = "-";
     [SerializeField] private Color         fallbackIconColor = new(0.28f, 0.28f, 0.28f, 0.78f);
     [SerializeField] private Color         iconTextColor = Color.white;
@@ -30,6 +30,11 @@ public class StatusIconStrip : MonoBehaviour
     private void Awake()
     {
         EnsureRoot();
+    }
+
+    public void SetShowEmptyPlaceholder(bool show)
+    {
+        showEmptyPlaceholder = show;
     }
 
     public void SetTokens(IReadOnlyList<UIStatusToken> tokens)

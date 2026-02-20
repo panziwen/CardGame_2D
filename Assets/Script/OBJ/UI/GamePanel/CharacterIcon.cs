@@ -122,6 +122,7 @@ public class CharacterIcon : BaseUI
         statusIconStrip = statusIconStripRoot.GetComponent<StatusIconStrip>();
         if (statusIconStrip == null)
             statusIconStrip = statusIconStripRoot.gameObject.AddComponent<StatusIconStrip>();
+        statusIconStrip.SetShowEmptyPlaceholder(false);
     }
 
     private RectTransform ResolveStatusIconStripRoot()
@@ -129,8 +130,8 @@ public class CharacterIcon : BaseUI
         if (statusIconStripRoot != null) return statusIconStripRoot;
 
         RectTransform fallback = null;
-        if (statusBadge != null) fallback = statusBadge.rectTransform;
-        else if (status != null) fallback = status.rectTransform;
+        if (status != null) fallback = status.rectTransform;
+        else if (statusBadge != null) fallback = statusBadge.rectTransform;
         if (fallback == null || fallback.parent == null) return null;
 
         var existing = fallback.parent.Find("StatusIconStrip");

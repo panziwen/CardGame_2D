@@ -693,8 +693,103 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var diceLine = !_hasNextDiceUnlock
                            ? "Dice: all unlocked"
                            : $"Dice: {_nextDiceUnlock} ({diceCostRp} RP / {diceCostToken} T) {(diceNeedRp == 0 && diceNeedToken == 0 ? "[OK]" : $"[Need RP {diceNeedRp}, T {diceNeedToken}]")}";
+        var ownedLine = BuildOwnedStatusLine(meta);
 
-        return $"{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}";
+        return $"{ownedLine}\n{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}";
+    }
+
+    private static string BuildOwnedStatusLine(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (meta == null) return "Owned: -";
+
+        var unlockedCharacters = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
+        var playerTotal = CountUnlockableCharacters(DBTool.AllPlayerData);
+        var npcTotal = CountUnlockableCharacters(DBTool.AllNpcData);
+        var playerOwned = CountOwnedCharacters(DBTool.AllPlayerData, unlockedCharacters);
+        var npcOwned = CountOwnedCharacters(DBTool.AllNpcData, unlockedCharacters);
+
+        var unlockedMagic = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
+        var magicTotal = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
+        var magicOwned = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
+
+        var diceOrder = new[] { DiceType.D4, DiceType.D6, DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+        var unlockedDice = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
+        var diceOwned = CountOwnedDice(diceOrder, unlockedDice);
+
+        return $"Owned P {playerOwned}/{playerTotal} | N {npcOwned}/{npcTotal} | M {magicOwned}/{magicTotal} | D {diceOwned}/{diceOrder.Length}";
+    }
+
+    private static int CountUnlockableCharacters(List<CharacterData> source)
+    {
+        if (source == null || source.Count == 0) return 0;
+        var count = 0;
+        for (var i = 0; i < source.Count; i++)
+        {
+            var data = source[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
+            if (data.IsBoss()) continue;
+            count++;
+        }
+
+        return count;
+    }
+
+    private static int CountOwnedCharacters(List<CharacterData> source, HashSet<string> unlocked)
+    {
+        if (source == null || source.Count == 0 || unlocked == null || unlocked.Count == 0) return 0;
+        var count = 0;
+        for (var i = 0; i < source.Count; i++)
+        {
+            var data = source[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
+            if (data.IsBoss()) continue;
+            if (!unlocked.Contains(data.f_CID)) continue;
+            count++;
+        }
+
+        return count;
+    }
+
+    private static int CountUnlockableMagic(List<SkillData> source)
+    {
+        if (source == null || source.Count == 0) return 0;
+        var ids = new HashSet<string>();
+        for (var i = 0; i < source.Count; i++)
+        {
+            var data = source[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+            ids.Add(data.f_ID);
+        }
+
+        return ids.Count;
+    }
+
+    private static int CountOwnedMagic(List<SkillData> source, HashSet<string> unlocked)
+    {
+        if (source == null || source.Count == 0 || unlocked == null || unlocked.Count == 0) return 0;
+        var owned = new HashSet<string>();
+        for (var i = 0; i < source.Count; i++)
+        {
+            var data = source[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+            if (!unlocked.Contains(data.f_ID)) continue;
+            owned.Add(data.f_ID);
+        }
+
+        return owned.Count;
+    }
+
+    private static int CountOwnedDice(DiceType[] order, HashSet<string> unlocked)
+    {
+        if (order == null || order.Length == 0 || unlocked == null || unlocked.Count == 0) return 0;
+        var count = 0;
+        for (var i = 0; i < order.Length; i++)
+        {
+            if (!unlocked.Contains(order[i].ToString())) continue;
+            count++;
+        }
+
+        return count;
     }
 
     private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp)
