@@ -195,10 +195,7 @@ public class SceneFlowController : BaseSystem
 
     private GlobalUIManager ResolveGlobalUIManager()
     {
-        if (GlobalUIManager.TryGetExisting(out var existing) && existing != null)
-            return existing;
-
-        var ui = GlobalUIManager.I;
+        var ui = UnityEngine.Object.FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
         if (ui == null) return null;
 
         if (ui.SceneFlow == null)

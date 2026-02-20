@@ -97,9 +97,6 @@ public static class StartupBootstrap
 
         if (!GameManager.TryGetExisting(out _))
             _ = GameManager.I;
-
-        if (!GlobalUIManager.TryGetExisting(out _))
-            _ = GlobalUIManager.I;
     }
 
     private static void EnsureSceneEventSystem(Scene scene)

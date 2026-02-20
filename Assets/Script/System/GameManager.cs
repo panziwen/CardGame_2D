@@ -161,7 +161,14 @@ public class GameManager : CustomSingleton<GameManager>
         PoolManager.Prewarm(allGameUseDataSet.FxBettingAction, 4);
         PoolManager.Prewarm(allGameUseDataSet.FxBurnCard, 2);
 
-        GlobalUIManager.I.Init(_sceneFlowController, allGameUseDataSet, gameOperation);
+        var globalUiManager = Object.FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
+        if (globalUiManager == null)
+        {
+            Debug.LogError("[GameManager] Missing GlobalUIManager in scene. Please keep one GameSceneInterface prefab instance.");
+            return;
+        }
+
+        globalUiManager.Init(_sceneFlowController, allGameUseDataSet, gameOperation);
         _sceneFlowController.Init();
         _tableSystem.Init(allGameUseDataSet, gameOperation);
         _ai.Init(gameOperation);

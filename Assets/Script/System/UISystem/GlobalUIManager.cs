@@ -1,6 +1,5 @@
 ﻿using System;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
@@ -23,9 +22,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
     [HideInInspector] public  GameOperation               gameOperation;
     public                    SceneFlowController         SceneFlow;
-    private                   bool                        _triedBootstrapFromPrefab;
     private                   bool                        _isTearingDown;
-    protected override        bool                        ShouldUseDontDestroyOnLoad => false;
+    protected override        bool                        ShouldUseDontDestroyOnLoad => true;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet, GameOperation _gameOperation)
     {
@@ -174,67 +172,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             if (GameManager.TryGetExisting(out var manager) && manager != null && manager.gameOperation != null)
                 gameOperation = manager.gameOperation;
         }
-
-        titlePanel           ??= FindAny<TitleSceneInterface>();
-        startPanel           ??= FindAny<StartSceneInterface>();
-        characterSelectPanel ??= FindAny<CharacterSelectInterface>();
-        npcTablePanel        ??= FindAny<TableSceneInterface>();
-        gamePanel_InGame     ??= FindAny<GameSceneInterfaceInGame>();
-        gamePanel_NotInGame  ??= FindAny<GameSceneInterfaceNotInGame>();
-        continuePanel        ??= FindAny<ContinuePanel>();
-        bettingPanel         ??= FindAny<BettingPanel>();
-        bettingRaise         ??= FindAny<BettingRaise>();
-        transition           ??= FindAny<UITransition>();
-        dicePanel            ??= FindAny<DicePanel>();
-        magicJokerPanel      ??= FindAny<MagicJokerPanel>();
-        settingsPanel        ??= FindAny<InGameSettingsPanel>();
-
-        if (NeedBootstrapUI() && !_triedBootstrapFromPrefab)
-        {
-            TryBootstrapFromPrefab();
-
-            // Re-scan once after bootstrap.
-            titlePanel           ??= FindAny<TitleSceneInterface>();
-            startPanel           ??= FindAny<StartSceneInterface>();
-            characterSelectPanel ??= FindAny<CharacterSelectInterface>();
-            npcTablePanel        ??= FindAny<TableSceneInterface>();
-            gamePanel_InGame     ??= FindAny<GameSceneInterfaceInGame>();
-            gamePanel_NotInGame  ??= FindAny<GameSceneInterfaceNotInGame>();
-            continuePanel        ??= FindAny<ContinuePanel>();
-            bettingPanel         ??= FindAny<BettingPanel>();
-            bettingRaise         ??= FindAny<BettingRaise>();
-            transition           ??= FindAny<UITransition>();
-            dicePanel            ??= FindAny<DicePanel>();
-            magicJokerPanel      ??= FindAny<MagicJokerPanel>();
-            settingsPanel        ??= FindAny<InGameSettingsPanel>();
-        }
-
-        if (BG == null)
-        {
-            var allImages = FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (var image in allImages)
-            {
-                if (image != null && image.name == "BG")
-                {
-                    BG = image;
-                    break;
-                }
-            }
-        }
-    }
-
-    private static TUI FindAny<TUI>() where TUI : UnityEngine.Object
-    {
-        return FindFirstObjectByType<TUI>(FindObjectsInactive.Include);
-    }
-
-    private bool NeedBootstrapUI()
-    {
-        return titlePanel          == null ||
-               startPanel          == null ||
-               gamePanel_InGame    == null ||
-               gamePanel_NotInGame == null ||
-               transition          == null;
     }
 
     public MagicJokerPanel EnsureMagicJokerPanelRuntime()
@@ -244,23 +181,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         if (gamePanel_InGame == null) return null;
 
         magicJokerPanel = gamePanel_InGame.GetComponentInChildren<MagicJokerPanel>(true);
-        if (magicJokerPanel != null) return magicJokerPanel;
-
-        var go = new GameObject("MagicJokerPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image),
-                                typeof(MagicJokerPanel));
-        var rect = go.GetComponent<RectTransform>();
-        rect.SetParent(gamePanel_InGame.transform, false);
-        rect.anchorMin        = new Vector2(0.5f, 0.5f);
-        rect.anchorMax        = new Vector2(0.5f, 0.5f);
-        rect.pivot            = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(0f,   -10f);
-        rect.sizeDelta        = new Vector2(980f, 360f);
-
-        var image = go.GetComponent<Image>();
-        image.color = new Color(0f, 0f, 0f, 0.74f);
-
-        magicJokerPanel = go.GetComponent<MagicJokerPanel>();
-        magicJokerPanel.Hide();
+        if (magicJokerPanel == null)
+            Debug.LogError("[GlobalUIManager] MagicJokerPanel prefab instance is missing under GameSceneInterfaceInGame.");
         return magicJokerPanel;
     }
 
@@ -281,32 +203,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         return settingsPanel;
     }
 
-    private void TryBootstrapFromPrefab()
-    {
-        if (_isTearingDown) return;
-
-        _triedBootstrapFromPrefab = true;
-        var prefab = Resources.Load<GameObject>("Prefab/UI/GameSceneInterface");
-        if (prefab == null)
-        {
-            Debug.LogError("[GlobalUIManager] Missing Resources prefab: Prefab/UI/GameSceneInterface");
-            return;
-        }
-
-        var instance = Instantiate(prefab);
-        instance.name = prefab.name;
-        // Keep bootstrapped UI in the active scene instead of moving it to DontDestroyOnLoad.
-
-        var spawnedManager = instance.GetComponent<GlobalUIManager>();
-        if (spawnedManager != null && spawnedManager != this)
-        {
-            CopyRefsFrom(spawnedManager);
-            Destroy(spawnedManager);
-        }
-
-        Debug.LogWarning("[GlobalUIManager] Bootstrapped UI from prefab (GameSceneInterface).");
-    }
-
     protected override void OnApplicationQuit()
     {
         _isTearingDown = true;
@@ -317,25 +213,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     {
         _isTearingDown = true;
         base.OnDestroy();
-    }
-
-    private void CopyRefsFrom(GlobalUIManager other)
-    {
-        if (other == null) return;
-        BG                   = other.BG;
-        titlePanel           = other.titlePanel;
-        startPanel           = other.startPanel;
-        characterSelectPanel = other.characterSelectPanel;
-        npcTablePanel        = other.npcTablePanel;
-        gamePanel_InGame     = other.gamePanel_InGame;
-        gamePanel_NotInGame  = other.gamePanel_NotInGame;
-        continuePanel        = other.continuePanel;
-        bettingPanel         = other.bettingPanel;
-        bettingRaise         = other.bettingRaise;
-        transition           = other.transition;
-        dicePanel            = other.dicePanel;
-        magicJokerPanel      = other.magicJokerPanel;
-        settingsPanel        = other.settingsPanel;
     }
 
     private void Update()
