@@ -21,25 +21,13 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     public                    SceneFlowController         SceneFlow;
     private                   bool                        _triedBootstrapFromPrefab;
     private                   bool                        _isTearingDown;
-
-    private void Awake()
-    {
-        if (Application.isPlaying)
-            DontDestroyOnLoad(gameObject);
-    }
+    protected override        bool                        ShouldUseDontDestroyOnLoad => false;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet)
     {
         SceneFlow         = _sceneFlow;
         allGameUseDataSet = _allGameUseDataSet;
         EnsureBindings();
-    }
-
-    protected override void __init__()
-    {
-        base.__init__();
-        if (Application.isPlaying)
-            DontDestroyOnLoad(gameObject);
     }
 
     /// <summary>
@@ -152,34 +140,34 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             allGameUseDataSet ??= AllGameUseDataSet.I;
         }
 
-        titlePanel ??= FindAny<TitleSceneInterface>();
-        startPanel ??= FindAny<StartSceneInterface>();
+        titlePanel           ??= FindAny<TitleSceneInterface>();
+        startPanel           ??= FindAny<StartSceneInterface>();
         characterSelectPanel ??= FindAny<CharacterSelectInterface>();
-        npcTablePanel ??= FindAny<TableSceneInterface>();
-        gamePanel_InGame ??= FindAny<GameSceneInterfaceInGame>();
-        gamePanel_NotInGame ??= FindAny<GameSceneInterfaceNotInGame>();
-        continuePanel ??= FindAny<ContinuePanel>();
-        bettingPanel ??= FindAny<BettingPanel>();
-        bettingRaise ??= FindAny<BettingRaise>();
-        transition ??= FindAny<UITransition>();
-        dicePanel ??= FindAny<DicePanel>();
+        npcTablePanel        ??= FindAny<TableSceneInterface>();
+        gamePanel_InGame     ??= FindAny<GameSceneInterfaceInGame>();
+        gamePanel_NotInGame  ??= FindAny<GameSceneInterfaceNotInGame>();
+        continuePanel        ??= FindAny<ContinuePanel>();
+        bettingPanel         ??= FindAny<BettingPanel>();
+        bettingRaise         ??= FindAny<BettingRaise>();
+        transition           ??= FindAny<UITransition>();
+        dicePanel            ??= FindAny<DicePanel>();
 
         if (NeedBootstrapUI() && !_triedBootstrapFromPrefab)
         {
             TryBootstrapFromPrefab();
 
             // Re-scan once after bootstrap.
-            titlePanel ??= FindAny<TitleSceneInterface>();
-            startPanel ??= FindAny<StartSceneInterface>();
+            titlePanel           ??= FindAny<TitleSceneInterface>();
+            startPanel           ??= FindAny<StartSceneInterface>();
             characterSelectPanel ??= FindAny<CharacterSelectInterface>();
-            npcTablePanel ??= FindAny<TableSceneInterface>();
-            gamePanel_InGame ??= FindAny<GameSceneInterfaceInGame>();
-            gamePanel_NotInGame ??= FindAny<GameSceneInterfaceNotInGame>();
-            continuePanel ??= FindAny<ContinuePanel>();
-            bettingPanel ??= FindAny<BettingPanel>();
-            bettingRaise ??= FindAny<BettingRaise>();
-            transition ??= FindAny<UITransition>();
-            dicePanel ??= FindAny<DicePanel>();
+            npcTablePanel        ??= FindAny<TableSceneInterface>();
+            gamePanel_InGame     ??= FindAny<GameSceneInterfaceInGame>();
+            gamePanel_NotInGame  ??= FindAny<GameSceneInterfaceNotInGame>();
+            continuePanel        ??= FindAny<ContinuePanel>();
+            bettingPanel         ??= FindAny<BettingPanel>();
+            bettingRaise         ??= FindAny<BettingRaise>();
+            transition           ??= FindAny<UITransition>();
+            dicePanel            ??= FindAny<DicePanel>();
         }
 
         if (BG == null)
@@ -203,11 +191,11 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 
     private bool NeedBootstrapUI()
     {
-        return titlePanel == null ||
-               startPanel == null ||
-               gamePanel_InGame == null ||
+        return titlePanel          == null ||
+               startPanel          == null ||
+               gamePanel_InGame    == null ||
                gamePanel_NotInGame == null ||
-               transition == null;
+               transition          == null;
     }
 
     private void TryBootstrapFromPrefab()
@@ -224,7 +212,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 
         var instance = Instantiate(prefab);
         instance.name = prefab.name;
-        DontDestroyOnLoad(instance);
+        // Keep bootstrapped UI in the active scene instead of moving it to DontDestroyOnLoad.
 
         var spawnedManager = instance.GetComponent<GlobalUIManager>();
         if (spawnedManager != null && spawnedManager != this)
@@ -251,17 +239,17 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     private void CopyRefsFrom(GlobalUIManager other)
     {
         if (other == null) return;
-        BG                  = other.BG;
-        titlePanel          = other.titlePanel;
-        startPanel          = other.startPanel;
-        characterSelectPanel= other.characterSelectPanel;
-        npcTablePanel       = other.npcTablePanel;
-        gamePanel_InGame    = other.gamePanel_InGame;
-        gamePanel_NotInGame = other.gamePanel_NotInGame;
-        continuePanel       = other.continuePanel;
-        bettingPanel        = other.bettingPanel;
-        bettingRaise        = other.bettingRaise;
-        transition          = other.transition;
-        dicePanel           = other.dicePanel;
+        BG                   = other.BG;
+        titlePanel           = other.titlePanel;
+        startPanel           = other.startPanel;
+        characterSelectPanel = other.characterSelectPanel;
+        npcTablePanel        = other.npcTablePanel;
+        gamePanel_InGame     = other.gamePanel_InGame;
+        gamePanel_NotInGame  = other.gamePanel_NotInGame;
+        continuePanel        = other.continuePanel;
+        bettingPanel         = other.bettingPanel;
+        bettingRaise         = other.bettingRaise;
+        transition           = other.transition;
+        dicePanel            = other.dicePanel;
     }
 }

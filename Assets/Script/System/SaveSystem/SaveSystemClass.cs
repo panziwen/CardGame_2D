@@ -14,14 +14,14 @@ public partial class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public int                 Version        = 5;
-        public string              SavedAt;
-        public CurGameSaveData     CurGameSaveData = new();
-        public CharacterSaveData   PlayerSaveData  = new();
-        public CharacterSaveData   NpcSaveData     = new();
-        public GameSettingSaveData GameSetting     = new();
-        public WorldProgressSaveData WorldProgress = new();
-        public MetaProgressSaveData  MetaProgress  = new();
+        public int                   Version = 5;
+        public string                SavedAt;
+        public CurGameSaveData       CurGameSaveData = new();
+        public CharacterSaveData     PlayerSaveData  = new();
+        public CharacterSaveData     NpcSaveData     = new();
+        public GameSettingSaveData   GameSetting     = new();
+        public WorldProgressSaveData WorldProgress   = new();
+        public MetaProgressSaveData  MetaProgress    = new();
 
         public void EnsureValid()
         {
@@ -32,21 +32,21 @@ public partial class SaveSystemClass
             WorldProgress   ??= new WorldProgressSaveData();
             MetaProgress    ??= new MetaProgressSaveData();
 
-            CurGameSaveData.PlayerSaveData = PlayerSaveData;
-            CurGameSaveData.NpcSaveData    = NpcSaveData;
-            WorldProgress.Chapter            = Mathf.Max(1, WorldProgress.Chapter);
-            WorldProgress.BossPoint          = Mathf.Max(0, WorldProgress.BossPoint);
-            WorldProgress.BossPointThreshold = Mathf.Max(100, WorldProgress.BossPointThreshold);
-            WorldProgress.LowSecurityPenaltyMatches = Mathf.Max(0, WorldProgress.LowSecurityPenaltyMatches);
-            WorldProgress.BossUnlockPauseMatches    = Mathf.Max(0, WorldProgress.BossUnlockPauseMatches);
-            WorldProgress.ChapterRestartCount       = Mathf.Max(0, WorldProgress.ChapterRestartCount);
-            WorldProgress.LastBossUnlockRewardRp         = Mathf.Max(0, WorldProgress.LastBossUnlockRewardRp);
-            WorldProgress.LastBossUnlockRewardBossToken  = Mathf.Max(0, WorldProgress.LastBossUnlockRewardBossToken);
-            WorldProgress.BossUnlockRewardClaimedChapter = Mathf.Max(0, WorldProgress.BossUnlockRewardClaimedChapter);
-            WorldProgress.LastChapterRewardRp            = Mathf.Max(0, WorldProgress.LastChapterRewardRp);
-            WorldProgress.LastChapterRewardBossToken     = Mathf.Max(0, WorldProgress.LastChapterRewardBossToken);
-            WorldProgress.LastChapterFrom                = Mathf.Max(1, WorldProgress.LastChapterFrom);
-            WorldProgress.LastChapterTo                  = Mathf.Max(1, WorldProgress.LastChapterTo);
+            CurGameSaveData.PlayerSaveData               = PlayerSaveData;
+            CurGameSaveData.NpcSaveData                  = NpcSaveData;
+            WorldProgress.Chapter                        = Mathf.Max(1,   WorldProgress.Chapter);
+            WorldProgress.BossPoint                      = Mathf.Max(0,   WorldProgress.BossPoint);
+            WorldProgress.BossPointThreshold             = Mathf.Max(100, WorldProgress.BossPointThreshold);
+            WorldProgress.LowSecurityPenaltyMatches      = Mathf.Max(0,   WorldProgress.LowSecurityPenaltyMatches);
+            WorldProgress.BossUnlockPauseMatches         = Mathf.Max(0,   WorldProgress.BossUnlockPauseMatches);
+            WorldProgress.ChapterRestartCount            = Mathf.Max(0,   WorldProgress.ChapterRestartCount);
+            WorldProgress.LastBossUnlockRewardRp         = Mathf.Max(0,   WorldProgress.LastBossUnlockRewardRp);
+            WorldProgress.LastBossUnlockRewardBossToken  = Mathf.Max(0,   WorldProgress.LastBossUnlockRewardBossToken);
+            WorldProgress.BossUnlockRewardClaimedChapter = Mathf.Max(0,   WorldProgress.BossUnlockRewardClaimedChapter);
+            WorldProgress.LastChapterRewardRp            = Mathf.Max(0,   WorldProgress.LastChapterRewardRp);
+            WorldProgress.LastChapterRewardBossToken     = Mathf.Max(0,   WorldProgress.LastChapterRewardBossToken);
+            WorldProgress.LastChapterFrom                = Mathf.Max(1,   WorldProgress.LastChapterFrom);
+            WorldProgress.LastChapterTo                  = Mathf.Max(1,   WorldProgress.LastChapterTo);
             MetaProgress.EnsureValid();
         }
     }
@@ -63,8 +63,8 @@ public partial class SaveSystemClass
         public int               CurrentBet;     // 当前本轮最高下注
         public int               LastBet;        // 锟斤拷一锟斤拷锟斤拷注
         public int               LastRaiseSize;  // 涓婁竴娆″姞娉ㄧ殑灏哄锛堢敤浜庢渶灏忓姞娉級
-        public GameState         SavedGameState  = GameState.NotStarted;
-        public TurnPhaseExternal SavedTurnPhase  = TurnPhaseExternal.None;
+        public GameState         SavedGameState = GameState.NotStarted;
+        public TurnPhaseExternal SavedTurnPhase = TurnPhaseExternal.None;
 
         public List<CardInHand> PublicCard     = new();
         public List<DiceInHand> PublicDicePool = new(); //todo 鑰冭檻鏄惁闇€瑕佽褰曟瘡涓€闈㈢殑鏁堟灉濡傛灉闇€瑕佽褰曞垯闇€瑕佷慨鏀归瀛愮敓鎴愮殑鏂规硶
@@ -74,17 +74,17 @@ public partial class SaveSystemClass
         // MinRaise: 用于计算最小加注金额
         public int                     MinBet   => CurrentBet == 0 ? 0 : Math.Max(BigBlind, LastRaiseSize);
         public int                     MinRaise => Math.Max(BigBlind, LastRaiseSize);
-        public Dictionary<string, int> SidePot = new();                // 杈规睜鎬婚
+        public Dictionary<string, int> SidePot = new(); // 杈规睜鎬婚
 
         public void Init()
         {
-            SmallBlind = 0;
-            BigBlind   = 0;
-            LastBet    = 0;
-            CurrentBet = 0;
-            LastRaiseSize = 0;
+            SmallBlind     = 0;
+            BigBlind       = 0;
+            LastBet        = 0;
+            CurrentBet     = 0;
+            LastRaiseSize  = 0;
             SavedTurnPhase = TurnPhaseExternal.None;
-            MainPot    = 0;
+            MainPot        = 0;
             PublicCard.Clear();
             PublicDicePool.Clear();
             SidePot.Clear();
@@ -97,10 +97,10 @@ public partial class SaveSystemClass
 
         public void SetBlinds(int bb, int sb)
         {
-            BigBlind   = bb;
-            SmallBlind = sb;
-            LastBet    = 0;
-            CurrentBet = BigBlind;
+            BigBlind      = bb;
+            SmallBlind    = sb;
+            LastBet       = 0;
+            CurrentBet    = BigBlind;
             LastRaiseSize = BigBlind;
             MarkDirty();
         }
@@ -166,7 +166,7 @@ public partial class SaveSystemClass
             foreach (var pair in SidePot)
                 sideTotal += Mathf.Max(0, pair.Value);
 
-            var totalPot = Mathf.Max(0, MainPot + sideTotal);
+            var totalPot      = Mathf.Max(0, MainPot + sideTotal);
             var playerContrib = Mathf.Max(0, player.RoundContribution);
             var npcContrib    = Mathf.Max(0, npc.RoundContribution);
 
@@ -261,16 +261,16 @@ public partial class SaveSystemClass
 
         public void SetData(CharacterData characterData)
         {
-            CharacterName = characterData.f_CharacterName;
-            CID           = characterData.f_CID;
-            Chips         = characterData.f_Chips;
-            Score         = 0;
-            ActionType    = ActionType.None;
-            HasActed      = false;
-            HasUsedDice   = false;
-            CurrentBet    = 0;
+            CharacterName     = characterData.f_CharacterName;
+            CID               = characterData.f_CID;
+            Chips             = characterData.f_Chips;
+            Score             = 0;
+            ActionType        = ActionType.None;
+            HasActed          = false;
+            HasUsedDice       = false;
+            CurrentBet        = 0;
             RoundContribution = 0;
-            LastBetAmount = 0;
+            LastBetAmount     = 0;
             MarkDirty();
         }
 
@@ -289,15 +289,15 @@ public partial class SaveSystemClass
         }
 
         public void SetRoundRuntimeState(ActionType actionType, bool hasActed, bool hasUsedDice, int currentBet,
-                                         int roundContribution,
-                                         int lastBetAmount)
+                                         int        roundContribution,
+                                         int        lastBetAmount)
         {
-            ActionType    = actionType;
-            HasActed      = hasActed;
-            HasUsedDice   = hasUsedDice;
-            CurrentBet    = Math.Max(0, currentBet);
+            ActionType        = actionType;
+            HasActed          = hasActed;
+            HasUsedDice       = hasUsedDice;
+            CurrentBet        = Math.Max(0, currentBet);
             RoundContribution = Math.Max(0, roundContribution);
-            LastBetAmount = Math.Max(0, lastBetAmount);
+            LastBetAmount     = Math.Max(0, lastBetAmount);
             MarkDirty();
         }
     }
@@ -312,24 +312,24 @@ public partial class SaveSystemClass
     public class WorldProgressSaveData
     {
         // Chapter progression.
-        public int  Chapter            = 1;   // Current chapter index.
-        public int  BossPoint          = 0;   // Accumulated boss unlock points in current chapter.
-        public int  BossPointThreshold = 100; // Points required to unlock boss table.
-        public int  BossWinCount       = 0;   // Total boss table wins.
-        public bool HasActiveChallenge = false; // Whether a table challenge is currently selected and pending.
+        public int  Chapter                    = 1;     // Current chapter index.
+        public int  BossPoint                  = 0;     // Accumulated boss unlock points in current chapter.
+        public int  BossPointThreshold         = 100;   // Points required to unlock boss table.
+        public int  BossWinCount               = 0;     // Total boss table wins.
+        public bool HasActiveChallenge         = false; // Whether a table challenge is currently selected and pending.
         public bool LowSecurityUsedThisChapter = false; // Bankruptcy protection already used in this chapter.
-        public int  LowSecurityPenaltyMatches  = 0; // Remaining matches with reduced rewards after protection.
-        public int  BossUnlockPauseMatches     = 0; // Remaining matches where boss unlock is temporarily disabled.
-        public int  ChapterRestartCount        = 0; // How many times chapter restart was triggered by bankruptcy.
+        public int  LowSecurityPenaltyMatches  = 0;     // Remaining matches with reduced rewards after protection.
+        public int  BossUnlockPauseMatches     = 0;     // Remaining matches where boss unlock is temporarily disabled.
+        public int  ChapterRestartCount        = 0;     // How many times chapter restart was triggered by bankruptcy.
 
         // Current selected challenge snapshot.
-        public string CurrentNpcCID     = string.Empty; // Selected NPC CID.
-        public string CurrentNpcName    = string.Empty; // Selected NPC display name.
-        public int    CurrentStake      = 100;          // Stake requirement of selected table.
-        public int    CurrentPower      = 1;            // Power tier of selected table.
-        public float  CurrentRewardMult = 1f;           // Reward multiplier of selected table.
-        public bool   CurrentIsBoss     = false;        // Whether selected table is boss table.
-        public AILevel CurrentAiLevel   = AILevel.Junior; // AI level used by selected table.
+        public string  CurrentNpcCID     = string.Empty;   // Selected NPC CID.
+        public string  CurrentNpcName    = string.Empty;   // Selected NPC display name.
+        public int     CurrentStake      = 100;            // Stake requirement of selected table.
+        public int     CurrentPower      = 1;              // Power tier of selected table.
+        public float   CurrentRewardMult = 1f;             // Reward multiplier of selected table.
+        public bool    CurrentIsBoss     = false;          // Whether selected table is boss table.
+        public AILevel CurrentAiLevel    = AILevel.Junior; // AI level used by selected table.
 
         // Last battle / last settlement result.
         public int  LastBossPointDelta = 0; // Boss points gained/lost in last settled battle.
@@ -338,15 +338,19 @@ public partial class SaveSystemClass
         public bool LastBattleWasBoss;      // True if last settled battle was boss table.
         public int  LastBattleStake = 0;    // Stake of last settled battle.
         public int  LastBattlePower = 0;    // Power tier of last settled battle.
+
         public string LastBankruptResolution = string.Empty; // "LowSecurity" / "RestartChapter" / empty.
 
         // Last rewards bookkeeping.
-        public int LastBossUnlockRewardRp = 0; // RP granted when boss unlock reward last triggered.
+        public int LastBossUnlockRewardRp        = 0; // RP granted when boss unlock reward last triggered.
         public int LastBossUnlockRewardBossToken = 0; // BossToken granted when boss unlock reward last triggered.
-        public int BossUnlockRewardClaimedChapter = 0; // Chapter index for which boss unlock reward was already claimed.
-        public int LastChapterFrom = 1; // Previous chapter index in last chapter-up event.
-        public int LastChapterTo = 1;   // New chapter index in last chapter-up event.
-        public int LastChapterRewardRp = 0; // RP granted in last chapter-up reward.
+
+        public int
+            BossUnlockRewardClaimedChapter = 0; // Chapter index for which boss unlock reward was already claimed.
+
+        public int LastChapterFrom            = 1; // Previous chapter index in last chapter-up event.
+        public int LastChapterTo              = 1; // New chapter index in last chapter-up event.
+        public int LastChapterRewardRp        = 0; // RP granted in last chapter-up reward.
         public int LastChapterRewardBossToken = 0; // BossToken granted in last chapter-up reward.
 
         // Boss table can be challenged only when threshold reached and no pause penalty is active.
@@ -369,26 +373,26 @@ public partial class SaveSystemClass
     [Serializable]
     public class MetaProgressSaveData
     {
-        public int RP = 0;
-        public int BossToken = 0;
-        public int TotalUnlockCount = 0;
-        public int AutoUnlockCount  = 0;
-        public int TotalTableSelected = 0;
-        public int TotalTableSettled  = 0;
-        public int TotalTableWin      = 0;
-        public int TotalTableLose     = 0;
-        public int TotalTableDraw     = 0;
-        public int TotalBankruptTriggered = 0;
-        public int TotalLowSecurityTriggered = 0;
-        public int TotalRestartChapterTriggered = 0;
-        public int LastTablePower = 0;
-        public int LastTableStake = 0;
-        public bool LastTableWasBoss = false;
+        public int  RP                           = 0;
+        public int  BossToken                    = 0;
+        public int  TotalUnlockCount             = 0;
+        public int  AutoUnlockCount              = 0;
+        public int  TotalTableSelected           = 0;
+        public int  TotalTableSettled            = 0;
+        public int  TotalTableWin                = 0;
+        public int  TotalTableLose               = 0;
+        public int  TotalTableDraw               = 0;
+        public int  TotalBankruptTriggered       = 0;
+        public int  TotalLowSecurityTriggered    = 0;
+        public int  TotalRestartChapterTriggered = 0;
+        public int  LastTablePower               = 0;
+        public int  LastTableStake               = 0;
+        public bool LastTableWasBoss             = false;
 
-        public List<string> UnlockedCharacterCids = new();
-        public List<string> UnlockedMagicSkillIds = new();
-        public List<string> UnlockedDiceTypes     = new();
-        public List<TableBattleStat> TableStats   = new();
+        public List<string>          UnlockedCharacterCids = new();
+        public List<string>          UnlockedMagicSkillIds = new();
+        public List<string>          UnlockedDiceTypes     = new();
+        public List<TableBattleStat> TableStats            = new();
 
         [Serializable]
         public class TableBattleStat
@@ -405,20 +409,20 @@ public partial class SaveSystemClass
 
         public void EnsureValid()
         {
-            RP         = Mathf.Max(0, RP);
-            BossToken  = Mathf.Max(0, BossToken);
-            TotalUnlockCount = Mathf.Max(0, TotalUnlockCount);
-            AutoUnlockCount  = Mathf.Max(0, AutoUnlockCount);
-            TotalTableSelected = Mathf.Max(0, TotalTableSelected);
-            TotalTableSettled  = Mathf.Max(0, TotalTableSettled);
-            TotalTableWin      = Mathf.Max(0, TotalTableWin);
-            TotalTableLose     = Mathf.Max(0, TotalTableLose);
-            TotalTableDraw     = Mathf.Max(0, TotalTableDraw);
-            TotalBankruptTriggered      = Mathf.Max(0, TotalBankruptTriggered);
-            TotalLowSecurityTriggered   = Mathf.Max(0, TotalLowSecurityTriggered);
+            RP                           = Mathf.Max(0, RP);
+            BossToken                    = Mathf.Max(0, BossToken);
+            TotalUnlockCount             = Mathf.Max(0, TotalUnlockCount);
+            AutoUnlockCount              = Mathf.Max(0, AutoUnlockCount);
+            TotalTableSelected           = Mathf.Max(0, TotalTableSelected);
+            TotalTableSettled            = Mathf.Max(0, TotalTableSettled);
+            TotalTableWin                = Mathf.Max(0, TotalTableWin);
+            TotalTableLose               = Mathf.Max(0, TotalTableLose);
+            TotalTableDraw               = Mathf.Max(0, TotalTableDraw);
+            TotalBankruptTriggered       = Mathf.Max(0, TotalBankruptTriggered);
+            TotalLowSecurityTriggered    = Mathf.Max(0, TotalLowSecurityTriggered);
             TotalRestartChapterTriggered = Mathf.Max(0, TotalRestartChapterTriggered);
-            LastTablePower = Mathf.Clamp(LastTablePower, 0, 5);
-            LastTableStake = Mathf.Max(0, LastTableStake);
+            LastTablePower               = Mathf.Clamp(LastTablePower, 0, 5);
+            LastTableStake               = Mathf.Max(0, LastTableStake);
 
             UnlockedCharacterCids ??= new List<string>();
             UnlockedMagicSkillIds ??= new List<string>();
@@ -467,14 +471,14 @@ public partial class SaveSystemClass
                 {
                     merged[key] = new TableBattleStat
                     {
-                        Stake = item.Stake,
-                        Power = item.Power,
-                        IsBoss = item.IsBoss,
+                        Stake    = item.Stake,
+                        Power    = item.Power,
+                        IsBoss   = item.IsBoss,
                         Selected = item.Selected,
-                        Settled = item.Settled,
-                        Win = item.Win,
-                        Lose = item.Lose,
-                        Draw = item.Draw
+                        Settled  = item.Settled,
+                        Win      = item.Win,
+                        Lose     = item.Lose,
+                        Draw     = item.Draw
                     };
                     continue;
                 }
@@ -511,7 +515,3 @@ public partial class SaveSystemClass
         public DiceType DiceType;
     }
 }
-
-
-
-

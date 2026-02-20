@@ -2,6 +2,8 @@
 using UnityEngine.Serialization;
 using System.IO;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 public class GameManager : CustomSingleton<GameManager>
 {
@@ -21,20 +23,75 @@ public class GameManager : CustomSingleton<GameManager>
     private TableSystem         _tableSystem;
     private TurnFlow            _turnFlow;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoBootstrapOnPlay()
     {
-        // Allow entering Play from any scene (including empty Game_Start).
-        _ = I;
+        // Allow entering Play from any scene (including empty bootstrap scenes),
+        // without pre-creating a duplicate singleton before scene objects exist.
+        if (!TryGetExisting(out _))
+            _ = I;
     }
 
     private void Awake()
     {
         if (Application.isPlaying)
+        {
+            KeepEventSystemSceneScoped();
             DontDestroyOnLoad(gameObject);
+        }
 
         DebugMode();
         if (_hadInit == false) GameInit();
+    }
+
+    private void KeepEventSystemSceneScoped()
+    {
+        var targetScene = SceneManager.GetActiveScene();
+        if (!targetScene.IsValid() || !targetScene.isLoaded)
+            targetScene = gameObject.scene;
+
+        if (!targetScene.IsValid()) return;
+
+        var childEventSystems = GetComponentsInChildren<EventSystem>(true);
+        for (var i = 0; i < childEventSystems.Length; i++)
+        {
+            var eventSystem = childEventSystems[i];
+            if (eventSystem == null) continue;
+
+            if (HasOtherEventSystemInScene(targetScene, eventSystem))
+            {
+                if (eventSystem.gameObject.activeSelf)
+                    eventSystem.gameObject.SetActive(false);
+                continue;
+            }
+
+            var tr = eventSystem.transform;
+            if (tr.parent != null)
+                tr.SetParent(null, false);
+
+            if (targetScene.isLoaded && eventSystem.gameObject.scene != targetScene)
+                SceneManager.MoveGameObjectToScene(eventSystem.gameObject, targetScene);
+        }
+    }
+
+    private static bool HasOtherEventSystemInScene(Scene scene, EventSystem except)
+    {
+        if (!scene.IsValid() || !scene.isLoaded) return false;
+
+        var roots = scene.GetRootGameObjects();
+        for (var i = 0; i < roots.Length; i++)
+        {
+            if (roots[i] == null) continue;
+            var systems = roots[i].GetComponentsInChildren<EventSystem>(true);
+            for (var j = 0; j < systems.Length; j++)
+            {
+                var system = systems[j];
+                if (system == null || system == except) continue;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void GameInit()

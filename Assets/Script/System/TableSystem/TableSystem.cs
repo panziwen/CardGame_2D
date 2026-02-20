@@ -104,23 +104,26 @@ public class TableSystem : BaseSystem
 
     private void TableNewGameInit()
     {
+        // New battle should always start from a clean table/runtime state.
+        ReTurn();
         GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
         GlobalEventCenter.BettingSystemNewGameInit.Invoke();
-        _publicDiceCells.Clear();
-        _usedDiceCells.Clear();
-        _lastDealBelongTo.Clear();
-        _isDealing = false;
-        _holePlayerDealt = 0;
-        _holeNpcDealt    = 0;
-        _waitingDealAck  = false;
-        StopDealAckFallback();
-
-        if (Table != null)
-            Table.RecycleAllDice();
     }
 
     private void CreateTable()
     {
+        if (_allGameUseDataSet == null)
+        {
+            Debug.LogError("CreateTable: _allGameUseDataSet is null");
+            return;
+        }
+
+        if (_allGameUseDataSet.Table == null)
+        {
+            Debug.LogError("CreateTable: Table prefab in AllGameUseDataSet is null");
+            return;
+        }
+
         Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (Table == null) return;
 
@@ -133,6 +136,9 @@ public class TableSystem : BaseSystem
 
     private void StartDealPhase(GameState phase)
     {
+        if (phase == GameState.DealHoleCards)
+            EnsureCleanTableBeforeNewRoundDeal();
+
         _isDealing       = true;
         CurrentState     = phase;
         _phaseDealtCount = 0;
@@ -155,6 +161,22 @@ public class TableSystem : BaseSystem
         TryDealNext();
     }
 
+    private void EnsureCleanTableBeforeNewRoundDeal()
+    {
+        var staleCards = _allCardCells.Count > 0 || PublicCardCells.Count > 0;
+        if (!staleCards && Table != null)
+        {
+            staleCards |= Table.playerCardBoxParent != null && Table.playerCardBoxParent.CurIndex > 0;
+            staleCards |= Table.npcCardBoxParent != null && Table.npcCardBoxParent.CurIndex > 0;
+            staleCards |= Table.publicCardBoxParent != null && Table.publicCardBoxParent.CurIndex > 0;
+        }
+
+        if (!staleCards) return;
+
+        Debug.LogWarning("[TableSystem] Stale cards detected before DealHoleCards. Force cleanup.");
+        ReTurn();
+    }
+
     private static int GetPhaseTargetCount(GameState state)
     {
         return state switch
@@ -169,6 +191,12 @@ public class TableSystem : BaseSystem
 
     private void TryDealNext()
     {
+        if (IsRuntimeShuttingDown())
+        {
+            AbortDealFlowOnShutdown();
+            return;
+        }
+
         if (_phaseDealtCount >= _phaseTargetCount)
         {
             if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
@@ -210,6 +238,12 @@ public class TableSystem : BaseSystem
 
     private void OnOneCardDealt()
     {
+        if (IsRuntimeShuttingDown())
+        {
+            AbortDealFlowOnShutdown();
+            return;
+        }
+
         if (!_isDealing) return;
         if (!_waitingDealAck)
         {
@@ -239,6 +273,12 @@ public class TableSystem : BaseSystem
 
     private void DrawOneCard()
     {
+        if (IsRuntimeShuttingDown())
+        {
+            AbortDealFlowOnShutdown();
+            return;
+        }
+
         _waitingDealAck = true;
         StartDealAckFallback();
         var owner = _currentBelong == BelongTo.No ? BelongTo.Public : _currentBelong;
@@ -283,11 +323,16 @@ public class TableSystem : BaseSystem
 
         if (card.box != null)
         {
-            card.Event.SendCardUI.Invoke();
+            card.Event?.SendCardUI?.Invoke();
         }
         else
         {
             Debug.LogError($"Card {card.Attribute?.ID} could not be assigned to a box for owner {card.owner}. CurrentState: {CurrentState}");
+            _allCardCells.Remove(card);
+            PoolManager.Recycle(card);
+            // Fail-safe: avoid deal flow deadlock when assignment fails.
+            if (_isDealing && _waitingDealAck)
+                TryInvokeDealCheck();
         }
     }
 
@@ -301,26 +346,51 @@ public class TableSystem : BaseSystem
         }
 
         card.owner = owner;
+
+        if (Table == null)
+        {
+            Debug.LogError($"SetOwner: Table is null when assigning card {card.name}. CurrentState={CurrentState}, owner={owner}");
+            return;
+        }
+
         switch (owner)
         {
             case BelongTo.Player:
+                if (Table.playerCardBoxParent == null || !Table.playerCardBoxParent.CanSetCard)
+                    break;
                 Table.playerCardBoxParent.SetCell(card);
-                PlayerAtt.Event.CharacterAddCardToHand.Invoke(card);
+                if (PlayerAtt != null && card.box != null)
+                    PlayerAtt.Event.CharacterAddCardToHand?.Invoke(card);
                 break;
             case BelongTo.Npc:
+                if (Table.npcCardBoxParent == null || !Table.npcCardBoxParent.CanSetCard)
+                    break;
                 Table.npcCardBoxParent.SetCell(card);
-                NpcAtt.Event.CharacterAddCardToHand.Invoke(card);
+                if (NpcAtt != null && card.box != null)
+                    NpcAtt.Event.CharacterAddCardToHand?.Invoke(card);
                 break;
             case BelongTo.Public:
+                if (Table.publicCardBoxParent == null || !Table.publicCardBoxParent.CanSetCard)
+                    break;
                 Table.publicCardBoxParent.SetCell(card);
-                PublicCardCells.Add(card.Attribute);
-                DataStream.I.SetCardInHand(card.Attribute);
+                if (card.box != null)
+                {
+                    if (card.Attribute != null && PublicCardCells.Contains(card.Attribute) == false)
+                        PublicCardCells.Add(card.Attribute);
+                    DataStream.I?.SetCardInHand(card.Attribute);
+                }
                 break;
         }
     }
 
     private void OnDealPhaseFinished()
     {
+        if (IsRuntimeShuttingDown())
+        {
+            AbortDealFlowOnShutdown();
+            return;
+        }
+
         if (CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
         {
             var publicCards = _allCardCells.Where(c => c.owner == BelongTo.Public).ToList();
@@ -340,6 +410,12 @@ public class TableSystem : BaseSystem
 
     private void StartDealAckFallback()
     {
+        if (IsRuntimeShuttingDown())
+        {
+            AbortDealFlowOnShutdown();
+            return;
+        }
+
         StopDealAckFallback();
         if (CoroutineHost.I == null)
         {
@@ -364,12 +440,38 @@ public class TableSystem : BaseSystem
         yield return new WaitForSeconds(1.15f);
         _dealAckFallbackCoroutine = null;
 
+        if (IsRuntimeShuttingDown())
+        {
+            AbortDealFlowOnShutdown();
+            yield break;
+        }
+
         if (!_isDealing) yield break;
         if (!_waitingDealAck) yield break;
         if (token != _dealAckToken) yield break;
 
         Debug.LogWarning($"[DealFallback] timeout ack. state={CurrentState}, dealt={_phaseDealtCount}/{_phaseTargetCount}, owner={_currentBelong}");
         OnOneCardDealt();
+    }
+
+    private bool TryInvokeDealCheck()
+    {
+        if (IsRuntimeShuttingDown()) return false;
+        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return false;
+        ds.EventCenter.TableAfterDealCheck.Invoke();
+        return true;
+    }
+
+    private void AbortDealFlowOnShutdown()
+    {
+        _isDealing      = false;
+        _waitingDealAck = false;
+        StopDealAckFallback();
+    }
+
+    private static bool IsRuntimeShuttingDown()
+    {
+        return !Application.isPlaying || CardCell.IsApplicationQuitting;
     }
 
     protected override void EventListener()
@@ -446,6 +548,12 @@ public class TableSystem : BaseSystem
         foreach (var saveCard in cards)
         {
             if (!TryResolvePokerData(saveCard, out var pokerData)) continue;
+            if (_allGameUseDataSet == null)
+            {
+                Debug.LogError("RestoreOwnerCards: _allGameUseDataSet is null");
+                return;
+            }
+
             var card = PoolManager.Spawn(_allGameUseDataSet.Card);
             if (card == null) continue;
 
@@ -520,7 +628,7 @@ public class TableSystem : BaseSystem
             if (card == null) continue;
 
             if (card.owner is BelongTo.Player or BelongTo.Public || (revealNpc && card.owner == BelongTo.Npc))
-                card.Event.FlopCardUpOne.Invoke();
+                card.Event?.FlopCardUpOne?.Invoke();
         }
     }
 }

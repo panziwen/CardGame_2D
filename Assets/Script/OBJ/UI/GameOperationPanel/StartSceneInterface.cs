@@ -6,6 +6,8 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TitleBtn btnNewGame;  // 开始新游戏
     [SerializeField]                  private TitleBtn btnSettings; // 设置
     [SerializeField]                  private TitleBtn btnQuit;     // 退出
+    [Header("设置文案")] [SerializeField] private string settingsOnText = "设置(自动保存:开)";
+    [SerializeField] private string settingsOffText = "设置(自动保存:关)";
     private bool _canContinue;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
@@ -13,6 +15,7 @@ public class StartSceneInterface : BaseUI
         base.OnSceneEnter(sceneFlowController);
         AutoResolveButtons();
         CheckContinueGame();
+        RefreshSettingsButton();
         // 绑定按钮事件
         BindButton(btnContinue, OnContinueClicked);
         BindButton(btnNewGame, OnNewGameClicked);
@@ -67,8 +70,17 @@ public class StartSceneInterface : BaseUI
 
     private void OnSettingsClicked()
     {
-        // 显示设置面板
-        // SettingsPanel.I.Open();
+        if (DataStream.I == null)
+            return;
+
+        DataStream.I.GameSetting ??= new SaveSystemClass.GameSettingSaveData();
+        DataStream.I.GameSetting.AutoSave = !DataStream.I.GameSetting.AutoSave;
+        SaveSystemSever.I?.ApplyAutoSaveSetting();
+        SaveSystemSever.I?.MarkDirty();
+        RefreshSettingsButton();
+
+        var state = DataStream.I.GameSetting.AutoSave ? "ON" : "OFF";
+        Debug.Log($"[StartUI] AutoSave toggled: {state}");
     }
 
     private void OnQuitClicked()
@@ -190,6 +202,14 @@ public class StartSceneInterface : BaseUI
                 continue;
             }
         }
+    }
+
+    private void RefreshSettingsButton()
+    {
+        if (btnSettings?.Text == null) return;
+
+        var autoSave = DataStream.I?.GameSetting?.AutoSave ?? true;
+        btnSettings.Text.text = autoSave ? settingsOnText : settingsOffText;
     }
 
     private static string GetButtonKey(TitleBtn btn)

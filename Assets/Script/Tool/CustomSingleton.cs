@@ -31,9 +31,6 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
         {
             EnsureSessionState();
 
-            if (_isShuttingDown && Application.isPlaying)
-                _isShuttingDown = false;
-
             if (IsValid(_instance))
                 return _instance;
 
@@ -42,9 +39,6 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
 
             lock (_lock)
             {
-                if (_isShuttingDown && Application.isPlaying)
-                    _isShuttingDown = false;
-
                 if (IsValid(_instance))
                     return _instance;
 
@@ -59,25 +53,29 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
 
                     var go = new GameObject(typeof(T).Name);
                     _instance = go.AddComponent<T>();
-                    LogAutoCreateIfNeeded();
                 }
 
                 if (IsValid(_instance))
                 {
                     _isShuttingDown = false;
 
-                    var go = _instance.gameObject;
-                    if (Application.isPlaying &&
-                        go != null &&
-                        go.scene.IsValid() &&
-                        go.scene.isLoaded &&
-                        go.scene.name != "DontDestroyOnLoad")
-                    {
-                        DontDestroyOnLoad(_instance.gameObject);
-                    }
-
                     if (_instance is CustomSingleton<T> singleton)
+                    {
+                        if (singleton.ShouldUseDontDestroyOnLoad)
+                        {
+                            var go = _instance.gameObject;
+                            if (Application.isPlaying &&
+                                go != null &&
+                                go.scene.IsValid() &&
+                                go.scene.isLoaded &&
+                                go.scene.name != "DontDestroyOnLoad")
+                            {
+                                DontDestroyOnLoad(_instance.gameObject);
+                            }
+                        }
+
                         singleton.__init__();
+                    }
                 }
             }
 
@@ -108,6 +106,8 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
     protected virtual void __init__()
     {
     }
+
+    protected virtual bool ShouldUseDontDestroyOnLoad => true;
 
     public virtual string PrName()
     {
@@ -153,16 +153,5 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
     private static void OnApplicationQuitting()
     {
         _isShuttingDown = true;
-    }
-
-    private static void LogAutoCreateIfNeeded()
-    {
-#if UNITY_EDITOR
-        if (typeof(T) == typeof(DataStream))
-        {
-            Debug.LogError("[SingletonTrace] DataStream was auto-created by CustomSingleton. Callstack:\n" +
-                           System.Environment.StackTrace);
-        }
-#endif
     }
 }

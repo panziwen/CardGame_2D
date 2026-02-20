@@ -32,6 +32,8 @@ public class SkillVfxSystem : BaseSystem
     {
         GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        GlobalEventCenter.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
+        GlobalEventCenter.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
     }
 
     private void OnSkillTrigger(SkillTriggerContext context)
@@ -104,6 +106,43 @@ public class SkillVfxSystem : BaseSystem
             var camera = Camera.main;
             var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
             position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, dist));
+            position.z = 0f;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void OnPublicJokerTriggered(JokerKind kind)
+    {
+        if (_allGameUseDataSet == null) return;
+        var prefab = _allGameUseDataSet.FxJokerCardPlayed;
+        if (prefab == null) return;
+
+        if (!TryResolvePublicJokerEmitTransform(out var position, out var parent))
+            return;
+
+        EffectPool.Play(prefab, position, Quaternion.identity, parent);
+    }
+
+    private static bool TryResolvePublicJokerEmitTransform(out Vector3 position, out Transform parent)
+    {
+        position = Vector3.zero;
+        parent   = null;
+
+        var table = Object.FindFirstObjectByType<TableView>(FindObjectsInactive.Exclude);
+        if (table != null && table.publicCardBoxParent != null)
+        {
+            position = table.publicCardBoxParent.transform.position;
+            parent   = table.publicCardBoxParent.transform;
+            return true;
+        }
+
+        if (Camera.main != null)
+        {
+            var camera = Camera.main;
+            var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
+            position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.55f, dist));
             position.z = 0f;
             return true;
         }

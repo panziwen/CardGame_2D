@@ -1,8 +1,6 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-// 使用 Feel 插件中的 MMFeedbacks 播放音效（如果存在）
-using MoreMountains.Feedbacks;
 
 public class AudioSystem : BaseSystem
 {
@@ -30,7 +28,7 @@ public class AudioSystem : BaseSystem
     private const string    PREF_SFX_VOL   = "Audio_SFXVolume";
     private const string    PREF_MUTE      = "Audio_IsMuted";
 
-    // 确保运行器存在（在需要时创建带有 AudioSource 的 GameObject）
+    // 纭繚杩愯鍣ㄥ瓨鍦紙鍦ㄩ渶瑕佹椂鍒涘缓甯︽湁 AudioSource 鐨?GameObject锛?
     private void EnsureRunner()
     {
         if (_runner != null) return;
@@ -58,7 +56,7 @@ public class AudioSystem : BaseSystem
     {
     }
 
-    // 播放背景音乐（Resources 路径），支持淡入切换
+    // 鎾斁鑳屾櫙闊充箰锛圧esources 璺緞锛夛紝鏀寔娣″叆鍒囨崲
     public void PlayMusic(string resourcesPath, float fadeTime = 0.5f)
     {
         EnsureRunner();
@@ -72,7 +70,7 @@ public class AudioSystem : BaseSystem
         _musicFadeCoroutine = _runner.StartRunnerCoroutine(FadeToClip(clip, fadeTime));
     }
 
-    // 停止音乐（可淡出）
+    // 鍋滄闊充箰锛堝彲娣″嚭锛?
     public void StopMusic(float fadeTime = 0.5f)
     {
         EnsureRunner();
@@ -81,51 +79,18 @@ public class AudioSystem : BaseSystem
         _musicFadeCoroutine = _runner.StartRunnerCoroutine(FadeOutAndStop(fadeTime));
     }
 
-    // 播放一次性音效（Resources 路径）
+    // 鎾斁涓€娆℃€ч煶鏁堬紙Resources 璺緞锛?
     public void PlaySFX(string resourcesPath, float volume = 1f)
     {
         EnsureRunner();
         var clip = LoadClip(resourcesPath);
         if (clip == null) return;
-
         if (_isMuted) return;
-
-        // 如果 MMFeedbacks 可用，优先使用其播放逻辑（支持随机、音量/音高等）
-        try
-        {
-            // 创建一个临时 MMF_Player 来播放该音效
-            var playerGo    = new GameObject("MMF_Player_SFX");
-            var audioSource = playerGo.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
-
-            var mmfPlayer = playerGo.AddComponent<MMF_Player>();
-            mmfPlayer.FeedbacksList = new System.Collections.Generic.List<MMF_Feedback>();
-
-            var audioFeedback = new MMF_AudioSource();
-            audioFeedback.TargetAudioSource = audioSource;
-            audioFeedback.RandomSfx         = new AudioClip[] { clip };
-            audioFeedback.MinVolume         = _sfxVolume * Mathf.Clamp01(volume);
-            audioFeedback.MaxVolume         = audioFeedback.MinVolume;
-            audioFeedback.MinPitch          = 1f;
-            audioFeedback.MaxPitch          = 1f;
-
-            mmfPlayer.FeedbacksList.Add(audioFeedback);
-            mmfPlayer.Initialization();
-            mmfPlayer.PlayFeedbacks();
-
-            // 销毁临时对象（延迟至音频长度后）
-            Object.Destroy(playerGo, clip.length + 0.5f);
-            return;
-        }
-        catch
-        {
-            // 回退到原生播放方式
-        }
 
         _sfxSource.PlayOneShot(clip, _sfxVolume * Mathf.Clamp01(volume));
     }
 
-    // 加载并缓存 AudioClip（从 Resources）
+    // 鍔犺浇骞剁紦瀛?AudioClip锛堜粠 Resources锛?
     private AudioClip LoadClip(string resourcesPath)
     {
         if (string.IsNullOrEmpty(resourcesPath)) return null;
@@ -148,7 +113,7 @@ public class AudioSystem : BaseSystem
             yield break;
         }
 
-        // 淡出当前
+        // 娣″嚭褰撳墠
         while (t < duration)
         {
             t                   += Time.deltaTime;
@@ -160,7 +125,7 @@ public class AudioSystem : BaseSystem
         _musicSource.clip = newClip;
         _musicSource.Play();
 
-        // 淡入新曲目
+        // 娣″叆鏂版洸鐩?
         t = 0f;
         while (t < duration)
         {
@@ -186,7 +151,7 @@ public class AudioSystem : BaseSystem
         _musicSource.Stop();
     }
 
-    // 音量与静音控制
+    // 闊抽噺涓庨潤闊虫帶鍒?
     public void SetMusicVolume(float volume)
     {
         EnsureRunner();
@@ -213,8 +178,9 @@ public class AudioSystem : BaseSystem
         PlayerPrefs.Save();
     }
 
-    // 读取状态
+    // 璇诲彇鐘舵€?
     public float GetMusicVolume() => _musicVolume;
     public float GetSFXVolume()   => _sfxVolume;
     public bool  IsMuted()        => _isMuted;
 }
+

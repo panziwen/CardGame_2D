@@ -928,6 +928,7 @@ public class DataStream : CustomSingleton<DataStream>
     public void DestroyNpcRuntimeObject()
     {
         var currentNpcAtt = NpcAtt;
+
         if (Npc != null)
         {
             UnityEngine.Object.Destroy(Npc.gameObject);

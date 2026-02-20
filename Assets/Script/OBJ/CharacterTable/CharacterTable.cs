@@ -5,20 +5,47 @@ using UnityEngine.UI;
 
 public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
 {
-    public  Canvas               canvas;
-    public  Image                CharacterImage;
-    public  Image                TableImage;
-    public  Image                characterType;
-    public  TMP_Text             CharacterNameText;
-    public  TMP_Text             StakeText;
-    public  TMP_Text             PowerText;
-    public  TMP_Text             RewardText;
-    public  TMP_Text             LockText;
-    public  GameObject           LockMask;
+    // Root canvas used by this table UI element.
+    public Canvas canvas;
+
+    // NPC portrait image.
+    public Image CharacterImage;
+
+    // Background/frame image for the table item.
+    public Image TableImage;
+
+    // Icon indicating normal table or boss table.
+    public Image characterType;
+
+    // NPC display name.
+    public TMP_Text CharacterNameText;
+
+    // Required stake text.
+    public TMP_Text StakeText;
+
+    // Power level text.
+    public TMP_Text PowerText;
+
+    // Reward multiplier text.
+    public TMP_Text RewardText;
+
+    // Lock reason text when challenge is unavailable.
+    public TMP_Text LockText;
+
+    // Overlay mask shown when table is locked.
+    public GameObject LockMask;
+
+    // Parent container/controller of this table item.
     private CharacterTableParent _parent;
-    private GameFlow             _gameFlow;
-    private TableChallengeInfo   _challengeInfo;
-    private bool                 _canChallenge;
+
+    // Current game flow used for scene transition.
+    private GameFlow _gameFlow;
+
+    // Challenge configuration currently bound to this table.
+    private TableChallengeInfo _challengeInfo;
+
+    // Cached availability flag for challenge state.
+    private bool _canChallenge;
 
     public void Init(TableChallengeInfo info, GameFlow gameFlow, CharacterTableParent parent)
     {
@@ -32,8 +59,8 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     {
         if (_challengeInfo?.NpcData == null || _gameFlow == null) return;
 
-        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0;
-        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0;
+        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0; // Current player chips.
+        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
         if (_challengeInfo.CanChallenge(playerChips, bossPoint) == false)
         {
             Debug.LogWarning(
@@ -43,7 +70,8 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
         gameObject.SetActive(false);
         DataStream.I?.BeginTableChallenge(_challengeInfo);
-        var npc = CharacterUtility.CreateCharacter(_challengeInfo.NpcData, false);
+        var npc = CharacterUtility.CreateCharacter(_challengeInfo.NpcData,
+                                                   false); // Runtime NPC instance for the challenge.
         if (npc == null)
         {
             DataStream.I?.WorldProgress?.ClearChallenge();
@@ -70,8 +98,8 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     {
         if (_challengeInfo?.NpcData == null) return;
 
-        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0;
-        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0;
+        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0; // Current player chips.
+        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
         _canChallenge = _challengeInfo.CanChallenge(playerChips, bossPoint);
         if (characterType != null)
             characterType.sprite = _challengeInfo.IsBossTable ? AllGameUseDataSet.I.Boss : AllGameUseDataSet.I.NorNPC;

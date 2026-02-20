@@ -765,6 +765,12 @@ public static class CSharpExpand
             return;
         }
 
+#if UNITY_EDITOR
+        var useDeferredDestroy = UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode;
+#else
+        var useDeferredDestroy = Application.isPlaying;
+#endif
+
         for (var i = original.childCount - 1; i >= 0; i--)
         {
             if (original.GetChild(i) == null || original.GetChild(i).gameObject == null)
@@ -773,7 +779,11 @@ public static class CSharpExpand
                 continue;
             }
 
-            Object.DestroyImmediate(original.GetChild(i).gameObject);
+            var child = original.GetChild(i).gameObject;
+            if (useDeferredDestroy)
+                Object.Destroy(child);
+            else
+                Object.DestroyImmediate(child);
         }
     }
 

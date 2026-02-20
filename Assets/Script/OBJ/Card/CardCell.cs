@@ -8,6 +8,7 @@ using UnityEngine.Serialization;
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler, IPoolable
 {
+    private static bool        s_isApplicationQuitting;
     public                     CardBox       box;
     [SerializeField] protected Face          CardFont;
     public                     Sprite        frontSprite;
@@ -16,6 +17,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private                    int           _originIndex;
     private                    Tween         backTween;
     private                    bool          _isDealAnimating;
+    private                    bool          _suppressDealAck;
     private                    bool          _isDragging;
     private                    Vector2       _dragLocalOffset;
     private                    RectTransform _dragRect;
@@ -28,6 +30,37 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public                     CardType      CardType { get; private set; } = CardType.Poker;
     public                     Vector3       DealStartPos;
     public                     bool          IsConcealedForPlayer { get; private set; }
+    public static bool IsApplicationQuitting => s_isApplicationQuitting;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void RegisterQuitHook()
+    {
+        s_isApplicationQuitting = false;
+        Application.quitting -= HandleApplicationQuitting;
+        Application.quitting += HandleApplicationQuitting;
+    }
+
+#if UNITY_EDITOR
+    [UnityEditor.InitializeOnLoadMethod]
+    private static void RegisterEditorPlayModeHook()
+    {
+        UnityEditor.EditorApplication.playModeStateChanged -= HandlePlayModeStateChanged;
+        UnityEditor.EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
+    }
+
+    private static void HandlePlayModeStateChanged(UnityEditor.PlayModeStateChange state)
+    {
+        if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode)
+            s_isApplicationQuitting = true;
+        else if (state == UnityEditor.PlayModeStateChange.EnteredPlayMode)
+            s_isApplicationQuitting = false;
+    }
+#endif
+
+    private static void HandleApplicationQuitting()
+    {
+        s_isApplicationQuitting = true;
+    }
 
     public bool IsFaceUp
     {
@@ -43,6 +76,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void CardInit(PokerData __pokerData)
     {
+        _suppressDealAck = false;
         _skill     = null;
         _skillData = null;
         IsConcealedForPlayer = false;
@@ -66,6 +100,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void CardInit(SkillData __magicData, bool __flip, BelongTo __parent)
     {
+        _suppressDealAck = false;
         _skill     = null;
         _skillData = __magicData;
         IsConcealedForPlayer = false;
@@ -91,7 +126,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             {
                 // Consume "lose vision" once and keep this public card face down for the player.
                 IsConcealedForPlayer = true;
-                GlobalEventCenter.TableAfterDealCheck.Invoke();
+                TryInvokeDealCheck();
                 return;
             }
         }
@@ -327,11 +362,12 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void SendCardUI()
     {
+        _suppressDealAck = false;
         if (box == null)
         {
             Debug.LogError($"CardCell {gameObject.name} (owner: {owner}) has no box assigned when calling SendCardUI. Waiting for box assignment.");
             // Fail-safe: avoid dealing flow deadlock on a broken card slot.
-            GlobalEventCenter.TableAfterDealCheck.Invoke();
+            TryInvokeDealCheck();
             return;
         }
 
@@ -342,17 +378,15 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             if (ackInvoked) return;
             ackInvoked = true;
             _isDealAnimating = false;
-            GlobalEventCenter.TableAfterDealCheck.Invoke();
+            if (_suppressDealAck || s_isApplicationQuitting) return;
+            TryInvokeDealCheck();
         }
 
         void FlipAndAckFailSafe()
         {
             _isDealAnimating = false;
-            if (this == null)
-            {
-                AckDealCheckOnce();
+            if (this == null || _suppressDealAck || s_isApplicationQuitting)
                 return;
-            }
 
             try
             {
@@ -377,6 +411,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void OnSpawnedFromPool()
     {
+        _suppressDealAck = false;
     }
 
     public void OnRecycledToPool()
@@ -386,6 +421,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void ResetForPool()
     {
+        _suppressDealAck = true;
         backTween?.Kill();
         backTween = null;
         transform.DOKill(false);
@@ -641,8 +677,19 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void OnDestroy()
     {
+        _suppressDealAck = true;
         OBJAnimationUtil.CleanupCardRuntimeState(this);
         UnbindListeners();
+    }
+
+    private bool TryInvokeDealCheck()
+    {
+        if (_suppressDealAck) return false;
+        if (s_isApplicationQuitting) return false;
+        if (!Application.isPlaying) return false;
+        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return false;
+        ds.EventCenter.TableAfterDealCheck.Invoke();
+        return true;
     }
 
     private bool TryGetDragPointerLocal(PointerEventData eventData, out Vector2 localMousePos)

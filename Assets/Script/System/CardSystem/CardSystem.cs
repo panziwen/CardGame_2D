@@ -154,6 +154,7 @@ public class CardSystem : BaseSystem
             GrantJokerToCharacter(DataStream.I?.NpcAtt, kind);
             MarkPublicJokerTriggered(kind);
             ResetJokerPityCounter(owner);
+            GlobalEventCenter.OnPublicJokerTriggered.Invoke(kind);
             Debug.Log($"Public draw triggered {kind} Joker for both Player and NPC.");
             return true;
         }

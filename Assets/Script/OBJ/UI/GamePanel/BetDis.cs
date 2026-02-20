@@ -27,6 +27,8 @@ public class BetDis : BaseUI
         GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(RefreshDice);
         GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        GlobalEventCenter.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
+        GlobalEventCenter.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
         GlobalEventCenter.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
         GlobalEventCenter.BeforeSkillEffect.AddListener(OnBeforeSkillEffect);
         GlobalEventCenter.OnSkillEffect.RemoveListener(OnSkillEffect);
@@ -47,6 +49,7 @@ public class BetDis : BaseUI
         ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
         ec.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
         ec.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+        ec.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
         ec.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
         ec.OnSkillEffect.RemoveListener(OnSkillEffect);
         ec.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
@@ -115,6 +118,11 @@ public class BetDis : BaseUI
     private void OnSkillTrigger(SkillTriggerContext context)
     {
         AppendSkillTrace("TRG", context);
+    }
+
+    private void OnPublicJokerTriggered(JokerKind kind)
+    {
+        AppendTraceLine($"EVT:PublicJoker/{kind} | 双方鬼牌次数+1");
     }
 
     private void OnBeforeSkillEffect(SkillTriggerContext context)

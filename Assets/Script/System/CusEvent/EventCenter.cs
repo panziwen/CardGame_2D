@@ -95,6 +95,7 @@ public class EventCenter : BaseSystem
 
     public CustomEvent OnJokerCardPlayed    = new();
     public CustomEvent OnJokerCardPlayedEnd = new();
+    public CustomEvent<JokerKind> OnPublicJokerTriggered = new();
     public CustomEvent OnMagicCardPlayed    = new();
     public CustomEvent OnMagicCardPlayedEnd = new();
     public CustomEvent OnNoneCardPlayed     = new();

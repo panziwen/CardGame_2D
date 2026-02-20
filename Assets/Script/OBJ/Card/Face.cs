@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public class Face : MonoBase
 {
-    protected EventCenter GlobalEventCenter => DataStream.I.EventCenter;
+    protected EventCenter GlobalEventCenter => DataStream.TryGetExisting(out var ds) ? ds?.EventCenter : null;
     public    Image       bg;
     public    CardCell    parent;
     public    TMP_Text    number;
@@ -72,7 +72,12 @@ public class Face : MonoBase
     {
         OBJAnimationUtil.FlipAni(parent, () =>
         {
-            GlobalEventCenter.TableAfterDealCheck.Invoke();
+            if (!Application.isPlaying || CardCell.IsApplicationQuitting)
+                return;
+            if (parent == null) return;
+            var eventCenter = GlobalEventCenter;
+            if (eventCenter == null) return;
+            eventCenter.TableAfterDealCheck.Invoke();
         });
     }
 

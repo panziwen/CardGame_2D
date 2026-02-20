@@ -1,0 +1,6 @@
+RemoveMissingScriptsTool Log
+Total missing components found (counted): 13
+Total missing components removed: 2
+Details:
+Prefab: Packages/com.unity.entities/Unity.Entities.Hybrid.Tests/Prefabs/Prefab_AbstractMB.prefab removed 1 missing components (skipped save - immutable path)
+Prefab: Packages/com.unity.entities/Unity.Entities.Hybrid.Tests/Prefabs/Prefab_MissingMB.prefab removed 1 missing components (skipped save - immutable path)
