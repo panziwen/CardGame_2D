@@ -42,6 +42,7 @@ public class CharacterSelectInterface : BaseUI
         }
 
         LayoutCharacterButtons();
+        UIRuntimeTheme.ApplyPanelTheme(transform);
     }
 
     public override void OnSceneExit()

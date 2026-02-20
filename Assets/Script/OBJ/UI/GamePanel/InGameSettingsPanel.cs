@@ -188,12 +188,7 @@ public class InGameSettingsPanel : BaseUI
     private void EnsureSystemSettingsPanel()
     {
         if (systemSettingsPanel != null) return;
-
         systemSettingsPanel = GetComponentInChildren<StartSettingsPanel>(true);
-        if (systemSettingsPanel != null) return;
-
-        var template = GetComponentInChildren<TMP_Text>(true);
-        systemSettingsPanel = StartSettingsPanel.EnsureRuntimePanel(transform, template);
     }
 
     private void BindButtons()

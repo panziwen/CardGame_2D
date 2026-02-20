@@ -37,6 +37,7 @@ public class GameSceneInterfaceInGame : BaseUI
         BetDis.InitTxt();
         ApplyRuntimeLayout();
         RefreshData();
+        UIRuntimeTheme.ApplyPanelTheme(transform);
     }
 
     private bool EnsureBattleParticipantsReady()
@@ -408,8 +409,8 @@ public class GameSceneInterfaceInGame : BaseUI
         rect.anchorMin = new Vector2(0.5f, 1f);
         rect.anchorMax = new Vector2(0.5f, 1f);
         rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -14f);
-        rect.sizeDelta = new Vector2(760f, 38f);
+        rect.anchoredPosition = new Vector2(0f, -66f);
+        rect.sizeDelta = new Vector2(900f, 84f);
 
         turnHintSummaryText = textGo.GetComponent<TextMeshProUGUI>();
         turnHintSummaryText.alignment = TextAlignmentOptions.Midline;
@@ -464,8 +465,8 @@ public class GameSceneInterfaceInGame : BaseUI
         panelRoot.anchorMin = new Vector2(0.5f, 1f);
         panelRoot.anchorMax = new Vector2(0.5f, 1f);
         panelRoot.pivot = new Vector2(0.5f, 1f);
-        panelRoot.anchoredPosition = new Vector2(0f, -4f);
-        panelRoot.sizeDelta = new Vector2(860f, 68f);
+        panelRoot.anchoredPosition = new Vector2(0f, -66f);
+        panelRoot.sizeDelta = new Vector2(900f, 84f);
         panelRoot.SetAsLastSibling();
         EnsureOverlayCanvas(panelRoot, 240);
         DisablePanelRaycast(panelRoot);

@@ -5,6 +5,8 @@ using UnityEngine.UI;
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 {
     [SerializeField]  private Image                       BG;
+    [SerializeField]  private bool                        unifyUiToSettingsStyle = true;
+    [SerializeField]  private bool                        removeLegacyBackgroundSprites = true;
     [SerializeField]  public  TitleSceneInterface         titlePanel;
     [SerializeField]  public  StartSceneInterface         startPanel;
     [SerializeField]  public  CharacterSelectInterface    characterSelectPanel;
@@ -31,6 +33,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         allGameUseDataSet = _allGameUseDataSet;
         gameOperation     = _gameOperation;
         EnsureBindings();
+        ApplyUnifiedUiTheme();
     }
 
     /// <summary>
@@ -56,12 +59,14 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     public void HideBG()
     {
         EnsureBindings();
+        ApplyGlobalBackgroundTheme();
         if (BG != null) BG.gameObject.SetActive(false);
     }
 
     public void ShowBG()
     {
         EnsureBindings();
+        ApplyGlobalBackgroundTheme();
         if (BG != null) BG.gameObject.SetActive(true);
     }
 
@@ -85,6 +90,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 break;
         }
 
+        ApplyUnifiedUiTheme();
+
         // 隐藏过渡面板
         // transition.HideInstant();
     }
@@ -98,11 +105,13 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             case SceneInterfacePanel.BettingPanel:
                 Close(SceneInterfacePanel.MagicJokerPanel);
                 bettingPanel?.Show();
+                ApplyThemeToPanel(bettingPanel);
                 break;
             case SceneInterfacePanel.BettingRaise:
                 Close(SceneInterfacePanel.MagicJokerPanel);
                 bettingRaise?.Show();
                 bettingRaise?.SetBet();
+                ApplyThemeToPanel(bettingRaise);
                 break;
             case SceneInterfacePanel.DicePanel:
                 Close(SceneInterfacePanel.BettingPanel);
@@ -110,6 +119,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 var player = DataStream.I?.PlayerAtt;
                 dicePanel?.SetDice(player?.dicePackger);
                 dicePanel?.Show();
+                ApplyThemeToPanel(dicePanel);
                 break;
             case SceneInterfacePanel.MagicJokerPanel:
                 Close(SceneInterfacePanel.BettingPanel);
@@ -117,6 +127,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 Close(SceneInterfacePanel.DicePanel);
                 EnsureMagicJokerPanelRuntime()?.Show();
                 magicJokerPanel?.RefreshView();
+                ApplyThemeToPanel(magicJokerPanel);
                 break;
             case SceneInterfacePanel.SettingsPanel:
                 Close(SceneInterfacePanel.BettingPanel);
@@ -125,6 +136,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 Close(SceneInterfacePanel.MagicJokerPanel);
                 EnsureSettingsPanelRuntime()?.Show();
                 settingsPanel?.RefreshView();
+                ApplyThemeToPanel(settingsPanel);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
@@ -226,9 +238,9 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     {
         EnsureBindings();
         if (gamePanel_InGame == null) return;
-        if (continuePanel != null && continuePanel.IsOpen) return;
+        if (IsPanelActuallyOpen(continuePanel)) return;
 
-        if (settingsPanel != null && settingsPanel.IsOpen)
+        if (IsPanelActuallyOpen(settingsPanel))
         {
             if (settingsPanel.TryHandleInnerEscape())
                 return;
@@ -236,30 +248,67 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             return;
         }
 
-        if (bettingRaise != null && bettingRaise.IsOpen)
+        if (IsPanelActuallyOpen(bettingRaise))
         {
             Close(SceneInterfacePanel.BettingRaise);
             return;
         }
 
-        if (bettingPanel != null && bettingPanel.IsOpen)
+        if (IsPanelActuallyOpen(bettingPanel))
         {
             Close(SceneInterfacePanel.BettingPanel);
             return;
         }
 
-        if (dicePanel != null && dicePanel.IsOpen)
+        if (IsPanelActuallyOpen(dicePanel))
         {
             Close(SceneInterfacePanel.DicePanel);
             return;
         }
 
-        if (magicJokerPanel != null && magicJokerPanel.IsOpen)
+        if (IsPanelActuallyOpen(magicJokerPanel))
         {
             Close(SceneInterfacePanel.MagicJokerPanel);
             return;
         }
 
         ShowPanel(SceneInterfacePanel.SettingsPanel);
+    }
+
+    private static bool IsPanelActuallyOpen(BaseUI panel)
+    {
+        return panel != null && panel.IsOpen && panel.gameObject.activeInHierarchy;
+    }
+
+    private void ApplyUnifiedUiTheme()
+    {
+        if (!unifyUiToSettingsStyle) return;
+
+        ApplyGlobalBackgroundTheme();
+        // Keep title scene panel in original authored style.
+        ApplyThemeToPanel(startPanel);
+        ApplyThemeToPanel(characterSelectPanel);
+        ApplyThemeToPanel(npcTablePanel);
+        ApplyThemeToPanel(gamePanel_InGame);
+        ApplyThemeToPanel(gamePanel_NotInGame);
+        ApplyThemeToPanel(continuePanel);
+        ApplyThemeToPanel(bettingPanel);
+        ApplyThemeToPanel(bettingRaise);
+        ApplyThemeToPanel(dicePanel);
+        ApplyThemeToPanel(magicJokerPanel);
+        ApplyThemeToPanel(settingsPanel);
+        ApplyThemeToPanel(startSettingsPanel);
+    }
+
+    private void ApplyGlobalBackgroundTheme()
+    {
+        if (!unifyUiToSettingsStyle) return;
+        UIRuntimeTheme.ApplyGlobalBackground(BG, removeLegacyBackgroundSprites);
+    }
+
+    private void ApplyThemeToPanel(BaseUI panel)
+    {
+        if (!unifyUiToSettingsStyle || panel == null) return;
+        UIRuntimeTheme.ApplyPanelTheme(panel.transform, removeLegacyBackgroundSprites);
     }
 }

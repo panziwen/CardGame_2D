@@ -7,6 +7,8 @@ using UnityEngine.SceneManagement;
 
 public class GameManager : CustomSingleton<GameManager>
 {
+    public static bool IsDebugMode { get; private set; }
+
     private const string AllGameUseDataSetResourcePath = "DataSet/AllGameUseDataSet";
     private const string GameOperationResourcePath     = "DataSet/GameOperation";
 
@@ -33,6 +35,12 @@ public class GameManager : CustomSingleton<GameManager>
         // without pre-creating a duplicate singleton before scene objects exist.
         if (!TryGetExisting(out _))
             _ = I;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetDebugModeFlag()
+    {
+        IsDebugMode = false;
     }
 
     private void Awake()
@@ -197,10 +205,10 @@ public class GameManager : CustomSingleton<GameManager>
     private void DebugMode()
     {
         var debugFilePath = Path.Combine(Application.dataPath, "Debug.txt");
-        if (!File.Exists(debugFilePath)) return;
+        IsDebugMode = File.Exists(debugFilePath);
         if (debug != null)
         {
-            debug.gameObject.SetActive(true);
+            debug.gameObject.SetActive(IsDebugMode);
         }
     }
 

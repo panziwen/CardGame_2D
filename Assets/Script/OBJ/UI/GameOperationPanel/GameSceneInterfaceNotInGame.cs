@@ -41,6 +41,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [SerializeField] private TitleBtn      unlockDiceBtn;
     [SerializeField] private TitleBtn      autoUnlockBtn;
     [SerializeField] private TitleBtn      refreshMetaBtn;
+    [SerializeField] private bool          metaUnlockDebugOnly = true;
 
     private Coroutine _bankruptPopupRoutine;
     private Coroutine _chapterRewardPopupRoutine;
@@ -63,14 +64,26 @@ public class GameSceneInterfaceNotInGame : BaseUI
         PlayerIcon.Show();
         PlayerIcon.RefreshData();
         _lastMetaActionMessage = string.Empty;
-        EnsureMetaUnlockPanel();
         ApplyWorldLayout();
-        BindMetaButtons();
+
+        if (ShouldShowMetaUnlockPanel())
+        {
+            EnsureMetaUnlockPanel();
+            BindMetaButtons();
+        }
+        else
+        {
+            HideMetaUnlockPanel();
+            UnbindMetaButtons();
+        }
+
         RefreshProgress();
         RefreshWorldHud();
         TryShowBankruptcyPopup();
         TryShowChapterRewardPopup();
-        RefreshMetaUnlockUi();
+        if (ShouldShowMetaUnlockPanel())
+            RefreshMetaUnlockUi();
+        UIRuntimeTheme.ApplyPanelTheme(transform);
     }
 
     public override void OnSceneExit()
@@ -137,7 +150,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
             bossState,
             lowSecurity
         );
-        RefreshMetaUnlockUi();
+        if (ShouldShowMetaUnlockPanel())
+            RefreshMetaUnlockUi();
+        else
+            HideMetaUnlockPanel();
     }
 
     private void ApplyHudTexts(string chapter, string chips, string bossPoint, string bossState, string lowSecurity)
@@ -447,6 +463,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void RefreshMetaUnlockUi()
     {
+        if (!ShouldShowMetaUnlockPanel())
+        {
+            HideMetaUnlockPanel();
+            return;
+        }
+
         EnsureMetaUnlockPanel();
         var ds = DataStream.I;
         var meta = ds?.MetaProgress;
@@ -830,6 +852,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void EnsureMetaUnlockPanel()
     {
+        if (!ShouldShowMetaUnlockPanel()) return;
+
         if (metaUnlockPanelRoot == null)
         {
             var panelGo = new GameObject("MetaUnlockPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -844,6 +868,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
             bg.color = new Color(0f, 0f, 0f, 0.62f);
             bg.raycastTarget = false;
         }
+
+        if (!metaUnlockPanelRoot.gameObject.activeSelf)
+            metaUnlockPanelRoot.gameObject.SetActive(true);
 
         var template = GetComponentInChildren<TextMeshProUGUI>(true);
         metaCurrencyText ??= EnsureMetaText(metaUnlockPanelRoot, "MetaCurrencyText", 22f, TextAlignmentOptions.TopLeft,
@@ -871,6 +898,17 @@ public class GameSceneInterfaceNotInGame : BaseUI
                                            new Vector2(0.76f, 0f), new Vector2(0.88f, 0.18f), new Color(0.40f, 0.40f, 0.22f, 0.92f));
         refreshMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "RefreshMetaBtn", template, "R",
                                             new Vector2(0.89f, 0f), new Vector2(1f, 0.18f), new Color(0.24f, 0.24f, 0.24f, 0.92f));
+    }
+
+    private bool ShouldShowMetaUnlockPanel()
+    {
+        return !metaUnlockDebugOnly || GameManager.IsDebugMode;
+    }
+
+    private void HideMetaUnlockPanel()
+    {
+        if (metaUnlockPanelRoot != null)
+            metaUnlockPanelRoot.gameObject.SetActive(false);
     }
 
     private static TMP_Text EnsureMetaText(Transform parent, string name, float fontSize, TextAlignmentOptions alignment,

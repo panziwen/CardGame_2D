@@ -26,20 +26,32 @@ public class StartSceneInterface : BaseUI
         AutoResolveButtons();
         ResolveStartSettingsPanel();
         NormalizeSettingsButtonTexts();
-        EnsureDebugEntryUi();
         GlobalUIManager.startSettingsPanel?.ApplySavedSettingsToRuntime();
         GlobalUIManager.startSettingsPanel?.Hide();
         CheckContinueGame();
         RefreshSettingsButton();
         _lastSettingsPanelOpen =
             GlobalUIManager.startSettingsPanel != null && GlobalUIManager.startSettingsPanel.IsOpen;
-        RefreshDebugEntryUi();
+
+        if (GameManager.IsDebugMode)
+        {
+            EnsureDebugEntryUi();
+            RefreshDebugEntryUi();
+            BindDebugButtons();
+        }
+        else
+        {
+            HideDebugEntryUi();
+            UnbindDebugButtons();
+        }
+
+        UIRuntimeTheme.ApplyPanelTheme(transform);
+
         // 绑定按钮事件
         BindButton(btnContinue, OnContinueClicked);
         BindButton(btnNewGame,  OnNewGameClicked);
         BindButton(btnSettings, OnSettingsClicked);
         BindButton(btnQuit,     OnQuitClicked);
-        BindDebugButtons();
     }
 
     private void CheckContinueGame()
@@ -112,6 +124,7 @@ public class StartSceneInterface : BaseUI
 
     private void OnDebugAutoPlayClicked()
     {
+        if (!GameManager.IsDebugMode) return;
         var op = ResolveGameOperation();
         if (op == null) return;
         op.EnableAutoPlayForPlayer = !op.EnableAutoPlayForPlayer;
@@ -121,6 +134,7 @@ public class StartSceneInterface : BaseUI
 
     private void OnDebugAutoContinueClicked()
     {
+        if (!GameManager.IsDebugMode) return;
         var op = ResolveGameOperation();
         if (op == null) return;
         op.AutoContinueNextRound = !op.AutoContinueNextRound;
@@ -130,6 +144,7 @@ public class StartSceneInterface : BaseUI
 
     private void OnDebugMetaStatsClicked()
     {
+        if (!GameManager.IsDebugMode) return;
         var ds = DataStream.I;
         if (ds == null) return;
         Debug.Log(ds.BuildMetaStatsSummary());
@@ -220,6 +235,12 @@ public class StartSceneInterface : BaseUI
 
     private void RefreshDebugEntryUi()
     {
+        if (!GameManager.IsDebugMode)
+        {
+            HideDebugEntryUi();
+            return;
+        }
+
         EnsureDebugEntryUi();
         if (debugEntryPanelRoot == null) return;
 
@@ -261,6 +282,8 @@ public class StartSceneInterface : BaseUI
 
     private void EnsureDebugEntryUi()
     {
+        if (!GameManager.IsDebugMode) return;
+
         if (debugEntryPanelRoot == null)
         {
             var rootGo = new GameObject("DebugEntryPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer),
@@ -291,6 +314,12 @@ public class StartSceneInterface : BaseUI
         btnDebugMetaStats ??= EnsureDebugButton(debugEntryPanelRoot,    "DebugMetaStatsBtn", template, "Log Stats",
                                                 new Vector2(0.68f, 0f), new Vector2(1f, 0.34f),
                                                 new Color(0.24f, 0.40f, 0.34f, 0.92f));
+    }
+
+    private void HideDebugEntryUi()
+    {
+        if (debugEntryPanelRoot != null)
+            debugEntryPanelRoot.gameObject.SetActive(false);
     }
 
     private static TMP_Text EnsureDebugText(Transform parent, string name, TMP_Text template, float fontSize,
