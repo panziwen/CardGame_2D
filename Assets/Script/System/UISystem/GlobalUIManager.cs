@@ -19,6 +19,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  DicePanel                   dicePanel;
     [SerializeField]  public  MagicJokerPanel             magicJokerPanel;
     [SerializeField]  public  InGameSettingsPanel         settingsPanel;
+    [SerializeField]  public  StartSettingsPanel          startSettingsPanel;
     [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
     [HideInInspector] public  GameOperation               gameOperation;
     public                    SceneFlowController         SceneFlow;

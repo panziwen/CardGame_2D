@@ -1,26 +1,24 @@
 ﻿using UnityEngine;
-
 using TMPro;
 using UnityEngine.UI;
 
 public class StartSceneInterface : BaseUI
 {
-    [Header("按钮引用")] [SerializeField] private TitleBtn btnContinue; // 继续游戏
-    [SerializeField]                  private TitleBtn btnNewGame;  // 开始新游戏
-    [SerializeField]                  private TitleBtn btnSettings; // 设置
-    [SerializeField]                  private TitleBtn btnQuit;     // 退出
-    [Header("设置文案")] [SerializeField] private string settingsOnText = "设置";
-    [SerializeField] private string settingsOffText = "关闭设置";
-    [Header("开始设置面板")] [SerializeField] private StartSettingsPanel startSettingsPanel;
+    [Header("按钮引用")] [SerializeField] private TitleBtn      btnContinue; // 继续游戏
+    [SerializeField]                  private TitleBtn      btnNewGame;  // 开始新游戏
+    [SerializeField]                  private TitleBtn      btnSettings; // 设置
+    [SerializeField]                  private TitleBtn      btnQuit;     // 退出
+    [Header("设置文案")] [SerializeField] private string        settingsOnText  = "设置";
+    [SerializeField]                  private string        settingsOffText = "关闭设置";
     [Header("调试入口")] [SerializeField] private RectTransform debugEntryPanelRoot;
     [SerializeField]                  private TMP_Text      debugStatusText;
     [SerializeField]                  private TitleBtn      btnDebugAutoPlay;
     [SerializeField]                  private TitleBtn      btnDebugAutoContinue;
     [SerializeField]                  private TitleBtn      btnDebugMetaStats;
     [SerializeField]                  private bool          debugEntryVisible = true;
-    private bool _canContinue;
-    private bool _debugButtonsBound;
-    private bool _lastSettingsPanelOpen;
+    private                                   bool          _canContinue;
+    private                                   bool          _debugButtonsBound;
+    private                                   bool          _lastSettingsPanelOpen;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -29,17 +27,18 @@ public class StartSceneInterface : BaseUI
         ResolveStartSettingsPanel();
         NormalizeSettingsButtonTexts();
         EnsureDebugEntryUi();
-        startSettingsPanel?.ApplySavedSettingsToRuntime();
-        startSettingsPanel?.Hide();
+        GlobalUIManager.startSettingsPanel?.ApplySavedSettingsToRuntime();
+        GlobalUIManager.startSettingsPanel?.Hide();
         CheckContinueGame();
         RefreshSettingsButton();
-        _lastSettingsPanelOpen = startSettingsPanel != null && startSettingsPanel.IsOpen;
+        _lastSettingsPanelOpen =
+            GlobalUIManager.startSettingsPanel != null && GlobalUIManager.startSettingsPanel.IsOpen;
         RefreshDebugEntryUi();
         // 绑定按钮事件
         BindButton(btnContinue, OnContinueClicked);
-        BindButton(btnNewGame, OnNewGameClicked);
+        BindButton(btnNewGame,  OnNewGameClicked);
         BindButton(btnSettings, OnSettingsClicked);
-        BindButton(btnQuit, OnQuitClicked);
+        BindButton(btnQuit,     OnQuitClicked);
         BindDebugButtons();
     }
 
@@ -91,16 +90,16 @@ public class StartSceneInterface : BaseUI
     private void OnSettingsClicked()
     {
         ResolveStartSettingsPanel();
-        if (startSettingsPanel == null)
+        if (GlobalUIManager.startSettingsPanel == null)
         {
             Debug.LogError("[StartUI] StartSettingsPanel is missing. Run Tools/CardGame/UI/Apply Production UI Wiring.");
             return;
         }
 
-        if (startSettingsPanel.IsOpen)
-            startSettingsPanel.Hide();
+        if (GlobalUIManager.startSettingsPanel.IsOpen)
+            GlobalUIManager.startSettingsPanel.Hide();
         else
-            startSettingsPanel.Show();
+            GlobalUIManager.startSettingsPanel.Show();
 
         RefreshSettingsButton();
     }
@@ -135,7 +134,7 @@ public class StartSceneInterface : BaseUI
         if (ds == null) return;
         Debug.Log(ds.BuildMetaStatsSummary());
         Debug.Log(
-            $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, RP={Mathf.Max(0, ds.MetaProgress?.RP ?? 0)}, Token={Mathf.Max(0, ds.MetaProgress?.BossToken ?? 0)}");
+                  $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, RP={Mathf.Max(0, ds.MetaProgress?.RP ?? 0)}, Token={Mathf.Max(0, ds.MetaProgress?.BossToken ?? 0)}");
         RefreshDebugEntryUi();
     }
 
@@ -170,12 +169,12 @@ public class StartSceneInterface : BaseUI
     public override void OnSceneExit()
     {
         base.OnSceneExit();
-        startSettingsPanel?.Hide();
+        GlobalUIManager.startSettingsPanel?.Hide();
         // 解绑事件
         UnbindButton(btnContinue, OnContinueClicked);
-        UnbindButton(btnNewGame, OnNewGameClicked);
+        UnbindButton(btnNewGame,  OnNewGameClicked);
         UnbindButton(btnSettings, OnSettingsClicked);
-        UnbindButton(btnQuit, OnQuitClicked);
+        UnbindButton(btnQuit,     OnQuitClicked);
         UnbindDebugButtons();
     }
 
@@ -198,18 +197,18 @@ public class StartSceneInterface : BaseUI
     {
         if (_debugButtonsBound) return;
         _debugButtonsBound = true;
-        BindButton(btnDebugAutoPlay, OnDebugAutoPlayClicked);
+        BindButton(btnDebugAutoPlay,     OnDebugAutoPlayClicked);
         BindButton(btnDebugAutoContinue, OnDebugAutoContinueClicked);
-        BindButton(btnDebugMetaStats, OnDebugMetaStatsClicked);
+        BindButton(btnDebugMetaStats,    OnDebugMetaStatsClicked);
     }
 
     private void UnbindDebugButtons()
     {
         if (!_debugButtonsBound) return;
         _debugButtonsBound = false;
-        UnbindButton(btnDebugAutoPlay, OnDebugAutoPlayClicked);
+        UnbindButton(btnDebugAutoPlay,     OnDebugAutoPlayClicked);
         UnbindButton(btnDebugAutoContinue, OnDebugAutoContinueClicked);
-        UnbindButton(btnDebugMetaStats, OnDebugMetaStatsClicked);
+        UnbindButton(btnDebugMetaStats,    OnDebugMetaStatsClicked);
     }
 
     private GameOperation ResolveGameOperation()
@@ -227,11 +226,11 @@ public class StartSceneInterface : BaseUI
         debugEntryPanelRoot.gameObject.SetActive(debugEntryVisible);
         if (!debugEntryVisible) return;
 
-        var op = ResolveGameOperation();
-        var autoPlay = op != null && op.EnableAutoPlayForPlayer;
+        var op           = ResolveGameOperation();
+        var autoPlay     = op != null && op.EnableAutoPlayForPlayer;
         var autoContinue = op != null && op.AutoContinueNextRound;
-        var roundLimit = op != null ? Mathf.Max(0, op.AutoContinueMaxRounds) : 0;
-        var roundDelay = op != null ? Mathf.Max(0f, op.AutoContinueDelay) : 0f;
+        var roundLimit   = op != null ? Mathf.Max(0,  op.AutoContinueMaxRounds) : 0;
+        var roundDelay   = op != null ? Mathf.Max(0f, op.AutoContinueDelay) : 0f;
 
         SetDebugButton(btnDebugAutoPlay, autoPlay ? "AutoPlay: ON" : "AutoPlay: OFF");
         SetDebugButton(btnDebugAutoContinue,
@@ -240,10 +239,10 @@ public class StartSceneInterface : BaseUI
 
         if (debugStatusText != null)
         {
-            var ds = DataStream.I;
-            var chapter = Mathf.Max(1, ds?.WorldProgress?.Chapter ?? 1);
-            var rp = Mathf.Max(0, ds?.MetaProgress?.RP ?? 0);
-            var token = Mathf.Max(0, ds?.MetaProgress?.BossToken ?? 0);
+            var ds      = DataStream.I;
+            var chapter = Mathf.Max(1, ds?.WorldProgress?.Chapter  ?? 1);
+            var rp      = Mathf.Max(0, ds?.MetaProgress?.RP        ?? 0);
+            var token   = Mathf.Max(0, ds?.MetaProgress?.BossToken ?? 0);
             debugStatusText.text =
                 $"Debug Entry | AutoPlay={autoPlay} | AutoRound={autoContinue}\nChapter={chapter} | RP={rp} | Token={token} | Delay={roundDelay:F2}s";
         }
@@ -251,11 +250,11 @@ public class StartSceneInterface : BaseUI
 
     private static void SetDebugButton(TitleBtn btn, string label)
     {
-        if (btn == null) return;
+        if (btn      == null) return;
         if (btn.Text != null) btn.Text.text = label;
         if (btn.self != null)
         {
-            btn.self.enabled = true;
+            btn.self.enabled      = true;
             btn.self.interactable = true;
         }
     }
@@ -264,56 +263,62 @@ public class StartSceneInterface : BaseUI
     {
         if (debugEntryPanelRoot == null)
         {
-            var rootGo = new GameObject("DebugEntryPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var rootGo = new GameObject("DebugEntryPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer),
+                                        typeof(Image));
             rootGo.transform.SetParent(transform, false);
-            debugEntryPanelRoot = (RectTransform)rootGo.transform;
-            debugEntryPanelRoot.anchorMin = new Vector2(1f, 1f);
-            debugEntryPanelRoot.anchorMax = new Vector2(1f, 1f);
-            debugEntryPanelRoot.pivot = new Vector2(1f, 1f);
+            debugEntryPanelRoot                  = (RectTransform)rootGo.transform;
+            debugEntryPanelRoot.anchorMin        = new Vector2(1f,   1f);
+            debugEntryPanelRoot.anchorMax        = new Vector2(1f,   1f);
+            debugEntryPanelRoot.pivot            = new Vector2(1f,   1f);
             debugEntryPanelRoot.anchoredPosition = new Vector2(-16f, -16f);
-            debugEntryPanelRoot.sizeDelta = new Vector2(540f, 170f);
+            debugEntryPanelRoot.sizeDelta        = new Vector2(540f, 170f);
             var image = rootGo.GetComponent<Image>();
-            image.color = new Color(0f, 0f, 0f, 0.55f);
+            image.color         = new Color(0f, 0f, 0f, 0.55f);
             image.raycastTarget = false;
         }
 
         var template = GetComponentInChildren<TextMeshProUGUI>(true);
-        debugStatusText ??= EnsureDebugText(debugEntryPanelRoot, "DebugStatusText", template, 18f, TextAlignmentOptions.TopLeft,
+        debugStatusText ??= EnsureDebugText(debugEntryPanelRoot, "DebugStatusText", template, 18f,
+                                            TextAlignmentOptions.TopLeft,
                                             new Vector2(0f, 0.44f), new Vector2(1f, 1f), new Vector2(0f, 1f),
                                             new Vector2(12f, -8f), new Vector2(-12f, 0f), "Debug Entry");
         btnDebugAutoPlay ??= EnsureDebugButton(debugEntryPanelRoot, "DebugAutoPlayBtn", template, "AutoPlay",
-                                               new Vector2(0f, 0f), new Vector2(0.33f, 0.34f), new Color(0.24f, 0.36f, 0.50f, 0.92f));
+                                               new Vector2(0f, 0f), new Vector2(0.33f, 0.34f),
+                                               new Color(0.24f, 0.36f, 0.50f, 0.92f));
         btnDebugAutoContinue ??= EnsureDebugButton(debugEntryPanelRoot, "DebugAutoContinueBtn", template, "AutoRound",
                                                    new Vector2(0.34f, 0f), new Vector2(0.67f, 0.34f),
                                                    new Color(0.34f, 0.28f, 0.52f, 0.92f));
-        btnDebugMetaStats ??= EnsureDebugButton(debugEntryPanelRoot, "DebugMetaStatsBtn", template, "Log Stats",
-                                                new Vector2(0.68f, 0f), new Vector2(1f, 0.34f), new Color(0.24f, 0.40f, 0.34f, 0.92f));
+        btnDebugMetaStats ??= EnsureDebugButton(debugEntryPanelRoot,    "DebugMetaStatsBtn", template, "Log Stats",
+                                                new Vector2(0.68f, 0f), new Vector2(1f, 0.34f),
+                                                new Color(0.24f, 0.40f, 0.34f, 0.92f));
     }
 
-    private static TMP_Text EnsureDebugText(Transform parent, string name, TMP_Text template, float fontSize, TextAlignmentOptions alignment,
-                                            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 offsetMin, Vector2 offsetMax,
+    private static TMP_Text EnsureDebugText(Transform parent, string name, TMP_Text template, float fontSize,
+                                            TextAlignmentOptions alignment,
+                                            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 offsetMin,
+                                            Vector2 offsetMax,
                                             string defaultText)
     {
         var rect = EnsureDebugRect(parent, name);
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
+        rect.pivot     = pivot;
         rect.offsetMin = offsetMin;
         rect.offsetMax = offsetMax;
 
         if (rect.GetComponent<CanvasRenderer>() == null)
             rect.gameObject.AddComponent<CanvasRenderer>();
-        var text = rect.GetComponent<TextMeshProUGUI>();
+        var text               = rect.GetComponent<TextMeshProUGUI>();
         if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.fontSize = fontSize;
-        text.alignment = alignment;
+        text.fontSize           = fontSize;
+        text.alignment          = alignment;
         text.enableWordWrapping = true;
-        text.raycastTarget = false;
+        text.raycastTarget      = false;
         if (template != null)
         {
-            text.font = template.font;
+            text.font               = template.font;
             text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color = template.color;
+            text.color              = template.color;
         }
         else
         {
@@ -325,26 +330,27 @@ public class StartSceneInterface : BaseUI
         return text;
     }
 
-    private static TitleBtn EnsureDebugButton(Transform parent, string name, TMP_Text template, string label, Vector2 anchorMin, Vector2 anchorMax,
-                                              Color color)
+    private static TitleBtn EnsureDebugButton(Transform parent,    string  name, TMP_Text template, string label,
+                                              Vector2   anchorMin, Vector2 anchorMax,
+                                              Color     color)
     {
         var rect = EnsureDebugRect(parent, name);
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
-        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.pivot     = new Vector2(0.5f, 0.5f);
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
 
         if (rect.GetComponent<CanvasRenderer>() == null)
             rect.gameObject.AddComponent<CanvasRenderer>();
-        var image = rect.GetComponent<Image>();
+        var image                = rect.GetComponent<Image>();
         if (image == null) image = rect.gameObject.AddComponent<Image>();
         image.color = color;
 
-        var button = rect.GetComponent<Button>();
+        var button                 = rect.GetComponent<Button>();
         if (button == null) button = rect.gameObject.AddComponent<Button>();
 
-        var titleBtn = rect.GetComponent<TitleBtn>();
+        var titleBtn                   = rect.GetComponent<TitleBtn>();
         if (titleBtn == null) titleBtn = rect.gameObject.AddComponent<TitleBtn>();
         titleBtn.self = button;
         titleBtn.Text = EnsureDebugButtonText(rect, template, label);
@@ -363,23 +369,23 @@ public class StartSceneInterface : BaseUI
 
         textRect.anchorMin = Vector2.zero;
         textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(4f, 2f);
+        textRect.offsetMin = new Vector2(4f,  2f);
         textRect.offsetMax = new Vector2(-4f, -2f);
 
         if (textRect.GetComponent<CanvasRenderer>() == null)
             textRect.gameObject.AddComponent<CanvasRenderer>();
-        var text = textRect.GetComponent<TextMeshProUGUI>();
+        var text               = textRect.GetComponent<TextMeshProUGUI>();
         if (text == null) text = textRect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.text = label;
-        text.alignment = TextAlignmentOptions.Midline;
+        text.text               = label;
+        text.alignment          = TextAlignmentOptions.Midline;
         text.enableWordWrapping = false;
-        text.raycastTarget = false;
-        text.fontSize = 18f;
+        text.raycastTarget      = false;
+        text.fontSize           = 18f;
         if (template != null)
         {
-            text.font = template.font;
+            text.font               = template.font;
             text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color = template.color;
+            text.color              = template.color;
         }
         else
         {
@@ -393,7 +399,7 @@ public class StartSceneInterface : BaseUI
     {
         var existing = parent.Find(name) as RectTransform;
         if (existing != null) return existing;
-        var go = new GameObject(name, typeof(RectTransform));
+        var go   = new GameObject(name, typeof(RectTransform));
         var rect = go.GetComponent<RectTransform>();
         rect.SetParent(parent, false);
         rect.localScale = Vector3.one;
@@ -471,19 +477,19 @@ public class StartSceneInterface : BaseUI
     {
         if (btnSettings?.Text == null) return;
 
-        var isOpen = startSettingsPanel != null && startSettingsPanel.IsOpen;
+        var isOpen = GlobalUIManager.startSettingsPanel != null && GlobalUIManager.startSettingsPanel.IsOpen;
         btnSettings.Text.text = isOpen ? settingsOffText : settingsOnText;
     }
 
     private void ResolveStartSettingsPanel()
     {
-        if (startSettingsPanel != null) return;
+        if (GlobalUIManager.startSettingsPanel != null) return;
 
-        startSettingsPanel = GetComponentInChildren<StartSettingsPanel>(true);
-        if (startSettingsPanel != null) return;
+        GlobalUIManager.startSettingsPanel = GetComponentInChildren<StartSettingsPanel>(true);
+        if (GlobalUIManager.startSettingsPanel != null) return;
 
         var template = GetComponentInChildren<TMP_Text>(true);
-        startSettingsPanel = StartSettingsPanel.EnsureRuntimePanel(transform, template);
+        GlobalUIManager.startSettingsPanel = StartSettingsPanel.EnsureRuntimePanel(transform, template);
     }
 
     private void NormalizeSettingsButtonTexts()
@@ -497,7 +503,7 @@ public class StartSceneInterface : BaseUI
 
     private static string GetButtonKey(TitleBtn btn)
     {
-        var name = btn != null ? btn.name : string.Empty;
+        var name = btn       != null ? btn.name : string.Empty;
         var text = btn?.Text != null ? btn.Text.text : string.Empty;
         return $"{name} {text}".ToLowerInvariant();
     }
@@ -524,13 +530,14 @@ public class StartSceneInterface : BaseUI
 
     private static bool IsDebugKey(string key)
     {
-        return key.Contains("debug") || key.Contains("autoplay") || key.Contains("autoround") || key.Contains("log stats");
+        return key.Contains("debug") || key.Contains("autoplay") || key.Contains("autoround") ||
+               key.Contains("log stats");
     }
 
     private void Update()
     {
         if (!isActiveAndEnabled) return;
-        var isOpen = startSettingsPanel != null && startSettingsPanel.IsOpen;
+        var isOpen = GlobalUIManager.startSettingsPanel != null && GlobalUIManager.startSettingsPanel.IsOpen;
         if (isOpen != _lastSettingsPanelOpen)
         {
             _lastSettingsPanelOpen = isOpen;
@@ -539,7 +546,6 @@ public class StartSceneInterface : BaseUI
 
         if (!isOpen) return;
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
-
-        startSettingsPanel.Hide();
+        GlobalUIManager.startSettingsPanel.Hide();
     }
 }
