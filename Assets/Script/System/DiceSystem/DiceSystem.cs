@@ -203,27 +203,32 @@ public class DiceSystem : BaseSystem
 
     private void GetDiceToCharacter()
     {
-        _pendingDiceActor = null;
-        ReturnCharacterDiceToPublic(PlayerAtt);
-        ReturnCharacterDiceToPublic(NpcAtt);
+        if (!TryGetRuntimeParticipants("GetDiceToCharacter", out var playerAtt, out var npcAtt, out var player, out var npc))
+            return;
 
-        GetDiceToCharacter(PlayerAtt, out var playerDice, out var npcDice);
+        _pendingDiceActor = null;
+        ReturnCharacterDiceToPublic(playerAtt);
+        ReturnCharacterDiceToPublic(npcAtt);
+
+        GetDiceToCharacter(playerAtt, out var playerDice, out var npcDice);
 
         // Assign to player.
         foreach (var dice in playerDice)
         {
-            dice.InitDice(DataStream.I.Player);
+            if (dice == null) continue;
+            dice.InitDice(player);
         }
 
-        PlayerAtt.Event.CharacterSetCurrentDice.Invoke(playerDice);
+        playerAtt.Event.CharacterSetCurrentDice.Invoke(playerDice);
 
         // 鍒嗛厤缁橬PC
         foreach (var dice in npcDice)
         {
-            dice.InitDice(DataStream.I.Npc);
+            if (dice == null) continue;
+            dice.InitDice(npc);
         }
 
-        NpcAtt.Event.CharacterSetCurrentDice.Invoke(npcDice);
+        npcAtt.Event.CharacterSetCurrentDice.Invoke(npcDice);
 
         // 鍚屾鍏叡姹犵姸鎬佸埌TableSystem
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
@@ -235,7 +240,7 @@ public class DiceSystem : BaseSystem
     private void GetDiceToCharacter(CharacterAttribute      player, out List<DiceAttribute> playerDice,
                                     out List<DiceAttribute> npcDice)
     {
-        if (player == null || PlayerAtt == null || NpcAtt == null)
+        if (player == null || PlayerAtt == null || NpcAtt == null || _gameOperation == null)
         {
             playerDice = new List<DiceAttribute>();
             npcDice    = new List<DiceAttribute>();
@@ -272,6 +277,12 @@ public class DiceSystem : BaseSystem
     private List<DiceAttribute> GetRandomDice(int count = 1)
     {
         var result = new List<DiceAttribute>();
+        if (_gameOperation == null)
+        {
+            Debug.LogError("[DiceSystem] GetRandomDice failed: gameOperation is null.");
+            return result;
+        }
+
         if (PublicDiceCells.Count <= _gameOperation.PublicPoolDiceMinCount && UsedDiceCells.Any())
         {
             foreach (var usedDice in UsedDiceCells)
@@ -417,7 +428,8 @@ public class DiceSystem : BaseSystem
 
     private void ReturnCharacterDiceToPublic(CharacterAttribute characterAttribute)
     {
-        if (characterAttribute == null) return;
+        if (characterAttribute == null || characterAttribute.dicePackger == null) return;
+        if (DataStream.I == null) return;
 
         foreach (var dice in characterAttribute.dicePackger)
         {
@@ -428,9 +440,9 @@ public class DiceSystem : BaseSystem
 
         characterAttribute.dicePackger.Clear();
         var saveDice = characterAttribute.IsPlayer
-                           ? DataStream.I.PlayerSaveData.DiceInHand
-                           : DataStream.I.NpcSaveData.DiceInHand;
-        saveDice.Clear();
+                           ? DataStream.I.PlayerSaveData?.DiceInHand
+                           : DataStream.I.NpcSaveData?.DiceInHand;
+        saveDice?.Clear();
         characterAttribute.HasUsedDice = false;
         SyncPublicDicePool();
     }
@@ -516,6 +528,8 @@ public class DiceSystem : BaseSystem
 
     private void SyncPublicDicePool()
     {
+        if (DataStream.I?.CurGameSaveData?.PublicDicePool == null) return;
+
         var pool = DataStream.I.CurGameSaveData.PublicDicePool;
         pool.Clear();
 
@@ -524,6 +538,34 @@ public class DiceSystem : BaseSystem
             if (dice == null) continue;
             pool.Add(new SaveSystemClass.DiceInHand { DiceType = dice.DiceType });
         }
+    }
+
+    private static bool TryGetRuntimeParticipants(string source, out CharacterAttribute playerAtt,
+                                                  out CharacterAttribute npcAtt, out Character player,
+                                                  out Character npc)
+    {
+        playerAtt = null;
+        npcAtt    = null;
+        player    = null;
+        npc       = null;
+
+        var ds = DataStream.I;
+        if (ds == null)
+        {
+            Debug.LogError($"[DiceSystem] {source} aborted: DataStream is null.");
+            return false;
+        }
+
+        playerAtt = ds.PlayerAtt;
+        npcAtt    = ds.NpcAtt;
+        player    = ds.Player;
+        npc       = ds.Npc;
+        if (playerAtt != null && npcAtt != null && player != null && npc != null)
+            return true;
+
+        Debug.LogError(
+            $"[DiceSystem] {source} aborted: participant missing. playerAtt={(playerAtt != null)}, npcAtt={(npcAtt != null)}, player={(player != null)}, npc={(npc != null)}");
+        return false;
     }
 
     #endregion

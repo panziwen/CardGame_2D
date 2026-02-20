@@ -1,5 +1,8 @@
 ﻿using UnityEngine;
 
+using TMPro;
+using UnityEngine.UI;
+
 public class StartSceneInterface : BaseUI
 {
     [Header("按钮引用")] [SerializeField] private TitleBtn btnContinue; // 继续游戏
@@ -8,19 +11,29 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TitleBtn btnQuit;     // 退出
     [Header("设置文案")] [SerializeField] private string settingsOnText = "设置(自动保存:开)";
     [SerializeField] private string settingsOffText = "设置(自动保存:关)";
+    [Header("调试入口")] [SerializeField] private RectTransform debugEntryPanelRoot;
+    [SerializeField]                  private TMP_Text      debugStatusText;
+    [SerializeField]                  private TitleBtn      btnDebugAutoPlay;
+    [SerializeField]                  private TitleBtn      btnDebugAutoContinue;
+    [SerializeField]                  private TitleBtn      btnDebugMetaStats;
+    [SerializeField]                  private bool          debugEntryVisible = true;
     private bool _canContinue;
+    private bool _debugButtonsBound;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
         AutoResolveButtons();
+        EnsureDebugEntryUi();
         CheckContinueGame();
         RefreshSettingsButton();
+        RefreshDebugEntryUi();
         // 绑定按钮事件
         BindButton(btnContinue, OnContinueClicked);
         BindButton(btnNewGame, OnNewGameClicked);
         BindButton(btnSettings, OnSettingsClicked);
         BindButton(btnQuit, OnQuitClicked);
+        BindDebugButtons();
     }
 
     private void CheckContinueGame()
@@ -89,6 +102,34 @@ public class StartSceneInterface : BaseUI
         Application.Quit();
     }
 
+    private void OnDebugAutoPlayClicked()
+    {
+        var op = ResolveGameOperation();
+        if (op == null) return;
+        op.EnableAutoPlayForPlayer = !op.EnableAutoPlayForPlayer;
+        RefreshDebugEntryUi();
+        Debug.Log($"[StartUI-Debug] AutoPlayForPlayer = {op.EnableAutoPlayForPlayer}");
+    }
+
+    private void OnDebugAutoContinueClicked()
+    {
+        var op = ResolveGameOperation();
+        if (op == null) return;
+        op.AutoContinueNextRound = !op.AutoContinueNextRound;
+        RefreshDebugEntryUi();
+        Debug.Log($"[StartUI-Debug] AutoContinueNextRound = {op.AutoContinueNextRound}");
+    }
+
+    private void OnDebugMetaStatsClicked()
+    {
+        var ds = DataStream.I;
+        if (ds == null) return;
+        Debug.Log(ds.BuildMetaStatsSummary());
+        Debug.Log(
+            $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, RP={Mathf.Max(0, ds.MetaProgress?.RP ?? 0)}, Token={Mathf.Max(0, ds.MetaProgress?.BossToken ?? 0)}");
+        RefreshDebugEntryUi();
+    }
+
     private static bool IsValidCharacterSave(SaveSystemClass.CharacterSaveData saveData)
     {
         if (saveData == null) return false;
@@ -125,6 +166,7 @@ public class StartSceneInterface : BaseUI
         UnbindButton(btnNewGame, OnNewGameClicked);
         UnbindButton(btnSettings, OnSettingsClicked);
         UnbindButton(btnQuit, OnQuitClicked);
+        UnbindDebugButtons();
     }
 
     #endregion
@@ -142,6 +184,212 @@ public class StartSceneInterface : BaseUI
         button.self.onClick.RemoveListener(action);
     }
 
+    private void BindDebugButtons()
+    {
+        if (_debugButtonsBound) return;
+        _debugButtonsBound = true;
+        BindButton(btnDebugAutoPlay, OnDebugAutoPlayClicked);
+        BindButton(btnDebugAutoContinue, OnDebugAutoContinueClicked);
+        BindButton(btnDebugMetaStats, OnDebugMetaStatsClicked);
+    }
+
+    private void UnbindDebugButtons()
+    {
+        if (!_debugButtonsBound) return;
+        _debugButtonsBound = false;
+        UnbindButton(btnDebugAutoPlay, OnDebugAutoPlayClicked);
+        UnbindButton(btnDebugAutoContinue, OnDebugAutoContinueClicked);
+        UnbindButton(btnDebugMetaStats, OnDebugMetaStatsClicked);
+    }
+
+    private GameOperation ResolveGameOperation()
+    {
+        var manager = GlobalUIManager;
+        if (manager != null && manager.gameOperation != null) return manager.gameOperation;
+        return GameOperation.I;
+    }
+
+    private void RefreshDebugEntryUi()
+    {
+        EnsureDebugEntryUi();
+        if (debugEntryPanelRoot == null) return;
+
+        debugEntryPanelRoot.gameObject.SetActive(debugEntryVisible);
+        if (!debugEntryVisible) return;
+
+        var op = ResolveGameOperation();
+        var autoPlay = op != null && op.EnableAutoPlayForPlayer;
+        var autoContinue = op != null && op.AutoContinueNextRound;
+        var roundLimit = op != null ? Mathf.Max(0, op.AutoContinueMaxRounds) : 0;
+        var roundDelay = op != null ? Mathf.Max(0f, op.AutoContinueDelay) : 0f;
+
+        SetDebugButton(btnDebugAutoPlay, autoPlay ? "AutoPlay: ON" : "AutoPlay: OFF");
+        SetDebugButton(btnDebugAutoContinue,
+                       autoContinue ? $"AutoRound: ON ({roundLimit})" : "AutoRound: OFF");
+        SetDebugButton(btnDebugMetaStats, "Log Stats");
+
+        if (debugStatusText != null)
+        {
+            var ds = DataStream.I;
+            var chapter = Mathf.Max(1, ds?.WorldProgress?.Chapter ?? 1);
+            var rp = Mathf.Max(0, ds?.MetaProgress?.RP ?? 0);
+            var token = Mathf.Max(0, ds?.MetaProgress?.BossToken ?? 0);
+            debugStatusText.text =
+                $"Debug Entry | AutoPlay={autoPlay} | AutoRound={autoContinue}\nChapter={chapter} | RP={rp} | Token={token} | Delay={roundDelay:F2}s";
+        }
+    }
+
+    private static void SetDebugButton(TitleBtn btn, string label)
+    {
+        if (btn == null) return;
+        if (btn.Text != null) btn.Text.text = label;
+        if (btn.self != null)
+        {
+            btn.self.enabled = true;
+            btn.self.interactable = true;
+        }
+    }
+
+    private void EnsureDebugEntryUi()
+    {
+        if (debugEntryPanelRoot == null)
+        {
+            var rootGo = new GameObject("DebugEntryPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            rootGo.transform.SetParent(transform, false);
+            debugEntryPanelRoot = (RectTransform)rootGo.transform;
+            debugEntryPanelRoot.anchorMin = new Vector2(1f, 1f);
+            debugEntryPanelRoot.anchorMax = new Vector2(1f, 1f);
+            debugEntryPanelRoot.pivot = new Vector2(1f, 1f);
+            debugEntryPanelRoot.anchoredPosition = new Vector2(-16f, -16f);
+            debugEntryPanelRoot.sizeDelta = new Vector2(540f, 170f);
+            var image = rootGo.GetComponent<Image>();
+            image.color = new Color(0f, 0f, 0f, 0.55f);
+            image.raycastTarget = false;
+        }
+
+        var template = GetComponentInChildren<TextMeshProUGUI>(true);
+        debugStatusText ??= EnsureDebugText(debugEntryPanelRoot, "DebugStatusText", template, 18f, TextAlignmentOptions.TopLeft,
+                                            new Vector2(0f, 0.44f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                                            new Vector2(12f, -8f), new Vector2(-12f, 0f), "Debug Entry");
+        btnDebugAutoPlay ??= EnsureDebugButton(debugEntryPanelRoot, "DebugAutoPlayBtn", template, "AutoPlay",
+                                               new Vector2(0f, 0f), new Vector2(0.33f, 0.34f), new Color(0.24f, 0.36f, 0.50f, 0.92f));
+        btnDebugAutoContinue ??= EnsureDebugButton(debugEntryPanelRoot, "DebugAutoContinueBtn", template, "AutoRound",
+                                                   new Vector2(0.34f, 0f), new Vector2(0.67f, 0.34f),
+                                                   new Color(0.34f, 0.28f, 0.52f, 0.92f));
+        btnDebugMetaStats ??= EnsureDebugButton(debugEntryPanelRoot, "DebugMetaStatsBtn", template, "Log Stats",
+                                                new Vector2(0.68f, 0f), new Vector2(1f, 0.34f), new Color(0.24f, 0.40f, 0.34f, 0.92f));
+    }
+
+    private static TMP_Text EnsureDebugText(Transform parent, string name, TMP_Text template, float fontSize, TextAlignmentOptions alignment,
+                                            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 offsetMin, Vector2 offsetMax,
+                                            string defaultText)
+    {
+        var rect = EnsureDebugRect(parent, name);
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = pivot;
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+
+        if (rect.GetComponent<CanvasRenderer>() == null)
+            rect.gameObject.AddComponent<CanvasRenderer>();
+        var text = rect.GetComponent<TextMeshProUGUI>();
+        if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.fontSize = fontSize;
+        text.alignment = alignment;
+        text.enableWordWrapping = true;
+        text.raycastTarget = false;
+        if (template != null)
+        {
+            text.font = template.font;
+            text.fontSharedMaterial = template.fontSharedMaterial;
+            text.color = template.color;
+        }
+        else
+        {
+            text.color = Color.white;
+        }
+
+        if (string.IsNullOrWhiteSpace(text.text))
+            text.text = defaultText;
+        return text;
+    }
+
+    private static TitleBtn EnsureDebugButton(Transform parent, string name, TMP_Text template, string label, Vector2 anchorMin, Vector2 anchorMax,
+                                              Color color)
+    {
+        var rect = EnsureDebugRect(parent, name);
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        if (rect.GetComponent<CanvasRenderer>() == null)
+            rect.gameObject.AddComponent<CanvasRenderer>();
+        var image = rect.GetComponent<Image>();
+        if (image == null) image = rect.gameObject.AddComponent<Image>();
+        image.color = color;
+
+        var button = rect.GetComponent<Button>();
+        if (button == null) button = rect.gameObject.AddComponent<Button>();
+
+        var titleBtn = rect.GetComponent<TitleBtn>();
+        if (titleBtn == null) titleBtn = rect.gameObject.AddComponent<TitleBtn>();
+        titleBtn.self = button;
+        titleBtn.Text = EnsureDebugButtonText(rect, template, label);
+        return titleBtn;
+    }
+
+    private static TMP_Text EnsureDebugButtonText(RectTransform buttonRect, TMP_Text template, string label)
+    {
+        var textRect = buttonRect.Find("Text") as RectTransform;
+        if (textRect == null)
+        {
+            var textGo = new GameObject("Text", typeof(RectTransform));
+            textRect = textGo.GetComponent<RectTransform>();
+            textRect.SetParent(buttonRect, false);
+        }
+
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(4f, 2f);
+        textRect.offsetMax = new Vector2(-4f, -2f);
+
+        if (textRect.GetComponent<CanvasRenderer>() == null)
+            textRect.gameObject.AddComponent<CanvasRenderer>();
+        var text = textRect.GetComponent<TextMeshProUGUI>();
+        if (text == null) text = textRect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.text = label;
+        text.alignment = TextAlignmentOptions.Midline;
+        text.enableWordWrapping = false;
+        text.raycastTarget = false;
+        text.fontSize = 18f;
+        if (template != null)
+        {
+            text.font = template.font;
+            text.fontSharedMaterial = template.fontSharedMaterial;
+            text.color = template.color;
+        }
+        else
+        {
+            text.color = Color.white;
+        }
+
+        return text;
+    }
+
+    private static RectTransform EnsureDebugRect(Transform parent, string name)
+    {
+        var existing = parent.Find(name) as RectTransform;
+        if (existing != null) return existing;
+        var go = new GameObject(name, typeof(RectTransform));
+        var rect = go.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.localScale = Vector3.one;
+        return rect;
+    }
+
     private void AutoResolveButtons()
     {
         if (btnContinue != null && btnNewGame != null && btnSettings != null && btnQuit != null)
@@ -151,6 +399,8 @@ public class StartSceneInterface : BaseUI
         foreach (var btn in allButtons)
         {
             var key = GetButtonKey(btn);
+            if (IsDebugKey(key))
+                continue;
             if (btnContinue == null && IsContinueKey(key))
             {
                 btnContinue = btn;
@@ -178,6 +428,9 @@ public class StartSceneInterface : BaseUI
 
         foreach (var btn in allButtons)
         {
+            var key = GetButtonKey(btn);
+            if (IsDebugKey(key))
+                continue;
             if (btnContinue == null)
             {
                 btnContinue = btn;
@@ -237,5 +490,10 @@ public class StartSceneInterface : BaseUI
     private static bool IsQuitKey(string key)
     {
         return key.Contains("quit") || key.Contains("exit") || key.Contains("退");
+    }
+
+    private static bool IsDebugKey(string key)
+    {
+        return key.Contains("debug") || key.Contains("autoplay") || key.Contains("autoround") || key.Contains("log stats");
     }
 }

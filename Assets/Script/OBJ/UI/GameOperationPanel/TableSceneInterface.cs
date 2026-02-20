@@ -59,11 +59,18 @@ public class TableSceneInterface : BaseUI
             return;
         }
 
+        var dataSet = GlobalUIManager?.allGameUseDataSet;
+        if (dataSet == null || dataSet.CharacterTableBase == null)
+        {
+            Debug.LogError("[Table] Missing AllGameUseDataSet or CharacterTableBase prefab.");
+            return;
+        }
+
         foreach (var offer in offers)
         {
             if (offer == null || offer.NpcData == null) continue;
-            var characterTable = Instantiate(GlobalUIManager.allGameUseDataSet.CharacterTableBase, transform, false);
-            characterTable.Connect(offer, GameFlow);
+            var characterTable = Instantiate(dataSet.CharacterTableBase, transform, false);
+            characterTable.Connect(offer, GameFlow, dataSet);
             if (_allCharacterTable.Contains(characterTable) == false)
                 _allCharacterTable.Add(characterTable);
         }

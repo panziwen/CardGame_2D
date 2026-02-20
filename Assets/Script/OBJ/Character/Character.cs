@@ -77,12 +77,12 @@ public class Character : OBJ
         }
     }
 
-    public void CharacterInit(CharacterData characterData)
+    public void CharacterInit(CharacterData characterData, GameOperation gameOperation)
     {
         Data = characterData;
         Debug.Log($"{CType.ToString()},角色初始化");
         Attribute = new CharacterAttribute();
-        Attribute.Init(Data, this);
+        Attribute.Init(Data, this, gameOperation);
 
         // 根据角色类型设置默认AI等级
         if (IsBoss)
@@ -98,6 +98,12 @@ public class Character : OBJ
         DontDestroyOnLoad(gameObject);
         InitPassiveSkills();
         EventListener();
+    }
+
+    // Backward compatibility for old call sites.
+    public void CharacterInit(CharacterData characterData)
+    {
+        CharacterInit(characterData, null);
     }
 
     private void InitPassiveSkills()

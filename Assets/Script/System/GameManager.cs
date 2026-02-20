@@ -7,6 +7,9 @@ using UnityEngine.SceneManagement;
 
 public class GameManager : CustomSingleton<GameManager>
 {
+    private const string AllGameUseDataSetResourcePath = "DataSet/AllGameUseDataSet";
+    private const string GameOperationResourcePath     = "DataSet/GameOperation";
+
     public  AllGameUseDataSet   allGameUseDataSet;
     public  GameOperation       gameOperation;
     public  TestMono            debug;
@@ -158,29 +161,30 @@ public class GameManager : CustomSingleton<GameManager>
         PoolManager.Prewarm(allGameUseDataSet.FxBettingAction, 4);
         PoolManager.Prewarm(allGameUseDataSet.FxBurnCard, 2);
 
-        GlobalUIManager.I.Init(_sceneFlowController, allGameUseDataSet);
+        GlobalUIManager.I.Init(_sceneFlowController, allGameUseDataSet, gameOperation);
         _sceneFlowController.Init();
-        _tableSystem.Init(allGameUseDataSet);
-        _ai.Init();
+        _tableSystem.Init(allGameUseDataSet, gameOperation);
+        _ai.Init(gameOperation);
         _bettingSystem.Init();
         _gameRule.Init();
         _diceSystem.Init(gameOperation);
         _skillVfxSystem.Init(allGameUseDataSet);
-        _battleAnalyticsSystem.Init();
+        _battleAnalyticsSystem.Init(gameOperation);
         _cardSystem.Init(gameOperation, allGameUseDataSet);
         _turnFlow.Init();
-        Game.Init();
+        Game.Init(gameOperation);
         Input2DRaycastController.I.Init();
     }
 
     private void UtilityInit()
     {
-        CharacterUtility.Init(allGameUseDataSet);
+        CharacterUtility.Init(allGameUseDataSet, gameOperation);
+        OBJAnimationUtil.Configure(gameOperation);
     }
 
     private void DataStreamInit()
     {
-        DataStream.I.Init();
+        DataStream.I.Init(gameOperation);
     }
 
     private void DebugMode()
@@ -195,8 +199,8 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void EnsureRuntimeReferences()
     {
-        allGameUseDataSet ??= AllGameUseDataSet.I;
-        gameOperation ??= GameOperation.I;
+        allGameUseDataSet ??= Resources.Load<AllGameUseDataSet>(AllGameUseDataSetResourcePath);
+        gameOperation ??= Resources.Load<GameOperation>(GameOperationResourcePath);
     }
 
     private static void EnsureMainCameraForBootstrap()

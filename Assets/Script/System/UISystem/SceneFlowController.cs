@@ -65,7 +65,8 @@ public class SceneFlowController : BaseSystem
         var scene = GetSceneName(NextScene);
         if (NextScene == AppScene.World)
         {
-            GlobalUIManager.gamePanel_NotInGame.RefreshProgress();
+            var worldUi = ResolveGlobalUIManager();
+            worldUi?.gamePanel_NotInGame?.RefreshProgress();
         }
 
         if (scene != SceneManager.GetActiveScene().name)

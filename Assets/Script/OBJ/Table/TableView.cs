@@ -11,12 +11,15 @@ public class TableView : OBJ
     public           CardParent        npcCardBoxParent;
     public           bool              isShow;
     private          AllGameUseDataSet _allGameUseData;
+    private          GameOperation     _gameOperation;
     private readonly Dictionary<DiceAttribute, DiceCell> _activeDiceByAttribute = new();
 
     public void Init(AllGameUseDataSet allGameUseData,
+                     GameOperation     gameOperation,
                      Action            onInitComplete = null)
     {
         _allGameUseData = allGameUseData;
+        _gameOperation  = gameOperation;
         CoroutineHost.I.Run(InitRoutine(onInitComplete));
         GlobalEventCenter.TableShow.RemoveListener(OnTableShow);
         GlobalEventCenter.TableShow.AddListener(OnTableShow);
@@ -95,14 +98,14 @@ public class TableView : OBJ
 
         if (_activeDiceByAttribute.TryGetValue(diceAttribute, out var existingDice) && existingDice != null)
         {
-            existingDice.Init(diceAttribute, OnDiceRollResolved);
+            existingDice.Init(diceAttribute, OnDiceRollResolved, _gameOperation);
             return;
         }
 
         var parentTransform = parent != null ? parent.transform : transform;
         var dice = PoolManager.Spawn(_allGameUseData.Dice, parentTransform);
         if (dice == null) return;
-        dice.Init(diceAttribute, OnDiceRollResolved);
+        dice.Init(diceAttribute, OnDiceRollResolved, _gameOperation);
         _activeDiceByAttribute[diceAttribute] = dice;
     }
 
@@ -175,9 +178,9 @@ public class TableView : OBJ
             _activeDiceByAttribute.Remove(targetKey);
     }
 
-    private static float GetDiceRecycleDelay()
+    private float GetDiceRecycleDelay()
     {
-        var op = GameOperation.I;
+        var op = _gameOperation;
         if (op == null) return 0.18f;
         return Mathf.Max(0f, op.DiceVisualRecycleDelay);
     }

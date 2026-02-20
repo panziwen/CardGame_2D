@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,15 +14,67 @@ public class GameSceneInterfaceInGame : BaseUI
     public  TitleBtn      betting;
     public  BetDis        BetDis;
 
+    [Header("Turn Indicator")]
+    [SerializeField] private TMP_Text turnPhaseText;
+    [SerializeField] private TMP_Text turnActorText;
+    [SerializeField] private TMP_Text turnHintSummaryText;
+
+    [Header("Magic/Joker Detail")]
+    [SerializeField] private TMP_Text magicRuleText;
+    [SerializeField] private TMP_Text magicReasonText;
+    [SerializeField] private TMP_Text magicSummaryText;
+
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        if (!EnsureBattleParticipantsReady())
+            return;
+
         InitBtn();
         CharacterIconInit();
         DataStream.I?.EndResumeFromSave();
         GlobalEventCenter.GameStart.Invoke();
         BetDis.InitTxt();
         RefreshData();
+    }
+
+    private bool EnsureBattleParticipantsReady()
+    {
+        var ds = DataStream.I;
+        if (ds == null)
+        {
+            Debug.LogWarning("[GameUI] Enter game scene failed: DataStream is null.");
+            return false;
+        }
+
+        var hasPlayer = ds.PlayerAtt != null;
+        var hasNpc    = ds.NpcAtt != null;
+        if (hasPlayer && hasNpc)
+            return true;
+
+        Debug.LogWarning($"[GameUI] Enter game scene aborted: playerReady={hasPlayer}, npcReady={hasNpc}");
+        if (!hasPlayer)
+            GlobalUIManager.SceneFlow?.LoadScene(AppScene.CharacterSelect);
+        else
+            GlobalUIManager.SceneFlow?.LoadScene(AppScene.World);
+        return false;
+    }
+
+    public override void OnSceneExit()
+    {
+        base.OnSceneExit();
+        if (GlobalUIManager?.magicJokerPanel != null && GlobalUIManager.magicJokerPanel.IsOpen)
+            GlobalUIManager.Close(SceneInterfacePanel.MagicJokerPanel);
+
+        if (dice?.self != null)
+            dice.self.onClick.RemoveListener(DiceEvent);
+        if (magicCard?.self != null)
+            magicCard.self.onClick.RemoveListener(MagicCardEvent);
+        if (betting?.self != null)
+            betting.self.onClick.RemoveListener(BettingEvent);
+
+        if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
+            ds.EventCenter.OnPhaseCompleted.RemoveListener(DisableDiceBtn);
     }
 
     private void InitBtn()
@@ -47,6 +100,9 @@ public class GameSceneInterfaceInGame : BaseUI
         NpcIcon.RefreshData();
         RefreshMagicBtn();
         RefreshBettingBtn();
+        RefreshTurnIndicator();
+        if (GlobalUIManager?.magicJokerPanel != null && GlobalUIManager.magicJokerPanel.IsOpen)
+            GlobalUIManager.magicJokerPanel.RefreshView();
     }
 
     public void RequestRefresh()
@@ -78,8 +134,13 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void CharacterIconInit()
     {
-        PlayerIcon.Init(DataStream.I.PlayerAtt.CharacterName, DataStream.I.PlayerAtt.Data.f_CID, true);
-        NpcIcon.Init(DataStream.I.NpcAtt.CharacterName, DataStream.I.NpcAtt.Data.f_CID, false);
+        var player = DataStream.I?.PlayerAtt;
+        var npc    = DataStream.I?.NpcAtt;
+        if (player == null || npc == null)
+            return;
+
+        PlayerIcon.Init(player.CharacterName, player.Data.f_CID, true);
+        NpcIcon.Init(npc.CharacterName, npc.Data.f_CID, false);
         PlayerIcon.Show();
         NpcIcon.Show();
     }
@@ -108,22 +169,32 @@ public class GameSceneInterfaceInGame : BaseUI
         var player = DataStream.I?.PlayerAtt;
         if (player == null) return;
 
-        if (player.TryUseJokerCard())
+        if (!player.CanUseAnyJoker() && !player.CanUseMagicCardNow())
         {
+            Debug.Log("No usable joker or magic card right now.");
             RefreshMagicBtn();
             return;
         }
 
-        if (!player.CanUseMagicCardNow())
+        if (GlobalUIManager == null)
         {
-            Debug.Log("No usable joker or magic card right now.");
+            QuickUseMagicOrJoker(player);
+            RefreshMagicBtn();
             return;
         }
 
-        if (!player.TryUseMagicCard())
+        var panel = GlobalUIManager.EnsureMagicJokerPanelRuntime();
+        if (panel == null)
         {
-            Debug.Log("Failed to use magic card.");
+            QuickUseMagicOrJoker(player);
+            RefreshMagicBtn();
+            return;
         }
+
+        if (panel.IsOpen)
+            GlobalUIManager.Close(SceneInterfacePanel.MagicJokerPanel);
+        else
+            GlobalUIManager.ShowPanel(SceneInterfacePanel.MagicJokerPanel);
 
         RefreshMagicBtn();
     }
@@ -135,6 +206,9 @@ public class GameSceneInterfaceInGame : BaseUI
         var canUse = player != null && (player.CanUseAnyJoker() || player.CanUseMagicCardNow());
         magicCard.self.interactable = canUse;
         magicCard.self.enabled      = canUse;
+        if (!canUse && GlobalUIManager?.magicJokerPanel != null && GlobalUIManager.magicJokerPanel.IsOpen)
+            GlobalUIManager.Close(SceneInterfacePanel.MagicJokerPanel);
+        RefreshMagicDetail();
     }
 
     private void BettingEvent()
@@ -191,5 +265,196 @@ public class GameSceneInterfaceInGame : BaseUI
         betting.self.enabled      = canUse;
         if (!canUse && GlobalUIManager.bettingPanel.IsOpen)
             GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
+    }
+
+    private void RefreshTurnIndicator()
+    {
+        var ds = DataStream.I;
+        var state = ds?.CurrentState ?? GameState.NotStarted;
+        var phase = ds?.CurrentTurnPhase ?? TurnPhaseExternal.None;
+        var actor = ds?.CurrentTurnActor?.CharacterName;
+        if (string.IsNullOrWhiteSpace(actor))
+            actor = "None";
+
+        var street = BuildStreetLabel(state);
+        var phaseLabel = BuildPhaseLabel(phase);
+        var stateLabel = BuildStateLabel(state);
+
+        if (turnPhaseText != null)
+        {
+            turnPhaseText.text = $"Street: {street} | Phase: {phaseLabel}";
+            turnPhaseText.raycastTarget = false;
+        }
+        if (turnActorText != null)
+        {
+            turnActorText.text = $"Actor: {actor} | State: {stateLabel}";
+            turnActorText.raycastTarget = false;
+        }
+
+        EnsureTurnSummaryTextIfNeeded();
+        if (turnHintSummaryText != null)
+        {
+            turnHintSummaryText.text = $"Street {street} | {phaseLabel} | Actor {actor} | {stateLabel}";
+            turnHintSummaryText.raycastTarget = false;
+        }
+    }
+
+    private void RefreshMagicDetail()
+    {
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        if (player == null)
+        {
+            SetMagicTexts("Magic/Joker: -", "Unavailable: player runtime missing.");
+            return;
+        }
+
+        var magicRemain = Mathf.Max(0, player.MagicCardUsePerBettingTurn - player.MagicUsedThisBettingTurn);
+        var smallRemain = Mathf.Max(0, player.SmallJokerUsePerRoundLimit - player.SmallJokerUsedThisRoundCount);
+        var bigRemain = Mathf.Max(0, player.BigJokerUsePerRoundLimit - player.BigJokerUsedThisRoundCount);
+        var rule =
+            $"Magic {player.MagicCardCount} ({magicRemain}/{player.MagicCardUsePerBettingTurn}) | " +
+            $"Joker S {player.SmallJokerCharges} ({smallRemain}/{player.SmallJokerUsePerRoundLimit}) | " +
+            $"Joker B {player.BigJokerCharges} ({bigRemain}/{player.BigJokerUsePerRoundLimit}) | " +
+            $"+{player.ExtraJokerCount}";
+        var reason = BuildMagicUnavailableReason(player);
+        SetMagicTexts(rule, reason);
+    }
+
+    private string BuildMagicUnavailableReason(CharacterAttribute player)
+    {
+        var ds = DataStream.I;
+        if (player == null || ds == null) return "Unavailable.";
+        if (ds.CurrentTurnPhase != TurnPhaseExternal.Betting) return "Unavailable: not in betting phase.";
+        if (!ds.IsCurrentTurnActor(player)) return "Unavailable: not your turn.";
+        if (player.ActionType is ActionType.Fold or ActionType.AllIn) return "Unavailable: already fold/all-in.";
+
+        if (player.CanUseAnyJoker())
+            return "Action: open Magic panel and use Small/Big Joker.";
+
+        if (player.CanUseMagicCardNow())
+            return "Action: open Magic panel and choose one card to use.";
+
+        if (player.IsSilenced)
+            return "Unavailable: silenced (magic blocked).";
+
+        if (player.MagicCardCount <= 0 && player.ExtraJokerCount <= 0 &&
+            player.SmallJokerCharges <= 0 && player.BigJokerCharges <= 0)
+            return "Unavailable: no magic card or joker charge.";
+
+        if (player.MagicUsedThisBettingTurn >= player.MagicCardUsePerBettingTurn)
+            return "Unavailable: magic use cap reached this betting turn.";
+
+        return "Unavailable.";
+    }
+
+    private static void QuickUseMagicOrJoker(CharacterAttribute player)
+    {
+        if (player == null) return;
+        if (player.TryUseJokerCard()) return;
+        if (player.CanUseMagicCardNow())
+            player.TryUseMagicCard();
+    }
+
+    private void SetMagicTexts(string rule, string reason)
+    {
+        if (magicRuleText != null) magicRuleText.text = rule;
+        if (magicReasonText != null) magicReasonText.text = reason;
+        if (magicRuleText != null) magicRuleText.raycastTarget = false;
+        if (magicReasonText != null) magicReasonText.raycastTarget = false;
+
+        EnsureMagicSummaryTextIfNeeded();
+        if (magicSummaryText != null)
+        {
+            magicSummaryText.text = $"{rule}\n{reason}";
+            magicSummaryText.raycastTarget = false;
+        }
+    }
+
+    private void EnsureTurnSummaryTextIfNeeded()
+    {
+        if (turnHintSummaryText != null) return;
+        if (turnPhaseText != null || turnActorText != null) return;
+
+        var textGo = new GameObject("TurnPhaseIndicator_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textGo.transform.SetParent(transform, false);
+        var rect = (RectTransform)textGo.transform;
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -14f);
+        rect.sizeDelta = new Vector2(760f, 38f);
+
+        turnHintSummaryText = textGo.GetComponent<TextMeshProUGUI>();
+        turnHintSummaryText.alignment = TextAlignmentOptions.Midline;
+        turnHintSummaryText.fontSize = 20f;
+        turnHintSummaryText.enableWordWrapping = false;
+        turnHintSummaryText.raycastTarget = false;
+    }
+
+    private void EnsureMagicSummaryTextIfNeeded()
+    {
+        if (magicSummaryText != null) return;
+        if (magicRuleText != null || magicReasonText != null) return;
+
+        var textGo = new GameObject("MagicJokerDetailSummary_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textGo.transform.SetParent(transform, false);
+        var rect = (RectTransform)textGo.transform;
+        rect.anchorMin = new Vector2(0.5f, 0f);
+        rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 112f);
+        rect.sizeDelta = new Vector2(760f, 74f);
+
+        magicSummaryText = textGo.GetComponent<TextMeshProUGUI>();
+        magicSummaryText.alignment = TextAlignmentOptions.Midline;
+        magicSummaryText.fontSize = 18f;
+        magicSummaryText.enableWordWrapping = true;
+        magicSummaryText.raycastTarget = false;
+    }
+
+    private static string BuildStreetLabel(GameState state)
+    {
+        return state switch
+        {
+            GameState.StartRound or GameState.DealHoleCards or GameState.PreFlopBetting => "PreFlop",
+            GameState.DealFlop or GameState.FlopBetting => "Flop",
+            GameState.DealTurn or GameState.TurnBetting => "Turn",
+            GameState.DealRiver or GameState.RiverBetting => "River",
+            GameState.Showdown => "Showdown",
+            GameState.EndRound => "EndRound",
+            _ => "Setup"
+        };
+    }
+
+    private static string BuildPhaseLabel(TurnPhaseExternal phase)
+    {
+        return phase switch
+        {
+            TurnPhaseExternal.Dice => "Dice",
+            TurnPhaseExternal.Betting => "Betting",
+            _ => "None"
+        };
+    }
+
+    private static string BuildStateLabel(GameState state)
+    {
+        return state switch
+        {
+            GameState.NotStarted => "NotStarted",
+            GameState.StartRound => "StartRound",
+            GameState.DealHoleCards => "DealHoleCards",
+            GameState.PreFlopBetting => "PreFlopBetting",
+            GameState.DealFlop => "DealFlop",
+            GameState.FlopBetting => "FlopBetting",
+            GameState.DealTurn => "DealTurn",
+            GameState.TurnBetting => "TurnBetting",
+            GameState.DealRiver => "DealRiver",
+            GameState.RiverBetting => "RiverBetting",
+            GameState.Showdown => "Showdown",
+            GameState.EndRound => "EndRound",
+            GameState.SomeOneAllIn => "AllInFlow",
+            _ => state.ToString()
+        };
     }
 }

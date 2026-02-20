@@ -8,7 +8,8 @@ public class AISystem : BaseSystem
     private const float InvalidScore      = -999f;
     private const float WeakHandThreshold = 0.45f;
     private const float StrongHandThreshold = 0.75f;
-    private static bool EnableDecisionLog => GameOperation.I != null && GameOperation.I.EnableAIDecisionLog;
+    private GameOperation _gameOperation;
+    private bool EnableDecisionLog => _gameOperation != null && _gameOperation.EnableAIDecisionLog;
 
     private struct AIProfile
     {
@@ -42,8 +43,9 @@ public class AISystem : BaseSystem
         public List<ActionType> LegalActions;
     }
 
-    public void Init()
+    public void Init(GameOperation gameOperation)
     {
+        _gameOperation = gameOperation;
         EventListener();
     }
 
@@ -492,9 +494,9 @@ public class AISystem : BaseSystem
         return bestDice;
     }
 
-    private static AIProfile GetProfile(AILevel level)
+    private AIProfile GetProfile(AILevel level)
     {
-        var op = GameOperation.I;
+        var op = _gameOperation;
         if (op == null)
             return GetFallbackProfile(level);
 

@@ -14,16 +14,18 @@ public class DiceCell : OBJ, IPoolable
     private DiceAttribute  _diceAttribute;
     private Tween          _rollTween;
     private Tween          _previewTween;
+    private float          _rollTime = 1f;
     private Action<DiceCell> _onRollResolved;
     public  Draggable2D    draggable2D;
     public  BelongTo       owner;
     public  DiceAttribute  DiceAttribute => _diceAttribute;
 
-    public void Init(DiceAttribute attribute, Action<DiceCell> onRollResolved = null)
+    public void Init(DiceAttribute attribute, Action<DiceCell> onRollResolved = null, GameOperation gameOperation = null)
     {
         StopRollTweens();
         _diceAttribute = attribute;
         _onRollResolved = onRollResolved;
+        _rollTime = Mathf.Max(0.35f, gameOperation != null ? gameOperation.DiceRollTime : 1f);
         owner = _diceAttribute?.Owner == null
                     ? BelongTo.Public
                     : (_diceAttribute.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
@@ -36,7 +38,7 @@ public class DiceCell : OBJ, IPoolable
     {
         StopRollTweens();
 
-        var rollTime      = Mathf.Max(0.35f, GameOperation.I.DiceRollTime);
+        var rollTime      = _rollTime;
         var previewSides  = Mathf.Max(2, _diceAttribute?.Sides ?? 6);
         var previewWindow = Mathf.Clamp(rollTime / 18f, 0.035f, 0.09f);
         var nextPreviewAt = 0f;
@@ -103,6 +105,7 @@ public class DiceCell : OBJ, IPoolable
         _curFace = null;
         _diceAttribute = null;
         _onRollResolved = null;
+        _rollTime = 1f;
         owner = BelongTo.No;
         transform.rotation = Quaternion.identity;
         transform.localScale = Vector3.one;

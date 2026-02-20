@@ -17,16 +17,19 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  BettingRaise                bettingRaise;
     [SerializeField]  public  UITransition                transition;
     [SerializeField]  public  DicePanel                   dicePanel;
+    [SerializeField]  public  MagicJokerPanel             magicJokerPanel;
     [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
+    [HideInInspector] public  GameOperation               gameOperation;
     public                    SceneFlowController         SceneFlow;
     private                   bool                        _triedBootstrapFromPrefab;
     private                   bool                        _isTearingDown;
     protected override        bool                        ShouldUseDontDestroyOnLoad => false;
 
-    public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet)
+    public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet, GameOperation _gameOperation)
     {
         SceneFlow         = _sceneFlow;
         allGameUseDataSet = _allGameUseDataSet;
+        gameOperation     = _gameOperation;
         EnsureBindings();
     }
 
@@ -46,6 +49,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         bettingPanel?.Hide();
         bettingRaise?.Hide();
         dicePanel?.Hide();
+        magicJokerPanel?.Hide();
     }
 
     public void HideBG()
@@ -91,17 +95,27 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         switch (panel)
         {
             case SceneInterfacePanel.BettingPanel:
+                Close(SceneInterfacePanel.MagicJokerPanel);
                 bettingPanel?.Show();
                 break;
             case SceneInterfacePanel.BettingRaise:
+                Close(SceneInterfacePanel.MagicJokerPanel);
                 bettingRaise?.Show();
                 bettingRaise?.SetBet();
                 break;
             case SceneInterfacePanel.DicePanel:
                 Close(SceneInterfacePanel.BettingPanel);
+                Close(SceneInterfacePanel.MagicJokerPanel);
                 var player = DataStream.I?.PlayerAtt;
                 dicePanel?.SetDice(player?.dicePackger);
                 dicePanel?.Show();
+                break;
+            case SceneInterfacePanel.MagicJokerPanel:
+                Close(SceneInterfacePanel.BettingPanel);
+                Close(SceneInterfacePanel.BettingRaise);
+                Close(SceneInterfacePanel.DicePanel);
+                EnsureMagicJokerPanelRuntime()?.Show();
+                magicJokerPanel?.RefreshView();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
@@ -123,6 +137,9 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             case SceneInterfacePanel.DicePanel:
                 dicePanel?.Hide();
                 break;
+            case SceneInterfacePanel.MagicJokerPanel:
+                magicJokerPanel?.Hide();
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
         }
@@ -136,8 +153,12 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         {
             if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
                 allGameUseDataSet = manager.allGameUseDataSet;
+        }
 
-            allGameUseDataSet ??= AllGameUseDataSet.I;
+        if (gameOperation == null)
+        {
+            if (GameManager.TryGetExisting(out var manager) && manager != null && manager.gameOperation != null)
+                gameOperation = manager.gameOperation;
         }
 
         titlePanel           ??= FindAny<TitleSceneInterface>();
@@ -151,6 +172,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         bettingRaise         ??= FindAny<BettingRaise>();
         transition           ??= FindAny<UITransition>();
         dicePanel            ??= FindAny<DicePanel>();
+        magicJokerPanel      ??= FindAny<MagicJokerPanel>();
 
         if (NeedBootstrapUI() && !_triedBootstrapFromPrefab)
         {
@@ -168,6 +190,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             bettingRaise         ??= FindAny<BettingRaise>();
             transition           ??= FindAny<UITransition>();
             dicePanel            ??= FindAny<DicePanel>();
+            magicJokerPanel      ??= FindAny<MagicJokerPanel>();
         }
 
         if (BG == null)
@@ -196,6 +219,33 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                gamePanel_InGame    == null ||
                gamePanel_NotInGame == null ||
                transition          == null;
+    }
+
+    public MagicJokerPanel EnsureMagicJokerPanelRuntime()
+    {
+        EnsureBindings();
+        if (magicJokerPanel != null) return magicJokerPanel;
+        if (gamePanel_InGame == null) return null;
+
+        magicJokerPanel = gamePanel_InGame.GetComponentInChildren<MagicJokerPanel>(true);
+        if (magicJokerPanel != null) return magicJokerPanel;
+
+        var go = new GameObject("MagicJokerPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image),
+                                typeof(MagicJokerPanel));
+        var rect = go.GetComponent<RectTransform>();
+        rect.SetParent(gamePanel_InGame.transform, false);
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(0f, -10f);
+        rect.sizeDelta = new Vector2(980f, 360f);
+
+        var image = go.GetComponent<Image>();
+        image.color = new Color(0f, 0f, 0f, 0.74f);
+
+        magicJokerPanel = go.GetComponent<MagicJokerPanel>();
+        magicJokerPanel.Hide();
+        return magicJokerPanel;
     }
 
     private void TryBootstrapFromPrefab()
@@ -251,5 +301,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         bettingRaise         = other.bettingRaise;
         transition           = other.transition;
         dicePanel            = other.dicePanel;
+        magicJokerPanel      = other.magicJokerPanel;
     }
 }

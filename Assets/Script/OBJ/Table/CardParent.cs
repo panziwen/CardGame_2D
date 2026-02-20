@@ -21,8 +21,8 @@ public class CardParent : OBJ
     public                                 Vector2 fanOffset       = Vector2.zero; // Offset from pivot
 
     private readonly List<CardBox> allBoxes = new();
-    public           int           CurIndex   => allBoxes.FindAll(d => d.isShow).Count;
-    public           bool          CanSetCard => CurIndex < allBoxes.Count;
+    public int CurIndex => GetOccupiedCount();
+    public bool CanSetCard => FindNextAvailableBoxIndex() >= 0;
 
     protected override void FirstInit()
     {
@@ -121,12 +121,16 @@ public class CardParent : OBJ
 
     public void SetCell(CardCell __cell)
     {
-        var boxIndex = CurIndex;
-        if (boxIndex >= allBoxes.Count)
+        if (__cell == null) return;
+
+        var boxIndex = FindNextAvailableBoxIndex();
+        if (boxIndex < 0)
         {
-            Debug.LogError($"CardParent {gameObject.name} is full! Cannot add more cards. CurIndex: {boxIndex}, Max: {allBoxes.Count}");
+            Debug.LogError(
+                $"CardParent {gameObject.name} has no available box. Occupied: {GetOccupiedCount()}, Max: {allBoxes.Count}");
             return;
         }
+
         var curBox = Show(boxIndex);
         if (curBox == null)
         {
@@ -148,6 +152,33 @@ public class CardParent : OBJ
             4 => Cell5,
             _ => null
         };
+    }
+
+    private int GetOccupiedCount()
+    {
+        var count = 0;
+        for (var i = 0; i < allBoxes.Count; i++)
+        {
+            var box = allBoxes[i];
+            if (box == null) continue;
+            if (box.cell != null)
+                count++;
+        }
+
+        return count;
+    }
+
+    private int FindNextAvailableBoxIndex()
+    {
+        for (var i = 0; i < allBoxes.Count; i++)
+        {
+            var box = allBoxes[i];
+            if (box == null) continue;
+            if (box.cell == null)
+                return i;
+        }
+
+        return -1;
     }
 
     [Button]

@@ -38,29 +38,9 @@ public class UITransition : BaseUI
 
     private IEnumerator FadeAlpha(float from, float to, float duration)
     {
-        if (blackMask == null)
+        if (!IsMaskAlive())
         {
-            // Fallback: if transition mask is missing, continue scene flow directly.
-            if (Mathf.Approximately(to, 0f))
-            {
-                if (_curOP != null) _curOP.allowSceneActivation = true;
-                if (_curOP != null)
-                    while (!_curOP.isDone)
-                        yield return null;
-
-                var flow = ResolveSceneFlow();
-                if (flow != null)
-                    flow.NotifySceneReady();
-
-                _curOP = null;
-            }
-            else if (Mathf.Approximately(to, 1f))
-            {
-                var flow = ResolveSceneFlow();
-                if (flow != null && CoroutineHost.I != null)
-                    CoroutineHost.I.Run(flow.DoLoad());
-            }
-
+            yield return HandleMaskMissingFallback(to);
             yield break;
         }
 
@@ -69,17 +49,29 @@ public class UITransition : BaseUI
 
         color.a         = from;
         blackMask.color = color;
-        if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
+        if (this != null && gameObject != null && !gameObject.activeInHierarchy) gameObject.SetActive(true);
 
         if (duration <= 0f) duration = 0.01f;
 
         while (elapsed < duration)
         {
+            if (!IsMaskAlive())
+            {
+                yield return HandleMaskMissingFallback(to);
+                yield break;
+            }
+
             elapsed += Time.unscaledDeltaTime;
             var t = Mathf.Clamp01(elapsed / duration);
             color.a         = Mathf.Lerp(from, to, t);
             blackMask.color = color;
             yield return null;
+        }
+
+        if (!IsMaskAlive())
+        {
+            yield return HandleMaskMissingFallback(to);
+            yield break;
         }
 
         color.a         = to;
@@ -128,5 +120,34 @@ public class UITransition : BaseUI
             return managerFlow;
 
         return SceneFlowController.Active;
+    }
+
+    private bool IsMaskAlive()
+    {
+        return this != null && gameObject != null && blackMask != null;
+    }
+
+    private IEnumerator HandleMaskMissingFallback(float to)
+    {
+        // Fallback: if transition mask is missing/destroyed, continue scene flow directly.
+        if (Mathf.Approximately(to, 0f))
+        {
+            if (_curOP != null) _curOP.allowSceneActivation = true;
+            if (_curOP != null)
+                while (!_curOP.isDone)
+                    yield return null;
+
+            var flow = ResolveSceneFlow();
+            if (flow != null)
+                flow.NotifySceneReady();
+
+            _curOP = null;
+        }
+        else if (Mathf.Approximately(to, 1f))
+        {
+            var flow = ResolveSceneFlow();
+            if (flow != null && CoroutineHost.I != null)
+                CoroutineHost.I.Run(flow.DoLoad());
+        }
     }
 }

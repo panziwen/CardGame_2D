@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class BetDis : BaseUI
 {
@@ -16,8 +18,15 @@ public class BetDis : BaseUI
     public TMP_Text skillTrace;
     public TMP_Text dealerState;
     public TMP_Text notDealerState;
+    [Header("Skill Toast")]
+    [SerializeField] private RectTransform skillToastRoot;
+    [SerializeField] private TMP_Text      skillToastText;
+    [SerializeField] private float         skillToastDuration = 1.4f;
+    [SerializeField] private int           skillToastMaxQueue = 10;
     public int      skillTraceMaxLines = 6;
     private readonly Queue<string> _skillLines = new();
+    private readonly Queue<string> _skillToastQueue = new();
+    private Coroutine _skillToastRoutine;
 
     private void OnEnable()
     {
@@ -39,11 +48,17 @@ public class BetDis : BaseUI
         GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
         GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
         GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        EnsureSkillToastIfNeeded();
+        if (skillToastRoot != null)
+            skillToastRoot.gameObject.SetActive(false);
         RefreshDice();
     }
 
     private void OnDisable()
     {
+        StopToastRoutine();
+        if (skillToastRoot != null)
+            skillToastRoot.gameObject.SetActive(false);
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
         var ec = ds.EventCenter;
         ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
@@ -86,8 +101,8 @@ public class BetDis : BaseUI
             dealerBet.text     = player.CurrentBet.ToString();
             notDealerName.text = BuildDisplayName(npc);
             notDealerBet.text  = npc.CurrentBet.ToString();
-            if (dealerState != null) dealerState.text       = BuildStatusText(player);
-            if (notDealerState != null) notDealerState.text = BuildStatusText(npc);
+            if (dealerState != null) dealerState.text       = UIStatusTokenBuilder.BuildBadge(player);
+            if (notDealerState != null) notDealerState.text = UIStatusTokenBuilder.BuildBadge(npc);
         }
         else
         {
@@ -95,8 +110,8 @@ public class BetDis : BaseUI
             notDealerBet.text  = player.CurrentBet.ToString();
             dealerName.text    = BuildDisplayName(npc);
             dealerBet.text     = npc.CurrentBet.ToString();
-            if (dealerState != null) dealerState.text       = BuildStatusText(npc);
-            if (notDealerState != null) notDealerState.text = BuildStatusText(player);
+            if (dealerState != null) dealerState.text       = UIStatusTokenBuilder.BuildBadge(npc);
+            if (notDealerState != null) notDealerState.text = UIStatusTokenBuilder.BuildBadge(player);
         }
 
         total.text = MainPotLabel + $"{DataStream.I.CurGameSaveData.MainPot}";
@@ -123,6 +138,7 @@ public class BetDis : BaseUI
     private void OnPublicJokerTriggered(JokerKind kind)
     {
         AppendTraceLine($"EVT:PublicJoker/{kind} | 双方鬼牌次数+1");
+        PushSkillToast($"Public Joker: {kind}");
     }
 
     private void OnBeforeSkillEffect(SkillTriggerContext context)
@@ -185,6 +201,8 @@ public class BetDis : BaseUI
 
         var line = $"{stage}:{context.Timing} | {source} | {actor} | {context.GameState}";
         AppendTraceLine(line);
+        if (stage is "TRG" or "EFF")
+            PushSkillToast(BuildToastMessage(context, actor, source));
     }
 
     private void AppendTraceLine(string line)
@@ -212,38 +230,104 @@ public class BetDis : BaseUI
             skillTrace.text = "";
     }
 
+    private static string BuildToastMessage(SkillTriggerContext context, string actor, string source)
+    {
+        if (context == null) return "Skill triggered";
+        var timing = context.Timing.ToString();
+        return $"{actor}: {source} ({timing})";
+    }
+
+    private void PushSkillToast(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return;
+        EnsureSkillToastIfNeeded();
+        if (skillToastRoot == null || skillToastText == null) return;
+
+        _skillToastQueue.Enqueue(message);
+        while (_skillToastQueue.Count > Mathf.Max(1, skillToastMaxQueue))
+            _skillToastQueue.Dequeue();
+
+        if (_skillToastRoutine == null)
+            _skillToastRoutine = StartCoroutine(DrainToastQueue());
+    }
+
+    private System.Collections.IEnumerator DrainToastQueue()
+    {
+        while (_skillToastQueue.Count > 0)
+        {
+            var message = _skillToastQueue.Dequeue();
+            if (skillToastRoot == null || skillToastText == null)
+            {
+                yield return null;
+                continue;
+            }
+
+            skillToastText.text = message;
+            skillToastRoot.gameObject.SetActive(true);
+            yield return new WaitForSeconds(Mathf.Max(0.4f, skillToastDuration));
+        }
+
+        if (skillToastRoot != null)
+            skillToastRoot.gameObject.SetActive(false);
+        _skillToastRoutine = null;
+    }
+
+    private void StopToastRoutine()
+    {
+        if (_skillToastRoutine != null)
+        {
+            StopCoroutine(_skillToastRoutine);
+            _skillToastRoutine = null;
+        }
+
+        _skillToastQueue.Clear();
+    }
+
+    private void EnsureSkillToastIfNeeded()
+    {
+        if (skillToastRoot != null && skillToastText != null) return;
+        if (skillTrace == null) return;
+
+        if (skillToastRoot == null)
+        {
+            var rootGo = new GameObject("SkillToastPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            rootGo.transform.SetParent(transform, false);
+            skillToastRoot = (RectTransform)rootGo.transform;
+            skillToastRoot.anchorMin = new Vector2(0.5f, 1f);
+            skillToastRoot.anchorMax = new Vector2(0.5f, 1f);
+            skillToastRoot.pivot = new Vector2(0.5f, 1f);
+            skillToastRoot.anchoredPosition = new Vector2(0f, -10f);
+            skillToastRoot.sizeDelta = new Vector2(980f, 56f);
+
+            var bg = rootGo.GetComponent<Image>();
+            bg.color = new Color(0f, 0f, 0f, 0.72f);
+            bg.raycastTarget = false;
+        }
+
+        if (skillToastText == null)
+        {
+            var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGo.transform.SetParent(skillToastRoot, false);
+            var rect = (RectTransform)textGo.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(16f, 8f);
+            rect.offsetMax = new Vector2(-16f, -8f);
+
+            skillToastText = textGo.GetComponent<TextMeshProUGUI>();
+            skillToastText.alignment = TextAlignmentOptions.Midline;
+            skillToastText.fontSize = 22f;
+            skillToastText.enableWordWrapping = true;
+            skillToastText.raycastTarget = false;
+            skillToastText.text = string.Empty;
+        }
+    }
+
     private static string BuildDisplayName(CharacterAttribute attr)
     {
         if (attr == null) return "-";
         return
             $"{attr.CharacterName} [M{attr.MagicCardCount} J(S{attr.SmallJokerCharges}/B{attr.BigJokerCharges}/+{attr.ExtraJokerCount})]";
-    }
-
-    private static string BuildStatusText(CharacterAttribute attr)
-    {
-        if (attr == null) return "-";
-        var sb = new StringBuilder();
-
-        void Add(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return;
-            if (sb.Length > 0) sb.Append(" | ");
-            sb.Append(text);
-        }
-
-        if (attr.IsSilenced || attr.SilenceRoundsPending > 0 || attr.SilenceRoundsRemaining > 0)
-            Add($"Silence:{System.Math.Max(attr.SilenceRoundsRemaining, attr.SilenceRoundsPending)}");
-        if (attr.OnlyCall) Add("OnlyCall");
-        if (attr.LockedGame || attr.LockedGamePending) Add("Locked");
-        if (attr.IsSkipNextTurn || attr.SkipNextTurnPending) Add("SkipTurn");
-        if (attr.ForceNextDiceBad || attr.ForceNextDiceBadPending) Add("ForcedBadDice");
-        if (attr.ConvertBadToGood) Add("Bad->Good");
-        if (attr.LoseVision || attr.LoseVisionPending) Add("LoseVision");
-        if (attr.LuckBonus != 0) Add($"Luck:{attr.LuckBonus:+#;-#;0}");
-        if (attr.NextDiceBonus > 0) Add($"Dice+{attr.NextDiceBonus}");
-        if (attr.MisfortuneImmunityRate > 0f) Add($"Immune:{attr.MisfortuneImmunityRate:P0}");
-
-        return sb.Length == 0 ? "-" : sb.ToString();
     }
 }
 

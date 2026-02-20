@@ -38,18 +38,26 @@ public class CharacterTableParent : OBJ
 {
     private GameFlow           _gameFlow;
     private TableChallengeInfo _challengeInfo;
+    private AllGameUseDataSet  _allGameUseDataSet;
     public  CharacterTable     cell;
 
-    public void Connect(TableChallengeInfo info, GameFlow gameFlow)
+    public void Connect(TableChallengeInfo info, GameFlow gameFlow, AllGameUseDataSet allGameUseDataSet)
     {
-        _challengeInfo = info;
-        _gameFlow      = gameFlow;
+        _challengeInfo    = info;
+        _gameFlow         = gameFlow;
+        _allGameUseDataSet = allGameUseDataSet;
         if (cell != null)
-            cell.Init(_challengeInfo, _gameFlow, this);
+            cell.Init(_challengeInfo, _gameFlow, this, _allGameUseDataSet);
     }
 
     // Backward compatibility for old call sites.
-    public void Connect(CharacterData characterData, GameFlow gameFlow)
+    public void Connect(TableChallengeInfo info, GameFlow gameFlow)
+    {
+        Connect(info, gameFlow, null);
+    }
+
+    // Backward compatibility for old call sites.
+    public void Connect(CharacterData characterData, GameFlow gameFlow, AllGameUseDataSet allGameUseDataSet = null)
     {
         var fallback = new TableChallengeInfo
         {
@@ -62,6 +70,6 @@ public class CharacterTableParent : OBJ
             IsBossTable = false,
             BossPointRequirement = 0
         };
-        Connect(fallback, gameFlow);
+        Connect(fallback, gameFlow, allGameUseDataSet);
     }
 }

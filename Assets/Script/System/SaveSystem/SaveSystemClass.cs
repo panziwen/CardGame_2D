@@ -47,6 +47,7 @@ public partial class SaveSystemClass
             WorldProgress.LastChapterRewardBossToken     = Mathf.Max(0,   WorldProgress.LastChapterRewardBossToken);
             WorldProgress.LastChapterFrom                = Mathf.Max(1,   WorldProgress.LastChapterFrom);
             WorldProgress.LastChapterTo                  = Mathf.Max(1,   WorldProgress.LastChapterTo);
+            WorldProgress.LastRoundIndex                = Mathf.Max(0,   WorldProgress.LastRoundIndex);
             MetaProgress.EnsureValid();
         }
     }
@@ -338,6 +339,9 @@ public partial class SaveSystemClass
         public bool LastBattleWasBoss;      // True if last settled battle was boss table.
         public int  LastBattleStake = 0;    // Stake of last settled battle.
         public int  LastBattlePower = 0;    // Power tier of last settled battle.
+        public int  LastRoundPlayerChipDelta = 0; // Player chips delta in last round.
+        public int  LastRoundNpcChipDelta    = 0; // NPC chips delta in last round.
+        public int  LastRoundIndex           = 0; // 1-based round index within current challenge.
 
         public string LastBankruptResolution = string.Empty; // "LowSecurity" / "RestartChapter" / empty.
 

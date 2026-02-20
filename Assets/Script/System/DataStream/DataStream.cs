@@ -39,6 +39,7 @@ public class DataStream : CustomSingleton<DataStream>
     [HideInInspector] public SaveSystemClass.GameSettingSaveData GameSetting = new();
     [HideInInspector] public SaveSystemClass.WorldProgressSaveData WorldProgress = new();
     [HideInInspector] public SaveSystemClass.MetaProgressSaveData MetaProgress = new();
+    private GameOperation _gameOperation;
 
     public SaveSystemClass.CharacterSaveData PlayerSaveData
     {
@@ -60,8 +61,9 @@ public class DataStream : CustomSingleton<DataStream>
         set => _npcSaveData = value;
     }
 
-    public void Init()
+    public void Init(GameOperation gameOperation)
     {
+        _gameOperation = gameOperation;
         EventListener();
     }
 
@@ -191,7 +193,7 @@ public class DataStream : CustomSingleton<DataStream>
             MetaProgress.TotalLowSecurityTriggered++;
             MarkSaveDirty();
             SaveSystemSever.I?.Save(force: true);
-            if (GameOperation.I != null && GameOperation.I.EnableRoundMetricsLog)
+            if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
                 Debug.Log(BuildMetaStatsSummary());
             return $"LowSecurity activated: chips {before} -> {player.Chips}, penaltyMatches=2.";
         }
@@ -208,7 +210,7 @@ public class DataStream : CustomSingleton<DataStream>
         player.Chips = Mathf.Max(minStake, 300);
         MarkSaveDirty();
         SaveSystemSever.I?.Save(force: true);
-        if (GameOperation.I != null && GameOperation.I.EnableRoundMetricsLog)
+        if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildMetaStatsSummary());
         return $"ChapterRestart triggered: chapter={chapterBefore}, chips reset to {player.Chips}.";
     }
@@ -279,7 +281,7 @@ public class DataStream : CustomSingleton<DataStream>
         RecordTableSettlement(WorldProgress.CurrentStake, WorldProgress.CurrentPower, WorldProgress.CurrentIsBoss, playerWin,
                               draw);
         TryAutoUnlockByCurrency();
-        if (GameOperation.I != null && GameOperation.I.EnableRoundMetricsLog)
+        if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildMetaStatsSummary());
 
         WorldProgress.ClearChallenge();
@@ -298,7 +300,7 @@ public class DataStream : CustomSingleton<DataStream>
         if (allMagic == null || allMagic.Count == 0)
             return new List<SkillData>();
 
-        var restrictByUnlock = GameOperation.I != null && GameOperation.I.RestrictMagicByUnlock;
+        var restrictByUnlock = _gameOperation != null && _gameOperation.RestrictMagicByUnlock;
         if (!restrictByUnlock)
             return allMagic;
 
@@ -315,7 +317,7 @@ public class DataStream : CustomSingleton<DataStream>
 
     public bool IsDiceUnlocked(DiceType diceType)
     {
-        var restrictByUnlock = GameOperation.I != null && GameOperation.I.RestrictDiceByUnlock;
+        var restrictByUnlock = _gameOperation != null && _gameOperation.RestrictDiceByUnlock;
         if (!restrictByUnlock)
             return true;
 
@@ -398,7 +400,7 @@ public class DataStream : CustomSingleton<DataStream>
 
     public void TryAutoUnlockByCurrency()
     {
-        var op = GameOperation.I;
+        var op = _gameOperation;
         if (op == null || !op.EnableAutoUnlockByCurrency) return;
 
         EnsureMetaProgressInitialized(markDirtyIfChanged: false);
@@ -583,7 +585,7 @@ public class DataStream : CustomSingleton<DataStream>
 
         if (MetaProgress.UnlockedMagicSkillIds.Count == 0 && DBTool.AllMagicSkillSkillData != null)
         {
-            var defaultCount = Mathf.Max(1, GameOperation.I?.DefaultInitialMagicUnlockCount ?? 8);
+            var defaultCount = Mathf.Max(1, _gameOperation?.DefaultInitialMagicUnlockCount ?? 8);
             foreach (var data in DBTool.AllMagicSkillSkillData
                          .Where(d => d != null && string.IsNullOrWhiteSpace(d.f_ID) == false)
                          .OrderBy(d => d.f_ID)
@@ -740,7 +742,7 @@ public class DataStream : CustomSingleton<DataStream>
 
     private int CalculateRpReward(bool playerWin, bool draw)
     {
-        var op = GameOperation.I;
+        var op = _gameOperation;
         var stake = Mathf.Max(0, WorldProgress.CurrentStake);
         var power = Mathf.Clamp(WorldProgress.CurrentPower, 1, 5);
         var stakeFactor = op?.MetaRpStakeFactor ?? 0.03f;
@@ -766,7 +768,7 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (!WorldProgress.CurrentIsBoss) return 0;
 
-        var op = GameOperation.I;
+        var op = _gameOperation;
         if (playerWin) return Mathf.Max(0, op?.MetaBossWinToken ?? 1);
         if (draw) return Mathf.Max(0, op?.MetaBossDrawToken ?? 0);
         return Mathf.Max(0, op?.MetaBossLoseToken ?? 0);
@@ -783,7 +785,7 @@ public class DataStream : CustomSingleton<DataStream>
         var chapter = Mathf.Max(1, WorldProgress.Chapter);
         if (WorldProgress.BossUnlockRewardClaimedChapter == chapter) return;
 
-        var op = GameOperation.I;
+        var op = _gameOperation;
         if (op == null || !op.EnableBossUnlockReward) return;
 
         var rp = Mathf.Max(0, op.BossUnlockRewardRp);
@@ -807,7 +809,7 @@ public class DataStream : CustomSingleton<DataStream>
 
         if (chapterAfter <= chapterBefore) return;
 
-        var op = GameOperation.I;
+        var op = _gameOperation;
         if (op == null || !op.EnableChapterAdvanceReward) return;
 
         var rp = 0;

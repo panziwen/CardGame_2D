@@ -1,15 +1,22 @@
-﻿using System;
+using System;
+using TMPro;
 using UnityEngine;
 
 public class BettingPanel : BaseUI
 {
-    [SerializeField] private TitleBtn  Check;
-    [SerializeField] private TitleBtn  Call;
-    [SerializeField] private TitleBtn  Raise;
-    [SerializeField] private TitleBtn  Fold;
-    [SerializeField] private TitleBtn  AllIn;
-    private                  Character self => DataStream.I.Player;
-    // private                  BettingSystem _bettingSystem;
+    [SerializeField] private TitleBtn Check;
+    [SerializeField] private TitleBtn Call;
+    [SerializeField] private TitleBtn Raise;
+    [SerializeField] private TitleBtn Fold;
+    [SerializeField] private TitleBtn AllIn;
+
+    [Header("Rule Hints")]
+    [SerializeField] private TMP_Text toCallHintText;
+    [SerializeField] private TMP_Text minRaiseHintText;
+    [SerializeField] private TMP_Text unavailableReasonText;
+    [SerializeField] private TMP_Text bettingHintSummaryText;
+
+    private Character self => DataStream.I.Player;
 
     public override void Show()
     {
@@ -19,10 +26,11 @@ public class BettingPanel : BaseUI
 
     private bool CanActNow()
     {
-        var playerAttr = DataStream.I?.PlayerAtt;
+        var ds = DataStream.I;
+        var playerAttr = ds?.PlayerAtt;
         if (self == null || self.Enemy == null || playerAttr == null) return false;
-        if (DataStream.I.CurrentTurnPhase != TurnPhaseExternal.Betting) return false;
-        if (!DataStream.I.IsCurrentTurnActor(playerAttr)) return false;
+        if (ds.CurrentTurnPhase != TurnPhaseExternal.Betting) return false;
+        if (!ds.IsCurrentTurnActor(playerAttr)) return false;
         if (playerAttr.HasActed) return false;
         if (playerAttr.ActionType is ActionType.Fold or ActionType.AllIn) return false;
         return true;
@@ -37,27 +45,26 @@ public class BettingPanel : BaseUI
             Raise.gameObject.SetActive(false);
             Fold.gameObject.SetActive(false);
             AllIn.gameObject.SetActive(false);
+            SetHintTexts("ToCall: -", "MinRaise: -", BuildCannotActReason());
             return;
         }
 
-        var myBet    = self.Attribute.CurrentBet;
+        var myBet = self.Attribute.CurrentBet;
         var enemyBet = self.Enemy.Attribute.CurrentBet;
-        var toCall   = Math.Max(0, enemyBet - myBet);
+        var toCall = Math.Max(0, enemyBet - myBet);
+        var minRaise = Math.Max(1, DataStream.I?.CurGameSaveData?.MinRaise ?? 1);
 
-        // Check 仅在无需补注时可见
         Check.gameObject.SetActive(toCall <= 0);
-
-        // Call 仅在需要补注且有筹码时可见
         Call.gameObject.SetActive(toCall > 0 && self.Chips > 0);
-
-        // Raise 仅在有多于跟注筹码时可见（可加注）
         Raise.gameObject.SetActive(!self.Attribute.OnlyCall && self.Chips > toCall);
-
-        // Fold 在轮到行动时始终可用
         Fold.gameObject.SetActive(true);
-
-        // AllIn 仅在有筹码时可见
         AllIn.gameObject.SetActive(self.Chips > 0 && !self.Attribute.OnlyCall);
+
+        SetHintTexts(
+            $"ToCall: {toCall}",
+            $"MinRaise: {minRaise}",
+            BuildActionHintReason(toCall)
+        );
     }
 
     protected override void Init()
@@ -82,7 +89,6 @@ public class BettingPanel : BaseUI
 
     private void CallEvent()
     {
-        // 设置为需要补齐的注额（对手当前下注 - 我已下注）
         var toCall = Math.Max(0, self.Enemy.CurrentBet - self.CurrentBet);
         self.WantToBet = toCall;
         SetAction(ActionType.Call);
@@ -121,12 +127,10 @@ public class BettingPanel : BaseUI
             case ActionType.Check:
                 ClosePanel();
                 GlobalEventCenter.BettingSystemCheck.Invoke(self);
-                // _bettingSystem.Check(self);
                 break;
             case ActionType.Call:
                 ClosePanel();
                 GlobalEventCenter.BettingSystemCall.Invoke(self);
-                // _bettingSystem.Call(self);
                 break;
             case ActionType.Raise:
                 ClosePanel();
@@ -135,16 +139,70 @@ public class BettingPanel : BaseUI
             case ActionType.Fold:
                 ClosePanel();
                 GlobalEventCenter.BettingSystemFold.Invoke(self);
-                // _bettingSystem.Fold(self);
                 break;
             case ActionType.AllIn:
                 ClosePanel();
                 GlobalEventCenter.BettingSystemAllIn.Invoke(self);
-                // _bettingSystem.AllIn(self);
                 break;
             case ActionType.None:
             default:
                 break;
         }
+    }
+
+    private string BuildCannotActReason()
+    {
+        var ds = DataStream.I;
+        var playerAttr = ds?.PlayerAtt;
+        if (self == null || self.Enemy == null || playerAttr == null) return "Unavailable: missing runtime actor.";
+        if (ds.CurrentTurnPhase != TurnPhaseExternal.Betting) return "Unavailable: not in betting phase.";
+        if (!ds.IsCurrentTurnActor(playerAttr)) return "Unavailable: not your turn.";
+        if (playerAttr.HasActed) return "Unavailable: action already used.";
+        if (playerAttr.ActionType is ActionType.Fold or ActionType.AllIn) return "Unavailable: actor already fold/all-in.";
+        return "Unavailable.";
+    }
+
+    private string BuildActionHintReason(int toCall)
+    {
+        if (self == null || self.Enemy == null) return "Unavailable.";
+        if (self.Attribute.OnlyCall) return "Raise disabled: OnlyCall status.";
+        if (self.Chips <= toCall) return "Raise disabled: chips not enough after call.";
+        if (toCall > 0) return $"Need {toCall} chips to call.";
+        return "You can check or raise now.";
+    }
+
+    private void SetHintTexts(string toCall, string minRaise, string reason)
+    {
+        if (toCallHintText != null) toCallHintText.text = toCall;
+        if (minRaiseHintText != null) minRaiseHintText.text = minRaise;
+        if (unavailableReasonText != null) unavailableReasonText.text = reason;
+        if (toCallHintText != null) toCallHintText.raycastTarget = false;
+        if (minRaiseHintText != null) minRaiseHintText.raycastTarget = false;
+        if (unavailableReasonText != null) unavailableReasonText.raycastTarget = false;
+
+        EnsureHintSummaryIfNeeded();
+        if (bettingHintSummaryText != null)
+            bettingHintSummaryText.text = $"{toCall} | {minRaise}\n{reason}";
+    }
+
+    private void EnsureHintSummaryIfNeeded()
+    {
+        if (bettingHintSummaryText != null) return;
+        if (toCallHintText != null || minRaiseHintText != null || unavailableReasonText != null) return;
+
+        var textGo = new GameObject("BettingHintSummary_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textGo.transform.SetParent(transform, false);
+        var rect = (RectTransform)textGo.transform;
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -24f);
+        rect.sizeDelta = new Vector2(640f, 78f);
+
+        bettingHintSummaryText = textGo.GetComponent<TextMeshProUGUI>();
+        bettingHintSummaryText.alignment = TextAlignmentOptions.Midline;
+        bettingHintSummaryText.fontSize = 20f;
+        bettingHintSummaryText.enableWordWrapping = true;
+        bettingHintSummaryText.raycastTarget = false;
     }
 }

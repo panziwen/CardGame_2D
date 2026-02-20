@@ -180,6 +180,7 @@ public class DiceFace : BaseSystem
     public int           FaceValue     { get; }
     public TriggerEvent  TriggerEvent  { get; private set; }
     public TriggerTiming TriggerTiming { get; private set; }
+    public SkillData     SkillData     => _skillData;
 
     public void InitData(SkillData skillData, DiceAttribute p)
     {

@@ -3,6 +3,10 @@
 更新时间：2026-02-18
 目标：你先做UI，我这边后续按该清单接脚本绑定与事件。
 
+> 记录（2026-02-20）：
+> 当前 UI 功能已可用，但存在部分尺寸/位置遮挡问题（会挡按钮）。
+> 先继续完成功能联动，布局细调留到后续统一做一轮 `UI Layout Pass`。
+
 ## 1. 已有UI（可直接复用）
 - 场景基础切换：`Assets/Script/System/UISystem/GlobalUIManager.cs`
 - 标题/开始：`Assets/Script/OBJ/UI/GameOperationPanel/TitleSceneInterface.cs`、`Assets/Script/OBJ/UI/GameOperationPanel/StartSceneInterface.cs`
@@ -131,6 +135,15 @@
 - `BetDis.BuildStatusText(...)`
 
 ## 4. P2（后续系统预留UI坑位）
+> 执行记录（2026-02-20）：
+> 已从第4步开始，先完成资源/解锁的第一阶段联动：
+> - 世界大厅已接入 `MetaUnlockPanel`（RP/BossToken、解锁按钮、自动解锁、刷新）
+> - 已打通 `DataStream` 解锁接口（角色/魔法/骰子/自动解锁）
+> - 已显示最近 Boss 解锁奖励、章节奖励摘要
+> - 已补 `ChapterRewardPopup`（章节升级/解锁奖励弹窗）
+> - 已补开始菜单 `DebugEntry`（AutoPlay、AutoRound、Log Stats）
+> 备注：尺寸和位置先不细调，统一留到后续 `UI Layout Pass`。
+
 - 场外解锁系统UI：
 - 角色解锁
 - 骰子解锁与入池管理

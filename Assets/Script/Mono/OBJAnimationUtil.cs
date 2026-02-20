@@ -8,8 +8,14 @@ using UnityEngine;
 public static class OBJAnimationUtil
 {
     private static          Dictionary<BelongTo, List<CardCell>> characterCards  = new();
+    private static          GameOperation                         _gameOperation;
     public static           float                                duration        = 0.5f; // 翻转耗时
     private static readonly HashSet<CardCell>                    s_FlippingCards = new();
+
+    public static void Configure(GameOperation gameOperation)
+    {
+        _gameOperation = gameOperation;
+    }
 
     /// <summary>
     /// 单张卡牌翻转动画（保持 XZ 轴锁定）
@@ -96,9 +102,9 @@ public static class OBJAnimationUtil
         var rt = card.box.transform as RectTransform;
         if (rt == null) return null;
 
-        if (from == Vector2.zero && GameOperation.I != null)
+        if (from == Vector2.zero && _gameOperation != null)
         {
-            from = GameOperation.I.DealStartPos;
+            from = _gameOperation.DealStartPos;
         }
 
         // 目标位优先使用当前槽位坐标；若调用方明确传入 to，则使用 to
@@ -238,9 +244,8 @@ public static class OBJAnimationUtil
         if (owner == BelongTo.Public) return;
 
         var count      = cards.Count;
-        var op         = GameOperation.I;
-        var maxAngle   = op.maxAngle;
-        var duration   = op.CardDuration;
+        var maxAngle   = _gameOperation != null ? _gameOperation.maxAngle : 60f;
+        var duration   = _gameOperation != null ? _gameOperation.CardDuration : 0.3f;
         var angleStep  = count > 1 ? maxAngle / (count - 1) : 0f;
         var startAngle = -maxAngle / 2f;
 

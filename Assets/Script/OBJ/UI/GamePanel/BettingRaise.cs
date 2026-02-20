@@ -9,9 +9,12 @@ public class BettingRaise : BaseUI
     [SerializeField] private TitleBtn      Sub;
     [SerializeField] private TitleBtn      Confirm;
     [SerializeField] private TitleBtn      Back;
+    [Header("Raise Hints")]
+    [SerializeField] private TMP_Text      raiseRuleText;
+    [SerializeField] private TMP_Text      raiseReasonText;
+    [SerializeField] private TMP_Text      raiseSummaryText;
     private                  int           _minBet;
     private                  int           _curBet;
-    private                  bool          CantAddOrSub => GetMaxRaiseAmount() <= _minBet;
 
     private bool CanRaiseNow()
     {
@@ -61,51 +64,30 @@ public class BettingRaise : BaseUI
     {
         if (!CanRaiseNow())
         {
+            UpdateRaiseHint();
             ClosePanel();
             return;
         }
 
-        _minBet  = DataStream.I.CurGameSaveData.MinRaise;
+        _minBet = Mathf.Max(1, DataStream.I.CurGameSaveData.MinRaise);
         var maxRaise = GetMaxRaiseAmount();
-        _curBet  = maxRaise >= _minBet ? _minBet : maxRaise;
-        txt.text = _curBet.ToString();
+        _curBet = Mathf.Clamp(_curBet <= 0 ? _minBet : _curBet, _minBet, Mathf.Max(_minBet, maxRaise));
+        UpdateRaiseUI();
     }
 
     private void AddEvent()
     {
-        if (CantAddOrSub)
-        {
-            //todo 标记
-            return;
-        }
-
-        _curBet += _minBet;
+        if (!CanRaiseNow()) return;
         var maxRaise = GetMaxRaiseAmount();
-        if (_curBet >= maxRaise)
-        {
-            _curBet = maxRaise;
-        }
-
-        txt.text = _curBet.ToString();
-        GlobalUIManager.gamePanel_InGame.PlayerIcon.RefreshChips(_minBet);
+        _curBet = Mathf.Min(maxRaise, _curBet + _minBet);
+        UpdateRaiseUI();
     }
 
     private void SubEvent()
     {
-        if (CantAddOrSub)
-        {
-            //todo 标记
-            return;
-        }
-
-        _curBet -= _minBet;
-        if (_curBet <= _minBet)
-        {
-            _curBet = _minBet;
-        }
-
-        txt.text = _curBet.ToString();
-        GlobalUIManager.gamePanel_InGame.PlayerIcon.RefreshChips(_minBet);
+        if (!CanRaiseNow()) return;
+        _curBet = Mathf.Max(_minBet, _curBet - _minBet);
+        UpdateRaiseUI();
     }
 
     private void ConfirmEvent()
@@ -131,7 +113,78 @@ public class BettingRaise : BaseUI
 
     private void ClosePanel()
     {
+        GlobalUIManager?.gamePanel_InGame?.PlayerIcon?.RefreshData();
         GlobalUIManager.Close(SceneInterfacePanel.BettingRaise);
         GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
+    }
+
+    private void UpdateRaiseUI()
+    {
+        var maxRaise = Mathf.Max(_minBet, GetMaxRaiseAmount());
+        _curBet = Mathf.Clamp(_curBet, _minBet, maxRaise);
+        if (txt != null)
+            txt.text = _curBet.ToString();
+
+        if (Add?.self != null)
+            Add.self.interactable = _curBet + _minBet <= maxRaise;
+        if (Sub?.self != null)
+            Sub.self.interactable = _curBet - _minBet >= _minBet;
+        if (Confirm?.self != null)
+            Confirm.self.interactable = _curBet > 0;
+
+        UpdateRaiseHint();
+        GlobalUIManager?.gamePanel_InGame?.PlayerIcon?.RefreshChips(_curBet);
+    }
+
+    private void UpdateRaiseHint()
+    {
+        var toCall = GetToCall();
+        var minRaise = Mathf.Max(1, DataStream.I?.CurGameSaveData?.MinRaise ?? 1);
+        var maxRaise = Mathf.Max(0, GetMaxRaiseAmount());
+        var rule = $"ToCall: {toCall} | MinRaise: {minRaise} | MaxRaise: {maxRaise}";
+        var reason = CanRaiseNow() ? "Raise available." : BuildCannotRaiseReason();
+
+        if (raiseRuleText != null)
+            raiseRuleText.text = rule;
+        if (raiseReasonText != null)
+            raiseReasonText.text = reason;
+
+        EnsureRaiseSummaryIfNeeded();
+        if (raiseSummaryText != null)
+            raiseSummaryText.text = $"{rule}\n{reason}";
+    }
+
+    private string BuildCannotRaiseReason()
+    {
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        if (self == null || self.Enemy == null || player == null) return "Unavailable: runtime actor missing.";
+        if (ds.CurrentTurnPhase != TurnPhaseExternal.Betting) return "Unavailable: not in betting phase.";
+        if (!ds.IsCurrentTurnActor(player)) return "Unavailable: not your turn.";
+        if (player.HasActed) return "Unavailable: action already used.";
+        if (player.ActionType is ActionType.Fold or ActionType.AllIn) return "Unavailable: already fold/all-in.";
+        if (player.OnlyCall) return "Unavailable: only-call status.";
+        if (player.Chips <= GetToCall()) return "Unavailable: not enough chips after call.";
+        return "Unavailable.";
+    }
+
+    private void EnsureRaiseSummaryIfNeeded()
+    {
+        if (raiseSummaryText != null) return;
+        if (raiseRuleText != null || raiseReasonText != null) return;
+
+        var textGo = new GameObject("RaiseHintSummary_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textGo.transform.SetParent(transform, false);
+        var rect = (RectTransform)textGo.transform;
+        rect.anchorMin = new Vector2(0.5f, 0f);
+        rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 18f);
+        rect.sizeDelta = new Vector2(760f, 88f);
+
+        raiseSummaryText = textGo.GetComponent<TextMeshProUGUI>();
+        raiseSummaryText.alignment = TextAlignmentOptions.Midline;
+        raiseSummaryText.fontSize = 22f;
+        raiseSummaryText.enableWordWrapping = true;
     }
 }

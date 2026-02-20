@@ -60,6 +60,7 @@ public class CharacterAttribute : BaseSystem
     private int  _magicUsedThisBettingTurn;
     private bool _jokerConsumedFromExtra;
     private bool _listenerBound;
+    private GameOperation _gameOperation;
 
     public SaveSystemClass.CharacterSaveData SelfSaveData =>
         IsPlayer ? DataStream.I.PlayerSaveData : DataStream.I.NpcSaveData;
@@ -96,10 +97,15 @@ public class CharacterAttribute : BaseSystem
     public int MagicCardCount => MagicCards.Count;
     public int SmallJokerCharges => _smallJokerCharges;
     public int BigJokerCharges => _bigJokerCharges;
+    public int MagicUsedThisBettingTurn => _magicUsedThisBettingTurn;
+    public int SmallJokerUsedThisRoundCount => _smallJokerUsedThisRoundCount;
+    public int BigJokerUsedThisRoundCount => _bigJokerUsedThisRoundCount;
 
     // 初始化角色属性（创建角色或新游戏开始时调用）
-    public void Init(CharacterData characterData, Character self)
+    public void Init(CharacterData characterData, Character self, GameOperation gameOperation = null)
     {
+        if (gameOperation != null)
+            _gameOperation = gameOperation;
         Self           = self;
         _characterData = characterData;
         CharacterName  = _characterData.f_CharacterName;
@@ -115,8 +121,10 @@ public class CharacterAttribute : BaseSystem
         Debug.Log($"角色能力:{characterData.f_Dis}");
     }
 
-    public void Init(SaveSystemClass.CharacterSaveData characterSaveData)
+    public void Init(SaveSystemClass.CharacterSaveData characterSaveData, GameOperation gameOperation = null)
     {
+        if (gameOperation != null)
+            _gameOperation = gameOperation;
         if (characterSaveData != null)
         {
             ActionType    = characterSaveData.ActionType;
@@ -166,7 +174,7 @@ public class CharacterAttribute : BaseSystem
     {
         if (IsPlayer)
         {
-            if (GameOperation.I != null && GameOperation.I.EnableAutoPlayForPlayer)
+            if (_gameOperation != null && _gameOperation.EnableAutoPlayForPlayer)
             {
                 GlobalEventCenter.AIBet.Invoke(Self);
                 return;
@@ -192,7 +200,7 @@ public class CharacterAttribute : BaseSystem
 
         if (IsPlayer)
         {
-            if (GameOperation.I != null && GameOperation.I.EnableAutoPlayForPlayer)
+            if (_gameOperation != null && _gameOperation.EnableAutoPlayForPlayer)
             {
                 GlobalEventCenter.AIUseDice.Invoke(Self);
                 return;
@@ -459,7 +467,7 @@ public class CharacterAttribute : BaseSystem
 
     private void SyncRuleConfig()
     {
-        var op = GameOperation.I;
+        var op = _gameOperation;
         if (op == null)
         {
             MaxMagicCardCount          = Math.Max(1, MaxMagicCardCount);

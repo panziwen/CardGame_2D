@@ -8,6 +8,7 @@ public class TableSystem : BaseSystem
 {
     private readonly List<CardCell>      _allCardCells = new();
     private          AllGameUseDataSet   _allGameUseDataSet;
+    private          GameOperation       _gameOperation;
     private          GameState           CurrentState { get; set; } = GameState.NotStarted;
     private          CharacterAttribute  PlayerAtt       => DataStream.I.PlayerAtt;
     private          CharacterAttribute  NpcAtt          => DataStream.I.NpcAtt;
@@ -28,9 +29,10 @@ public class TableSystem : BaseSystem
     private int      _dealAckToken;
     private Coroutine _dealAckFallbackCoroutine;
 
-    public void Init(AllGameUseDataSet allGameUseDataSet)
+    public void Init(AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
+        _gameOperation     = gameOperation;
         EventListener();
     }
 
@@ -127,7 +129,7 @@ public class TableSystem : BaseSystem
         Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (Table == null) return;
 
-        Table.Init(_allGameUseDataSet, () =>
+        Table.Init(_allGameUseDataSet, _gameOperation, () =>
         {
             Table.Show();
             GlobalEventCenter.EndTableInit.Invoke();
@@ -557,8 +559,8 @@ public class TableSystem : BaseSystem
             var card = PoolManager.Spawn(_allGameUseDataSet.Card);
             if (card == null) continue;
 
-            card.DealStartPos = _allGameUseDataSet != null && GameOperation.I != null
-                                    ? GameOperation.I.DealStartPos
+            card.DealStartPos = _allGameUseDataSet != null && _gameOperation != null
+                                    ? _gameOperation.DealStartPos
                                     : Vector3.zero;
             card.CardInit(pokerData);
             card.owner = belongTo;

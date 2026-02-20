@@ -10,7 +10,9 @@ public class CharacterSelectInterface : BaseUI
         base.OnSceneEnter(sceneFlowController);
         CleanupButtons();
 
-        var dataSet = GlobalUIManager?.allGameUseDataSet ?? AllGameUseDataSet.I;
+        var dataSet = GlobalUIManager?.allGameUseDataSet;
+        if (dataSet == null && GameManager.TryGetExisting(out var manager) && manager != null)
+            dataSet = manager.allGameUseDataSet;
         if (dataSet == null || dataSet.CharacterSelectBase == null)
         {
             Debug.LogError("[CharacterSelectInterface] Missing AllGameUseDataSet or CharacterSelectBase prefab.");

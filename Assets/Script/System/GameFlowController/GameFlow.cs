@@ -8,6 +8,7 @@ using UnityEngine;
 public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑定
 {
     private CustomEvent ChangeGameState = new();
+    private GameOperation _gameOperation;
 
     // 记录触发 SomeOneAllIn 时的原始阶段，用于决定接下来应该发哪些公共牌
     private GameState _allInOriginState = GameState.NotStarted;
@@ -15,9 +16,14 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private int       _phaseCompletedStamp = -1;
     private bool      _resumeDispatching;
     private Coroutine _endRoundFailSafeCoroutine;
+    private int       _roundStartPlayerChips;
+    private int       _roundStartNpcChips;
+    private int       _roundSequence;
+    private bool      _hasRoundStartSnapshot;
 
-    public void Init()
+    public void Init(GameOperation gameOperation)
     {
+        _gameOperation = gameOperation;
         EventListener();
     }
 
@@ -142,6 +148,10 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         StopEndRoundFailSafe();
         _phaseStamp          = 0;
         _phaseCompletedStamp = -1;
+        _roundStartPlayerChips = 0;
+        _roundStartNpcChips    = 0;
+        _roundSequence         = Mathf.Max(0, DataStream.I?.WorldProgress?.LastRoundIndex ?? 0);
+        _hasRoundStartSnapshot = false;
         DataStream.I.EndResumeFromSave();
         ConnectCharacter();
         DataStream.I.CurrentState = GameState.NotStarted;
@@ -153,6 +163,10 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         StopEndRoundFailSafe();
         _phaseStamp          = 0;
         _phaseCompletedStamp = -1;
+        _roundStartPlayerChips = 0;
+        _roundStartNpcChips    = 0;
+        _roundSequence         = Mathf.Max(0, DataStream.I?.WorldProgress?.LastRoundIndex ?? 0);
+        _hasRoundStartSnapshot = false;
 
         ConnectCharacter(resetTable: false);
         DataStream.I.CurrentState = ResolveResumeState();
@@ -364,10 +378,47 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
 
     private void StartRound()
     {
+        if (!EnsureRoundParticipantsReady())
+            return;
+
+        CaptureRoundStartSnapshot();
         EmitRoundSkillTiming(TriggerTiming.OnRoundStart);
         GlobalEventCenter.ChoseDealer.Invoke();
         GlobalEventCenter.TableShow.Invoke();
         GlobalEventCenter.GetDiceToCharacter.Invoke();
+    }
+
+    // Prevent round flow from starting when runtime participants are missing.
+    private bool EnsureRoundParticipantsReady()
+    {
+        var ds = DataStream.I;
+        if (ds == null)
+        {
+            Debug.LogWarning("[GameFlow] StartRound aborted: DataStream is null.");
+            return false;
+        }
+
+        var hasPlayer = ds.PlayerAtt != null;
+        var hasNpc    = ds.NpcAtt != null;
+        if (hasPlayer && hasNpc)
+            return true;
+
+        Debug.LogWarning(
+            $"[GameFlow] StartRound aborted: missing participant(s). playerReady={hasPlayer}, npcReady={hasNpc}");
+
+        if (!hasPlayer)
+        {
+            GlobalUIManager.SceneFlow?.LoadScene(AppScene.CharacterSelect);
+            return false;
+        }
+
+        if (!hasNpc)
+        {
+            GlobalUIManager.SceneFlow?.LoadScene(AppScene.World);
+            return false;
+        }
+
+        return false;
     }
 
     private void DealHoleCards()
@@ -445,6 +496,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
     private void EndRound()
     {
         StopEndRoundFailSafe();
+        CaptureRoundEndSnapshot();
         GlobalEventCenter.GameFlowEndRound.Invoke();
 
         var shouldBackToWorld = DataStream.I != null && DataStream.I.CanContinueThisGame == false;
@@ -462,7 +514,7 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         GlobalEventCenter.DS_CurGameSaveDataReset.Invoke(); // 先重置基础存档数据
 
         // Fail-safe: ensure player always has a visible way to continue when staying in battle scene.
-        var autoContinue = GameOperation.I != null && GameOperation.I.AutoContinueNextRound;
+        var autoContinue = _gameOperation != null && _gameOperation.AutoContinueNextRound;
         if (!autoContinue)
             GlobalUIManager.I?.continuePanel?.Show();
 
@@ -541,12 +593,60 @@ public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑�
         GlobalEventCenter.OnPhaseCompleted.Invoke();
     }
 
+    private void CaptureRoundStartSnapshot()
+    {
+        var player = DataStream.I?.PlayerAtt;
+        var npc = DataStream.I?.NpcAtt;
+        if (player == null || npc == null)
+            return;
+
+        _roundStartPlayerChips = player.Chips;
+        _roundStartNpcChips = npc.Chips;
+        _roundSequence = Mathf.Max(1, _roundSequence + 1);
+        _hasRoundStartSnapshot = true;
+    }
+
+    private void CaptureRoundEndSnapshot()
+    {
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        var npc = ds?.NpcAtt;
+        var wp = ds?.WorldProgress;
+        if (player == null || npc == null || wp == null)
+            return;
+
+        if (!_hasRoundStartSnapshot)
+        {
+            _roundStartPlayerChips = player.Chips;
+            _roundStartNpcChips = npc.Chips;
+            _roundSequence = Mathf.Max(_roundSequence, wp.LastRoundIndex);
+        }
+
+        var playerDelta = player.Chips - _roundStartPlayerChips;
+        var npcDelta = npc.Chips - _roundStartNpcChips;
+
+        wp.LastRoundPlayerChipDelta = playerDelta;
+        wp.LastRoundNpcChipDelta = npcDelta;
+        wp.LastRoundIndex = Mathf.Max(1, _roundSequence);
+
+        var draw = playerDelta == npcDelta;
+        wp.LastBattleDraw = draw;
+        wp.LastBattlePlayerWin = !draw && playerDelta > npcDelta;
+        wp.LastBattleWasBoss = wp.CurrentIsBoss;
+        wp.LastBattleStake = wp.CurrentStake;
+        wp.LastBattlePower = wp.CurrentPower;
+
+        _hasRoundStartSnapshot = false;
+        SaveSystemSever.I?.MarkDirty();
+    }
+
     #endregion
 }
 
 
 public class BattleAnalyticsSystem : BaseSystem
 {
+    private GameOperation _gameOperation;
     private readonly Dictionary<TriggerTiming, int> _triggerCount = new();
     private readonly Dictionary<TriggerTiming, int> _currentRoundTriggerCount = new();
     private readonly Dictionary<ActionType, int> _currentRoundActionCount = new();
@@ -571,8 +671,9 @@ public class BattleAnalyticsSystem : BaseSystem
     private const int TriggerTopCount = 8;
     private const int ActionTopCount  = 8;
 
-    public void Init()
+    public void Init(GameOperation gameOperation)
     {
+        _gameOperation = gameOperation;
         EventListener();
     }
 
@@ -664,7 +765,7 @@ public class BattleAnalyticsSystem : BaseSystem
         _sumRoundSkillTriggers += _currentRoundSkillTriggers;
         _sumRoundMainPot       += Mathf.Max(0, DataStream.I?.CurGameSaveData?.MainPot ?? 0);
 
-        if (GameOperation.I != null && GameOperation.I.EnableRoundMetricsLog)
+        if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildRoundSummary());
 
         TryAutoContinue();
@@ -744,7 +845,7 @@ public class BattleAnalyticsSystem : BaseSystem
 
     private void TryAutoContinue()
     {
-        var op = GameOperation.I;
+        var op = _gameOperation;
         if (op == null || !op.AutoContinueNextRound) return;
         if (_autoContinueQueued) return;
 
@@ -775,7 +876,7 @@ public class BattleAnalyticsSystem : BaseSystem
 
     private void OnBackToWorld()
     {
-        if (GameOperation.I != null && GameOperation.I.EnableRoundMetricsLog)
+        if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildSessionSummary());
     }
 

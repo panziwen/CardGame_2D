@@ -1,6 +1,7 @@
+using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class GameSceneInterfaceNotInGame : BaseUI
@@ -8,6 +9,48 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private CharacterAttribute _self;
     public  CharacterIcon      PlayerIcon;
     public  Image              ProgressBar;
+
+    [Header("World HUD")]
+    [SerializeField] private TMP_Text chapterText;
+    [SerializeField] private TMP_Text chipsText;
+    [SerializeField] private TMP_Text bossPointText;
+    [SerializeField] private TMP_Text bossStateText;
+    [SerializeField] private TMP_Text lowSecurityText;
+    [SerializeField] private TMP_Text worldSummaryText;
+
+    [Header("Bankruptcy Popup")]
+    [SerializeField] private GameObject bankruptPopupRoot;
+    [SerializeField] private TMP_Text   bankruptPopupText;
+    [SerializeField] private float      bankruptPopupDuration = 2.8f;
+
+    [Header("Chapter Reward Popup")]
+    [SerializeField] private GameObject chapterRewardPopupRoot;
+    [SerializeField] private TMP_Text   chapterRewardPopupText;
+    [SerializeField] private float      chapterRewardPopupDuration = 3.2f;
+
+    [Header("Meta Progress / Unlock")]
+    [SerializeField] private RectTransform metaUnlockPanelRoot;
+    [SerializeField] private TMP_Text      metaCurrencyText;
+    [SerializeField] private TMP_Text      metaUnlockStatsText;
+    [SerializeField] private TMP_Text      nextUnlockHintText;
+    [SerializeField] private TMP_Text      metaRewardText;
+    [SerializeField] private TMP_Text      metaSummaryText;
+    [SerializeField] private TitleBtn      unlockPlayerBtn;
+    [SerializeField] private TitleBtn      unlockNpcBtn;
+    [SerializeField] private TitleBtn      unlockMagicBtn;
+    [SerializeField] private TitleBtn      unlockDiceBtn;
+    [SerializeField] private TitleBtn      autoUnlockBtn;
+    [SerializeField] private TitleBtn      refreshMetaBtn;
+
+    private Coroutine _bankruptPopupRoutine;
+    private Coroutine _chapterRewardPopupRoutine;
+    private bool _metaButtonsBound;
+    private string _lastMetaActionMessage = string.Empty;
+    private CharacterData _nextPlayerUnlock;
+    private CharacterData _nextNpcUnlock;
+    private SkillData _nextMagicUnlock;
+    private DiceType _nextDiceUnlock;
+    private bool _hasNextDiceUnlock;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -19,6 +62,26 @@ public class GameSceneInterfaceNotInGame : BaseUI
             Debug.LogWarning("[WorldUI] Player runtime missing when entering world scene.");
         PlayerIcon.Show();
         PlayerIcon.RefreshData();
+        _lastMetaActionMessage = string.Empty;
+        EnsureMetaUnlockPanel();
+        BindMetaButtons();
+        RefreshProgress();
+        RefreshWorldHud();
+        TryShowBankruptcyPopup();
+        TryShowChapterRewardPopup();
+        RefreshMetaUnlockUi();
+    }
+
+    public override void OnSceneExit()
+    {
+        base.OnSceneExit();
+        StopBankruptcyPopupRoutine();
+        if (bankruptPopupRoot != null)
+            bankruptPopupRoot.SetActive(false);
+        StopChapterRewardPopupRoutine();
+        if (chapterRewardPopupRoot != null)
+            chapterRewardPopupRoot.SetActive(false);
+        UnbindMetaButtons();
     }
 
     public void Init(CharacterAttribute self)
@@ -26,10 +89,814 @@ public class GameSceneInterfaceNotInGame : BaseUI
         _self = self;
         PlayerIcon.Init(_self.CharacterName, self.Data.f_CID, self.IsPlayer);
         PlayerIcon.RefreshData();
+        RefreshWorldHud();
     }
 
     public void RefreshProgress()
     {
-        ProgressBar.fillAmount = DataStream.I.WorldProgress.BossPoint / DataStream.I.WorldProgress.BossPointThreshold;
+        if (ProgressBar == null) return;
+        if (DataStream.I?.WorldProgress == null)
+        {
+            ProgressBar.fillAmount = 0f;
+            return;
+        }
+
+        var threshold = Mathf.Max(1, DataStream.I.WorldProgress.BossPointThreshold);
+        ProgressBar.fillAmount = Mathf.Clamp01((float)DataStream.I.WorldProgress.BossPoint / threshold);
+        RefreshWorldHud();
+    }
+
+    public void RefreshWorldHud()
+    {
+        var ds = DataStream.I;
+        var wp = ds?.WorldProgress;
+        if (wp == null)
+        {
+            ApplyHudTexts("Chapter -", "Chips -", "Boss -/-", "Boss: -", "Penalty: -");
+            return;
+        }
+
+        var playerChips = ds?.PlayerAtt?.Chips ?? ds?.PlayerSaveData?.Chips ?? 0;
+        var chapter = Mathf.Max(1, wp.Chapter);
+        var threshold = Mathf.Max(1, wp.BossPointThreshold);
+        var bossState = wp.IsBossUnlocked
+                            ? "Boss: Unlocked"
+                            : wp.BossUnlockPauseMatches > 0
+                                ? $"Boss: Paused ({wp.BossUnlockPauseMatches})"
+                                : "Boss: Locked";
+        var lowSecurity = wp.LowSecurityPenaltyMatches > 0
+                              ? $"Penalty: {wp.LowSecurityPenaltyMatches} match(es)"
+                              : "Penalty: None";
+
+        ApplyHudTexts(
+            $"Chapter {chapter}",
+            $"Chips {playerChips}",
+            $"Boss {wp.BossPoint}/{threshold}",
+            bossState,
+            lowSecurity
+        );
+        RefreshMetaUnlockUi();
+    }
+
+    private void ApplyHudTexts(string chapter, string chips, string bossPoint, string bossState, string lowSecurity)
+    {
+        if (chapterText != null) chapterText.text = chapter;
+        if (chipsText != null) chipsText.text = chips;
+        if (bossPointText != null) bossPointText.text = bossPoint;
+        if (bossStateText != null) bossStateText.text = bossState;
+        if (lowSecurityText != null) lowSecurityText.text = lowSecurity;
+        if (chapterText != null) chapterText.raycastTarget = false;
+        if (chipsText != null) chipsText.raycastTarget = false;
+        if (bossPointText != null) bossPointText.raycastTarget = false;
+        if (bossStateText != null) bossStateText.raycastTarget = false;
+        if (lowSecurityText != null) lowSecurityText.raycastTarget = false;
+
+        EnsureSummaryTextIfNeeded();
+        if (worldSummaryText != null)
+        {
+            worldSummaryText.text = $"{chapter} | {chips} | {bossPoint} | {bossState} | {lowSecurity}";
+            worldSummaryText.raycastTarget = false;
+        }
+    }
+
+    private void TryShowBankruptcyPopup()
+    {
+        var wp = DataStream.I?.WorldProgress;
+        if (wp == null || string.IsNullOrWhiteSpace(wp.LastBankruptResolution))
+        {
+            if (bankruptPopupRoot != null) bankruptPopupRoot.SetActive(false);
+            return;
+        }
+
+        EnsureBankruptcyPopup();
+        if (bankruptPopupRoot == null || bankruptPopupText == null) return;
+
+        bankruptPopupText.text = BuildBankruptcyMessage(wp.LastBankruptResolution, wp);
+        bankruptPopupRoot.SetActive(true);
+
+        StopBankruptcyPopupRoutine();
+        _bankruptPopupRoutine = StartCoroutine(HideBankruptcyPopupLater());
+
+        wp.LastBankruptResolution = string.Empty;
+        SaveSystemSever.I?.MarkDirty();
+    }
+
+    private static string BuildBankruptcyMessage(string resolution, SaveSystemClass.WorldProgressSaveData wp)
+    {
+        return resolution switch
+        {
+            "LowSecurity" =>
+                $"LowSecurity activated.\nPenalty matches: {Mathf.Max(0, wp.LowSecurityPenaltyMatches)}\nBoss pause: {Mathf.Max(0, wp.BossUnlockPauseMatches)}",
+            "RestartChapter" =>
+                $"Chapter restarted.\nBoss progress reset.\nCurrent chapter: {Mathf.Max(1, wp.Chapter)}",
+            _ => $"Bankruptcy handled: {resolution}"
+        };
+    }
+
+    private void TryShowChapterRewardPopup()
+    {
+        var wp = DataStream.I?.WorldProgress;
+        if (wp == null)
+        {
+            if (chapterRewardPopupRoot != null) chapterRewardPopupRoot.SetActive(false);
+            return;
+        }
+
+        var hasBossReward = wp.LastBossUnlockRewardRp > 0 || wp.LastBossUnlockRewardBossToken > 0;
+        var hasChapterReward = wp.LastChapterRewardRp > 0 || wp.LastChapterRewardBossToken > 0;
+        if (!hasBossReward && !hasChapterReward)
+        {
+            if (chapterRewardPopupRoot != null) chapterRewardPopupRoot.SetActive(false);
+            return;
+        }
+
+        EnsureChapterRewardPopup();
+        if (chapterRewardPopupRoot == null || chapterRewardPopupText == null) return;
+
+        chapterRewardPopupText.text = BuildChapterRewardMessage(wp, hasBossReward, hasChapterReward);
+        chapterRewardPopupRoot.SetActive(true);
+
+        StopChapterRewardPopupRoutine();
+        _chapterRewardPopupRoutine = StartCoroutine(HideChapterRewardPopupLater());
+
+        wp.LastBossUnlockRewardRp = 0;
+        wp.LastBossUnlockRewardBossToken = 0;
+        wp.LastChapterRewardRp = 0;
+        wp.LastChapterRewardBossToken = 0;
+        SaveSystemSever.I?.MarkDirty();
+    }
+
+    private static string BuildChapterRewardMessage(SaveSystemClass.WorldProgressSaveData wp, bool hasBossReward, bool hasChapterReward)
+    {
+        var lines = new List<string>(3);
+        lines.Add("Meta Rewards");
+        if (hasBossReward)
+            lines.Add($"Boss Unlock Reward  +RP {Mathf.Max(0, wp.LastBossUnlockRewardRp)}  +Token {Mathf.Max(0, wp.LastBossUnlockRewardBossToken)}");
+        if (hasChapterReward)
+            lines.Add(
+                $"Chapter {Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}  +RP {Mathf.Max(0, wp.LastChapterRewardRp)}  +Token {Mathf.Max(0, wp.LastChapterRewardBossToken)}");
+        return string.Join("\n", lines);
+    }
+
+    private IEnumerator HideBankruptcyPopupLater()
+    {
+        yield return new WaitForSeconds(Mathf.Max(0.8f, bankruptPopupDuration));
+        _bankruptPopupRoutine = null;
+        if (bankruptPopupRoot != null)
+            bankruptPopupRoot.SetActive(false);
+    }
+
+    private void StopBankruptcyPopupRoutine()
+    {
+        if (_bankruptPopupRoutine == null) return;
+        StopCoroutine(_bankruptPopupRoutine);
+        _bankruptPopupRoutine = null;
+    }
+
+    private IEnumerator HideChapterRewardPopupLater()
+    {
+        yield return new WaitForSeconds(Mathf.Max(1f, chapterRewardPopupDuration));
+        _chapterRewardPopupRoutine = null;
+        if (chapterRewardPopupRoot != null)
+            chapterRewardPopupRoot.SetActive(false);
+    }
+
+    private void StopChapterRewardPopupRoutine()
+    {
+        if (_chapterRewardPopupRoutine == null) return;
+        StopCoroutine(_chapterRewardPopupRoutine);
+        _chapterRewardPopupRoutine = null;
+    }
+
+    private void EnsureSummaryTextIfNeeded()
+    {
+        if (worldSummaryText != null) return;
+        if (chapterText != null || chipsText != null || bossPointText != null || bossStateText != null || lowSecurityText != null)
+            return;
+
+        var summaryGo = new GameObject("WorldTopProgressHUD_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
+        summaryGo.transform.SetParent(transform, false);
+        var rect = (RectTransform)summaryGo.transform;
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -12f);
+        rect.sizeDelta = new Vector2(0f, 36f);
+
+        worldSummaryText = summaryGo.GetComponent<TextMeshProUGUI>();
+        worldSummaryText.alignment = TextAlignmentOptions.MidlineLeft;
+        worldSummaryText.fontSize = 24f;
+        worldSummaryText.enableWordWrapping = false;
+        worldSummaryText.raycastTarget = false;
+        worldSummaryText.text = string.Empty;
+    }
+
+    private void EnsureBankruptcyPopup()
+    {
+        if (bankruptPopupRoot != null && bankruptPopupText != null) return;
+
+        if (bankruptPopupRoot == null)
+        {
+            var rootGo = new GameObject("BankruptcyResultPopup_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            rootGo.transform.SetParent(transform, false);
+            var rect = (RectTransform)rootGo.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(760f, 180f);
+            rect.anchoredPosition = new Vector2(0f, 180f);
+
+            var bg = rootGo.GetComponent<Image>();
+            bg.color = new Color(0f, 0f, 0f, 0.72f);
+            bg.raycastTarget = false;
+            bankruptPopupRoot = rootGo;
+        }
+
+        if (bankruptPopupText == null)
+        {
+            var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGo.transform.SetParent(bankruptPopupRoot.transform, false);
+            var rect = (RectTransform)textGo.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(20f, 20f);
+            rect.offsetMax = new Vector2(-20f, -20f);
+
+            bankruptPopupText = textGo.GetComponent<TextMeshProUGUI>();
+            bankruptPopupText.alignment = TextAlignmentOptions.Midline;
+            bankruptPopupText.fontSize = 28f;
+            bankruptPopupText.enableWordWrapping = true;
+            bankruptPopupText.raycastTarget = false;
+            bankruptPopupText.text = string.Empty;
+        }
+    }
+
+    private void EnsureChapterRewardPopup()
+    {
+        if (chapterRewardPopupRoot != null && chapterRewardPopupText != null) return;
+
+        if (chapterRewardPopupRoot == null)
+        {
+            var rootGo = new GameObject("ChapterRewardPopup_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            rootGo.transform.SetParent(transform, false);
+            var rect = (RectTransform)rootGo.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(820f, 180f);
+            rect.anchoredPosition = new Vector2(0f, 36f);
+
+            var bg = rootGo.GetComponent<Image>();
+            bg.color = new Color(0f, 0f, 0f, 0.72f);
+            bg.raycastTarget = false;
+            chapterRewardPopupRoot = rootGo;
+        }
+
+        if (chapterRewardPopupText == null)
+        {
+            var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGo.transform.SetParent(chapterRewardPopupRoot.transform, false);
+            var rect = (RectTransform)textGo.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(20f, 20f);
+            rect.offsetMax = new Vector2(-20f, -20f);
+
+            chapterRewardPopupText = textGo.GetComponent<TextMeshProUGUI>();
+            chapterRewardPopupText.alignment = TextAlignmentOptions.MidlineLeft;
+            chapterRewardPopupText.fontSize = 26f;
+            chapterRewardPopupText.enableWordWrapping = true;
+            chapterRewardPopupText.raycastTarget = false;
+            chapterRewardPopupText.text = string.Empty;
+        }
+    }
+
+    private void RefreshMetaUnlockUi()
+    {
+        EnsureMetaUnlockPanel();
+        var ds = DataStream.I;
+        var meta = ds?.MetaProgress;
+        var op = ResolveGameOperation();
+        if (ds == null || meta == null || op == null)
+        {
+            ApplyMetaTexts("RP - | BossToken -", "Unlock -", "No unlock data.", "Recent reward: -");
+            SetTitleButtonState(unlockPlayerBtn, false, "Unlock Player");
+            SetTitleButtonState(unlockNpcBtn, false, "Unlock NPC");
+            SetTitleButtonState(unlockMagicBtn, false, "Unlock Magic");
+            SetTitleButtonState(unlockDiceBtn, false, "Unlock Dice");
+            SetTitleButtonState(autoUnlockBtn, false, "Auto Unlock");
+            SetTitleButtonState(refreshMetaBtn, true, "Refresh");
+            return;
+        }
+
+        ResolveNextUnlockTargets(meta);
+        var rp = Mathf.Max(0, meta.RP);
+        var token = Mathf.Max(0, meta.BossToken);
+
+        var currency = $"RP {rp} | BossToken {token}";
+        var stats =
+            $"Unlock {Mathf.Max(0, meta.TotalUnlockCount)} (Auto {Mathf.Max(0, meta.AutoUnlockCount)}) | W/L/D {Mathf.Max(0, meta.TotalTableWin)}/{Mathf.Max(0, meta.TotalTableLose)}/{Mathf.Max(0, meta.TotalTableDraw)}";
+        var next = BuildNextUnlockHint(meta, op, rp, token);
+        var reward = BuildRewardSummary(ds.WorldProgress);
+        if (string.IsNullOrWhiteSpace(_lastMetaActionMessage) == false)
+            reward = $"{_lastMetaActionMessage}\n{reward}";
+        ApplyMetaTexts(currency, stats, next, reward);
+
+        var playerCost = Mathf.Max(0, op.PlayerCharacterUnlockCostRp);
+        var npcCost = Mathf.Max(0, op.NpcCharacterUnlockCostRp);
+        var magicCost = Mathf.Max(0, op.MagicUnlockCostRp);
+        var diceCostRp = Mathf.Max(0, op.DiceUnlockCostRp);
+        var diceCostToken = Mathf.Max(0, op.DiceUnlockCostBossToken);
+
+        var canUnlockPlayer = _nextPlayerUnlock != null && rp >= playerCost;
+        var canUnlockNpc = _nextNpcUnlock != null && rp >= npcCost;
+        var canUnlockMagic = _nextMagicUnlock != null && rp >= magicCost;
+        var canUnlockDice = _hasNextDiceUnlock && rp >= diceCostRp && token >= diceCostToken;
+
+        SetTitleButtonState(unlockPlayerBtn, canUnlockPlayer,
+                            _nextPlayerUnlock != null ? $"Unlock P ({playerCost}RP)" : "Unlock P (Done)");
+        SetTitleButtonState(unlockNpcBtn, canUnlockNpc,
+                            _nextNpcUnlock != null ? $"Unlock N ({npcCost}RP)" : "Unlock N (Done)");
+        SetTitleButtonState(unlockMagicBtn, canUnlockMagic,
+                            _nextMagicUnlock != null ? $"Unlock M ({magicCost}RP)" : "Unlock M (Done)");
+        SetTitleButtonState(unlockDiceBtn, canUnlockDice,
+                            _hasNextDiceUnlock
+                                ? $"Unlock {_nextDiceUnlock} ({diceCostRp}RP/{diceCostToken}T)"
+                                : "Unlock Dice (Done)");
+        SetTitleButtonState(autoUnlockBtn, op.EnableAutoUnlockByCurrency, "Auto Unlock");
+        SetTitleButtonState(refreshMetaBtn, true, "Refresh");
+    }
+
+    private void ResolveNextUnlockTargets(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        _nextPlayerUnlock = FindNextLockedCharacter(DBTool.AllPlayerData, meta);
+        _nextNpcUnlock = FindNextLockedCharacter(DBTool.AllNpcData, meta);
+        _nextMagicUnlock = FindNextLockedMagic(meta);
+        _hasNextDiceUnlock = TryFindNextLockedDice(meta, out _nextDiceUnlock);
+    }
+
+    private static CharacterData FindNextLockedCharacter(List<CharacterData> source, SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (source == null || source.Count == 0 || meta == null) return null;
+        var unlocked = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
+        CharacterData best = null;
+        for (var i = 0; i < source.Count; i++)
+        {
+            var data = source[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
+            if (data.IsBoss()) continue;
+            if (unlocked.Contains(data.f_CID)) continue;
+            if (best == null || string.CompareOrdinal(data.f_CID, best.f_CID) < 0)
+                best = data;
+        }
+
+        return best;
+    }
+
+    private static SkillData FindNextLockedMagic(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        var allMagic = DBTool.AllMagicSkillSkillData;
+        if (allMagic == null || allMagic.Count == 0 || meta == null) return null;
+
+        var unlocked = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
+        SkillData best = null;
+        for (var i = 0; i < allMagic.Count; i++)
+        {
+            var skill = allMagic[i];
+            if (skill == null || string.IsNullOrWhiteSpace(skill.f_ID)) continue;
+            if (unlocked.Contains(skill.f_ID)) continue;
+            if (best == null || string.CompareOrdinal(skill.f_ID, best.f_ID) < 0)
+                best = skill;
+        }
+
+        return best;
+    }
+
+    private static bool TryFindNextLockedDice(SaveSystemClass.MetaProgressSaveData meta, out DiceType diceType)
+    {
+        diceType = DiceType.D4;
+        if (meta == null) return false;
+        var unlocked = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
+        var order = new[] { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+        for (var i = 0; i < order.Length; i++)
+        {
+            if (unlocked.Contains(order[i].ToString())) continue;
+            diceType = order[i];
+            return true;
+        }
+
+        return false;
+    }
+
+    private string BuildNextUnlockHint(SaveSystemClass.MetaProgressSaveData meta, GameOperation op, int rp, int token)
+    {
+        if (meta == null || op == null) return "No unlock config.";
+
+        var playerCost = Mathf.Max(0, op.PlayerCharacterUnlockCostRp);
+        var npcCost = Mathf.Max(0, op.NpcCharacterUnlockCostRp);
+        var magicCost = Mathf.Max(0, op.MagicUnlockCostRp);
+        var diceCostRp = Mathf.Max(0, op.DiceUnlockCostRp);
+        var diceCostToken = Mathf.Max(0, op.DiceUnlockCostBossToken);
+
+        var playerNeed = Mathf.Max(0, playerCost - rp);
+        var npcNeed = Mathf.Max(0, npcCost - rp);
+        var magicNeed = Mathf.Max(0, magicCost - rp);
+        var diceNeedRp = Mathf.Max(0, diceCostRp - rp);
+        var diceNeedToken = Mathf.Max(0, diceCostToken - token);
+
+        var playerLine = _nextPlayerUnlock == null
+                             ? "Player: all unlocked"
+                             : $"Player: {_nextPlayerUnlock.f_CharacterName} ({playerCost} RP) {(playerNeed == 0 ? "[OK]" : $"[Need {playerNeed}]")}";
+        var npcLine = _nextNpcUnlock == null
+                          ? "NPC: all unlocked"
+                          : $"NPC: {_nextNpcUnlock.f_CharacterName} ({npcCost} RP) {(npcNeed == 0 ? "[OK]" : $"[Need {npcNeed}]")}";
+        var magicName = _nextMagicUnlock == null
+                            ? "all unlocked"
+                            : string.IsNullOrWhiteSpace(_nextMagicUnlock.f_SkillName)
+                                ? _nextMagicUnlock.f_ID
+                                : _nextMagicUnlock.f_SkillName;
+        var magicLine = _nextMagicUnlock == null
+                            ? "Magic: all unlocked"
+                            : $"Magic: {magicName} ({magicCost} RP) {(magicNeed == 0 ? "[OK]" : $"[Need {magicNeed}]")}";
+        var diceLine = !_hasNextDiceUnlock
+                           ? "Dice: all unlocked"
+                           : $"Dice: {_nextDiceUnlock} ({diceCostRp} RP / {diceCostToken} T) {(diceNeedRp == 0 && diceNeedToken == 0 ? "[OK]" : $"[Need RP {diceNeedRp}, T {diceNeedToken}]")}";
+
+        return $"{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}";
+    }
+
+    private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp)
+    {
+        if (wp == null) return "Recent reward: -";
+        var lines = new List<string>(2);
+        if (wp.LastBossUnlockRewardRp > 0 || wp.LastBossUnlockRewardBossToken > 0)
+            lines.Add($"Boss Unlock Reward +RP {wp.LastBossUnlockRewardRp}, +Token {wp.LastBossUnlockRewardBossToken}");
+        if (wp.LastChapterRewardRp > 0 || wp.LastChapterRewardBossToken > 0)
+            lines.Add(
+                $"Chapter Reward {Mathf.Max(1, wp.LastChapterFrom)}->{Mathf.Max(1, wp.LastChapterTo)} +RP {wp.LastChapterRewardRp}, +Token {wp.LastChapterRewardBossToken}");
+
+        if (lines.Count == 0) return "Recent reward: -";
+        return string.Join("\n", lines);
+    }
+
+    private void ApplyMetaTexts(string currency, string stats, string next, string reward)
+    {
+        if (metaCurrencyText != null) metaCurrencyText.text = currency;
+        if (metaUnlockStatsText != null) metaUnlockStatsText.text = stats;
+        if (nextUnlockHintText != null) nextUnlockHintText.text = next;
+        if (metaRewardText != null) metaRewardText.text = reward;
+
+        EnsureMetaSummaryTextIfNeeded();
+        if (metaSummaryText != null)
+            metaSummaryText.text = $"{currency}\n{stats}\n{next}\n{reward}";
+    }
+
+    private static void SetTitleButtonState(TitleBtn btn, bool interactable, string label)
+    {
+        if (btn == null) return;
+        if (btn.Text != null) btn.Text.text = label;
+        if (btn.self == null) return;
+        btn.self.enabled = true;
+        btn.self.interactable = interactable;
+    }
+
+    private GameOperation ResolveGameOperation()
+    {
+        var op = GlobalUIManager?.gameOperation;
+        return op != null ? op : GameOperation.I;
+    }
+
+    private void BindMetaButtons()
+    {
+        if (_metaButtonsBound) return;
+        _metaButtonsBound = true;
+        BindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
+        BindButton(unlockNpcBtn, OnUnlockNpcClicked);
+        BindButton(unlockMagicBtn, OnUnlockMagicClicked);
+        BindButton(unlockDiceBtn, OnUnlockDiceClicked);
+        BindButton(autoUnlockBtn, OnAutoUnlockClicked);
+        BindButton(refreshMetaBtn, OnRefreshMetaClicked);
+    }
+
+    private void UnbindMetaButtons()
+    {
+        if (!_metaButtonsBound) return;
+        _metaButtonsBound = false;
+        UnbindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
+        UnbindButton(unlockNpcBtn, OnUnlockNpcClicked);
+        UnbindButton(unlockMagicBtn, OnUnlockMagicClicked);
+        UnbindButton(unlockDiceBtn, OnUnlockDiceClicked);
+        UnbindButton(autoUnlockBtn, OnAutoUnlockClicked);
+        UnbindButton(refreshMetaBtn, OnRefreshMetaClicked);
+    }
+
+    private static void BindButton(TitleBtn btn, UnityEngine.Events.UnityAction action)
+    {
+        if (btn?.self == null) return;
+        btn.self.onClick.RemoveListener(action);
+        btn.self.onClick.AddListener(action);
+    }
+
+    private static void UnbindButton(TitleBtn btn, UnityEngine.Events.UnityAction action)
+    {
+        if (btn?.self == null) return;
+        btn.self.onClick.RemoveListener(action);
+    }
+
+    private void OnUnlockPlayerClicked()
+    {
+        var ds = DataStream.I;
+        var meta = ds?.MetaProgress;
+        var op = ResolveGameOperation();
+        if (ds == null || meta == null || op == null) return;
+
+        ResolveNextUnlockTargets(meta);
+        if (_nextPlayerUnlock == null)
+        {
+            _lastMetaActionMessage = "Player unlock: all unlocked.";
+            RefreshMetaUnlockUi();
+            return;
+        }
+
+        var cost = Mathf.Max(0, op.PlayerCharacterUnlockCostRp);
+        if (!ds.TryUnlockCharacter(_nextPlayerUnlock.f_CID, cost, autoUnlock: false))
+            _lastMetaActionMessage = $"Player unlock failed: need {cost} RP.";
+        else
+            _lastMetaActionMessage = $"Unlocked Player: {_nextPlayerUnlock.f_CharacterName} (-{cost} RP)";
+
+        SaveSystemSever.I?.Save(force: true);
+        RefreshMetaUnlockUi();
+    }
+
+    private void OnUnlockNpcClicked()
+    {
+        var ds = DataStream.I;
+        var meta = ds?.MetaProgress;
+        var op = ResolveGameOperation();
+        if (ds == null || meta == null || op == null) return;
+
+        ResolveNextUnlockTargets(meta);
+        if (_nextNpcUnlock == null)
+        {
+            _lastMetaActionMessage = "NPC unlock: all unlocked.";
+            RefreshMetaUnlockUi();
+            return;
+        }
+
+        var cost = Mathf.Max(0, op.NpcCharacterUnlockCostRp);
+        if (!ds.TryUnlockCharacter(_nextNpcUnlock.f_CID, cost, autoUnlock: false))
+            _lastMetaActionMessage = $"NPC unlock failed: need {cost} RP.";
+        else
+            _lastMetaActionMessage = $"Unlocked NPC: {_nextNpcUnlock.f_CharacterName} (-{cost} RP)";
+
+        SaveSystemSever.I?.Save(force: true);
+        RefreshMetaUnlockUi();
+    }
+
+    private void OnUnlockMagicClicked()
+    {
+        var ds = DataStream.I;
+        var meta = ds?.MetaProgress;
+        var op = ResolveGameOperation();
+        if (ds == null || meta == null || op == null) return;
+
+        ResolveNextUnlockTargets(meta);
+        if (_nextMagicUnlock == null)
+        {
+            _lastMetaActionMessage = "Magic unlock: all unlocked.";
+            RefreshMetaUnlockUi();
+            return;
+        }
+
+        var cost = Mathf.Max(0, op.MagicUnlockCostRp);
+        if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID, cost, autoUnlock: false))
+            _lastMetaActionMessage = $"Magic unlock failed: need {cost} RP.";
+        else
+            _lastMetaActionMessage =
+                $"Unlocked Magic: {(_nextMagicUnlock.f_SkillName ?? _nextMagicUnlock.f_ID)} (-{cost} RP)";
+
+        SaveSystemSever.I?.Save(force: true);
+        RefreshMetaUnlockUi();
+    }
+
+    private void OnUnlockDiceClicked()
+    {
+        var ds = DataStream.I;
+        var meta = ds?.MetaProgress;
+        var op = ResolveGameOperation();
+        if (ds == null || meta == null || op == null) return;
+
+        ResolveNextUnlockTargets(meta);
+        if (!_hasNextDiceUnlock)
+        {
+            _lastMetaActionMessage = "Dice unlock: all unlocked.";
+            RefreshMetaUnlockUi();
+            return;
+        }
+
+        var costRp = Mathf.Max(0, op.DiceUnlockCostRp);
+        var costToken = Mathf.Max(0, op.DiceUnlockCostBossToken);
+        if (!ds.TryUnlockDiceType(_nextDiceUnlock, costRp, costToken, autoUnlock: false))
+            _lastMetaActionMessage = $"Dice unlock failed: need {costRp} RP / {costToken} Token.";
+        else
+            _lastMetaActionMessage = $"Unlocked Dice: {_nextDiceUnlock} (-{costRp} RP, -{costToken} Token)";
+
+        SaveSystemSever.I?.Save(force: true);
+        RefreshMetaUnlockUi();
+    }
+
+    private void OnAutoUnlockClicked()
+    {
+        var ds = DataStream.I;
+        var meta = ds?.MetaProgress;
+        var op = ResolveGameOperation();
+        if (ds == null || meta == null || op == null) return;
+
+        if (!op.EnableAutoUnlockByCurrency)
+        {
+            _lastMetaActionMessage = "Auto unlock disabled in GameOperation.";
+            RefreshMetaUnlockUi();
+            return;
+        }
+
+        var beforeCount = meta.TotalUnlockCount;
+        var beforeRp = meta.RP;
+        var beforeToken = meta.BossToken;
+        ds.TryAutoUnlockByCurrency();
+        var afterCount = ds.MetaProgress?.TotalUnlockCount ?? beforeCount;
+        var afterRp = ds.MetaProgress?.RP ?? beforeRp;
+        var afterToken = ds.MetaProgress?.BossToken ?? beforeToken;
+
+        if (afterCount > beforeCount)
+            _lastMetaActionMessage =
+                $"Auto unlock +{afterCount - beforeCount} (RP {beforeRp}->{afterRp}, Token {beforeToken}->{afterToken})";
+        else
+            _lastMetaActionMessage = "Auto unlock: no eligible unlock with current resources.";
+
+        SaveSystemSever.I?.Save(force: true);
+        RefreshMetaUnlockUi();
+    }
+
+    private void OnRefreshMetaClicked()
+    {
+        _lastMetaActionMessage = string.Empty;
+        RefreshMetaUnlockUi();
+    }
+
+    private void EnsureMetaSummaryTextIfNeeded()
+    {
+        if (metaSummaryText != null) return;
+        if (metaCurrencyText != null || metaUnlockStatsText != null || nextUnlockHintText != null || metaRewardText != null)
+            return;
+
+        metaSummaryText = EnsureMetaText(metaUnlockPanelRoot, "MetaSummary_Auto", 20f, TextAlignmentOptions.TopLeft,
+                                         new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                                         new Vector2(12f, 12f), new Vector2(-12f, -12f), string.Empty);
+    }
+
+    private void EnsureMetaUnlockPanel()
+    {
+        if (metaUnlockPanelRoot == null)
+        {
+            var panelGo = new GameObject("MetaUnlockPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            panelGo.transform.SetParent(transform, false);
+            metaUnlockPanelRoot = (RectTransform)panelGo.transform;
+            metaUnlockPanelRoot.anchorMin = new Vector2(0f, 0f);
+            metaUnlockPanelRoot.anchorMax = new Vector2(0f, 0f);
+            metaUnlockPanelRoot.pivot = new Vector2(0f, 0f);
+            metaUnlockPanelRoot.anchoredPosition = new Vector2(14f, 14f);
+            metaUnlockPanelRoot.sizeDelta = new Vector2(640f, 208f);
+            var bg = panelGo.GetComponent<Image>();
+            bg.color = new Color(0f, 0f, 0f, 0.62f);
+            bg.raycastTarget = false;
+        }
+
+        var template = GetComponentInChildren<TextMeshProUGUI>(true);
+        metaCurrencyText ??= EnsureMetaText(metaUnlockPanelRoot, "MetaCurrencyText", 22f, TextAlignmentOptions.TopLeft,
+                                            new Vector2(0f, 0.78f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                                            new Vector2(12f, -8f), new Vector2(-12f, 0f), "RP - | BossToken -");
+        metaUnlockStatsText ??= EnsureMetaText(metaUnlockPanelRoot, "MetaUnlockStatsText", 20f, TextAlignmentOptions.TopLeft,
+                                               new Vector2(0f, 0.60f), new Vector2(1f, 0.78f), new Vector2(0f, 1f),
+                                               new Vector2(12f, -6f), new Vector2(-12f, 0f), "Unlock -");
+        nextUnlockHintText ??= EnsureMetaText(metaUnlockPanelRoot, "NextUnlockHintText", 18f, TextAlignmentOptions.TopLeft,
+                                              new Vector2(0f, 0.20f), new Vector2(0.68f, 0.60f), new Vector2(0f, 1f),
+                                              new Vector2(12f, -4f), new Vector2(-8f, 0f), "No unlock data.");
+        metaRewardText ??= EnsureMetaText(metaUnlockPanelRoot, "MetaRewardText", 18f, TextAlignmentOptions.TopLeft,
+                                          new Vector2(0.68f, 0.20f), new Vector2(1f, 0.60f), new Vector2(0f, 1f),
+                                          new Vector2(10f, -4f), new Vector2(-10f, 0f), "Recent reward: -");
+
+        unlockPlayerBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockPlayerBtn", template, "Unlock P",
+                                             new Vector2(0f, 0f), new Vector2(0.18f, 0.18f), new Color(0.24f, 0.36f, 0.50f, 0.92f));
+        unlockNpcBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockNpcBtn", template, "Unlock N",
+                                          new Vector2(0.19f, 0f), new Vector2(0.37f, 0.18f), new Color(0.24f, 0.40f, 0.34f, 0.92f));
+        unlockMagicBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockMagicBtn", template, "Unlock M",
+                                            new Vector2(0.38f, 0f), new Vector2(0.56f, 0.18f), new Color(0.34f, 0.28f, 0.52f, 0.92f));
+        unlockDiceBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockDiceBtn", template, "Unlock D",
+                                           new Vector2(0.57f, 0f), new Vector2(0.75f, 0.18f), new Color(0.52f, 0.34f, 0.22f, 0.92f));
+        autoUnlockBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "AutoUnlockBtn", template, "Auto",
+                                           new Vector2(0.76f, 0f), new Vector2(0.88f, 0.18f), new Color(0.40f, 0.40f, 0.22f, 0.92f));
+        refreshMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "RefreshMetaBtn", template, "R",
+                                            new Vector2(0.89f, 0f), new Vector2(1f, 0.18f), new Color(0.24f, 0.24f, 0.24f, 0.92f));
+    }
+
+    private static TMP_Text EnsureMetaText(Transform parent, string name, float fontSize, TextAlignmentOptions alignment,
+                                           Vector2         anchorMin, Vector2 anchorMax, Vector2 pivot,
+                                           Vector2         offsetMin, Vector2 offsetMax, string defaultText)
+    {
+        var rect = EnsureMetaRect(parent, name);
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = pivot;
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+
+        if (rect.GetComponent<CanvasRenderer>() == null)
+            rect.gameObject.AddComponent<CanvasRenderer>();
+        var text = rect.GetComponent<TextMeshProUGUI>();
+        if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.fontSize = fontSize;
+        text.alignment = alignment;
+        text.enableWordWrapping = true;
+        text.raycastTarget = false;
+        if (text.color.a <= 0.001f)
+            text.color = Color.white;
+        if (string.IsNullOrWhiteSpace(text.text))
+            text.text = defaultText;
+        return text;
+    }
+
+    private static TitleBtn EnsureMetaButton(Transform parent, string name, TMP_Text template, string label, Vector2 anchorMin,
+                                             Vector2         anchorMax,
+                                             Color           color)
+    {
+        var rect = EnsureMetaRect(parent, name);
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        if (rect.GetComponent<CanvasRenderer>() == null)
+            rect.gameObject.AddComponent<CanvasRenderer>();
+        var image = rect.GetComponent<Image>();
+        if (image == null) image = rect.gameObject.AddComponent<Image>();
+        image.color = color;
+        var button = rect.GetComponent<Button>();
+        if (button == null) button = rect.gameObject.AddComponent<Button>();
+
+        var titleBtn = rect.GetComponent<TitleBtn>();
+        if (titleBtn == null) titleBtn = rect.gameObject.AddComponent<TitleBtn>();
+        titleBtn.self = button;
+        titleBtn.Text = EnsureMetaButtonText(rect, template, label);
+        return titleBtn;
+    }
+
+    private static TMP_Text EnsureMetaButtonText(RectTransform buttonRect, TMP_Text template, string label)
+    {
+        var textRect = buttonRect.Find("Text") as RectTransform;
+        if (textRect == null)
+        {
+            var textGo = new GameObject("Text", typeof(RectTransform));
+            textRect = textGo.GetComponent<RectTransform>();
+            textRect.SetParent(buttonRect, false);
+        }
+
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(4f, 2f);
+        textRect.offsetMax = new Vector2(-4f, -2f);
+
+        if (textRect.GetComponent<CanvasRenderer>() == null)
+            textRect.gameObject.AddComponent<CanvasRenderer>();
+        var text = textRect.GetComponent<TextMeshProUGUI>();
+        if (text == null) text = textRect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.text = label;
+        text.alignment = TextAlignmentOptions.Midline;
+        text.enableWordWrapping = false;
+        text.raycastTarget = false;
+        text.fontSize = 18f;
+        if (template != null)
+        {
+            text.font = template.font;
+            text.fontSharedMaterial = template.fontSharedMaterial;
+            text.color = template.color;
+        }
+        else
+        {
+            text.color = Color.white;
+        }
+
+        return text;
+    }
+
+    private static RectTransform EnsureMetaRect(Transform parent, string name)
+    {
+        var existing = parent.Find(name) as RectTransform;
+        if (existing != null) return existing;
+        var go = new GameObject(name, typeof(RectTransform));
+        var rect = go.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.localScale = Vector3.one;
+        return rect;
     }
 }

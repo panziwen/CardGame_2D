@@ -5,10 +5,12 @@ using Object = UnityEngine.Object;
 public static class CharacterUtility
 {
     private static AllGameUseDataSet _allGameUseDataSet;
+    private static GameOperation _gameOperation;
 
-    public static void Init(AllGameUseDataSet allGameUseDataSet)
+    public static void Init(AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
+        _gameOperation = gameOperation;
     }
 
     public static Character CreateCharacter(CharacterData data, bool isPlayer)
@@ -28,7 +30,7 @@ public static class CharacterUtility
 
         var characterPrefab = Object.Instantiate(characterRef.Prefab);
         DataStream.I.CreateCharacterSaveData(isPlayer);
-        characterPrefab.CharacterInit(data);
+        characterPrefab.CharacterInit(data, _gameOperation);
         DataStream.I.SetCharacter(characterPrefab);
         return characterPrefab;
     }
@@ -95,7 +97,7 @@ public static class CharacterUtility
         }
 
         var characterPrefab = Object.Instantiate(characterRef.Prefab);
-        characterPrefab.CharacterInit(characterData);
+        characterPrefab.CharacterInit(characterData, _gameOperation);
 
         // Continue mode: keep loaded save values (chips/history/etc.) and only bind runtime object.
         DataStream.I.SetCharacter(characterPrefab, overwriteSaveData: false, forceSave: false);

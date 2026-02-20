@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 public class ContinuePanel : BaseUI
@@ -6,7 +7,14 @@ public class ContinuePanel : BaseUI
     public TitleBtn continueButton;
     public TitleBtn exitButton;
 
+    [Header("Round Result")]
+    [SerializeField] private TMP_Text roundResultTitle;
+    [SerializeField] private TMP_Text roundResultBody;
+    [SerializeField] private TMP_Text roundResultMeta;
+    [SerializeField] private TMP_Text roundResultSummary;
+
     private Coroutine _autoContinueFailSafeCoroutine;
+    private bool _roundEndListenerBound;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -23,14 +31,54 @@ public class ContinuePanel : BaseUI
             exitButton.self.onClick.AddListener(OnExitClicked);
         }
 
-        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        BindRoundEndListener();
         Hide();
+    }
+
+    public override void OnSceneExit()
+    {
+        base.OnSceneExit();
+        CleanupRuntimeBindings();
+    }
+
+    private void OnDestroy()
+    {
+        CleanupRuntimeBindings();
+    }
+
+    private void CleanupRuntimeBindings()
+    {
+        StopAutoContinueFailSafe();
+        UnbindRoundEndListener();
+
+        if (continueButton?.self != null)
+            continueButton.self.onClick.RemoveListener(OnContinueClicked);
+        if (exitButton?.self != null)
+            exitButton.self.onClick.RemoveListener(OnExitClicked);
+    }
+
+    private void BindRoundEndListener()
+    {
+        if (_roundEndListenerBound) return;
+        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
+        ds.EventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        ds.EventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        _roundEndListenerBound = true;
+    }
+
+    private void UnbindRoundEndListener()
+    {
+        if (!_roundEndListenerBound) return;
+        _roundEndListenerBound = false;
+        if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
+            ds.EventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
     }
 
     private void OnGameFlowEndRound()
     {
+        if (!this) return;
         StopAutoContinueFailSafe();
+        RefreshRoundResult();
 
         if (DataStream.I != null && DataStream.I.CanContinueThisGame == false)
         {
@@ -38,7 +86,8 @@ public class ContinuePanel : BaseUI
             return;
         }
 
-        if (GameOperation.I != null && GameOperation.I.AutoContinueNextRound)
+        var op = GlobalUIManager?.gameOperation;
+        if (op != null && op.AutoContinueNextRound)
         {
             StartAutoContinueFailSafe();
             return;
@@ -88,7 +137,7 @@ public class ContinuePanel : BaseUI
 
     private IEnumerator AutoContinueFailSafeRoutine()
     {
-        var delay = Mathf.Max(0.8f, (GameOperation.I?.AutoContinueDelay ?? 0f) + 0.8f);
+        var delay = Mathf.Max(0.8f, (GlobalUIManager?.gameOperation?.AutoContinueDelay ?? 0f) + 0.8f);
         yield return new WaitForSeconds(delay);
         _autoContinueFailSafeCoroutine = null;
 
@@ -99,5 +148,73 @@ public class ContinuePanel : BaseUI
 
         Debug.LogWarning("[ContinuePanel] Auto-continue timeout fallback, showing continue buttons.");
         Show();
+    }
+
+    private void RefreshRoundResult()
+    {
+        if (!this) return;
+        var ds = DataStream.I;
+        var wp = ds?.WorldProgress;
+        if (wp == null)
+        {
+            SetRoundResultTexts("Round Result", "-", "-");
+            return;
+        }
+
+        var title = wp.LastBattleDraw ? "Draw" : wp.LastBattlePlayerWin ? "Victory" : "Defeat";
+        var pointDelta = wp.LastBossPointDelta >= 0 ? $"+{wp.LastBossPointDelta}" : wp.LastBossPointDelta.ToString();
+        var playerDelta = FormatSigned(wp.LastRoundPlayerChipDelta);
+        var npcDelta = FormatSigned(wp.LastRoundNpcChipDelta);
+        var roundIndex = Mathf.Max(1, wp.LastRoundIndex);
+        var playerChips = ds?.PlayerAtt?.Chips ?? ds?.PlayerSaveData?.Chips ?? 0;
+        var npcChips = ds?.NpcAtt?.Chips ?? ds?.NpcSaveData?.Chips ?? 0;
+        var body =
+            $"Round {roundIndex}  Chips Δ P/N: {playerDelta}/{npcDelta}  Total {playerChips}/{npcChips}";
+        var meta =
+            $"{(wp.LastBattleWasBoss ? "Boss" : "Normal")}  Stake {wp.LastBattleStake}  Power {wp.LastBattlePower}  BossPoint {pointDelta}";
+        SetRoundResultTexts(title, body, meta);
+    }
+
+    private void SetRoundResultTexts(string title, string body, string meta)
+    {
+        if (!this) return;
+        if (roundResultTitle != null) roundResultTitle.text = title;
+        if (roundResultBody != null) roundResultBody.text = body;
+        if (roundResultMeta != null) roundResultMeta.text = meta;
+        if (roundResultTitle != null) roundResultTitle.raycastTarget = false;
+        if (roundResultBody != null) roundResultBody.raycastTarget = false;
+        if (roundResultMeta != null) roundResultMeta.raycastTarget = false;
+
+        EnsureSummaryTextIfNeeded();
+        if (roundResultSummary != null)
+            roundResultSummary.text = $"{title}\n{body}\n{meta}";
+    }
+
+    private void EnsureSummaryTextIfNeeded()
+    {
+        if (!this) return;
+        if (transform == null) return;
+        if (roundResultSummary != null) return;
+        if (roundResultTitle != null || roundResultBody != null || roundResultMeta != null) return;
+
+        var textGo = new GameObject("RoundResultSummary_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textGo.transform.SetParent(transform, false);
+        var rect = (RectTransform)textGo.transform;
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -24f);
+        rect.sizeDelta = new Vector2(700f, 88f);
+
+        roundResultSummary = textGo.GetComponent<TextMeshProUGUI>();
+        roundResultSummary.alignment = TextAlignmentOptions.Midline;
+        roundResultSummary.fontSize = 22f;
+        roundResultSummary.enableWordWrapping = true;
+        roundResultSummary.raycastTarget = false;
+    }
+
+    private static string FormatSigned(int value)
+    {
+        return value >= 0 ? $"+{value}" : value.ToString();
     }
 }
