@@ -64,6 +64,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         PlayerIcon.RefreshData();
         _lastMetaActionMessage = string.Empty;
         EnsureMetaUnlockPanel();
+        ApplyWorldLayout();
         BindMetaButtons();
         RefreshProgress();
         RefreshWorldHud();
@@ -108,6 +109,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     public void RefreshWorldHud()
     {
+        ApplyWorldLayout();
         var ds = DataStream.I;
         var wp = ds?.WorldProgress;
         if (wp == null)
@@ -151,12 +153,84 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (bossStateText != null) bossStateText.raycastTarget = false;
         if (lowSecurityText != null) lowSecurityText.raycastTarget = false;
 
-        EnsureSummaryTextIfNeeded();
-        if (worldSummaryText != null)
+        var hasSplitHud = chapterText != null && chipsText != null && bossPointText != null && bossStateText != null && lowSecurityText != null;
+        if (hasSplitHud)
         {
-            worldSummaryText.text = $"{chapter} | {chips} | {bossPoint} | {bossState} | {lowSecurity}";
-            worldSummaryText.raycastTarget = false;
+            if (worldSummaryText != null)
+                worldSummaryText.gameObject.SetActive(false);
         }
+        else
+        {
+            EnsureSummaryTextIfNeeded();
+            if (worldSummaryText != null)
+            {
+                worldSummaryText.gameObject.SetActive(true);
+                worldSummaryText.text = $"{chapter} | {chips} | {bossPoint} | {bossState} | {lowSecurity}";
+                worldSummaryText.raycastTarget = false;
+            }
+        }
+    }
+
+    private void ApplyWorldLayout()
+    {
+        ApplyTopHudLayout();
+        ApplyMetaPanelLayout();
+    }
+
+    private void ApplyTopHudLayout()
+    {
+        var hudRoot = ResolveHudRoot();
+        if (hudRoot == null) return;
+
+        hudRoot.anchorMin = new Vector2(0.5f, 1f);
+        hudRoot.anchorMax = new Vector2(0.5f, 1f);
+        hudRoot.pivot = new Vector2(0.5f, 1f);
+        hudRoot.anchoredPosition = new Vector2(0f, -4f);
+        hudRoot.sizeDelta = new Vector2(1500f, 84f);
+
+        ConfigureHudText(chapterText, new Vector2(0f, 0f), new Vector2(0.2f, 1f), 20f, TextAlignmentOptions.MidlineLeft);
+        ConfigureHudText(chipsText, new Vector2(0.2f, 0f), new Vector2(0.4f, 1f), 20f, TextAlignmentOptions.Center);
+        ConfigureHudText(bossPointText, new Vector2(0.4f, 0f), new Vector2(0.6f, 1f), 20f, TextAlignmentOptions.Center);
+        ConfigureHudText(bossStateText, new Vector2(0.6f, 0f), new Vector2(0.8f, 1f), 20f, TextAlignmentOptions.Center);
+        ConfigureHudText(lowSecurityText, new Vector2(0.8f, 0f), new Vector2(1f, 1f), 20f, TextAlignmentOptions.MidlineRight);
+        ConfigureHudText(worldSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), 18f, TextAlignmentOptions.MidlineLeft);
+    }
+
+    private void ApplyMetaPanelLayout()
+    {
+        if (metaUnlockPanelRoot == null) return;
+        metaUnlockPanelRoot.anchorMin = new Vector2(0f, 0f);
+        metaUnlockPanelRoot.anchorMax = new Vector2(0f, 0f);
+        metaUnlockPanelRoot.pivot = new Vector2(0f, 0f);
+        metaUnlockPanelRoot.anchoredPosition = new Vector2(12f, 10f);
+        metaUnlockPanelRoot.sizeDelta = new Vector2(620f, 204f);
+    }
+
+    private RectTransform ResolveHudRoot()
+    {
+        if (chapterText != null && chapterText.rectTransform.parent is RectTransform c) return c;
+        if (chipsText != null && chipsText.rectTransform.parent is RectTransform c2) return c2;
+        if (bossPointText != null && bossPointText.rectTransform.parent is RectTransform c3) return c3;
+        if (bossStateText != null && bossStateText.rectTransform.parent is RectTransform c4) return c4;
+        if (lowSecurityText != null && lowSecurityText.rectTransform.parent is RectTransform c5) return c5;
+        if (worldSummaryText != null && worldSummaryText.rectTransform.parent is RectTransform c6) return c6;
+        return null;
+    }
+
+    private static void ConfigureHudText(TMP_Text text, Vector2 anchorMin, Vector2 anchorMax, float fontSize, TextAlignmentOptions alignment)
+    {
+        if (text == null) return;
+
+        var rect = text.rectTransform;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = new Vector2(8f, 2f);
+        rect.offsetMax = new Vector2(-8f, -2f);
+
+        text.alignment = alignment;
+        text.fontSize = fontSize;
+        text.enableWordWrapping = false;
+        text.raycastTarget = false;
     }
 
     private void TryShowBankruptcyPopup()

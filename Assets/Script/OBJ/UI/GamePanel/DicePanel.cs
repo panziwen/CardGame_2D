@@ -3,6 +3,7 @@ using System.Text;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.Serialization;
 
 public class DicePanel : BaseUI
@@ -53,12 +54,14 @@ public class DicePanel : BaseUI
     public override void Show()
     {
         base.Show();
+        ApplyRuntimeLayout();
         RefreshDiceDetailAndState();
     }
 
     protected override void Init()
     {
         base.Init();
+        ApplyRuntimeLayout();
         CancelBtn.self.onClick.RemoveAllListeners();
         UseBtn.self.onClick.RemoveAllListeners();
         UseBtn.self.onClick.AddListener(UseDice);
@@ -95,6 +98,7 @@ public class DicePanel : BaseUI
 
     private void RefreshDiceDetailAndState()
     {
+        ApplyRuntimeLayout();
         var blockedReason = GetBlockedReason();
         if (diceBlockedReasonText != null)
         {
@@ -112,9 +116,21 @@ public class DicePanel : BaseUI
             diceDetailText.raycastTarget = false;
         }
 
-        EnsureSummaryTextIfNeeded();
-        if (diceSummaryText != null)
-            diceSummaryText.text = string.IsNullOrWhiteSpace(blockedReason) ? detail : $"{detail}\n{blockedReason}";
+        var hasSplitHints = diceDetailText != null && diceBlockedReasonText != null;
+        if (hasSplitHints)
+        {
+            if (diceSummaryText != null)
+                diceSummaryText.gameObject.SetActive(false);
+        }
+        else
+        {
+            EnsureSummaryTextIfNeeded();
+            if (diceSummaryText != null)
+            {
+                diceSummaryText.gameObject.SetActive(true);
+                diceSummaryText.text = string.IsNullOrWhiteSpace(blockedReason) ? detail : $"{detail}\n{blockedReason}";
+            }
+        }
     }
 
     private string GetBlockedReason()
@@ -179,5 +195,149 @@ public class DicePanel : BaseUI
         diceSummaryText.fontSize = 20f;
         diceSummaryText.enableWordWrapping = true;
         diceSummaryText.raycastTarget = false;
+    }
+
+    private void ApplyRuntimeLayout()
+    {
+        if (transform is RectTransform rootRect)
+        {
+            rootRect.anchorMin = new Vector2(1f, 0.5f);
+            rootRect.anchorMax = new Vector2(1f, 0.5f);
+            rootRect.pivot = new Vector2(1f, 0.5f);
+            rootRect.anchoredPosition = new Vector2(-22f, -12f);
+            rootRect.sizeDelta = new Vector2(336f, 508f);
+            rootRect.SetAsLastSibling();
+        }
+
+        var scrollViewRect = ResolveScrollViewRect();
+        if (scrollViewRect != null)
+        {
+            scrollViewRect.anchorMin = new Vector2(0f, 0f);
+            scrollViewRect.anchorMax = new Vector2(1f, 1f);
+            scrollViewRect.pivot = new Vector2(0.5f, 0.5f);
+            scrollViewRect.offsetMin = new Vector2(12f, 150f);
+            scrollViewRect.offsetMax = new Vector2(-12f, -12f);
+        }
+
+        ConfigureScrollRect(scrollViewRect);
+
+        LayoutActionButton(CancelBtn, true);
+        LayoutActionButton(UseBtn, false);
+
+        var detailPanel = ResolveDetailPanelRoot();
+        if (detailPanel != null)
+        {
+            detailPanel.anchorMin = new Vector2(0f, 0f);
+            detailPanel.anchorMax = new Vector2(1f, 0f);
+            detailPanel.pivot = new Vector2(0.5f, 0f);
+            detailPanel.offsetMin = new Vector2(12f, 58f);
+            detailPanel.offsetMax = new Vector2(-12f, 142f);
+            DisablePanelRaycast(detailPanel);
+            detailPanel.SetAsLastSibling();
+        }
+
+        ConfigureText(diceDetailText, new Vector2(0f, 0.52f), new Vector2(1f, 1f), new Vector2(10f, 2f), new Vector2(-10f, -4f),
+                      TextAlignmentOptions.TopLeft, 17f);
+        ConfigureText(diceBlockedReasonText, new Vector2(0f, 0f), new Vector2(1f, 0.52f), new Vector2(10f, 4f), new Vector2(-10f, -4f),
+                      TextAlignmentOptions.BottomLeft, 17f);
+        ConfigureText(diceSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 8f), new Vector2(-10f, -8f),
+                      TextAlignmentOptions.TopLeft, 17f);
+    }
+
+    private RectTransform ResolveScrollViewRect()
+    {
+        if (content == null) return null;
+        if (content.parent == null || content.parent.parent == null) return null;
+        return content.parent.parent as RectTransform;
+    }
+
+    private static void LayoutActionButton(TitleBtn button, bool isLeft)
+    {
+        if (button == null || button.transform is not RectTransform rect) return;
+
+        rect.anchorMin = new Vector2(isLeft ? 0f : 0.5f, 0f);
+        rect.anchorMax = new Vector2(isLeft ? 0.5f : 1f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.offsetMin = new Vector2(isLeft ? 12f : 6f, 10f);
+        rect.offsetMax = new Vector2(isLeft ? -6f : -12f, 52f);
+    }
+
+    private static void ConfigureScrollRect(RectTransform scrollViewRect)
+    {
+        if (scrollViewRect == null) return;
+        var scrollRect = scrollViewRect.GetComponent<ScrollRect>();
+        if (scrollRect == null) return;
+
+        if (scrollRect.viewport is RectTransform viewportRect)
+        {
+            viewportRect.anchorMin = new Vector2(0f, 0f);
+            viewportRect.anchorMax = new Vector2(1f, 1f);
+            viewportRect.offsetMin = new Vector2(0f, 0f);
+            viewportRect.offsetMax = new Vector2(-18f, 0f);
+        }
+
+        if (scrollRect.content != null)
+        {
+            var contentRect = scrollRect.content;
+            contentRect.anchorMin = new Vector2(0f, 1f);
+            contentRect.anchorMax = new Vector2(1f, 1f);
+            contentRect.pivot = new Vector2(0.5f, 1f);
+            if (contentRect.sizeDelta.x != 0f)
+                contentRect.sizeDelta = new Vector2(0f, contentRect.sizeDelta.y);
+        }
+
+        if (scrollRect.verticalScrollbar is Scrollbar verticalBar)
+        {
+            if (verticalBar.transform is RectTransform barRect)
+            {
+                barRect.anchorMin = new Vector2(1f, 0f);
+                barRect.anchorMax = new Vector2(1f, 1f);
+                barRect.pivot = new Vector2(1f, 1f);
+                barRect.offsetMin = new Vector2(-16f, 0f);
+                barRect.offsetMax = new Vector2(0f, 0f);
+            }
+
+            if (verticalBar.handleRect != null)
+            {
+                verticalBar.handleRect.anchorMin = new Vector2(0f, 0f);
+                verticalBar.handleRect.anchorMax = new Vector2(1f, 1f);
+                verticalBar.handleRect.offsetMin = Vector2.zero;
+                verticalBar.handleRect.offsetMax = Vector2.zero;
+            }
+        }
+    }
+
+    private RectTransform ResolveDetailPanelRoot()
+    {
+        if (diceDetailText != null && diceDetailText.rectTransform.parent is RectTransform rt)
+            return rt;
+        if (diceBlockedReasonText != null && diceBlockedReasonText.rectTransform.parent is RectTransform rt2)
+            return rt2;
+        if (diceSummaryText != null && diceSummaryText.rectTransform.parent is RectTransform rt3)
+            return rt3;
+        return null;
+    }
+
+    private static void ConfigureText(TMP_Text text, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
+                                      TextAlignmentOptions alignment, float fontSize)
+    {
+        if (text == null) return;
+        var rect = text.rectTransform;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+        text.alignment = alignment;
+        text.fontSize = fontSize;
+        text.enableWordWrapping = true;
+        text.raycastTarget = false;
+    }
+
+    private static void DisablePanelRaycast(RectTransform panelRoot)
+    {
+        if (panelRoot == null) return;
+        var image = panelRoot.GetComponent<Image>();
+        if (image != null)
+            image.raycastTarget = false;
     }
 }

@@ -11,6 +11,13 @@ public class TableSceneInterface : BaseUI
     private const float LayoutExtraSpacing = 28f;
     private const int   LayoutMaxTry = 120;
     private const float LayoutFallbackRadiusStep = 140f;
+    private const float ReservedTopHudHeight = 130f;
+    private const float ReservedPlayerHudWidth = 520f;
+    private const float ReservedPlayerHudHeight = 360f;
+    private const float ReservedMetaPanelWidth = 640f;
+    private const float ReservedMetaPanelHeight = 240f;
+    private const float ReservedTopLeftNoSpawnWidth = 620f;
+    private const float ReservedTopLeftNoSpawnHeight = 430f;
 
     private const int MinTableCount = 3;
     private const int MaxTableCount = 5;
@@ -120,9 +127,38 @@ public class TableSceneInterface : BaseUI
         var halfW = Mathf.Max(200f, parentRect.rect.width * 0.5f - LayoutPaddingX);
         var halfH = Mathf.Max(140f, parentRect.rect.height * 0.5f - LayoutPaddingY);
 
-        foreach (var table in _allCharacterTable)
+        var ordered = _allCharacterTable
+            .Where(t => t != null)
+            .OrderBy(t => t.ChallengeInfo?.IsBossTable == true ? 1 : 0)
+            .ThenBy(t => t.ChallengeInfo?.StakeRequirement ?? int.MaxValue)
+            .ThenBy(t => t.ChallengeInfo?.PowerLevel ?? int.MaxValue)
+            .ToList();
+
+        if (ordered.Count == 0) return;
+
+        var nonBoss = ordered.Where(t => t.ChallengeInfo?.IsBossTable != true).ToList();
+        var bosses  = ordered.Where(t => t.ChallengeInfo?.IsBossTable == true).ToList();
+
+        var safeLeft   = -halfW + Mathf.Max(ReservedMetaPanelWidth, ReservedTopLeftNoSpawnWidth) + 88f;
+        var safeRight  = halfW - 120f;
+        var safeBottom = -halfH + 110f;
+        var safeTop    = halfH - ReservedTopHudHeight - 96f;
+        if (safeRight - safeLeft < 180f)
         {
-            if (table == null) continue;
+            safeLeft = -halfW + 120f;
+            safeRight = halfW - 120f;
+        }
+
+        if (safeTop - safeBottom < 180f)
+        {
+            safeBottom = -halfH + 120f;
+            safeTop = halfH - 120f;
+        }
+
+        var nonBossTargets = BuildCompactTargets(nonBoss, safeLeft, safeRight, safeBottom, safeTop);
+        for (var i = 0; i < nonBoss.Count; i++)
+        {
+            var table = nonBoss[i];
             var rt = table.transform as RectTransform;
             if (rt == null)
             {
@@ -130,34 +166,101 @@ public class TableSceneInterface : BaseUI
                 continue;
             }
 
-            var size = rt.rect.size;
-            if (size.x <= 1f || size.y <= 1f)
-                size = new Vector2(280f, 420f);
+            var target = nonBossTargets[i];
+            PlaceTableUi(rt, target, placed, halfW, halfH);
+        }
 
-            var scale = rt.localScale;
-            size = new Vector2(Mathf.Abs(size.x * scale.x), Mathf.Abs(size.y * scale.y));
-
-            var clampedHalfW = Mathf.Max(80f, halfW - size.x * 0.5f);
-            var clampedHalfH = Mathf.Max(80f, halfH - size.y * 0.5f);
-
-            var found = false;
-            var chosen = Vector2.zero;
-            for (var i = 0; i < LayoutMaxTry; i++)
+        for (var i = 0; i < bosses.Count; i++)
+        {
+            var table = bosses[i];
+            var rt = table.transform as RectTransform;
+            if (rt == null)
             {
-                var pos = new Vector2(UnityEngine.Random.Range(-clampedHalfW, clampedHalfW),
-                                      UnityEngine.Random.Range(-clampedHalfH, clampedHalfH));
-                if (HasOverlap(pos, size, placed)) continue;
-                chosen = pos;
-                found  = true;
-                break;
+                table.transform.localPosition = RandomInsideBox(halfW, halfH);
+                continue;
             }
 
-            if (!found)
-                chosen = BuildFallbackPos(placed.Count);
-
-            rt.anchoredPosition = chosen;
-            placed.Add((chosen, size));
+            var size = ResolveRectSize(rt);
+            var ratio = (i + 1f) / (bosses.Count + 1f);
+            var target = new Vector2(
+                safeRight - size.x * 0.52f - 18f,
+                Mathf.Lerp(safeTop - size.y * 0.48f - 24f, safeBottom + size.y * 0.55f + 50f, ratio * 0.48f)
+            );
+            PlaceTableUi(rt, target, placed, halfW, halfH);
         }
+    }
+
+    private static List<Vector2> BuildCompactTargets(
+        List<CharacterTableParent> tables,
+        float safeLeft,
+        float safeRight,
+        float safeBottom,
+        float safeTop)
+    {
+        var result = new List<Vector2>();
+        if (tables == null || tables.Count == 0)
+            return result;
+
+        var areaW = Mathf.Max(260f, safeRight - safeLeft);
+        var areaH = Mathf.Max(220f, safeTop - safeBottom);
+
+        var maxW = 240f;
+        var maxH = 300f;
+        for (var i = 0; i < tables.Count; i++)
+        {
+            var rt = tables[i]?.transform as RectTransform;
+            if (rt == null) continue;
+            var size = ResolveRectSize(rt);
+            maxW = Mathf.Max(maxW, size.x);
+            maxH = Mathf.Max(maxH, size.y);
+        }
+
+        var cellW = maxW + LayoutExtraSpacing + 12f;
+        var cellH = maxH + LayoutExtraSpacing + 8f;
+
+        var count = tables.Count;
+        var cols = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(count)), 1, count);
+        var rows = Mathf.CeilToInt((float)count / cols);
+
+        while (cols > 1 && (cols - 1) * cellW > areaW)
+        {
+            cols--;
+            rows = Mathf.CeilToInt((float)count / cols);
+        }
+
+        while (rows > 1 && (rows - 1) * cellH > areaH && cols < count)
+        {
+            cols++;
+            rows = Mathf.CeilToInt((float)count / cols);
+        }
+
+        var centerX = Mathf.Lerp(safeLeft, safeRight, 0.6f);
+        var centerY = Mathf.Lerp(safeBottom, safeTop, 0.42f);
+
+        var naturalStepX = cols <= 1 ? 0f : areaW / (cols - 1f);
+        var naturalStepY = rows <= 1 ? 0f : areaH / (rows - 1f);
+        var stepX = cols <= 1 ? 0f : Mathf.Clamp(naturalStepX, cellW, cellW * 1.35f);
+        var stepY = rows <= 1 ? 0f : Mathf.Clamp(naturalStepY, cellH, cellH * 1.28f);
+
+        var totalW = stepX * (cols - 1f);
+        var totalH = stepY * (rows - 1f);
+        var startX = centerX - totalW * 0.5f;
+        var startY = centerY + totalH * 0.5f;
+
+        for (var i = 0; i < count; i++)
+        {
+            var row = i / cols;
+            var col = i % cols;
+
+            var x = startX + col * stepX;
+            if (rows > 1 && cols > 1 && (row & 1) == 1)
+                x += Mathf.Min(26f, stepX * 0.08f);
+
+            var y = startY - row * stepY;
+            result.Add(new Vector2(x, y));
+        }
+
+        return result;
     }
 
     private void LayoutAsLocalFallback()
@@ -179,6 +282,56 @@ public class TableSceneInterface : BaseUI
                            0f);
     }
 
+    private static void PlaceTableUi(
+        RectTransform rt,
+        Vector2 target,
+        List<(Vector2 pos, Vector2 size)> placed,
+        float halfW,
+        float halfH)
+    {
+        var size = ResolveRectSize(rt);
+        var chosen = ClampInsideBounds(target, size, halfW, halfH);
+        var found = !HasOverlap(chosen, size, placed) && !OverlapsReservedUiZones(chosen, size, halfW, halfH);
+
+        for (var i = 0; i < LayoutMaxTry && !found; i++)
+        {
+            var radius = 30f + i * 7f;
+            var angle = (i * 47f) * Mathf.Deg2Rad;
+            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            var candidate = ClampInsideBounds(target + offset, size, halfW, halfH);
+            if (HasOverlap(candidate, size, placed)) continue;
+            if (OverlapsReservedUiZones(candidate, size, halfW, halfH)) continue;
+            chosen = candidate;
+            found = true;
+        }
+
+        if (!found)
+            chosen = ClampInsideBounds(BuildFallbackPos(placed.Count), size, halfW, halfH);
+
+        rt.anchoredPosition = chosen;
+        placed.Add((chosen, size));
+    }
+
+    private static Vector2 ResolveRectSize(RectTransform rt)
+    {
+        var size = rt.rect.size;
+        if (size.x <= 1f || size.y <= 1f)
+            size = new Vector2(280f, 420f);
+
+        var scale = rt.localScale;
+        return new Vector2(Mathf.Abs(size.x * scale.x), Mathf.Abs(size.y * scale.y));
+    }
+
+    private static Vector2 ClampInsideBounds(Vector2 center, Vector2 size, float halfW, float halfH)
+    {
+        var clampHalfW = Mathf.Max(80f, halfW - size.x * 0.5f);
+        var clampHalfH = Mathf.Max(80f, halfH - size.y * 0.5f);
+        return new Vector2(
+            Mathf.Clamp(center.x, -clampHalfW, clampHalfW),
+            Mathf.Clamp(center.y, -clampHalfH, clampHalfH)
+        );
+    }
+
     private static bool HasOverlap(Vector2 candidate, Vector2 size, List<(Vector2 pos, Vector2 size)> placed)
     {
         for (var i = 0; i < placed.Count; i++)
@@ -190,6 +343,42 @@ public class TableSceneInterface : BaseUI
         }
 
         return false;
+    }
+
+    private static bool OverlapsReservedUiZones(Vector2 center, Vector2 size, float halfW, float halfH)
+    {
+        var halfSize = size * 0.5f;
+        var min = center - halfSize;
+        var max = center + halfSize;
+
+        // Top world HUD strip.
+        var topMin = new Vector2(-halfW, halfH - ReservedTopHudHeight);
+        var topMax = new Vector2(halfW, halfH);
+        if (RectOverlap(min, max, topMin, topMax)) return true;
+
+        // Top-left player icon/info block.
+        var playerMin = new Vector2(-halfW, halfH - ReservedPlayerHudHeight);
+        var playerMax = new Vector2(-halfW + ReservedPlayerHudWidth, halfH);
+        if (RectOverlap(min, max, playerMin, playerMax)) return true;
+
+        // Additional guard to keep NPC tables away from the whole top-left HUD area.
+        var topLeftGuardMin = new Vector2(-halfW, halfH - ReservedTopLeftNoSpawnHeight);
+        var topLeftGuardMax = new Vector2(-halfW + ReservedTopLeftNoSpawnWidth, halfH);
+        if (RectOverlap(min, max, topLeftGuardMin, topLeftGuardMax)) return true;
+
+        // Bottom-left meta unlock panel block.
+        var metaMin = new Vector2(-halfW, -halfH);
+        var metaMax = new Vector2(-halfW + ReservedMetaPanelWidth, -halfH + ReservedMetaPanelHeight);
+        if (RectOverlap(min, max, metaMin, metaMax)) return true;
+
+        return false;
+    }
+
+    private static bool RectOverlap(Vector2 aMin, Vector2 aMax, Vector2 bMin, Vector2 bMax)
+    {
+        var overlapX = aMin.x < bMax.x && aMax.x > bMin.x;
+        var overlapY = aMin.y < bMax.y && aMax.y > bMin.y;
+        return overlapX && overlapY;
     }
 
     private static Vector2 BuildFallbackPos(int index)

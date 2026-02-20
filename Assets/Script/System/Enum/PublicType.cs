@@ -132,6 +132,7 @@ public enum SceneInterfacePanel
     BettingRaise,
     DicePanel,
     MagicJokerPanel,
+    SettingsPanel,
 }
 
 public enum TurnPhaseExternal

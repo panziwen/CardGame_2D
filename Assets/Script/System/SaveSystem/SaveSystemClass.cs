@@ -34,6 +34,7 @@ public partial class SaveSystemClass
 
             CurGameSaveData.PlayerSaveData               = PlayerSaveData;
             CurGameSaveData.NpcSaveData                  = NpcSaveData;
+            GameSetting.EnsureValid();
             WorldProgress.Chapter                        = Mathf.Max(1,   WorldProgress.Chapter);
             WorldProgress.BossPoint                      = Mathf.Max(0,   WorldProgress.BossPoint);
             WorldProgress.BossPointThreshold             = Mathf.Max(100, WorldProgress.BossPointThreshold);
@@ -306,7 +307,27 @@ public partial class SaveSystemClass
     [Serializable]
     public class GameSettingSaveData
     {
-        public bool AutoSave = true;
+        public bool   AutoSave = true;
+        public string LanguageCode = "zh";
+        public float  MusicVolume = 1f;
+        public float  SfxVolume = 1f;
+        public bool   Mute = false;
+        public int    ResolutionWidth = 1920;
+        public int    ResolutionHeight = 1080;
+        public bool   FullScreen = true;
+
+        public void EnsureValid()
+        {
+            if (string.IsNullOrWhiteSpace(LanguageCode))
+                LanguageCode = PlayerPrefs.GetString("Language", "zh");
+            if (string.IsNullOrWhiteSpace(LanguageCode))
+                LanguageCode = "zh";
+
+            MusicVolume = Mathf.Clamp01(MusicVolume);
+            SfxVolume = Mathf.Clamp01(SfxVolume);
+            ResolutionWidth = Mathf.Max(640, ResolutionWidth);
+            ResolutionHeight = Mathf.Max(360, ResolutionHeight);
+        }
     }
 
     [Serializable]

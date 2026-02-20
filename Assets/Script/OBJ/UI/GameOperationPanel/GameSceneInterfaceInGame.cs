@@ -35,6 +35,7 @@ public class GameSceneInterfaceInGame : BaseUI
         DataStream.I?.EndResumeFromSave();
         GlobalEventCenter.GameStart.Invoke();
         BetDis.InitTxt();
+        ApplyRuntimeLayout();
         RefreshData();
     }
 
@@ -95,6 +96,7 @@ public class GameSceneInterfaceInGame : BaseUI
     public void RefreshData()
     {
         _refreshQueued = false;
+        ApplyRuntimeLayout();
         BetDis.Refresh();
         PlayerIcon.RefreshData();
         NpcIcon.RefreshData();
@@ -291,12 +293,24 @@ public class GameSceneInterfaceInGame : BaseUI
             turnActorText.raycastTarget = false;
         }
 
-        EnsureTurnSummaryTextIfNeeded();
-        if (turnHintSummaryText != null)
+        var hasSplitHints = turnPhaseText != null && turnActorText != null;
+        if (hasSplitHints)
         {
-            turnHintSummaryText.text = $"Street {street} | {phaseLabel} | Actor {actor} | {stateLabel}";
-            turnHintSummaryText.raycastTarget = false;
+            if (turnHintSummaryText != null)
+                turnHintSummaryText.gameObject.SetActive(false);
         }
+        else
+        {
+            EnsureTurnSummaryTextIfNeeded();
+            if (turnHintSummaryText != null)
+            {
+                turnHintSummaryText.gameObject.SetActive(true);
+                turnHintSummaryText.text = $"Street {street} | {phaseLabel} | Actor {actor} | {stateLabel}";
+                turnHintSummaryText.raycastTarget = false;
+            }
+        }
+
+        ApplyTurnIndicatorLayout();
     }
 
     private void RefreshMagicDetail()
@@ -363,12 +377,24 @@ public class GameSceneInterfaceInGame : BaseUI
         if (magicRuleText != null) magicRuleText.raycastTarget = false;
         if (magicReasonText != null) magicReasonText.raycastTarget = false;
 
-        EnsureMagicSummaryTextIfNeeded();
-        if (magicSummaryText != null)
+        var hasSplitHints = magicRuleText != null && magicReasonText != null;
+        if (hasSplitHints)
         {
-            magicSummaryText.text = $"{rule}\n{reason}";
-            magicSummaryText.raycastTarget = false;
+            if (magicSummaryText != null)
+                magicSummaryText.gameObject.SetActive(false);
         }
+        else
+        {
+            EnsureMagicSummaryTextIfNeeded();
+            if (magicSummaryText != null)
+            {
+                magicSummaryText.gameObject.SetActive(true);
+                magicSummaryText.text = $"{rule}\n{reason}";
+                magicSummaryText.raycastTarget = false;
+            }
+        }
+
+        ApplyMagicDetailLayout();
     }
 
     private void EnsureTurnSummaryTextIfNeeded()
@@ -411,6 +437,131 @@ public class GameSceneInterfaceInGame : BaseUI
         magicSummaryText.fontSize = 18f;
         magicSummaryText.enableWordWrapping = true;
         magicSummaryText.raycastTarget = false;
+    }
+
+    private void ApplyRuntimeLayout()
+    {
+        ApplyQuickActionLayout();
+        ApplyTurnIndicatorLayout();
+        ApplyMagicDetailLayout();
+    }
+
+    private void ApplyQuickActionLayout()
+    {
+        ConfigureButtonRect(magicCard, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-16f, 122f),
+                            new Vector2(96f, 90f));
+        ConfigureButtonRect(dice, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-122f, 16f),
+                            new Vector2(86f, 78f));
+        ConfigureButtonRect(betting, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-20f, 16f),
+                            new Vector2(86f, 78f));
+    }
+
+    private void ApplyTurnIndicatorLayout()
+    {
+        var panelRoot = ResolvePanelRoot(turnPhaseText, turnActorText, turnHintSummaryText);
+        if (panelRoot == null) return;
+
+        panelRoot.anchorMin = new Vector2(0.5f, 1f);
+        panelRoot.anchorMax = new Vector2(0.5f, 1f);
+        panelRoot.pivot = new Vector2(0.5f, 1f);
+        panelRoot.anchoredPosition = new Vector2(0f, -4f);
+        panelRoot.sizeDelta = new Vector2(860f, 68f);
+        panelRoot.SetAsLastSibling();
+        EnsureOverlayCanvas(panelRoot, 240);
+        DisablePanelRaycast(panelRoot);
+
+        ConfigureInfoText(turnPhaseText, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
+                          TextAlignmentOptions.Center, 17f);
+        ConfigureInfoText(turnActorText, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
+                          TextAlignmentOptions.Center, 17f);
+        ConfigureInfoText(turnHintSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
+                          TextAlignmentOptions.Center, 16f);
+    }
+
+    private void ApplyMagicDetailLayout()
+    {
+        var panelRoot = ResolvePanelRoot(magicRuleText, magicReasonText, magicSummaryText);
+        if (panelRoot == null) return;
+
+        panelRoot.anchorMin = new Vector2(0f, 0f);
+        panelRoot.anchorMax = new Vector2(0f, 0f);
+        panelRoot.pivot = new Vector2(0f, 0f);
+        panelRoot.anchoredPosition = new Vector2(14f, 12f);
+        panelRoot.sizeDelta = new Vector2(620f, 84f);
+        DisablePanelRaycast(panelRoot);
+
+        ConfigureInfoText(magicRuleText, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(12f, 4f), new Vector2(-12f, -4f),
+                          TextAlignmentOptions.Left, 18f);
+        ConfigureInfoText(magicReasonText, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(12f, 4f), new Vector2(-12f, -4f),
+                          TextAlignmentOptions.BottomLeft, 17f);
+        ConfigureInfoText(magicSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(12f, 6f), new Vector2(-12f, -6f),
+                          TextAlignmentOptions.TopLeft, 17f);
+    }
+
+    private static RectTransform ResolvePanelRoot(params TMP_Text[] texts)
+    {
+        for (var i = 0; i < texts.Length; i++)
+        {
+            var text = texts[i];
+            if (text != null && text.rectTransform.parent is RectTransform rect)
+                return rect;
+        }
+
+        return null;
+    }
+
+    private static void ConfigureInfoText(TMP_Text text, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
+                                          TextAlignmentOptions alignment, float fontSize)
+    {
+        if (text == null) return;
+
+        var rect = text.rectTransform;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+
+        text.alignment = alignment;
+        text.fontSize = fontSize;
+        text.enableWordWrapping = true;
+        text.raycastTarget = false;
+    }
+
+    private static void ConfigureButtonRect(TitleBtn button, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPosition,
+                                            Vector2 size)
+    {
+        if (button == null) return;
+        if (button.transform is not RectTransform rect) return;
+
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = pivot;
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = size;
+    }
+
+    private static void DisablePanelRaycast(RectTransform panelRoot)
+    {
+        if (panelRoot == null) return;
+        var image = panelRoot.GetComponent<Image>();
+        if (image != null)
+            image.raycastTarget = false;
+    }
+
+    private static void EnsureOverlayCanvas(RectTransform panelRoot, int sortingOrder)
+    {
+        if (panelRoot == null) return;
+        var canvas = panelRoot.GetComponent<Canvas>();
+        if (canvas == null)
+            canvas = panelRoot.gameObject.AddComponent<Canvas>();
+
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = sortingOrder;
+
+        var raycaster = panelRoot.GetComponent<GraphicRaycaster>();
+        if (raycaster == null)
+            raycaster = panelRoot.gameObject.AddComponent<GraphicRaycaster>();
+        raycaster.enabled = false;
     }
 
     private static string BuildStreetLabel(GameState state)

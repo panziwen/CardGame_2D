@@ -9,7 +9,7 @@ using UObj = UnityEngine.Object;
 public static class UIProductionPrefabInstaller
 {
     private const string MenuPath = "Tools/CardGame/UI/Apply Production UI Wiring";
-    private const string SessionAutoKey = "UIProductionPrefabInstaller.AutoApplied.20260220";
+    private const string SessionAutoKey = "UIProductionPrefabInstaller.AutoApplied.20260222.SettingsMergeV2";
 
     [InitializeOnLoadMethod]
     private static void AutoApplyOncePerSession()
@@ -34,9 +34,11 @@ public static class UIProductionPrefabInstaller
             PatchWorldHud(root, logs);
             PatchWorldMetaUnlock(root, logs);
             PatchStartDebugEntry(root, logs);
+            PatchStartSettingsPanel(root, logs);
             PatchTurnIndicator(root, logs);
             PatchMagicJokerDetail(root, logs);
             PatchMagicJokerActionPanel(root, logs);
+            PatchInGameSettingsPanel(root, logs);
             PatchSkillToast(root, logs);
         }, logs);
 
@@ -245,6 +247,136 @@ public static class UIProductionPrefabInstaller
         });
     }
 
+    private static void PatchStartSettingsPanel(GameObject root, List<string> logs)
+    {
+        var ui = root.GetComponentInChildren<StartSceneInterface>(true);
+        if (ui == null)
+        {
+            logs.Add("[Warn] StartSceneInterface not found for StartSettingsPanel.");
+            return;
+        }
+
+        var template = FindTemplateText(root.transform);
+        var panel = EnsureImagePanel(ui.transform, "StartSettingsPanel", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                                     Vector2.zero, Vector2.zero, Color.clear);
+        var panelImage = panel.GetComponent<Image>();
+        if (panelImage != null) panelImage.raycastTarget = false;
+        panel.gameObject.SetActive(false);
+
+        var panelScript = panel.GetComponent<StartSettingsPanel>();
+        if (panelScript == null) panelScript = panel.gameObject.AddComponent<StartSettingsPanel>();
+
+        var backdrop = EnsureImagePanel(panel, "Backdrop", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                                        Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.62f));
+        var backdropImage = backdrop.GetComponent<Image>();
+        if (backdropImage != null) backdropImage.raycastTarget = true;
+
+        var window = EnsureImagePanel(panel, "Window", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                      Vector2.zero, new Vector2(900f, 560f), new Color(0.08f, 0.11f, 0.16f, 0.96f));
+        var windowImage = window.GetComponent<Image>();
+        if (windowImage != null) windowImage.raycastTarget = true;
+
+        var title = EnsureTmpText(window, "Title", template, 34f, TextAlignmentOptions.Center,
+                                  new Vector2(0.06f, 0.88f), new Vector2(0.94f, 0.97f), new Vector2(0.5f, 0.5f),
+                                  Vector2.zero, Vector2.zero, "Game Settings");
+        var summary = EnsureTmpText(window, "Summary", template, 20f, TextAlignmentOptions.MidlineLeft,
+                                    new Vector2(0.06f, 0.04f), new Vector2(0.70f, 0.12f), new Vector2(0.5f, 0.5f),
+                                    Vector2.zero, Vector2.zero, "Changes apply immediately.");
+
+        var languageValue = EnsureTmpText(window, "LanguageValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
+                                          new Vector2(0.06f, 0.74f), new Vector2(0.66f, 0.82f), new Vector2(0.5f, 0.5f),
+                                          Vector2.zero, Vector2.zero, "Language: Chinese (zh)");
+        var resolutionValue = EnsureTmpText(window, "ResolutionValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
+                                            new Vector2(0.06f, 0.64f), new Vector2(0.66f, 0.72f), new Vector2(0.5f, 0.5f),
+                                            Vector2.zero, Vector2.zero, "Resolution: 1920 x 1080");
+        var fullscreenValue = EnsureTmpText(window, "FullscreenValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
+                                            new Vector2(0.06f, 0.54f), new Vector2(0.66f, 0.62f), new Vector2(0.5f, 0.5f),
+                                            Vector2.zero, Vector2.zero, "Display: Fullscreen");
+        var musicValue = EnsureTmpText(window, "MusicValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
+                                       new Vector2(0.06f, 0.44f), new Vector2(0.66f, 0.52f), new Vector2(0.5f, 0.5f),
+                                       Vector2.zero, Vector2.zero, "Music Volume: 100%");
+        var sfxValue = EnsureTmpText(window, "SfxValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
+                                     new Vector2(0.06f, 0.34f), new Vector2(0.66f, 0.42f), new Vector2(0.5f, 0.5f),
+                                     Vector2.zero, Vector2.zero, "SFX Volume: 100%");
+        var muteValue = EnsureTmpText(window, "MuteValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
+                                      new Vector2(0.06f, 0.24f), new Vector2(0.66f, 0.32f), new Vector2(0.5f, 0.5f),
+                                      Vector2.zero, Vector2.zero, "Mute: OFF");
+        var autoSaveValue = EnsureTmpText(window, "AutoSaveValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
+                                          new Vector2(0.06f, 0.14f), new Vector2(0.66f, 0.22f), new Vector2(0.5f, 0.5f),
+                                          Vector2.zero, Vector2.zero, "AutoSave: ON");
+
+        var languageBtn = EnsureTitleBtn(window, "LanguageBtn", template, "Switch",
+                                         new Vector2(0.70f, 0.74f), new Vector2(0.92f, 0.82f),
+                                         new Color(0.24f, 0.36f, 0.50f, 0.92f));
+        var resolutionPrevBtn = EnsureTitleBtn(window, "ResolutionPrevBtn", template, "<",
+                                               new Vector2(0.70f, 0.64f), new Vector2(0.80f, 0.72f),
+                                               new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        var resolutionNextBtn = EnsureTitleBtn(window, "ResolutionNextBtn", template, ">",
+                                               new Vector2(0.82f, 0.64f), new Vector2(0.92f, 0.72f),
+                                               new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        var fullscreenBtn = EnsureTitleBtn(window, "FullscreenBtn", template, "Toggle",
+                                           new Vector2(0.70f, 0.54f), new Vector2(0.92f, 0.62f),
+                                           new Color(0.24f, 0.40f, 0.34f, 0.92f));
+        var musicDownBtn = EnsureTitleBtn(window, "MusicDownBtn", template, "-",
+                                          new Vector2(0.70f, 0.44f), new Vector2(0.80f, 0.52f),
+                                          new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        var musicUpBtn = EnsureTitleBtn(window, "MusicUpBtn", template, "+",
+                                        new Vector2(0.82f, 0.44f), new Vector2(0.92f, 0.52f),
+                                        new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        var sfxDownBtn = EnsureTitleBtn(window, "SfxDownBtn", template, "-",
+                                        new Vector2(0.70f, 0.34f), new Vector2(0.80f, 0.42f),
+                                        new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        var sfxUpBtn = EnsureTitleBtn(window, "SfxUpBtn", template, "+",
+                                      new Vector2(0.82f, 0.34f), new Vector2(0.92f, 0.42f),
+                                      new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        var muteBtn = EnsureTitleBtn(window, "MuteBtn", template, "Toggle",
+                                     new Vector2(0.70f, 0.24f), new Vector2(0.92f, 0.32f),
+                                     new Color(0.34f, 0.28f, 0.52f, 0.92f));
+        var autoSaveBtn = EnsureTitleBtn(window, "AutoSaveBtn", template, "Toggle",
+                                         new Vector2(0.70f, 0.14f), new Vector2(0.92f, 0.22f),
+                                         new Color(0.30f, 0.36f, 0.22f, 0.92f));
+        var closeBtn = EnsureTitleBtn(window, "CloseBtn", template, "Back",
+                                      new Vector2(0.74f, 0.04f), new Vector2(0.92f, 0.12f),
+                                      new Color(0.44f, 0.24f, 0.24f, 0.92f));
+
+        SetSerializedRefs(panelScript, new Dictionary<string, UObj>
+        {
+            { "backdrop", backdropImage },
+            { "windowRoot", window },
+            { "titleText", title },
+            { "summaryText", summary },
+            { "languageValueText", languageValue },
+            { "resolutionValueText", resolutionValue },
+            { "fullscreenValueText", fullscreenValue },
+            { "musicValueText", musicValue },
+            { "sfxValueText", sfxValue },
+            { "muteValueText", muteValue },
+            { "autoSaveValueText", autoSaveValue },
+            { "languageBtn", languageBtn },
+            { "resolutionPrevBtn", resolutionPrevBtn },
+            { "resolutionNextBtn", resolutionNextBtn },
+            { "fullscreenBtn", fullscreenBtn },
+            { "musicDownBtn", musicDownBtn },
+            { "musicUpBtn", musicUpBtn },
+            { "sfxDownBtn", sfxDownBtn },
+            { "sfxUpBtn", sfxUpBtn },
+            { "muteBtn", muteBtn },
+            { "autoSaveBtn", autoSaveBtn },
+            { "closeBtn", closeBtn }
+        });
+
+        SetSerializedRefs(ui, new Dictionary<string, UObj>
+        {
+            { "startSettingsPanel", panelScript }
+        });
+
+        SetSerializedStrings(ui, new Dictionary<string, string>
+        {
+            { "settingsOnText", "Settings" },
+            { "settingsOffText", "Close Settings" }
+        });
+    }
+
     private static void PatchTurnIndicator(GameObject root, List<string> logs)
     {
         var ui = root.GetComponentInChildren<GameSceneInterfaceInGame>(true);
@@ -413,6 +545,89 @@ public static class UIProductionPrefabInstaller
         }
     }
 
+    private static void PatchInGameSettingsPanel(GameObject root, List<string> logs)
+    {
+        var inGameUi = root.GetComponentInChildren<GameSceneInterfaceInGame>(true);
+        if (inGameUi == null)
+        {
+            logs.Add("[Warn] GameSceneInterfaceInGame not found for InGameSettingsPanel.");
+            return;
+        }
+
+        var manager = root.GetComponentInChildren<GlobalUIManager>(true);
+        var template = FindTemplateText(root.transform);
+
+        var panel = EnsureImagePanel(inGameUi.transform, "InGameSettingsPanel", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                                     Vector2.zero, Vector2.zero, Color.clear);
+        var panelImage = panel.GetComponent<Image>();
+        if (panelImage != null) panelImage.raycastTarget = false;
+        panel.gameObject.SetActive(false);
+
+        var panelScript = panel.GetComponent<InGameSettingsPanel>();
+        if (panelScript == null) panelScript = panel.gameObject.AddComponent<InGameSettingsPanel>();
+
+        var backdrop = EnsureImagePanel(panel, "Backdrop", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                                        Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.58f));
+        var backdropImage = backdrop.GetComponent<Image>();
+        if (backdropImage != null) backdropImage.raycastTarget = true;
+
+        var window = EnsureImagePanel(panel, "Window", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                      Vector2.zero, new Vector2(620f, 360f), new Color(0.08f, 0.11f, 0.16f, 0.95f));
+        var windowImage = window.GetComponent<Image>();
+        if (windowImage != null) windowImage.raycastTarget = true;
+
+        var title = EnsureTmpText(window, "Title", template, 34f, TextAlignmentOptions.Center,
+                                  new Vector2(0.06f, 0.82f), new Vector2(0.94f, 0.96f), new Vector2(0.5f, 0.5f),
+                                  Vector2.zero, Vector2.zero, "In-Game Settings");
+        var summary = EnsureTmpText(window, "Summary", template, 20f, TextAlignmentOptions.TopLeft,
+                                    new Vector2(0.06f, 0.62f), new Vector2(0.94f, 0.80f), new Vector2(0.5f, 0.5f),
+                                    Vector2.zero, Vector2.zero, "-");
+
+        var resumeBtn = EnsureTitleBtn(window, "ResumeBtn", template, "Resume (Esc)",
+                                       new Vector2(0.08f, 0.42f), new Vector2(0.46f, 0.58f),
+                                       new Color(0.26f, 0.44f, 0.31f, 0.95f));
+        var saveBtn = EnsureTitleBtn(window, "SaveBtn", template, "Save Now",
+                                     new Vector2(0.54f, 0.42f), new Vector2(0.92f, 0.58f),
+                                     new Color(0.24f, 0.42f, 0.52f, 0.95f));
+        var autoSaveBtn = EnsureTitleBtn(window, "AutoSaveBtn", template, "System Settings",
+                                         new Vector2(0.08f, 0.22f), new Vector2(0.46f, 0.38f),
+                                         new Color(0.36f, 0.31f, 0.54f, 0.95f));
+        var muteBtn = EnsureTitleBtn(window, "MuteBtn", template, "Exit To Title",
+                                     new Vector2(0.54f, 0.22f), new Vector2(0.92f, 0.38f),
+                                     new Color(0.44f, 0.33f, 0.26f, 0.95f));
+        var exitWorldBtn = EnsureTitleBtn(window, "ExitWorldBtn", template, "Exit To World",
+                                          new Vector2(0.08f, 0.04f), new Vector2(0.92f, 0.18f),
+                                          new Color(0.56f, 0.22f, 0.22f, 0.95f));
+
+        var systemSettingsPanelRoot = EnsureImagePanel(panel, "SystemSettingsPanel", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                                                       Vector2.zero, Vector2.zero, Color.clear);
+        systemSettingsPanelRoot.gameObject.SetActive(false);
+        var systemSettingsPanel = systemSettingsPanelRoot.GetComponent<StartSettingsPanel>();
+        if (systemSettingsPanel == null) systemSettingsPanel = systemSettingsPanelRoot.gameObject.AddComponent<StartSettingsPanel>();
+
+        SetSerializedRefs(panelScript, new Dictionary<string, UObj>
+        {
+            { "backdrop", backdropImage },
+            { "windowRoot", window },
+            { "titleText", title },
+            { "summaryText", summary },
+            { "resumeBtn", resumeBtn },
+            { "saveBtn", saveBtn },
+            { "autoSaveBtn", autoSaveBtn },
+            { "muteBtn", muteBtn },
+            { "exitWorldBtn", exitWorldBtn },
+            { "systemSettingsPanel", systemSettingsPanel }
+        });
+
+        if (manager != null)
+        {
+            SetSerializedRefs(manager, new Dictionary<string, UObj>
+            {
+                { "settingsPanel", panelScript }
+            });
+        }
+    }
+
     private static void PatchRoundResult(GameObject root, List<string> logs)
     {
         var ui = root.GetComponentInChildren<ContinuePanel>(true);
@@ -563,20 +778,28 @@ public static class UIProductionPrefabInstaller
         }
 
         var template = FindTemplateText(root.transform);
-        var ai = EnsureTmpText(ui.transform, "AiLevelText", template, 20f, TextAlignmentOptions.TopLeft,
-                               new Vector2(0f, 1f), new Vector2(0.48f, 1f), new Vector2(0f, 1f),
-                               new Vector2(8f, -6f), new Vector2(-6f, 24f), "AI: Junior");
-        var boss = EnsureTmpText(ui.transform, "BossBadgeText", template, 22f, TextAlignmentOptions.TopRight,
-                                 new Vector2(0.52f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                                 new Vector2(-8f, -6f), new Vector2(-6f, 24f), "");
-        boss.color = new Color(1f, 0.35f, 0.35f, 1f);
-        var summary = EnsureTmpText(ui.transform, "DetailSummaryText", template, 18f, TextAlignmentOptions.Midline,
-                                    new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                                    new Vector2(8f, 4f), new Vector2(-8f, 34f), "");
+        var stake = EnsureTmpText(ui.transform, "StakeText", template, 18f, TextAlignmentOptions.BottomLeft,
+                                  new Vector2(0f, 0f), new Vector2(0.66f, 0f), new Vector2(0f, 0f),
+                                  new Vector2(8f, 52f), new Vector2(-16f, 24f), "Stake: 100");
+        var power = EnsureTmpText(ui.transform, "PowerText", template, 16f, TextAlignmentOptions.BottomLeft,
+                                  new Vector2(0f, 0f), new Vector2(0.66f, 0f), new Vector2(0f, 0f),
+                                  new Vector2(8f, 30f), new Vector2(-16f, 22f), "Power: 1");
+        var reward = EnsureTmpText(ui.transform, "RewardText", template, 16f, TextAlignmentOptions.BottomRight,
+                                   new Vector2(0.66f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                                   new Vector2(-8f, 30f), new Vector2(-12f, 22f), "x1.00");
+        var lockText = EnsureTmpText(ui.transform, "LockText", template, 18f, TextAlignmentOptions.Center,
+                                     new Vector2(0.08f, 0.5f), new Vector2(0.92f, 0.5f), new Vector2(0.5f, 0.5f),
+                                     Vector2.zero, new Vector2(0f, 58f), "");
+        var lockMask = EnsureImagePanel(ui.transform, "LockMask",
+                                        Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                                        Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.35f));
+        lockMask.gameObject.SetActive(false);
 
-        ui.AiLevelText = ai;
-        ui.BossBadgeText = boss;
-        ui.DetailSummaryText = summary;
+        ui.StakeText = stake;
+        ui.PowerText = power;
+        ui.RewardText = reward;
+        ui.LockText = lockText;
+        ui.LockMask = lockMask.gameObject;
         EditorUtility.SetDirty(ui);
     }
 
@@ -753,5 +976,25 @@ public static class UIProductionPrefabInstaller
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(target);
     }
+
+    private static void SetSerializedStrings(UObj target, Dictionary<string, string> values)
+    {
+        var so = new SerializedObject(target);
+        var changed = false;
+
+        foreach (var kv in values)
+        {
+            var prop = so.FindProperty(kv.Key);
+            if (prop == null || prop.propertyType != SerializedPropertyType.String) continue;
+            if (prop.stringValue == kv.Value) continue;
+            prop.stringValue = kv.Value;
+            changed = true;
+        }
+
+        if (!changed) return;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(target);
+    }
 }
 #endif
+

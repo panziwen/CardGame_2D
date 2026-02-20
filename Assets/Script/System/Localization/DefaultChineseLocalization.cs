@@ -1,33 +1,43 @@
-using UnityEngine;
 using PixelCrushers.DialogueSystem;
+using UnityEngine;
 
-// 设置默认对话语言为中文（在游戏启动时执行）
+// Keeps localization default on first run, but respects player-selected language afterwards.
 public static class DefaultChineseLocalization
 {
-    // 在场景加载后尽快设置语言，避免需要在场景中手动挂载组件
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void SetDefaultLanguage()
     {
-        const string chineseLangCode = "zh"; // Pixel Crushers 对应 SystemLanguage.Chinese 的代码
+        const string fallbackLanguage = "zh";
         try
         {
-            // 1) 设置 Dialogue System 全局语言
-            Localization.language = chineseLangCode;
+            var preferred = ResolvePreferredLanguage(fallbackLanguage);
 
-            // 2) 同步 UI 文字本地化管理器（如果存在）
+            Localization.language = preferred;
+
             var uiManager = Object.FindObjectOfType<PixelCrushers.UILocalizationManager>();
             if (uiManager != null)
-            {
-                uiManager.currentLanguage = chineseLangCode;
-            }
+                uiManager.currentLanguage = preferred;
 
-            // 3) 记录到 PlayerPrefs（UILocalizationManager 的默认 key 为 "Language"）
-            PlayerPrefs.SetString("Language", chineseLangCode);
+            PlayerPrefs.SetString("Language", preferred);
             PlayerPrefs.Save();
         }
         catch (System.Exception e)
         {
-            Debug.LogWarning($"[DefaultChineseLocalization] 设置默认语言失败: {e.Message}");
+            Debug.LogWarning($"[DefaultChineseLocalization] Set language failed: {e.Message}");
         }
+    }
+
+    private static string ResolvePreferredLanguage(string fallback)
+    {
+        if (DataStream.TryGetExisting(out var ds) &&
+            ds != null &&
+            ds.GameSetting != null &&
+            string.IsNullOrWhiteSpace(ds.GameSetting.LanguageCode) == false)
+            return ds.GameSetting.LanguageCode;
+
+        if (PlayerPrefs.HasKey("Language"))
+            return PlayerPrefs.GetString("Language", fallback);
+
+        return fallback;
     }
 }

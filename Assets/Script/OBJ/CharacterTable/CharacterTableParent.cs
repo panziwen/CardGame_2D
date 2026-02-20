@@ -40,6 +40,7 @@ public class CharacterTableParent : OBJ
     private TableChallengeInfo _challengeInfo;
     private AllGameUseDataSet  _allGameUseDataSet;
     public  CharacterTable     cell;
+    public  TableChallengeInfo ChallengeInfo => _challengeInfo;
 
     public void Connect(TableChallengeInfo info, GameFlow gameFlow, AllGameUseDataSet allGameUseDataSet)
     {

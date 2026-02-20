@@ -13,11 +13,11 @@ public class CharacterSelectBtn : BaseBtn
         Text.text    = _curData.f_CharacterName;
         image.sprite = ToolBag.GetCharacterImage(_curData.f_CID);
         AddListener();
-        ResetCurPosInPanel();
     }
 
     private void AddListener()
     {
+        self.onClick.RemoveAllListeners();
         self.onClick.AddListener(() =>
         {
             CharacterUtility.CreateCharacter(_curData, _curData.IsPlayer());
@@ -34,10 +34,5 @@ public class CharacterSelectBtn : BaseBtn
     public override void Connect(GameFlow gameFlow)
     {
         GameFlow = gameFlow;
-    }
-
-    private void ResetCurPosInPanel()
-    {
-        transform.localPosition = Vector3.zero;
     }
 }

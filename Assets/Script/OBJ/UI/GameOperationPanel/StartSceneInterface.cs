@@ -9,8 +9,9 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TitleBtn btnNewGame;  // 开始新游戏
     [SerializeField]                  private TitleBtn btnSettings; // 设置
     [SerializeField]                  private TitleBtn btnQuit;     // 退出
-    [Header("设置文案")] [SerializeField] private string settingsOnText = "设置(自动保存:开)";
-    [SerializeField] private string settingsOffText = "设置(自动保存:关)";
+    [Header("设置文案")] [SerializeField] private string settingsOnText = "设置";
+    [SerializeField] private string settingsOffText = "关闭设置";
+    [Header("开始设置面板")] [SerializeField] private StartSettingsPanel startSettingsPanel;
     [Header("调试入口")] [SerializeField] private RectTransform debugEntryPanelRoot;
     [SerializeField]                  private TMP_Text      debugStatusText;
     [SerializeField]                  private TitleBtn      btnDebugAutoPlay;
@@ -19,14 +20,20 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private bool          debugEntryVisible = true;
     private bool _canContinue;
     private bool _debugButtonsBound;
+    private bool _lastSettingsPanelOpen;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
         AutoResolveButtons();
+        ResolveStartSettingsPanel();
+        NormalizeSettingsButtonTexts();
         EnsureDebugEntryUi();
+        startSettingsPanel?.ApplySavedSettingsToRuntime();
+        startSettingsPanel?.Hide();
         CheckContinueGame();
         RefreshSettingsButton();
+        _lastSettingsPanelOpen = startSettingsPanel != null && startSettingsPanel.IsOpen;
         RefreshDebugEntryUi();
         // 绑定按钮事件
         BindButton(btnContinue, OnContinueClicked);
@@ -83,17 +90,19 @@ public class StartSceneInterface : BaseUI
 
     private void OnSettingsClicked()
     {
-        if (DataStream.I == null)
+        ResolveStartSettingsPanel();
+        if (startSettingsPanel == null)
+        {
+            Debug.LogError("[StartUI] StartSettingsPanel is missing. Run Tools/CardGame/UI/Apply Production UI Wiring.");
             return;
+        }
 
-        DataStream.I.GameSetting ??= new SaveSystemClass.GameSettingSaveData();
-        DataStream.I.GameSetting.AutoSave = !DataStream.I.GameSetting.AutoSave;
-        SaveSystemSever.I?.ApplyAutoSaveSetting();
-        SaveSystemSever.I?.MarkDirty();
+        if (startSettingsPanel.IsOpen)
+            startSettingsPanel.Hide();
+        else
+            startSettingsPanel.Show();
+
         RefreshSettingsButton();
-
-        var state = DataStream.I.GameSetting.AutoSave ? "ON" : "OFF";
-        Debug.Log($"[StartUI] AutoSave toggled: {state}");
     }
 
     private void OnQuitClicked()
@@ -161,6 +170,7 @@ public class StartSceneInterface : BaseUI
     public override void OnSceneExit()
     {
         base.OnSceneExit();
+        startSettingsPanel?.Hide();
         // 解绑事件
         UnbindButton(btnContinue, OnContinueClicked);
         UnbindButton(btnNewGame, OnNewGameClicked);
@@ -461,8 +471,28 @@ public class StartSceneInterface : BaseUI
     {
         if (btnSettings?.Text == null) return;
 
-        var autoSave = DataStream.I?.GameSetting?.AutoSave ?? true;
-        btnSettings.Text.text = autoSave ? settingsOnText : settingsOffText;
+        var isOpen = startSettingsPanel != null && startSettingsPanel.IsOpen;
+        btnSettings.Text.text = isOpen ? settingsOffText : settingsOnText;
+    }
+
+    private void ResolveStartSettingsPanel()
+    {
+        if (startSettingsPanel != null) return;
+
+        startSettingsPanel = GetComponentInChildren<StartSettingsPanel>(true);
+        if (startSettingsPanel != null) return;
+
+        var template = GetComponentInChildren<TMP_Text>(true);
+        startSettingsPanel = StartSettingsPanel.EnsureRuntimePanel(transform, template);
+    }
+
+    private void NormalizeSettingsButtonTexts()
+    {
+        if (string.IsNullOrWhiteSpace(settingsOnText) || settingsOnText.Contains("自动保存"))
+            settingsOnText = "设置";
+
+        if (string.IsNullOrWhiteSpace(settingsOffText) || settingsOffText.Contains("自动保存"))
+            settingsOffText = "关闭设置";
     }
 
     private static string GetButtonKey(TitleBtn btn)
@@ -495,5 +525,21 @@ public class StartSceneInterface : BaseUI
     private static bool IsDebugKey(string key)
     {
         return key.Contains("debug") || key.Contains("autoplay") || key.Contains("autoround") || key.Contains("log stats");
+    }
+
+    private void Update()
+    {
+        if (!isActiveAndEnabled) return;
+        var isOpen = startSettingsPanel != null && startSettingsPanel.IsOpen;
+        if (isOpen != _lastSettingsPanelOpen)
+        {
+            _lastSettingsPanelOpen = isOpen;
+            RefreshSettingsButton();
+        }
+
+        if (!isOpen) return;
+        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+
+        startSettingsPanel.Hide();
     }
 }

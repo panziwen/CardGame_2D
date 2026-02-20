@@ -18,6 +18,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  public  UITransition                transition;
     [SerializeField]  public  DicePanel                   dicePanel;
     [SerializeField]  public  MagicJokerPanel             magicJokerPanel;
+    [SerializeField]  public  InGameSettingsPanel         settingsPanel;
     [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
     [HideInInspector] public  GameOperation               gameOperation;
     public                    SceneFlowController         SceneFlow;
@@ -50,6 +51,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         bettingRaise?.Hide();
         dicePanel?.Hide();
         magicJokerPanel?.Hide();
+        settingsPanel?.Hide();
     }
 
     public void HideBG()
@@ -117,6 +119,14 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 EnsureMagicJokerPanelRuntime()?.Show();
                 magicJokerPanel?.RefreshView();
                 break;
+            case SceneInterfacePanel.SettingsPanel:
+                Close(SceneInterfacePanel.BettingPanel);
+                Close(SceneInterfacePanel.BettingRaise);
+                Close(SceneInterfacePanel.DicePanel);
+                Close(SceneInterfacePanel.MagicJokerPanel);
+                EnsureSettingsPanelRuntime()?.Show();
+                settingsPanel?.RefreshView();
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
         }
@@ -139,6 +149,9 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 break;
             case SceneInterfacePanel.MagicJokerPanel:
                 magicJokerPanel?.Hide();
+                break;
+            case SceneInterfacePanel.SettingsPanel:
+                settingsPanel?.Hide();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
@@ -173,6 +186,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         transition           ??= FindAny<UITransition>();
         dicePanel            ??= FindAny<DicePanel>();
         magicJokerPanel      ??= FindAny<MagicJokerPanel>();
+        settingsPanel        ??= FindAny<InGameSettingsPanel>();
 
         if (NeedBootstrapUI() && !_triedBootstrapFromPrefab)
         {
@@ -191,6 +205,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             transition           ??= FindAny<UITransition>();
             dicePanel            ??= FindAny<DicePanel>();
             magicJokerPanel      ??= FindAny<MagicJokerPanel>();
+            settingsPanel        ??= FindAny<InGameSettingsPanel>();
         }
 
         if (BG == null)
@@ -224,7 +239,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     public MagicJokerPanel EnsureMagicJokerPanelRuntime()
     {
         EnsureBindings();
-        if (magicJokerPanel != null) return magicJokerPanel;
+        if (magicJokerPanel  != null) return magicJokerPanel;
         if (gamePanel_InGame == null) return null;
 
         magicJokerPanel = gamePanel_InGame.GetComponentInChildren<MagicJokerPanel>(true);
@@ -234,11 +249,11 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                                 typeof(MagicJokerPanel));
         var rect = go.GetComponent<RectTransform>();
         rect.SetParent(gamePanel_InGame.transform, false);
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(0f, -10f);
-        rect.sizeDelta = new Vector2(980f, 360f);
+        rect.anchorMin        = new Vector2(0.5f, 0.5f);
+        rect.anchorMax        = new Vector2(0.5f, 0.5f);
+        rect.pivot            = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(0f,   -10f);
+        rect.sizeDelta        = new Vector2(980f, 360f);
 
         var image = go.GetComponent<Image>();
         image.color = new Color(0f, 0f, 0f, 0.74f);
@@ -246,6 +261,23 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         magicJokerPanel = go.GetComponent<MagicJokerPanel>();
         magicJokerPanel.Hide();
         return magicJokerPanel;
+    }
+
+    public InGameSettingsPanel EnsureSettingsPanelRuntime()
+    {
+        EnsureBindings();
+        if (settingsPanel != null) return settingsPanel;
+        if (gamePanel_InGame == null)
+        {
+            Debug.LogWarning("[GlobalUIManager] InGameSettingsPanel missing: GameSceneInterfaceInGame not found.");
+            return null;
+        }
+
+        settingsPanel = gamePanel_InGame.GetComponentInChildren<InGameSettingsPanel>(true);
+        if (settingsPanel != null) return settingsPanel;
+
+        Debug.LogError("[GlobalUIManager] InGameSettingsPanel prefab instance is missing under GameSceneInterfaceInGame.");
+        return settingsPanel;
     }
 
     private void TryBootstrapFromPrefab()
@@ -302,5 +334,54 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         transition           = other.transition;
         dicePanel            = other.dicePanel;
         magicJokerPanel      = other.magicJokerPanel;
+        settingsPanel        = other.settingsPanel;
+    }
+
+    private void Update()
+    {
+        if (_isTearingDown || !Application.isPlaying) return;
+        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        HandleEscapeShortcut();
+    }
+
+    private void HandleEscapeShortcut()
+    {
+        EnsureBindings();
+        if (gamePanel_InGame == null) return;
+        if (continuePanel != null && continuePanel.IsOpen) return;
+
+        if (settingsPanel != null && settingsPanel.IsOpen)
+        {
+            if (settingsPanel.TryHandleInnerEscape())
+                return;
+            Close(SceneInterfacePanel.SettingsPanel);
+            return;
+        }
+
+        if (bettingRaise != null && bettingRaise.IsOpen)
+        {
+            Close(SceneInterfacePanel.BettingRaise);
+            return;
+        }
+
+        if (bettingPanel != null && bettingPanel.IsOpen)
+        {
+            Close(SceneInterfacePanel.BettingPanel);
+            return;
+        }
+
+        if (dicePanel != null && dicePanel.IsOpen)
+        {
+            Close(SceneInterfacePanel.DicePanel);
+            return;
+        }
+
+        if (magicJokerPanel != null && magicJokerPanel.IsOpen)
+        {
+            Close(SceneInterfacePanel.MagicJokerPanel);
+            return;
+        }
+
+        ShowPanel(SceneInterfacePanel.SettingsPanel);
     }
 }
