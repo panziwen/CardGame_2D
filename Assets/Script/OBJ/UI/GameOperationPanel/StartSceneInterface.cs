@@ -572,9 +572,5 @@ public class StartSceneInterface : BaseUI
             _lastSettingsPanelOpen = isOpen;
             RefreshSettingsButton();
         }
-
-        if (!isOpen) return;
-        if (!Input.GetKeyDown(KeyCode.Escape)) return;
-        GlobalUIManager.startSettingsPanel.Hide();
     }
 }

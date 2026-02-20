@@ -194,6 +194,9 @@ public static class UIProductionPrefabInstaller
         var refreshMetaBtn = EnsureTitleBtn(panel, "RefreshMetaBtn", template, "R",
                                             new Vector2(0.89f, 0f), new Vector2(1f, 0.18f),
                                             new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        var backFromMetaBtn = EnsureTitleBtn(panel, "BackFromMetaBtn", template, "Back",
+                                             new Vector2(0.84f, 0.80f), new Vector2(0.98f, 0.96f),
+                                             new Color(0.44f, 0.24f, 0.24f, 0.92f));
 
         SetSerializedRefs(ui, new Dictionary<string, UObj>
         {
@@ -208,7 +211,8 @@ public static class UIProductionPrefabInstaller
             { "unlockMagicBtn", unlockMagicBtn },
             { "unlockDiceBtn", unlockDiceBtn },
             { "autoUnlockBtn", autoUnlockBtn },
-            { "refreshMetaBtn", refreshMetaBtn }
+            { "refreshMetaBtn", refreshMetaBtn },
+            { "backFromMetaBtn", backFromMetaBtn }
         });
     }
 
@@ -338,6 +342,9 @@ public static class UIProductionPrefabInstaller
         var closeBtn = EnsureTitleBtn(window, "CloseBtn", template, "Back",
                                       new Vector2(0.74f, 0.04f), new Vector2(0.92f, 0.12f),
                                       new Color(0.44f, 0.24f, 0.24f, 0.92f));
+        var metaUnlockBtn = EnsureTitleBtn(window, "MetaUnlockBtn", template, "Meta Unlock",
+                                           new Vector2(0.50f, 0.04f), new Vector2(0.68f, 0.12f),
+                                           new Color(0.24f, 0.36f, 0.50f, 0.92f));
 
         SetSerializedRefs(panelScript, new Dictionary<string, UObj>
         {
@@ -362,7 +369,8 @@ public static class UIProductionPrefabInstaller
             { "sfxUpBtn", sfxUpBtn },
             { "muteBtn", muteBtn },
             { "autoSaveBtn", autoSaveBtn },
-            { "closeBtn", closeBtn }
+            { "closeBtn", closeBtn },
+            { "metaUnlockBtn", metaUnlockBtn }
         });
 
         SetSerializedRefs(ui, new Dictionary<string, UObj>
@@ -780,13 +788,13 @@ public static class UIProductionPrefabInstaller
         var template = FindTemplateText(root.transform);
         var stake = EnsureTmpText(ui.transform, "StakeText", template, 18f, TextAlignmentOptions.BottomLeft,
                                   new Vector2(0f, 0f), new Vector2(0.66f, 0f), new Vector2(0f, 0f),
-                                  new Vector2(8f, 52f), new Vector2(-16f, 24f), "Stake: 100");
+                                  new Vector2(8f, 52f), new Vector2(-16f, 76f), "Stake: 100");
         var power = EnsureTmpText(ui.transform, "PowerText", template, 16f, TextAlignmentOptions.BottomLeft,
                                   new Vector2(0f, 0f), new Vector2(0.66f, 0f), new Vector2(0f, 0f),
-                                  new Vector2(8f, 30f), new Vector2(-16f, 22f), "Power: 1");
+                                  new Vector2(8f, 30f), new Vector2(-16f, 52f), "Power: 1");
         var reward = EnsureTmpText(ui.transform, "RewardText", template, 16f, TextAlignmentOptions.BottomRight,
                                    new Vector2(0.66f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                                   new Vector2(-8f, 30f), new Vector2(-12f, 22f), "x1.00");
+                                   new Vector2(-8f, 30f), new Vector2(-12f, 52f), "x1.00");
         var lockText = EnsureTmpText(ui.transform, "LockText", template, 18f, TextAlignmentOptions.Center,
                                      new Vector2(0.08f, 0.5f), new Vector2(0.92f, 0.5f), new Vector2(0.5f, 0.5f),
                                      Vector2.zero, new Vector2(0f, 58f), "");

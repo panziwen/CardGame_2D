@@ -10,12 +10,13 @@ public class InGameSettingsPanel : BaseUI
     [SerializeField]                    private TMP_Text      titleText;
     [SerializeField]                    private TMP_Text      summaryText;
 
-    [Header("Game Menu Buttons")] [SerializeField]
-    private TitleBtn resumeBtn;
+    [Header("Top Tabs")] [SerializeField] private TitleBtn resumeBtn; // Reused as "Game Settings" tab
+    [SerializeField]                     private TitleBtn saveBtn;     // Reused as "System Settings" tab
 
-    [SerializeField] private TitleBtn saveBtn;
-    [SerializeField] private TitleBtn autoSaveBtn; // Reused as "open system settings"
-    [SerializeField] private TitleBtn muteBtn;     // Reused as "exit to title"
+    [Header("Game Settings Actions")] [SerializeField]
+    private TitleBtn autoSaveBtn; // Reused as "resume game"
+
+    [SerializeField] private TitleBtn muteBtn; // Reused as "exit to title"
     [SerializeField] private TitleBtn exitWorldBtn;
 
     [Header("System Settings Page")] [SerializeField]
@@ -24,11 +25,23 @@ public class InGameSettingsPanel : BaseUI
     private bool   _bound;
     private bool   _loggedMissingBindings;
     private bool   _showingSystemPage;
+    private bool   _windowStyleCached;
+    private Color  _windowColor;
+    private bool   _windowRaycastTarget;
     private string _lastAction = "Ready.";
 
     private void Awake()
     {
         Hide();
+    }
+
+    public override void Hide()
+    {
+        _showingSystemPage = false;
+        ApplyWindowHostStyle(false);
+        if (systemSettingsPanel != null && systemSettingsPanel.IsOpen)
+            systemSettingsPanel.Hide();
+        base.Hide();
     }
 
     public override void Show()
@@ -37,27 +50,24 @@ public class InGameSettingsPanel : BaseUI
 
         base.Show();
         BindButtons();
-
-        if (ShouldShowSystemPageByDefault())
-            ShowSystemSettingsPage();
-        else
-            ShowGameMenuPage();
+        ShowGameMenuPage();
     }
 
     public void RefreshView()
     {
         if (!EnsureBindings()) return;
 
-        SetButtonLabel(resumeBtn,    "Resume (Esc)");
-        SetButtonLabel(saveBtn,      "Save Now");
-        SetButtonLabel(autoSaveBtn,  "System Settings");
+        SetButtonLabel(resumeBtn,    "Game Settings");
+        SetButtonLabel(saveBtn,      "System Settings");
+        SetButtonLabel(autoSaveBtn,  "Resume (Esc)");
         SetButtonLabel(exitWorldBtn, "Exit To World");
         SetButtonLabel(muteBtn,      "Exit To Title");
 
         if (titleText != null)
         {
-            titleText.text          = _showingSystemPage ? "System Settings" : "Pause Menu";
+            titleText.text          = "Game Settings";
             titleText.raycastTarget = false;
+            titleText.gameObject.SetActive(!_showingSystemPage);
         }
 
         if (summaryText != null)
@@ -66,20 +76,15 @@ public class InGameSettingsPanel : BaseUI
             var phase = DataStream.I                   != null ? DataStream.I.CurrentTurnPhase.ToString() : "-";
             var actor = DataStream.I?.CurrentTurnActor != null ? DataStream.I.CurrentTurnActor.CharacterName : "-";
 
-            summaryText.text = _showingSystemPage
-                                   ? "Audio / language / resolution settings are here."
-                                   : $"State: {state} | Phase: {phase} | Actor: {actor} | {_lastAction}";
+            summaryText.text = $"State: {state} | Phase: {phase} | Actor: {actor} | {_lastAction}";
             summaryText.raycastTarget = false;
+            summaryText.gameObject.SetActive(!_showingSystemPage);
         }
     }
 
     public bool TryHandleInnerEscape()
     {
         if (!_showingSystemPage) return false;
-
-        if (ShouldShowSystemPageByDefault())
-            return false;
-
         ShowGameMenuPage();
         return true;
     }
@@ -93,16 +98,7 @@ public class InGameSettingsPanel : BaseUI
     {
         if (!isActiveAndEnabled || !_showingSystemPage) return;
 
-        if (systemSettingsPanel != null && systemSettingsPanel.IsOpen)
-            return;
-
-        if (ShouldShowSystemPageByDefault())
-        {
-            _showingSystemPage = false;
-            Hide();
-            return;
-        }
-
+        if (systemSettingsPanel != null && systemSettingsPanel.IsOpen) return;
         ShowGameMenuPage();
     }
 
@@ -112,12 +108,7 @@ public class InGameSettingsPanel : BaseUI
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
     }
 
-    private void OnSaveClicked()
-    {
-        SaveSystemSever.I?.Save(force: true);
-        _lastAction = "Manual save completed.";
-        RefreshView();
-    }
+    private void OnOpenGameSettingsClicked() => ShowGameMenuPage();
 
     private void OnOpenSystemClicked()
     {
@@ -143,7 +134,9 @@ public class InGameSettingsPanel : BaseUI
     private void ShowGameMenuPage()
     {
         _showingSystemPage = false;
-        SetGameMenuButtonsActive(true);
+        ApplyWindowHostStyle(false);
+        SetTabsActive(true);
+        SetGameActionButtonsActive(true);
 
         if (systemSettingsPanel != null && systemSettingsPanel.IsOpen)
             systemSettingsPanel.Hide();
@@ -161,24 +154,22 @@ public class InGameSettingsPanel : BaseUI
         }
 
         _showingSystemPage = true;
-        SetGameMenuButtonsActive(false);
+        ApplyWindowHostStyle(true);
+        SetTabsActive(true);
+        SetGameActionButtonsActive(false);
         systemSettingsPanel.ApplySavedSettingsToRuntime();
         systemSettingsPanel.Show();
         RefreshView();
     }
 
-    private bool ShouldShowSystemPageByDefault()
+    private void SetTabsActive(bool active)
     {
-        var flow = GlobalUIManager?.SceneFlow;
-        if (flow == null) return false;
-
-        return flow.CurrentScene != AppScene.Game;
+        if (resumeBtn != null) resumeBtn.gameObject.SetActive(active);
+        if (saveBtn   != null) saveBtn.gameObject.SetActive(active);
     }
 
-    private void SetGameMenuButtonsActive(bool active)
+    private void SetGameActionButtonsActive(bool active)
     {
-        if (resumeBtn    != null) resumeBtn.gameObject.SetActive(active);
-        if (saveBtn      != null) saveBtn.gameObject.SetActive(active);
         if (autoSaveBtn  != null) autoSaveBtn.gameObject.SetActive(active);
         if (exitWorldBtn != null) exitWorldBtn.gameObject.SetActive(active);
         if (muteBtn      != null) muteBtn.gameObject.SetActive(active);
@@ -189,9 +180,9 @@ public class InGameSettingsPanel : BaseUI
         if (_bound) return;
         _bound = true;
 
-        Bind(resumeBtn,    OnResumeClicked);
-        Bind(saveBtn,      OnSaveClicked);
-        Bind(autoSaveBtn,  OnOpenSystemClicked);
+        Bind(resumeBtn,    OnOpenGameSettingsClicked);
+        Bind(saveBtn,      OnOpenSystemClicked);
+        Bind(autoSaveBtn,  OnResumeClicked);
         Bind(exitWorldBtn, OnExitWorldClicked);
         Bind(muteBtn,      OnExitTitleClicked);
     }
@@ -201,9 +192,9 @@ public class InGameSettingsPanel : BaseUI
         if (!_bound) return;
         _bound = false;
 
-        Unbind(resumeBtn,    OnResumeClicked);
-        Unbind(saveBtn,      OnSaveClicked);
-        Unbind(autoSaveBtn,  OnOpenSystemClicked);
+        Unbind(resumeBtn,    OnOpenGameSettingsClicked);
+        Unbind(saveBtn,      OnOpenSystemClicked);
+        Unbind(autoSaveBtn,  OnResumeClicked);
         Unbind(exitWorldBtn, OnExitWorldClicked);
         Unbind(muteBtn,      OnExitTitleClicked);
     }
@@ -243,6 +234,38 @@ public class InGameSettingsPanel : BaseUI
 
         Debug.LogError("[InGameSettingsPanel] Missing bindings. Check InGameSettingsPanel prefab references.");
         return false;
+    }
+
+    private void ApplyWindowHostStyle(bool systemPageMode)
+    {
+        if (windowRoot == null) return;
+        var windowImage = windowRoot.GetComponent<Image>();
+        if (windowImage == null) return;
+
+        if (!_windowStyleCached)
+        {
+            _windowStyleCached  = true;
+            _windowColor        = windowImage.color;
+            _windowRaycastTarget = windowImage.raycastTarget;
+        }
+
+        if (!systemPageMode)
+        {
+            windowImage.color         = _windowColor;
+            windowImage.raycastTarget = _windowRaycastTarget;
+            return;
+        }
+
+        windowImage.color         = new Color(_windowColor.r, _windowColor.g, _windowColor.b, 0f);
+        windowImage.raycastTarget = false;
+
+        if (systemSettingsPanel == null) return;
+        var panelRect = systemSettingsPanel.transform as RectTransform;
+        if (panelRect == null) return;
+        if (panelRect.parent != windowRoot.parent) return;
+
+        panelRect.SetSiblingIndex(1);
+        windowRoot.SetSiblingIndex(2);
     }
 
     private void AutoResolveButtons()

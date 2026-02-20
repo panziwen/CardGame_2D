@@ -16,6 +16,7 @@ public class SceneFlowController : BaseSystem
 
     public AppScene CurrentScene { get; private set; }
     public AppScene NextScene    { get; private set; }
+    public AppScene PreviousScene { get; private set; }
 
     public void Init()
     {
@@ -26,6 +27,7 @@ public class SceneFlowController : BaseSystem
 
         CurrentScene = ResolveCurrentSceneByLoadedScene();
         NextScene    = CurrentScene;
+        PreviousScene = CurrentScene;
 
         var transition = ui?.transition;
         if (transition != null)
@@ -62,6 +64,7 @@ public class SceneFlowController : BaseSystem
 
     public IEnumerator DoLoad()
     {
+        var fromScene = CurrentScene;
         var scene = GetSceneName(NextScene);
         if (NextScene == AppScene.World)
         {
@@ -88,6 +91,7 @@ public class SceneFlowController : BaseSystem
             yield return null;
         }
 
+        PreviousScene = fromScene;
         CurrentScene = NextScene;
 
         var ui         = ResolveGlobalUIManager();
@@ -154,6 +158,12 @@ public class SceneFlowController : BaseSystem
                 ui.npcTablePanel?.OnSceneEnter(this);
                 ui.gamePanel_NotInGame?.OnSceneEnter(this);
                 break;
+            case AppScene.MetaUnlock:
+                ui.HideBG();
+                if (ui.gamePanel_NotInGame == null)
+                    Debug.LogError("[SceneFlow] GameSceneInterfaceNotInGame is missing in current scene.");
+                ui.gamePanel_NotInGame?.OnSceneEnter(this);
+                break;
         }
     }
 
@@ -166,6 +176,7 @@ public class SceneFlowController : BaseSystem
             AppScene.CharacterSelect => "Game_CharacterSelect",
             AppScene.Game            => "Game_Game",
             AppScene.World           => "Game_Table",
+            AppScene.MetaUnlock      => "Game_MetaUnlock",
             _                        => throw new ArgumentOutOfRangeException(nameof(target), target, null)
         };
     }
@@ -180,6 +191,7 @@ public class SceneFlowController : BaseSystem
             "Game_CharacterSelect" => AppScene.CharacterSelect,
             "Game_Game"            => AppScene.Game,
             "Game_Table"           => AppScene.World,
+            "Game_MetaUnlock"      => AppScene.MetaUnlock,
             _                      => AppScene.Title
         };
     }

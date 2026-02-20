@@ -124,6 +124,7 @@ public enum AppScene
     CharacterSelect,
     World,
     Game,
+    MetaUnlock,
 }
 
 public enum SceneInterfacePanel

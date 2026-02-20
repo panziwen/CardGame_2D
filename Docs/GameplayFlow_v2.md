@@ -157,24 +157,24 @@
 - [x] 平衡参数表（Stake收益、Power系数、BossPoint阈值，见 `Docs/Balance_Parameter_Table_v1.md`）
 - [x] 新手引导与术语统一（Check/Raise/AllIn/Fold，见 `Docs/NewPlayer_Terminology_v1.md` 与 `Assets/Script/System/BettingSystem/BettingSystem.cs`）
 
-### UI专项（待制作）
-说明：以下为“逻辑已具备或部分具备，但UI未完整落地”的缺口，已按优先级整理。
+### UI专项（2026-02-20 复核）
+说明：以下清单已按当前代码复核同步；`[x]` 为已接入，`[ ]` 为仍待制作或需继续强化。
 
 #### P0（必须先做，影响可玩闭环）
-- [ ] `WorldTopProgressHUD`：大厅顶部进度条（章节、筹码、BossPoint、Boss解锁/暂停状态、低保惩罚剩余场次）
-- [ ] `BankruptcyResultPopup`：破产处理结果弹窗（低保触发 / 重开章节）
-- [ ] `TableCard_BossAndLockStyle`：赌桌卡面强化（Stake/Power/Reward、锁定原因、Boss角标）
-- [ ] `RoundResultPanel`：对局结算摘要（Win/Lose/Draw、筹码变化、BossPoint变化、本局桌信息）
-- [ ] `BettingHintPanel`：下注规则提示（ToCall、MinRaise、按钮不可用原因）
-- [ ] `DiceMagicDetailPanel`：骰子/魔法卡/鬼牌可用性与效果描述（当前阶段、次数限制、不可用原因）
-- [ ] 大厅 UI 接入（桌子列表、门槛提示、Boss提示、破产弹窗）
+- [x] `WorldTopProgressHUD`：大厅顶部进度条（章节、筹码、BossPoint、Boss解锁/暂停状态、低保惩罚剩余场次）
+- [x] `BankruptcyResultPopup`：破产处理结果弹窗（低保触发 / 重开章节）
+- [x] `TableCard_BossAndLockStyle`：赌桌卡面强化（Stake/Power/Reward、锁定原因、Boss角标）（已接入Boss角标、锁定原因强化与锁态/普通/Boss样式）
+- [x] `RoundResultPanel`：对局结算摘要（Win/Lose/Draw、筹码变化、BossPoint变化、本局桌信息）
+- [x] `BettingHintPanel`：下注规则提示（ToCall、MinRaise、按钮不可用原因）
+- [x] `DiceMagicDetailPanel`：骰子/魔法卡/鬼牌可用性与效果描述（当前阶段、次数限制、不可用原因）
+- [x] 大厅 UI 接入（桌子列表、门槛提示、Boss提示、破产弹窗）
 
 #### P1（提升理解与反馈）
-- [ ] `TurnPhaseIndicator`：当前街与子阶段提示（PreFlop/Flop/Turn/River + Dice/Betting + 当前行动者）
-- [ ] `SkillToastPanel`：技能触发浮窗（来源、时机、效果），与 `BetDis.skillTrace` 共存
-- [ ] `StatusIconStrip`：角色状态图标化（Silence/OnlyCall/Locked/SkipTurn/LoseVision/Luck等）
+- [x] `TurnPhaseIndicator`：当前街与子阶段提示（PreFlop/Flop/Turn/River + Dice/Betting + 当前行动者）
+- [x] `SkillToastPanel`：技能触发浮窗（来源、时机、效果），与 `BetDis.skillTrace` 共存
+- [x] `StatusIconStrip`：角色状态图标化（Silence/OnlyCall/Locked/SkipTurn/LoseVision/Luck等）（已接入运行时图标条，保留文本兜底）
 
 #### P2（场外成长与长期留存）
-- [ ] `MetaCurrencyHUD`：`RP` / `BossToken` 常驻显示
-- [ ] `UnlockPanel`：角色、骰子、魔法卡解锁界面（含价格、解锁条件、已拥有状态）
+- [ ] `MetaCurrencyHUD`：`RP` / `BossToken` 常驻显示（当前已在 `MetaUnlockPanel` 展示，尚未做独立常驻HUD）
+- [ ] `UnlockPanel`：角色、骰子、魔法卡解锁界面（含价格、解锁条件、已拥有状态）（当前已接入 `MetaUnlockPanel` 第一阶段）
 - [ ] `PreBattleLoadoutPanel`：战前构筑（角色选择、骰子配置、魔法池配置）

@@ -18,6 +18,9 @@ public class GameSceneInterfaceInGame : BaseUI
     [SerializeField] private TMP_Text turnPhaseText;
     [SerializeField] private TMP_Text turnActorText;
     [SerializeField] private TMP_Text turnHintSummaryText;
+    [SerializeField] private Vector2  turnIndicatorAnchoredPosition = new(0f, -8f);
+    [SerializeField] private Vector2  turnIndicatorSize             = new(700f, 72f);
+    [SerializeField] private Color    turnIndicatorBackgroundColor   = new(0.08f, 0.11f, 0.16f, 0.82f);
 
     [Header("Magic/Joker Detail")]
     [SerializeField] private TMP_Text magicRuleText;
@@ -409,8 +412,8 @@ public class GameSceneInterfaceInGame : BaseUI
         rect.anchorMin = new Vector2(0.5f, 1f);
         rect.anchorMax = new Vector2(0.5f, 1f);
         rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -66f);
-        rect.sizeDelta = new Vector2(900f, 84f);
+        rect.anchoredPosition = turnIndicatorAnchoredPosition;
+        rect.sizeDelta = turnIndicatorSize;
 
         turnHintSummaryText = textGo.GetComponent<TextMeshProUGUI>();
         turnHintSummaryText.alignment = TextAlignmentOptions.Midline;
@@ -465,18 +468,19 @@ public class GameSceneInterfaceInGame : BaseUI
         panelRoot.anchorMin = new Vector2(0.5f, 1f);
         panelRoot.anchorMax = new Vector2(0.5f, 1f);
         panelRoot.pivot = new Vector2(0.5f, 1f);
-        panelRoot.anchoredPosition = new Vector2(0f, -66f);
-        panelRoot.sizeDelta = new Vector2(900f, 84f);
+        panelRoot.anchoredPosition = turnIndicatorAnchoredPosition;
+        panelRoot.sizeDelta = turnIndicatorSize;
         panelRoot.SetAsLastSibling();
         EnsureOverlayCanvas(panelRoot, 240);
+        EnsureTurnIndicatorBackground(panelRoot);
         DisablePanelRaycast(panelRoot);
 
         ConfigureInfoText(turnPhaseText, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
-                          TextAlignmentOptions.Center, 17f);
-        ConfigureInfoText(turnActorText, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
-                          TextAlignmentOptions.Center, 17f);
-        ConfigureInfoText(turnHintSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
                           TextAlignmentOptions.Center, 16f);
+        ConfigureInfoText(turnActorText, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
+                          TextAlignmentOptions.Center, 16f);
+        ConfigureInfoText(turnHintSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
+                          TextAlignmentOptions.Center, 15f);
     }
 
     private void ApplyMagicDetailLayout()
@@ -547,6 +551,20 @@ public class GameSceneInterfaceInGame : BaseUI
         var image = panelRoot.GetComponent<Image>();
         if (image != null)
             image.raycastTarget = false;
+    }
+
+    private void EnsureTurnIndicatorBackground(RectTransform panelRoot)
+    {
+        if (panelRoot == null) return;
+        var image = panelRoot.GetComponent<Image>();
+        if (image == null)
+            image = panelRoot.gameObject.AddComponent<Image>();
+
+        image.sprite = null;
+        image.type = Image.Type.Simple;
+        image.preserveAspect = false;
+        image.color = turnIndicatorBackgroundColor;
+        image.raycastTarget = false;
     }
 
     private static void EnsureOverlayCanvas(RectTransform panelRoot, int sortingOrder)

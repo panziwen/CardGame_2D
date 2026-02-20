@@ -36,6 +36,7 @@ public class StartSettingsPanel : BaseUI
     [SerializeField] private TitleBtn muteBtn;
     [SerializeField] private TitleBtn autoSaveBtn;
     [SerializeField] private TitleBtn closeBtn;
+    [SerializeField] private TitleBtn metaUnlockBtn;
 
     private const float VolumeStep = 0.1f;
     private static readonly string[] LanguageOptions = { "zh", "en" };
@@ -84,6 +85,7 @@ public class StartSettingsPanel : BaseUI
         if (!EnsureBindings())
             BuildRuntimeUiIfNeeded(FindFallbackTemplateText());
         if (!EnsureBindings()) return;
+        EnsureMetaUnlockButton();
         base.Show();
         BindButtons();
         ApplySavedSettingsToRuntime();
@@ -156,6 +158,9 @@ public class StartSettingsPanel : BaseUI
         SetButtonLabel(muteBtn, "Toggle");
         SetButtonLabel(autoSaveBtn, "Toggle");
         SetButtonLabel(closeBtn, "Back");
+        SetButtonLabel(metaUnlockBtn, "Meta Unlock");
+        if (metaUnlockBtn != null)
+            metaUnlockBtn.gameObject.SetActive(CanOpenMetaUnlockScene());
     }
 
     private void OnLanguageClicked()
@@ -273,6 +278,22 @@ public class StartSettingsPanel : BaseUI
     private void OnCloseClicked()
     {
         Hide();
+    }
+
+    private void OnMetaUnlockClicked()
+    {
+        if (!CanOpenMetaUnlockScene())
+            return;
+
+        Hide();
+        var sceneFlow = _flow ?? GlobalUIManager?.SceneFlow;
+        if (sceneFlow == null)
+        {
+            Debug.LogError("[StartSettingsPanel] SceneFlow is null, cannot open MetaUnlock scene.");
+            return;
+        }
+
+        sceneFlow.LoadScene(AppScene.MetaUnlock);
     }
 
     private void ApplyResolutionSelection(SaveSystemClass.GameSettingSaveData setting)
@@ -476,6 +497,7 @@ public class StartSettingsPanel : BaseUI
     {
         if (_bound) return;
         _bound = true;
+        EnsureMetaUnlockButton();
 
         Bind(languageBtn, OnLanguageClicked);
         Bind(resolutionPrevBtn, OnResolutionPrevClicked);
@@ -488,6 +510,7 @@ public class StartSettingsPanel : BaseUI
         Bind(muteBtn, OnMuteClicked);
         Bind(autoSaveBtn, OnAutoSaveClicked);
         Bind(closeBtn, OnCloseClicked);
+        Bind(metaUnlockBtn, OnMetaUnlockClicked);
     }
 
     private void UnbindButtons()
@@ -506,6 +529,7 @@ public class StartSettingsPanel : BaseUI
         Unbind(muteBtn, OnMuteClicked);
         Unbind(autoSaveBtn, OnAutoSaveClicked);
         Unbind(closeBtn, OnCloseClicked);
+        Unbind(metaUnlockBtn, OnMetaUnlockClicked);
     }
 
     private TMP_Text FindFallbackTemplateText()
@@ -610,8 +634,31 @@ public class StartSettingsPanel : BaseUI
         closeBtn = EnsureTitleBtn(windowRect, "CloseBtn", template, "Back",
                                   new Vector2(0.74f, 0.04f), new Vector2(0.92f, 0.12f),
                                   new Color(0.44f, 0.24f, 0.24f, 0.92f));
+        metaUnlockBtn = EnsureTitleBtn(windowRect, "MetaUnlockBtn", template, "Meta Unlock",
+                                       new Vector2(0.50f, 0.04f), new Vector2(0.68f, 0.12f),
+                                       new Color(0.24f, 0.36f, 0.50f, 0.92f));
 
         _loggedMissingBindings = false;
+    }
+
+    private void EnsureMetaUnlockButton()
+    {
+        if (metaUnlockBtn != null) return;
+        if (windowRoot == null) return;
+
+        TMP_Text template = titleText;
+        template ??= summaryText;
+        template ??= FindFallbackTemplateText();
+        metaUnlockBtn = EnsureTitleBtn(windowRoot, "MetaUnlockBtn", template, "Meta Unlock",
+                                       new Vector2(0.50f, 0.04f), new Vector2(0.68f, 0.12f),
+                                       new Color(0.24f, 0.36f, 0.50f, 0.92f));
+    }
+
+    private bool CanOpenMetaUnlockScene()
+    {
+        var sceneFlow = _flow ?? GlobalUIManager?.SceneFlow;
+        if (sceneFlow == null) return true;
+        return sceneFlow.CurrentScene != AppScene.Game;
     }
 
     private static RectTransform EnsureRect(Transform parent, string name)

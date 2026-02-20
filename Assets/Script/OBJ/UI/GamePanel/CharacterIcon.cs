@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class CharacterIcon : BaseUI
@@ -14,6 +13,10 @@ public class CharacterIcon : BaseUI
     public                   TMP_Text joker;
     public                   TMP_Text status;
     [SerializeField] private TMP_Text statusBadge;
+    [Header("Status Icon Strip")]
+    [SerializeField] private RectTransform   statusIconStripRoot;
+    [SerializeField] private StatusIconStrip statusIconStrip;
+    [SerializeField] private bool            hideStatusBadgeTextWhenStripReady = true;
     [HideInInspector] public string   characterName;
     [HideInInspector] public string   characterCid;
     public                   TMP_Text chips;
@@ -61,8 +64,7 @@ public class CharacterIcon : BaseUI
             if (dice != null) dice.text = "0";
             if (magic != null) magic.text = "0";
             if (joker != null) joker.text = "S0/B0/+0";
-            if (status != null) status.text = "-";
-            if (statusBadge != null) statusBadge.text = "-";
+            RefreshStatusVisual(null);
             return;
         }
 
@@ -83,11 +85,7 @@ public class CharacterIcon : BaseUI
             else joker.text = $"S{attr.SmallJokerCharges}/B{attr.BigJokerCharges}/+{attr.ExtraJokerCount}";
         }
 
-        if (status != null)
-            status.text = UIStatusTokenBuilder.BuildDetail(attr);
-
-        if (statusBadge != null)
-            statusBadge.text = UIStatusTokenBuilder.BuildBadge(attr);
+        RefreshStatusVisual(attr);
     }
 
     public void RefreshChips(int _chips)
@@ -97,34 +95,134 @@ public class CharacterIcon : BaseUI
         if (chips != null)
             chips.text = _tempChips.ToString();
     }
+
+    private void RefreshStatusVisual(CharacterAttribute attr)
+    {
+        if (status != null)
+            status.text = UIStatusTokenBuilder.BuildDetail(attr);
+
+        if (statusBadge != null)
+            statusBadge.text = UIStatusTokenBuilder.BuildBadge(attr);
+
+        EnsureStatusIconStripIfNeeded();
+        if (statusIconStrip == null) return;
+
+        statusIconStrip.SetTokens(UIStatusTokenBuilder.BuildTokens(attr));
+        if (statusBadge != null)
+            statusBadge.gameObject.SetActive(!hideStatusBadgeTextWhenStripReady);
+    }
+
+    private void EnsureStatusIconStripIfNeeded()
+    {
+        if (statusIconStrip != null) return;
+        if (statusIconStripRoot == null)
+            statusIconStripRoot = ResolveStatusIconStripRoot();
+        if (statusIconStripRoot == null) return;
+
+        statusIconStrip = statusIconStripRoot.GetComponent<StatusIconStrip>();
+        if (statusIconStrip == null)
+            statusIconStrip = statusIconStripRoot.gameObject.AddComponent<StatusIconStrip>();
+    }
+
+    private RectTransform ResolveStatusIconStripRoot()
+    {
+        if (statusIconStripRoot != null) return statusIconStripRoot;
+
+        RectTransform fallback = null;
+        if (statusBadge != null) fallback = statusBadge.rectTransform;
+        else if (status != null) fallback = status.rectTransform;
+        if (fallback == null || fallback.parent == null) return null;
+
+        var existing = fallback.parent.Find("StatusIconStrip");
+        if (existing is RectTransform existingRect) return existingRect;
+
+        var rootGo = new GameObject("StatusIconStrip", typeof(RectTransform));
+        var rect = (RectTransform)rootGo.transform;
+        rect.SetParent(fallback.parent, false);
+        CopyRectTransform(fallback, rect);
+        return rect;
+    }
+
+    private static void CopyRectTransform(RectTransform source, RectTransform target)
+    {
+        if (source == null || target == null) return;
+        target.anchorMin = source.anchorMin;
+        target.anchorMax = source.anchorMax;
+        target.pivot = source.pivot;
+        target.anchoredPosition = source.anchoredPosition;
+        target.sizeDelta = source.sizeDelta;
+        target.offsetMin = source.offsetMin;
+        target.offsetMax = source.offsetMax;
+        target.localScale = Vector3.one;
+    }
+}
+
+public readonly struct UIStatusToken
+{
+    public readonly string Label;
+    public readonly string ColorHex;
+    public readonly string Detail;
+
+    public UIStatusToken(string label, string colorHex, string detail)
+    {
+        Label = string.IsNullOrWhiteSpace(label) ? "-" : label;
+        ColorHex = string.IsNullOrWhiteSpace(colorHex) ? "8A8A8A" : colorHex.TrimStart('#');
+        Detail = string.IsNullOrWhiteSpace(detail) ? Label : detail;
+    }
+
+    public string BuildBadgeText(bool richText)
+    {
+        return richText ? $"<color=#{ColorHex}>[{Label}]</color>" : $"[{Label}]";
+    }
 }
 
 internal static class UIStatusTokenBuilder
 {
+    public static List<UIStatusToken> BuildTokens(CharacterAttribute attr)
+    {
+        var tokens = new List<UIStatusToken>(10);
+        if (attr == null) return tokens;
+
+        var silenceRounds = Mathf.Max(attr.SilenceRoundsPending, attr.SilenceRoundsRemaining);
+        Add(tokens, IsSilenced(attr), silenceRounds > 0 ? $"SIL{silenceRounds}" : "SIL", "FF7A7A",
+            silenceRounds > 0 ? $"Silence:{silenceRounds}" : "Silence");
+        Add(tokens, attr.OnlyCall, "CALL", "FFB86C", "OnlyCall");
+        Add(tokens, attr.LockedGame || attr.LockedGamePending, "LOCK", "D0D0D0", "Locked");
+        Add(tokens, attr.IsSkipNextTurn || attr.SkipNextTurnPending, "SKIP", "FFC66D", "SkipTurn");
+        Add(tokens, attr.ForceNextDiceBad || attr.ForceNextDiceBadPending || attr.AllDiceBadThisRound, "BAD", "FF5C8A",
+            "ForcedBadDice");
+        Add(tokens, attr.ConvertBadToGood, "B2G", "7FEA9A", "Bad->Good");
+        Add(tokens, attr.LoseVision || attr.LoseVisionPending, "BLIND", "B6A0FF", "LoseVision");
+        if (attr.LuckBonus > 0)
+            Add(tokens, true, $"LU+{attr.LuckBonus}", "6EE7FF", $"Luck:+{attr.LuckBonus}");
+        if (attr.LuckBonus < 0)
+            Add(tokens, true, $"LU{attr.LuckBonus}", "8FB2FF", $"Luck:{attr.LuckBonus}");
+        if (attr.NextDiceBonus > 0)
+            Add(tokens, true, $"D+{attr.NextDiceBonus}", "92F2C5", $"Dice+{attr.NextDiceBonus}");
+        if (attr.MisfortuneImmunityRate > 0f)
+        {
+            var immunePercent = Mathf.RoundToInt(attr.MisfortuneImmunityRate * 100f);
+            Add(tokens, true, $"IMM{immunePercent}", "D6F56A", $"Immune:{immunePercent}%");
+        }
+
+        return tokens;
+    }
+
     public static string BuildBadge(CharacterAttribute attr, bool richText = true)
     {
-        if (attr == null) return "-";
+        var tokens = BuildTokens(attr);
+        if (tokens.Count == 0) return "-";
 
-        var tokens = new List<string>(10);
-        Add(tokens, IsSilenced(attr), "SIL", "FF7A7A", richText);
-        Add(tokens, attr.OnlyCall, "CALL", "FFB86C", richText);
-        Add(tokens, attr.LockedGame || attr.LockedGamePending, "LOCK", "D0D0D0", richText);
-        Add(tokens, attr.IsSkipNextTurn || attr.SkipNextTurnPending, "SKIP", "FFC66D", richText);
-        Add(tokens, attr.ForceNextDiceBad || attr.ForceNextDiceBadPending || attr.AllDiceBadThisRound, "BAD", "FF5C8A",
-            richText);
-        Add(tokens, attr.ConvertBadToGood, "B2G", "7FEA9A", richText);
-        Add(tokens, attr.LoseVision || attr.LoseVisionPending, "BLIND", "B6A0FF", richText);
-        Add(tokens, attr.LuckBonus > 0, "LUCK+", "6EE7FF", richText);
-        Add(tokens, attr.LuckBonus < 0, "LUCK-", "8FB2FF", richText);
-        Add(tokens, attr.NextDiceBonus > 0, "D+", "92F2C5", richText);
-        Add(tokens, attr.MisfortuneImmunityRate > 0f, "IMM", "D6F56A", richText);
-
-        return tokens.Count == 0 ? "-" : string.Join(" ", tokens);
+        var badgeParts = new string[tokens.Count];
+        for (var i = 0; i < tokens.Count; i++)
+            badgeParts[i] = tokens[i].BuildBadgeText(richText);
+        return string.Join(" ", badgeParts);
     }
 
     public static string BuildDetail(CharacterAttribute attr)
     {
-        if (attr == null) return "-";
+        var tokens = BuildTokens(attr);
+        if (tokens.Count == 0) return "-";
 
         var sb = new StringBuilder();
         void Add(string value)
@@ -134,17 +232,8 @@ internal static class UIStatusTokenBuilder
             sb.Append(value);
         }
 
-        if (IsSilenced(attr))
-            Add($"Silence:{Mathf.Max(attr.SilenceRoundsRemaining, attr.SilenceRoundsPending)}");
-        if (attr.OnlyCall) Add("OnlyCall");
-        if (attr.LockedGame || attr.LockedGamePending) Add("Locked");
-        if (attr.IsSkipNextTurn || attr.SkipNextTurnPending) Add("SkipTurn");
-        if (attr.ForceNextDiceBad || attr.ForceNextDiceBadPending || attr.AllDiceBadThisRound) Add("ForcedBadDice");
-        if (attr.ConvertBadToGood) Add("Bad->Good");
-        if (attr.LoseVision || attr.LoseVisionPending) Add("LoseVision");
-        if (attr.LuckBonus != 0) Add($"Luck:{attr.LuckBonus:+#;-#;0}");
-        if (attr.NextDiceBonus > 0) Add($"Dice+{attr.NextDiceBonus}");
-        if (attr.MisfortuneImmunityRate > 0f) Add($"Immune:{attr.MisfortuneImmunityRate:P0}");
+        foreach (var token in tokens)
+            Add(token.Detail);
 
         return sb.Length == 0 ? "-" : sb.ToString();
     }
@@ -154,9 +243,9 @@ internal static class UIStatusTokenBuilder
         return attr != null && (attr.IsSilenced || attr.SilenceRoundsPending > 0 || attr.SilenceRoundsRemaining > 0);
     }
 
-    private static void Add(List<string> tokens, bool condition, string label, string colorHex, bool richText)
+    private static void Add(List<UIStatusToken> tokens, bool condition, string label, string colorHex, string detail)
     {
         if (!condition) return;
-        tokens.Add(richText ? $"<color=#{colorHex}>[{label}]</color>" : $"[{label}]");
+        tokens.Add(new UIStatusToken(label, colorHex, detail));
     }
 }

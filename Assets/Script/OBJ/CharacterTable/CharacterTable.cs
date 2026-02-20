@@ -35,6 +35,10 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     // Overlay mask shown when table is locked.
     public GameObject LockMask;
 
+    // Boss badge root and label.
+    public RectTransform BossBadgeRoot;
+    public TMP_Text BossBadgeText;
+
     // Parent container/controller of this table item.
     private CharacterTableParent _parent;
 
@@ -49,6 +53,23 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
     // Cached availability flag for challenge state.
     private bool _canChallenge;
+
+    [Header("Card Style")]
+    [SerializeField] private Color bossTableTint = new Color(1f, 0.90f, 0.68f, 1f);
+    [SerializeField] private Color lockedTableTint = new Color(0.62f, 0.62f, 0.62f, 1f);
+    [SerializeField] private Color lockedTextColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+    [SerializeField] private Color bossPowerColor = new Color(1f, 0.74f, 0.30f, 1f);
+    [SerializeField] private Color bossRewardColor = new Color(1f, 0.85f, 0.36f, 1f);
+    [SerializeField] private Color lockReasonColor = new Color(1f, 0.80f, 0.56f, 1f);
+    [SerializeField] private Color bossBadgeBackgroundColor = new Color(0.90f, 0.22f, 0.22f, 0.95f);
+    [SerializeField] private Color bossBadgeTextColor = Color.white;
+
+    private bool _baseStyleCached;
+    private Color _baseTableColor = Color.white;
+    private Color _baseNameColor = Color.white;
+    private Color _baseStakeColor = Color.white;
+    private Color _basePowerColor = Color.white;
+    private Color _baseRewardColor = Color.white;
 
     private void Awake()
     {
@@ -145,17 +166,14 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         if (CharacterNameText != null)
             CharacterNameText.text = _challengeInfo.NpcData.f_CharacterName;
 
-        StakeText.text = $"Stake: {_challengeInfo.StakeRequirement}";
-        PowerText.text = _challengeInfo.IsBossTable
-            ? $"Boss P{_challengeInfo.PowerLevel}"
-            : $"Power: {_challengeInfo.PowerLevel}";
-        RewardText.text = $"x{_challengeInfo.RewardMultiplier:F2}";
+        StakeText.text = $"Stake {_challengeInfo.StakeRequirement}";
+        PowerText.text = $"Power P{_challengeInfo.PowerLevel} [{_challengeInfo.AiLevel}]";
+        RewardText.text = $"Reward x{_challengeInfo.RewardMultiplier:F2}";
 
-        LockMask.SetActive(!_canChallenge);
-        var lockReason = _canChallenge ? string.Empty : _challengeInfo.GetLockReason(playerChips, bossPoint);
-        LockText.text = lockReason;
+        var lockReason = _canChallenge ? string.Empty : BuildLockReason(playerChips, bossPoint);
 
         ConfigureCoreTexts();
+        ApplyCardStyle(lockReason);
     }
 
     private void ConfigureCoreTexts()
@@ -185,6 +203,13 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
             LockText.enableWordWrapping = false;
             LockText.alignment = TextAlignmentOptions.Center;
             LockText.raycastTarget = false;
+        }
+
+        if (BossBadgeText != null)
+        {
+            BossBadgeText.enableWordWrapping = false;
+            BossBadgeText.alignment = TextAlignmentOptions.Center;
+            BossBadgeText.raycastTarget = false;
         }
     }
 
@@ -216,6 +241,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         PowerText ??= FindTextByName("PowerText");
         RewardText ??= FindTextByName("RewardText");
         LockText ??= FindTextByName("LockText");
+        BossBadgeText ??= FindTextByName("BossBadgeText");
 
         if (LockMask == null)
         {
@@ -224,8 +250,17 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
                 LockMask = lockMaskTransform.gameObject;
         }
 
+        if (BossBadgeRoot == null)
+        {
+            var bossBadgeTransform = transform.Find("BossBadge");
+            if (bossBadgeTransform != null)
+                BossBadgeRoot = bossBadgeTransform as RectTransform;
+        }
+
         EnsureCoreDetailLabelsIfNeeded();
         EnsureLockVisualsIfNeeded();
+        EnsureBossBadgeVisualIfNeeded();
+        CacheBaseStyleIfNeeded();
     }
 
     private bool HasCoreBindings()
@@ -294,6 +329,127 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         }
     }
 
+    private void EnsureBossBadgeVisualIfNeeded()
+    {
+        if (BossBadgeRoot == null)
+        {
+            var go = new GameObject("BossBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(transform, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-10f, -8f);
+            rect.sizeDelta = new Vector2(78f, 28f);
+            rect.localScale = Vector3.one;
+            BossBadgeRoot = rect;
+        }
+
+        var bg = BossBadgeRoot.GetComponent<Image>();
+        if (bg == null)
+            bg = BossBadgeRoot.gameObject.AddComponent<Image>();
+        bg.color = bossBadgeBackgroundColor;
+        bg.raycastTarget = false;
+
+        if (BossBadgeText == null)
+        {
+            var existingText = BossBadgeRoot.Find("Text");
+            if (existingText != null)
+                BossBadgeText = existingText.GetComponent<TMP_Text>();
+        }
+
+        if (BossBadgeText == null)
+        {
+            var textGo = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            textGo.transform.SetParent(BossBadgeRoot, false);
+            var rect = textGo.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(2f, 2f);
+            rect.offsetMax = new Vector2(-2f, -2f);
+
+            var text = textGo.GetComponent<TextMeshProUGUI>();
+            if (CharacterNameText != null && CharacterNameText.font != null)
+                text.font = CharacterNameText.font;
+            text.fontSize = 16f;
+            text.alignment = TextAlignmentOptions.Center;
+            text.enableWordWrapping = false;
+            text.raycastTarget = false;
+            BossBadgeText = text;
+        }
+
+        if (BossBadgeText != null)
+        {
+            BossBadgeText.text = "BOSS";
+            BossBadgeText.color = bossBadgeTextColor;
+        }
+
+        BossBadgeRoot.gameObject.SetActive(false);
+    }
+
+    private void CacheBaseStyleIfNeeded()
+    {
+        if (_baseStyleCached) return;
+        _baseStyleCached = true;
+
+        if (TableImage != null) _baseTableColor = TableImage.color;
+        if (CharacterNameText != null) _baseNameColor = CharacterNameText.color;
+        if (StakeText != null) _baseStakeColor = StakeText.color;
+        if (PowerText != null) _basePowerColor = PowerText.color;
+        if (RewardText != null) _baseRewardColor = RewardText.color;
+    }
+
+    private string BuildLockReason(int playerChips, int bossPoint)
+    {
+        if (_challengeInfo == null) return string.Empty;
+        if (playerChips < _challengeInfo.StakeRequirement)
+            return $"LOCKED: Need {_challengeInfo.StakeRequirement} chips (you {playerChips})";
+        if (_challengeInfo.IsBossTable && bossPoint < _challengeInfo.BossPointRequirement)
+            return $"LOCKED: Need BossPoint {_challengeInfo.BossPointRequirement} (you {bossPoint})";
+        return string.Empty;
+    }
+
+    private void ApplyCardStyle(string lockReason)
+    {
+        CacheBaseStyleIfNeeded();
+        var isBoss = _challengeInfo != null && _challengeInfo.IsBossTable;
+        var isLocked = !_canChallenge;
+
+        if (BossBadgeRoot != null)
+            BossBadgeRoot.gameObject.SetActive(isBoss);
+        if (BossBadgeText != null)
+        {
+            BossBadgeText.text = "BOSS";
+            BossBadgeText.color = bossBadgeTextColor;
+        }
+
+        if (TableImage != null)
+        {
+            var baseColor = isBoss ? bossTableTint : _baseTableColor;
+            TableImage.color = isLocked ? Color.Lerp(baseColor, lockedTableTint, 0.58f) : baseColor;
+        }
+
+        if (LockMask != null)
+        {
+            LockMask.SetActive(isLocked);
+            var maskImage = LockMask.GetComponent<Image>();
+            if (maskImage != null)
+                maskImage.color = isLocked ? new Color(0f, 0f, 0f, 0.42f) : new Color(0f, 0f, 0f, 0f);
+        }
+
+        SetTextColor(CharacterNameText, isLocked ? lockedTextColor : _baseNameColor);
+        SetTextColor(StakeText, isLocked ? lockedTextColor : _baseStakeColor);
+        SetTextColor(PowerText, isLocked ? lockedTextColor : (isBoss ? bossPowerColor : _basePowerColor));
+        SetTextColor(RewardText, isLocked ? lockedTextColor : (isBoss ? bossRewardColor : _baseRewardColor));
+
+        if (LockText != null)
+        {
+            LockText.text = lockReason;
+            LockText.gameObject.SetActive(isLocked);
+            LockText.color = lockReasonColor;
+        }
+    }
+
     private TMP_Text FindTextByName(string objectName)
     {
         var target = transform.Find(objectName);
@@ -330,6 +486,12 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         text.raycastTarget = false;
         text.text = string.Empty;
         return text;
+    }
+
+    private static void SetTextColor(TMP_Text text, Color color)
+    {
+        if (text == null) return;
+        text.color = color;
     }
 
 #if UNITY_EDITOR

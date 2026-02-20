@@ -41,7 +41,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [SerializeField] private TitleBtn      unlockDiceBtn;
     [SerializeField] private TitleBtn      autoUnlockBtn;
     [SerializeField] private TitleBtn      refreshMetaBtn;
-    [SerializeField] private bool          metaUnlockDebugOnly = true;
+    [SerializeField] private TitleBtn      backFromMetaBtn;
 
     private Coroutine _bankruptPopupRoutine;
     private Coroutine _chapterRewardPopupRoutine;
@@ -57,19 +57,30 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         base.OnSceneEnter(sceneFlowController);
         Show();
-        if (DataStream.I?.PlayerAtt != null)
-            Init(DataStream.I.PlayerAtt);
-        else
-            Debug.LogWarning("[WorldUI] Player runtime missing when entering world scene.");
-        PlayerIcon.Show();
-        PlayerIcon.RefreshData();
         _lastMetaActionMessage = string.Empty;
-        ApplyWorldLayout();
+
+        var isMetaUnlockScene = IsMetaUnlockScene();
+        if (isMetaUnlockScene)
+        {
+            ApplyWorldContentVisibility(false);
+        }
+        else
+        {
+            if (DataStream.I?.PlayerAtt != null)
+                Init(DataStream.I.PlayerAtt);
+            else
+                Debug.LogWarning("[WorldUI] Player runtime missing when entering world scene.");
+
+            ApplyWorldContentVisibility(true);
+            PlayerIcon?.Show();
+            PlayerIcon?.RefreshData();
+        }
 
         if (ShouldShowMetaUnlockPanel())
         {
             EnsureMetaUnlockPanel();
             BindMetaButtons();
+            RefreshMetaUnlockUi();
         }
         else
         {
@@ -77,18 +88,31 @@ public class GameSceneInterfaceNotInGame : BaseUI
             UnbindMetaButtons();
         }
 
-        RefreshProgress();
-        RefreshWorldHud();
-        TryShowBankruptcyPopup();
-        TryShowChapterRewardPopup();
-        if (ShouldShowMetaUnlockPanel())
-            RefreshMetaUnlockUi();
+        ApplyWorldLayout();
+        if (isMetaUnlockScene)
+        {
+            StopBankruptcyPopupRoutine();
+            if (bankruptPopupRoot != null)
+                bankruptPopupRoot.SetActive(false);
+            StopChapterRewardPopupRoutine();
+            if (chapterRewardPopupRoot != null)
+                chapterRewardPopupRoot.SetActive(false);
+        }
+        else
+        {
+            RefreshProgress();
+            RefreshWorldHud();
+            TryShowBankruptcyPopup();
+            TryShowChapterRewardPopup();
+        }
+
         UIRuntimeTheme.ApplyPanelTheme(transform);
     }
 
     public override void OnSceneExit()
     {
         base.OnSceneExit();
+        ApplyWorldContentVisibility(true);
         StopBankruptcyPopupRoutine();
         if (bankruptPopupRoot != null)
             bankruptPopupRoot.SetActive(false);
@@ -120,8 +144,46 @@ public class GameSceneInterfaceNotInGame : BaseUI
         RefreshWorldHud();
     }
 
+    private bool IsMetaUnlockScene()
+    {
+        return _flow != null && _flow.CurrentScene == AppScene.MetaUnlock;
+    }
+
+    private void ApplyWorldContentVisibility(bool visible)
+    {
+        if (PlayerIcon != null)
+        {
+            if (visible) PlayerIcon.Show();
+            else PlayerIcon.Hide();
+        }
+
+        if (ProgressBar != null)
+            ProgressBar.gameObject.SetActive(visible);
+
+        SetTextObjectActive(chapterText, visible);
+        SetTextObjectActive(chipsText, visible);
+        SetTextObjectActive(bossPointText, visible);
+        SetTextObjectActive(bossStateText, visible);
+        SetTextObjectActive(lowSecurityText, visible);
+        SetTextObjectActive(worldSummaryText, visible);
+    }
+
+    private static void SetTextObjectActive(TMP_Text text, bool visible)
+    {
+        if (text == null) return;
+        text.gameObject.SetActive(visible);
+    }
+
     public void RefreshWorldHud()
     {
+        if (IsMetaUnlockScene())
+        {
+            ApplyWorldContentVisibility(false);
+            if (ShouldShowMetaUnlockPanel())
+                RefreshMetaUnlockUi();
+            return;
+        }
+
         ApplyWorldLayout();
         var ds = DataStream.I;
         var wp = ds?.WorldProgress;
@@ -189,7 +251,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void ApplyWorldLayout()
     {
-        ApplyTopHudLayout();
+        if (!IsMetaUnlockScene())
+            ApplyTopHudLayout();
         ApplyMetaPanelLayout();
     }
 
@@ -215,11 +278,22 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private void ApplyMetaPanelLayout()
     {
         if (metaUnlockPanelRoot == null) return;
-        metaUnlockPanelRoot.anchorMin = new Vector2(0f, 0f);
-        metaUnlockPanelRoot.anchorMax = new Vector2(0f, 0f);
-        metaUnlockPanelRoot.pivot = new Vector2(0f, 0f);
-        metaUnlockPanelRoot.anchoredPosition = new Vector2(12f, 10f);
-        metaUnlockPanelRoot.sizeDelta = new Vector2(620f, 204f);
+        if (IsMetaUnlockScene())
+        {
+            metaUnlockPanelRoot.anchorMin = new Vector2(0.5f, 0.5f);
+            metaUnlockPanelRoot.anchorMax = new Vector2(0.5f, 0.5f);
+            metaUnlockPanelRoot.pivot = new Vector2(0.5f, 0.5f);
+            metaUnlockPanelRoot.anchoredPosition = Vector2.zero;
+            metaUnlockPanelRoot.sizeDelta = new Vector2(980f, 520f);
+        }
+        else
+        {
+            metaUnlockPanelRoot.anchorMin = new Vector2(0f, 0f);
+            metaUnlockPanelRoot.anchorMax = new Vector2(0f, 0f);
+            metaUnlockPanelRoot.pivot = new Vector2(0f, 0f);
+            metaUnlockPanelRoot.anchoredPosition = new Vector2(12f, 10f);
+            metaUnlockPanelRoot.sizeDelta = new Vector2(620f, 204f);
+        }
     }
 
     private RectTransform ResolveHudRoot()
@@ -482,6 +556,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             SetTitleButtonState(unlockDiceBtn, false, "Unlock Dice");
             SetTitleButtonState(autoUnlockBtn, false, "Auto Unlock");
             SetTitleButtonState(refreshMetaBtn, true, "Refresh");
+            SetTitleButtonState(backFromMetaBtn, true, "Back");
             return;
         }
 
@@ -521,6 +596,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
                                 : "Unlock Dice (Done)");
         SetTitleButtonState(autoUnlockBtn, op.EnableAutoUnlockByCurrency, "Auto Unlock");
         SetTitleButtonState(refreshMetaBtn, true, "Refresh");
+        SetTitleButtonState(backFromMetaBtn, true, "Back");
     }
 
     private void ResolveNextUnlockTargets(SaveSystemClass.MetaProgressSaveData meta)
@@ -672,6 +748,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         BindButton(unlockDiceBtn, OnUnlockDiceClicked);
         BindButton(autoUnlockBtn, OnAutoUnlockClicked);
         BindButton(refreshMetaBtn, OnRefreshMetaClicked);
+        BindButton(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
     private void UnbindMetaButtons()
@@ -684,6 +761,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         UnbindButton(unlockDiceBtn, OnUnlockDiceClicked);
         UnbindButton(autoUnlockBtn, OnAutoUnlockClicked);
         UnbindButton(refreshMetaBtn, OnRefreshMetaClicked);
+        UnbindButton(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
     private static void BindButton(TitleBtn btn, UnityEngine.Events.UnityAction action)
@@ -839,6 +917,33 @@ public class GameSceneInterfaceNotInGame : BaseUI
         RefreshMetaUnlockUi();
     }
 
+    private void OnBackFromMetaClicked()
+    {
+        var sceneFlow = _flow ?? GlobalUIManager?.SceneFlow;
+        if (sceneFlow == null)
+        {
+            Debug.LogError("[MetaUnlock] SceneFlow is null, cannot return.");
+            return;
+        }
+
+        sceneFlow.LoadScene(ResolveMetaBackScene(sceneFlow));
+    }
+
+    private static AppScene ResolveMetaBackScene(SceneFlowController sceneFlow)
+    {
+        if (sceneFlow == null) return AppScene.Start;
+
+        var previous = sceneFlow.PreviousScene;
+        return previous switch
+        {
+            AppScene.World => AppScene.World,
+            AppScene.Start => AppScene.Start,
+            AppScene.CharacterSelect => AppScene.CharacterSelect,
+            AppScene.Title => AppScene.Title,
+            _ => AppScene.Start
+        };
+    }
+
     private void EnsureMetaSummaryTextIfNeeded()
     {
         if (metaSummaryText != null) return;
@@ -898,11 +1003,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
                                            new Vector2(0.76f, 0f), new Vector2(0.88f, 0.18f), new Color(0.40f, 0.40f, 0.22f, 0.92f));
         refreshMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "RefreshMetaBtn", template, "R",
                                             new Vector2(0.89f, 0f), new Vector2(1f, 0.18f), new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        backFromMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "BackFromMetaBtn", template, "Back",
+                                             new Vector2(0.84f, 0.80f), new Vector2(0.98f, 0.96f), new Color(0.44f, 0.24f, 0.24f, 0.92f));
     }
 
     private bool ShouldShowMetaUnlockPanel()
     {
-        return !metaUnlockDebugOnly || GameManager.IsDebugMode;
+        return IsMetaUnlockScene();
     }
 
     private void HideMetaUnlockPanel()

@@ -18,6 +18,12 @@ public class BetDis : BaseUI
     public TMP_Text skillTrace;
     public TMP_Text dealerState;
     public TMP_Text notDealerState;
+    [Header("Status Icon Strip")]
+    [SerializeField] private RectTransform   dealerStatusIconStripRoot;
+    [SerializeField] private RectTransform   notDealerStatusIconStripRoot;
+    [SerializeField] private StatusIconStrip dealerStatusIconStrip;
+    [SerializeField] private StatusIconStrip notDealerStatusIconStrip;
+    [SerializeField] private bool            hideStatusTextWhenStripReady = true;
     [Header("Skill Toast")]
     [SerializeField] private RectTransform skillToastRoot;
     [SerializeField] private TMP_Text      skillToastText;
@@ -48,6 +54,7 @@ public class BetDis : BaseUI
         GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
         GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
         GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        EnsureStatusIconStripsIfNeeded();
         EnsureSkillToastIfNeeded();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
@@ -82,6 +89,7 @@ public class BetDis : BaseUI
         diceCount.text     = "0";
         if (dealerState != null) dealerState.text = "-";
         if (notDealerState != null) notDealerState.text = "-";
+        RefreshStatusIconStrips(null, null);
         ClearSkillTrace();
     }
 
@@ -95,6 +103,8 @@ public class BetDis : BaseUI
             return;
         }
 
+        CharacterAttribute dealerAttr;
+        CharacterAttribute notDealerAttr;
         if (player.SelfSaveData.IsDealer)
         {
             dealerName.text    = BuildDisplayName(player);
@@ -103,6 +113,8 @@ public class BetDis : BaseUI
             notDealerBet.text  = npc.CurrentBet.ToString();
             if (dealerState != null) dealerState.text       = UIStatusTokenBuilder.BuildBadge(player);
             if (notDealerState != null) notDealerState.text = UIStatusTokenBuilder.BuildBadge(npc);
+            dealerAttr = player;
+            notDealerAttr = npc;
         }
         else
         {
@@ -112,8 +124,11 @@ public class BetDis : BaseUI
             dealerBet.text     = npc.CurrentBet.ToString();
             if (dealerState != null) dealerState.text       = UIStatusTokenBuilder.BuildBadge(npc);
             if (notDealerState != null) notDealerState.text = UIStatusTokenBuilder.BuildBadge(player);
+            dealerAttr = npc;
+            notDealerAttr = player;
         }
 
+        RefreshStatusIconStrips(dealerAttr, notDealerAttr);
         total.text = MainPotLabel + $"{DataStream.I.CurGameSaveData.MainPot}";
         RefreshDice();
     }
@@ -321,6 +336,82 @@ public class BetDis : BaseUI
             skillToastText.raycastTarget = false;
             skillToastText.text = string.Empty;
         }
+    }
+
+    private void RefreshStatusIconStrips(CharacterAttribute dealerAttr, CharacterAttribute notDealerAttr)
+    {
+        EnsureStatusIconStripsIfNeeded();
+        if (dealerStatusIconStrip != null)
+            dealerStatusIconStrip.SetTokens(UIStatusTokenBuilder.BuildTokens(dealerAttr));
+        if (notDealerStatusIconStrip != null)
+            notDealerStatusIconStrip.SetTokens(UIStatusTokenBuilder.BuildTokens(notDealerAttr));
+
+        if (hideStatusTextWhenStripReady)
+        {
+            if (dealerState != null)
+                dealerState.gameObject.SetActive(dealerStatusIconStrip == null);
+            if (notDealerState != null)
+                notDealerState.gameObject.SetActive(notDealerStatusIconStrip == null);
+        }
+    }
+
+    private void EnsureStatusIconStripsIfNeeded()
+    {
+        dealerStatusIconStrip = EnsureSingleStatusIconStrip(
+            ref dealerStatusIconStripRoot,
+            dealerStatusIconStrip,
+            dealerState,
+            "DealerStatusIconStrip");
+        notDealerStatusIconStrip = EnsureSingleStatusIconStrip(
+            ref notDealerStatusIconStripRoot,
+            notDealerStatusIconStrip,
+            notDealerState,
+            "NotDealerStatusIconStrip");
+    }
+
+    private StatusIconStrip EnsureSingleStatusIconStrip(
+        ref RectTransform root,
+        StatusIconStrip existingStrip,
+        TMP_Text fallbackText,
+        string autoRootName)
+    {
+        if (existingStrip != null) return existingStrip;
+
+        if (root == null)
+            root = ResolveStatusStripRoot(fallbackText, autoRootName);
+        if (root == null) return null;
+
+        var strip = root.GetComponent<StatusIconStrip>();
+        if (strip == null)
+            strip = root.gameObject.AddComponent<StatusIconStrip>();
+        return strip;
+    }
+
+    private static RectTransform ResolveStatusStripRoot(TMP_Text fallbackText, string autoRootName)
+    {
+        if (fallbackText == null || fallbackText.transform.parent == null) return null;
+        var fallbackRect = fallbackText.rectTransform;
+        var existing = fallbackRect.parent.Find(autoRootName);
+        if (existing is RectTransform existingRect) return existingRect;
+
+        var rootGo = new GameObject(autoRootName, typeof(RectTransform));
+        var rect = (RectTransform)rootGo.transform;
+        rect.SetParent(fallbackRect.parent, false);
+        CopyRectTransform(fallbackRect, rect);
+        return rect;
+    }
+
+    private static void CopyRectTransform(RectTransform source, RectTransform target)
+    {
+        if (source == null || target == null) return;
+        target.anchorMin = source.anchorMin;
+        target.anchorMax = source.anchorMax;
+        target.pivot = source.pivot;
+        target.anchoredPosition = source.anchoredPosition;
+        target.sizeDelta = source.sizeDelta;
+        target.offsetMin = source.offsetMin;
+        target.offsetMax = source.offsetMax;
+        target.localScale = Vector3.one;
     }
 
     private static string BuildDisplayName(CharacterAttribute attr)

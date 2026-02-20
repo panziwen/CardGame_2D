@@ -54,6 +54,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         dicePanel?.Hide();
         magicJokerPanel?.Hide();
         settingsPanel?.Hide();
+        startSettingsPanel?.Hide();
     }
 
     public void HideBG()
@@ -86,6 +87,9 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             case AppScene.Game:            gamePanel_InGame?.Show(); break;
             case AppScene.World:
                 npcTablePanel?.Show();
+                gamePanel_NotInGame?.Show();
+                break;
+            case AppScene.MetaUnlock:
                 gamePanel_NotInGame?.Show();
                 break;
         }
@@ -215,6 +219,36 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         return settingsPanel;
     }
 
+    public StartSettingsPanel EnsureStartSettingsPanelRuntime()
+    {
+        EnsureBindings();
+        if (startSettingsPanel != null) return startSettingsPanel;
+
+        if (startPanel != null)
+        {
+            startSettingsPanel = startPanel.GetComponentInChildren<StartSettingsPanel>(true);
+            if (startSettingsPanel != null) return startSettingsPanel;
+        }
+
+        var candidates = UnityEngine.Object.FindObjectsByType<StartSettingsPanel>(FindObjectsInactive.Include,
+            FindObjectsSortMode.None);
+        for (var i = 0; i < candidates.Length; i++)
+        {
+            var candidate = candidates[i];
+            if (candidate == null) continue;
+            if (candidate.name.Contains("SystemSettingsPanel", StringComparison.OrdinalIgnoreCase)) continue;
+            startSettingsPanel = candidate;
+            return startSettingsPanel;
+        }
+
+        if (candidates.Length > 0)
+            startSettingsPanel = candidates[0];
+
+        if (startSettingsPanel == null)
+            Debug.LogWarning("[GlobalUIManager] StartSettingsPanel is missing in current UI hierarchy.");
+        return startSettingsPanel;
+    }
+
     protected override void OnApplicationQuit()
     {
         _isTearingDown = true;
@@ -237,7 +271,19 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     private void HandleEscapeShortcut()
     {
         EnsureBindings();
-        if (gamePanel_InGame == null) return;
+        var scene = ResolveSceneForEscapeShortcut();
+        if (scene == AppScene.Game)
+        {
+            HandleEscapeInGame();
+            return;
+        }
+
+        HandleEscapeOutsideGame();
+    }
+
+    private void HandleEscapeInGame()
+    {
+        EnsureSettingsPanelRuntime();
         if (IsPanelActuallyOpen(continuePanel)) return;
 
         if (IsPanelActuallyOpen(settingsPanel))
@@ -248,31 +294,53 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             return;
         }
 
-        if (IsPanelActuallyOpen(bettingRaise))
-        {
-            Close(SceneInterfacePanel.BettingRaise);
-            return;
-        }
-
-        if (IsPanelActuallyOpen(bettingPanel))
-        {
-            Close(SceneInterfacePanel.BettingPanel);
-            return;
-        }
-
-        if (IsPanelActuallyOpen(dicePanel))
-        {
-            Close(SceneInterfacePanel.DicePanel);
-            return;
-        }
-
-        if (IsPanelActuallyOpen(magicJokerPanel))
-        {
-            Close(SceneInterfacePanel.MagicJokerPanel);
-            return;
-        }
-
+        if (IsPanelActuallyOpen(startSettingsPanel))
+            startSettingsPanel.Hide();
         ShowPanel(SceneInterfacePanel.SettingsPanel);
+    }
+
+    private void HandleEscapeOutsideGame()
+    {
+        var startSettings = EnsureStartSettingsPanelRuntime();
+
+        if (IsPanelActuallyOpen(settingsPanel))
+            Close(SceneInterfacePanel.SettingsPanel);
+
+        if (IsPanelActuallyOpen(startSettings))
+        {
+            startSettings.Hide();
+            return;
+        }
+
+        if (startSettings == null)
+            return;
+
+        startSettings.ApplySavedSettingsToRuntime();
+        startSettings.Show();
+        ApplyThemeToPanel(startSettings);
+    }
+
+    private AppScene ResolveSceneForEscapeShortcut()
+    {
+        if (SceneFlow != null)
+            return SceneFlow.CurrentScene;
+
+        if (gamePanel_InGame != null && gamePanel_InGame.gameObject.activeInHierarchy)
+            return AppScene.Game;
+        if (gamePanel_NotInGame != null && gamePanel_NotInGame.gameObject.activeInHierarchy)
+        {
+            if (npcTablePanel == null || !npcTablePanel.gameObject.activeInHierarchy)
+                return AppScene.MetaUnlock;
+            return AppScene.World;
+        }
+        if (characterSelectPanel != null && characterSelectPanel.gameObject.activeInHierarchy)
+            return AppScene.CharacterSelect;
+        if (startPanel != null && startPanel.gameObject.activeInHierarchy)
+            return AppScene.Start;
+        if (titlePanel != null && titlePanel.gameObject.activeInHierarchy)
+            return AppScene.Title;
+
+        return AppScene.Start;
     }
 
     private static bool IsPanelActuallyOpen(BaseUI panel)
