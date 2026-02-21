@@ -8,11 +8,13 @@ public class DiceAttribute : BaseSystem
 {
     private float          _luckyValue = 0.5f;
     private DiceCell       _parent;
+    private string         _diceUid = Guid.NewGuid().ToString("N");
     public  List<DiceFace> DiceFaces = new();
     public  DiceType       DiceType;
     public  int            Sides;
     public  bool           UnitsPlace;
     public  Character      Owner { get; private set; }
+    public  string         DiceUid => _diceUid;
 
     public DiceFace GetValue()
     {
@@ -37,11 +39,11 @@ public class DiceAttribute : BaseSystem
 
     public void InitDice(Character owner, float lucky = 0.5f)
     {
+        EnsureDiceUid();
         _luckyValue = lucky;
         DiceFaces.Clear();
         for (var i = 0; i < Sides; i++)
         {
-            //todo  这里暂留，现在的想法是使用骰子的时候初始化
             var face = new DiceFace(i + 1);
             DiceFaces.Add(face);
         }
@@ -50,10 +52,118 @@ public class DiceAttribute : BaseSystem
         GetFaceSkill();
     }
 
+    public bool InitDiceFromSave(Character owner, SaveSystemClass.DiceInHand saveData, float lucky = 0.5f)
+    {
+        EnsureDiceUid();
+        _luckyValue = lucky;
+        Owner       = owner;
+        DiceFaces.Clear();
+
+        var faceCount = Mathf.Max(1, Sides);
+        for (var i = 0; i < faceCount; i++)
+            DiceFaces.Add(new DiceFace(i + 1));
+
+        if (saveData?.Faces == null || saveData.Faces.Count == 0)
+        {
+            GetFaceSkill();
+            return false;
+        }
+
+        var applied = 0;
+        for (var i = 0; i < saveData.Faces.Count; i++)
+        {
+            var faceData = saveData.Faces[i];
+            if (faceData == null || faceData.FaceValue <= 0) continue;
+            var face = DiceFaces.FirstOrDefault(d => d != null && d.FaceValue == faceData.FaceValue);
+            if (face == null) continue;
+
+            face.InitData(ResolveDiceSkillData(faceData.SkillId), this);
+            applied++;
+        }
+
+        for (var i = 0; i < DiceFaces.Count; i++)
+        {
+            var face = DiceFaces[i];
+            if (face == null || face.hadInit) continue;
+            face.InitData(null, this);
+        }
+
+        if (applied > 0) return true;
+
+        GetFaceSkill();
+        return false;
+    }
+
+    public void SetDiceUid(string diceUid)
+    {
+        _diceUid = string.IsNullOrWhiteSpace(diceUid) ? Guid.NewGuid().ToString("N") : diceUid;
+    }
+
+    public SaveSystemClass.DiceInHand ToSaveData(bool includeFaces = true)
+    {
+        EnsureDiceUid();
+
+        var data = new SaveSystemClass.DiceInHand
+        {
+            DiceUid  = _diceUid,
+            DiceType = DiceType,
+            Faces    = new List<SaveSystemClass.DiceFaceInHand>()
+        };
+
+        if (!includeFaces || DiceFaces == null || DiceFaces.Count == 0)
+        {
+            data.EnsureValid();
+            return data;
+        }
+
+        for (var i = 0; i < DiceFaces.Count; i++)
+        {
+            var face = DiceFaces[i];
+            if (face == null || face.FaceValue <= 0) continue;
+            data.Faces.Add(new SaveSystemClass.DiceFaceInHand
+            {
+                FaceValue = face.FaceValue,
+                SkillId   = face.SkillData?.f_ID ?? string.Empty
+            });
+        }
+
+        data.Faces = data.Faces.OrderBy(f => f.FaceValue).ToList();
+        data.EnsureValid();
+        return data;
+    }
+
     public void Unload()
     {
         DiceFaces.Clear();
         UnitsPlace = false;
+    }
+
+    private void EnsureDiceUid()
+    {
+        if (string.IsNullOrWhiteSpace(_diceUid))
+            _diceUid = Guid.NewGuid().ToString("N");
+    }
+
+    private static SkillData ResolveDiceSkillData(string skillId)
+    {
+        if (string.IsNullOrWhiteSpace(skillId))
+            return null;
+
+        var dicePool = DBTool.AllDiceSkillSkillData;
+        if (dicePool != null && dicePool.Count > 0)
+        {
+            for (var i = 0; i < dicePool.Count; i++)
+            {
+                var data = dicePool[i];
+                if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+                if (!string.Equals(data.f_ID, skillId, StringComparison.Ordinal)) continue;
+                return data;
+            }
+        }
+
+        return SkillData.FindEntity(d => d != null &&
+                                         string.IsNullOrWhiteSpace(d.f_ID) == false &&
+                                         d.f_ID == skillId);
     }
 
     private void GetFaceSkill()

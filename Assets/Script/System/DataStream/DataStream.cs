@@ -291,6 +291,26 @@ public class DataStream : CustomSingleton<DataStream>
     public SkillData GetRandomUnlockedMagicSkill()
     {
         var pool = GetUnlockedMagicSkillPool();
+        if (pool == null || pool.Count == 0)
+            return null;
+
+        var preferredId = GameSetting?.LoadoutPreferredMagicSkillId;
+        if (!string.IsNullOrWhiteSpace(preferredId))
+        {
+            SkillData preferred = null;
+            for (var i = 0; i < pool.Count; i++)
+            {
+                var item = pool[i];
+                if (item == null || string.IsNullOrWhiteSpace(item.f_ID)) continue;
+                if (!string.Equals(item.f_ID, preferredId, StringComparison.Ordinal)) continue;
+                preferred = item;
+                break;
+            }
+
+            if (preferred != null && (pool.Count == 1 || UnityEngine.Random.value < 0.45f))
+                return preferred;
+        }
+
         return pool.GetRandomElement();
     }
 
@@ -876,10 +896,7 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (dice == null) return;
 
-        CurGameSaveData.PublicDicePool.Add(new SaveSystemClass.DiceInHand
-        {
-            DiceType = dice.DiceType
-        });
+        CurGameSaveData.PublicDicePool.Add(BuildDiceSaveData(dice, includeFaces: true));
 
         MarkSaveDirty();
     }
@@ -887,10 +904,10 @@ public class DataStream : CustomSingleton<DataStream>
     public void RemovePublicDice(DiceAttribute dice)
     {
         if (dice == null) return;
-        var data = CurGameSaveData.PublicDicePool.FirstOrDefault(d => d.DiceType == dice.DiceType);
+        var data = FindDiceSaveData(CurGameSaveData.PublicDicePool, dice);
         if (data == null)
         {
-            Debug.LogError($"SaveData has no public dice {dice.DiceType}");
+            Debug.LogError($"SaveData has no public dice {dice.DiceType} ({dice.DiceUid})");
             return;
         }
 
@@ -902,10 +919,7 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (dice == null) return;
         var diceList = player ? PlayerSaveData.DiceInHand : NpcSaveData.DiceInHand;
-        diceList.Add(new SaveSystemClass.DiceInHand
-        {
-            DiceType = dice.DiceType
-        });
+        diceList.Add(BuildDiceSaveData(dice, includeFaces: true));
 
         MarkSaveDirty();
     }
@@ -916,15 +930,41 @@ public class DataStream : CustomSingleton<DataStream>
         var curDice = player ? PlayerSaveData.DiceInHand : NpcSaveData.DiceInHand;
         if (curDice.Count == 0) return;
 
-        var data = curDice.FirstOrDefault(d => d.DiceType == dice.DiceType);
+        var data = FindDiceSaveData(curDice, dice);
         if (data == null)
         {
-            Debug.LogError($"SaveData has no character dice {dice.DiceType}");
+            Debug.LogError($"SaveData has no character dice {dice.DiceType} ({dice.DiceUid})");
             return;
         }
 
         curDice.Remove(data);
         MarkSaveDirty();
+    }
+
+    public SaveSystemClass.DiceInHand BuildDiceSaveData(DiceAttribute dice, bool includeFaces = true)
+    {
+        if (dice == null) return null;
+        var data = dice.ToSaveData(includeFaces);
+        data?.EnsureValid();
+        return data;
+    }
+
+    private static SaveSystemClass.DiceInHand FindDiceSaveData(List<SaveSystemClass.DiceInHand> saveList, DiceAttribute runtimeDice)
+    {
+        if (saveList == null || saveList.Count == 0 || runtimeDice == null)
+            return null;
+
+        var runtimeUid = runtimeDice.DiceUid;
+        if (!string.IsNullOrWhiteSpace(runtimeUid))
+        {
+            var byUid = saveList.FirstOrDefault(d => d != null &&
+                                                     string.IsNullOrWhiteSpace(d.DiceUid) == false &&
+                                                     string.Equals(d.DiceUid, runtimeUid, StringComparison.Ordinal));
+            if (byUid != null)
+                return byUid;
+        }
+
+        return saveList.FirstOrDefault(d => d != null && d.DiceType == runtimeDice.DiceType);
     }
 
     public void DestroyNpcRuntimeObject()

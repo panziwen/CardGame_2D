@@ -143,6 +143,9 @@ public class SceneFlowController : BaseSystem
                 if (ui.characterSelectPanel == null)
                     Debug.LogError("[SceneFlow] CharacterSelectInterface is missing in current scene.");
                 ui.characterSelectPanel?.OnSceneEnter(this);
+                if (ui.gamePanel_NotInGame == null)
+                    Debug.LogError("[SceneFlow] GameSceneInterfaceNotInGame is missing in current scene.");
+                ui.gamePanel_NotInGame?.OnSceneEnter(this);
                 break;
             case AppScene.Game:
                 ui.HideBG();

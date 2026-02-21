@@ -176,22 +176,22 @@ public static class UIProductionPrefabInstaller
                                     new Vector2(12f, 12f), new Vector2(-12f, -12f), string.Empty);
         summary.gameObject.SetActive(false);
 
-        var unlockPlayerBtn = EnsureTitleBtn(panel, "UnlockPlayerBtn", template, "Unlock P",
+        var unlockPlayerBtn = EnsureTitleBtn(panel, "UnlockPlayerBtn", template, "Unlock Player",
                                              new Vector2(0f, 0f), new Vector2(0.18f, 0.18f),
                                              new Color(0.24f, 0.36f, 0.50f, 0.92f));
-        var unlockNpcBtn = EnsureTitleBtn(panel, "UnlockNpcBtn", template, "Unlock N",
+        var unlockNpcBtn = EnsureTitleBtn(panel, "UnlockNpcBtn", template, "Unlock NPC",
                                           new Vector2(0.19f, 0f), new Vector2(0.37f, 0.18f),
                                           new Color(0.24f, 0.40f, 0.34f, 0.92f));
-        var unlockMagicBtn = EnsureTitleBtn(panel, "UnlockMagicBtn", template, "Unlock M",
+        var unlockMagicBtn = EnsureTitleBtn(panel, "UnlockMagicBtn", template, "Unlock Magic",
                                             new Vector2(0.38f, 0f), new Vector2(0.56f, 0.18f),
                                             new Color(0.34f, 0.28f, 0.52f, 0.92f));
-        var unlockDiceBtn = EnsureTitleBtn(panel, "UnlockDiceBtn", template, "Unlock D",
+        var unlockDiceBtn = EnsureTitleBtn(panel, "UnlockDiceBtn", template, "Unlock Dice",
                                            new Vector2(0.57f, 0f), new Vector2(0.75f, 0.18f),
                                            new Color(0.52f, 0.34f, 0.22f, 0.92f));
-        var autoUnlockBtn = EnsureTitleBtn(panel, "AutoUnlockBtn", template, "Auto",
+        var autoUnlockBtn = EnsureTitleBtn(panel, "AutoUnlockBtn", template, "Auto Unlock",
                                            new Vector2(0.76f, 0f), new Vector2(0.88f, 0.18f),
                                            new Color(0.40f, 0.40f, 0.22f, 0.92f));
-        var refreshMetaBtn = EnsureTitleBtn(panel, "RefreshMetaBtn", template, "R",
+        var refreshMetaBtn = EnsureTitleBtn(panel, "RefreshMetaBtn", template, "Refresh",
                                             new Vector2(0.89f, 0f), new Vector2(1f, 0.18f),
                                             new Color(0.24f, 0.24f, 0.24f, 0.92f));
         var backFromMetaBtn = EnsureTitleBtn(panel, "BackFromMetaBtn", template, "Back",

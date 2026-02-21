@@ -103,6 +103,9 @@ MonoBehaviour:
   joker: {fileID: 0}
   status: {fileID: 0}
   statusBadge: {fileID: 1620946751409088838}
+  statusIconStripRoot: {fileID: 0}
+  statusIconStrip: {fileID: 0}
+  hideStatusBadgeTextWhenStripReady: 1
   characterName: 
   characterCid: 
   chips: {fileID: 9181730886325216924}

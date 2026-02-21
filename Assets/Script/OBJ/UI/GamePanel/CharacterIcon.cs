@@ -129,19 +129,42 @@ public class CharacterIcon : BaseUI
     {
         if (statusIconStripRoot != null) return statusIconStripRoot;
 
-        RectTransform fallback = null;
-        if (status != null) fallback = status.rectTransform;
-        else if (statusBadge != null) fallback = statusBadge.rectTransform;
+        if (statusBadge != null && statusBadge.rectTransform.parent != null)
+        {
+            var badgeParent = statusBadge.rectTransform.parent;
+            var existing = badgeParent.Find("StatusIconStrip");
+            if (existing is RectTransform existingRect)
+                return existingRect;
+
+            var rootGo = new GameObject("StatusIconStrip", typeof(RectTransform));
+            var rect = (RectTransform)rootGo.transform;
+            rect.SetParent(badgeParent, false);
+            ConfigureStatusStripRootLayout(rect);
+            rect.SetSiblingIndex(statusBadge.rectTransform.GetSiblingIndex());
+            return rect;
+        }
+
+        RectTransform fallback = status != null ? status.rectTransform : null;
         if (fallback == null || fallback.parent == null) return null;
+        var existingFallback = fallback.parent.Find("StatusIconStrip");
+        if (existingFallback is RectTransform existingFallbackRect) return existingFallbackRect;
 
-        var existing = fallback.parent.Find("StatusIconStrip");
-        if (existing is RectTransform existingRect) return existingRect;
+        var fallbackGo = new GameObject("StatusIconStrip", typeof(RectTransform));
+        var fallbackRect = (RectTransform)fallbackGo.transform;
+        fallbackRect.SetParent(fallback.parent, false);
+        CopyRectTransform(fallback, fallbackRect);
+        return fallbackRect;
+    }
 
-        var rootGo = new GameObject("StatusIconStrip", typeof(RectTransform));
-        var rect = (RectTransform)rootGo.transform;
-        rect.SetParent(fallback.parent, false);
-        CopyRectTransform(fallback, rect);
-        return rect;
+    private static void ConfigureStatusStripRootLayout(RectTransform target)
+    {
+        if (target == null) return;
+        target.anchorMin = new Vector2(0f, 0f);
+        target.anchorMax = new Vector2(1f, 0f);
+        target.pivot = new Vector2(0.5f, 0f);
+        target.anchoredPosition = new Vector2(0f, 2f);
+        target.sizeDelta = new Vector2(-12f, 24f);
+        target.localScale = Vector3.one;
     }
 
     private static void CopyRectTransform(RectTransform source, RectTransform target)
@@ -152,8 +175,7 @@ public class CharacterIcon : BaseUI
         target.pivot = source.pivot;
         target.anchoredPosition = source.anchoredPosition;
         target.sizeDelta = source.sizeDelta;
-        target.offsetMin = source.offsetMin;
-        target.offsetMax = source.offsetMax;
+        target.localRotation = Quaternion.identity;
         target.localScale = Vector3.one;
     }
 }

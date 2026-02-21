@@ -82,7 +82,8 @@ public class CharacterSelectInterface : BaseUI
         var itemH = Mathf.Max(360f, referenceRect != null ? referenceRect.rect.height : 445f);
 
         var rect = rootRect.rect;
-        var availableW = Mathf.Max(720f, rect.width - 220f);
+        const float loadoutReserveWidth = 620f;
+        var availableW = Mathf.Max(520f, rect.width - 220f - loadoutReserveWidth);
         var availableH = Mathf.Max(500f, rect.height - 240f);
 
         const float gapX = 56f;
@@ -106,7 +107,8 @@ public class CharacterSelectInterface : BaseUI
 
         var totalW = cols * itemW + (cols - 1) * gapX;
         var totalH = rows * itemH + (rows - 1) * gapY;
-        var startX = -totalW * 0.5f + itemW * 0.5f;
+        var centerOffsetX = -loadoutReserveWidth * 0.5f;
+        var startX = centerOffsetX - totalW * 0.5f + itemW * 0.5f;
         var startY = totalH * 0.5f - itemH * 0.5f - 12f;
 
         for (var i = 0; i < count; i++)
@@ -133,6 +135,7 @@ public class CharacterSelectInterface : BaseUI
 
         const float stepX = 380f;
         const float stepY = 500f;
+        const float loadoutReserveWidth = 620f;
         var count = items.Count;
         var cols = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(count)), 1, 4);
 
@@ -140,7 +143,7 @@ public class CharacterSelectInterface : BaseUI
         {
             var row = i / cols;
             var col = i % cols;
-            var x = (col - (cols - 1) * 0.5f) * stepX;
+            var x = (col - (cols - 1) * 0.5f) * stepX - loadoutReserveWidth * 0.5f;
             var y = ((Mathf.CeilToInt((float)count / cols) - 1) * 0.5f - row) * stepY;
             items[i].transform.localPosition = new Vector3(x, y, 0f);
             items[i].transform.localScale = Vector3.one;

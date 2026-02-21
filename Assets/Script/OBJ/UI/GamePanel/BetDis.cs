@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -29,10 +30,23 @@ public class BetDis : BaseUI
     [SerializeField] private TMP_Text      skillToastText;
     [SerializeField] private float         skillToastDuration = 1.4f;
     [SerializeField] private int           skillToastMaxQueue = 10;
+    [Header("Phase Visibility")]
+    [SerializeField] private bool          onlyShowInBettingPhase = true;
+    [SerializeField] private bool          hideInShowdownAndEndRound = true;
+    [SerializeField] private float         panelFadeDuration = 0.22f;
+    [SerializeField] private float         panelHiddenOffsetX = -24f;
+    [SerializeField] private float         bettingPhaseScale = 0.92f;
     public int      skillTraceMaxLines = 6;
     private readonly Queue<string> _skillLines = new();
     private readonly Queue<string> _skillToastQueue = new();
     private Coroutine _skillToastRoutine;
+    private CanvasGroup _panelCanvasGroup;
+    private RectTransform _panelRect;
+    private Tween _panelAlphaTween;
+    private Tween _panelMoveTween;
+    private Tween _panelScaleTween;
+    private Vector2 _shownAnchoredPosition;
+    private bool _visibilityInitialized;
 
     private void OnEnable()
     {
@@ -63,6 +77,7 @@ public class BetDis : BaseUI
 
     private void OnDisable()
     {
+        StopPanelVisibilityTweens();
         StopToastRoutine();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
@@ -91,6 +106,32 @@ public class BetDis : BaseUI
         if (notDealerState != null) notDealerState.text = "-";
         RefreshStatusIconStrips(null, null);
         ClearSkillTrace();
+    }
+
+    public void ApplyPhaseVisibility(GameState state, TurnPhaseExternal phase, bool instant = false)
+    {
+        EnsurePanelVisibilityRuntime();
+        if (_panelRect == null || _panelCanvasGroup == null) return;
+
+        var shouldShow = ShouldShowPanel(state, phase);
+        var targetAlpha = shouldShow ? 1f : 0f;
+        var targetPos = shouldShow ? _shownAnchoredPosition : _shownAnchoredPosition + new Vector2(panelHiddenOffsetX, 0f);
+        var targetScale = shouldShow ? Mathf.Max(0.6f, bettingPhaseScale) : 0.84f;
+        var duration = instant ? 0f : Mathf.Max(0f, panelFadeDuration);
+
+        StopPanelVisibilityTweens();
+
+        if (duration <= 0f)
+        {
+            _panelCanvasGroup.alpha = targetAlpha;
+            _panelRect.anchoredPosition = targetPos;
+            _panelRect.localScale = new Vector3(targetScale, targetScale, 1f);
+            return;
+        }
+
+        _panelAlphaTween = _panelCanvasGroup.DOFade(targetAlpha, duration).SetEase(Ease.OutQuad);
+        _panelMoveTween = _panelRect.DOAnchorPos(targetPos, duration).SetEase(Ease.OutQuad);
+        _panelScaleTween = _panelRect.DOScale(targetScale, duration).SetEase(Ease.OutQuad);
     }
 
     public void Refresh()
@@ -420,6 +461,55 @@ public class BetDis : BaseUI
         if (attr == null) return "-";
         return
             $"{attr.CharacterName} [M{attr.MagicCardCount} J(S{attr.SmallJokerCharges}/B{attr.BigJokerCharges}/+{attr.ExtraJokerCount})]";
+    }
+
+    private bool ShouldShowPanel(GameState state, TurnPhaseExternal phase)
+    {
+        if (hideInShowdownAndEndRound && (state == GameState.Showdown || state == GameState.EndRound))
+            return false;
+
+        if (!onlyShowInBettingPhase)
+            return true;
+
+        return phase == TurnPhaseExternal.Betting;
+    }
+
+    private void EnsurePanelVisibilityRuntime()
+    {
+        if (_visibilityInitialized) return;
+        _visibilityInitialized = true;
+
+        _panelRect = transform as RectTransform;
+        if (_panelRect == null) return;
+
+        _shownAnchoredPosition = _panelRect.anchoredPosition;
+
+        _panelCanvasGroup = GetComponent<CanvasGroup>();
+        if (_panelCanvasGroup == null)
+            _panelCanvasGroup = gameObject.AddComponent<CanvasGroup>();
+        _panelCanvasGroup.interactable = false;
+        _panelCanvasGroup.blocksRaycasts = false;
+    }
+
+    private void StopPanelVisibilityTweens()
+    {
+        if (_panelAlphaTween != null)
+        {
+            _panelAlphaTween.Kill();
+            _panelAlphaTween = null;
+        }
+
+        if (_panelMoveTween != null)
+        {
+            _panelMoveTween.Kill();
+            _panelMoveTween = null;
+        }
+
+        if (_panelScaleTween != null)
+        {
+            _panelScaleTween.Kill();
+            _panelScaleTween = null;
+        }
     }
 }
 

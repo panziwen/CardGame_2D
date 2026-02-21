@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -43,6 +44,19 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [SerializeField] private TitleBtn      refreshMetaBtn;
     [SerializeField] private TitleBtn      backFromMetaBtn;
 
+    [Header("PreBattle Loadout")]
+    [SerializeField] private RectTransform preBattleLoadoutPanelRoot;
+    [SerializeField] private TMP_Text      loadoutTitleText;
+    [SerializeField] private TMP_Text      loadoutCharacterText;
+    [SerializeField] private TMP_Text      loadoutDiceText;
+    [SerializeField] private TMP_Text      loadoutMagicText;
+    [SerializeField] private TMP_Text      loadoutHintText;
+    [SerializeField] private TitleBtn      loadoutPrevDiceBtn;
+    [SerializeField] private TitleBtn      loadoutNextDiceBtn;
+    [SerializeField] private TitleBtn      loadoutPrevMagicBtn;
+    [SerializeField] private TitleBtn      loadoutNextMagicBtn;
+    [SerializeField] private TitleBtn      loadoutStartWorldBtn;
+
     private Coroutine _bankruptPopupRoutine;
     private Coroutine _chapterRewardPopupRoutine;
     private bool _metaButtonsBound;
@@ -52,6 +66,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private SkillData _nextMagicUnlock;
     private DiceType _nextDiceUnlock;
     private bool _hasNextDiceUnlock;
+    private bool _loadoutButtonsBound;
+    private readonly List<DiceType> _loadoutDiceOptions = new();
+    private readonly List<SkillData> _loadoutMagicOptions = new();
+    private const int MetaPreviewMaxNames = 3;
+    private static readonly DiceType[] DiceUnlockOrder = { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+    private static readonly DiceType[] DiceAllOrder = { DiceType.D4, DiceType.D6, DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -60,9 +80,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
         _lastMetaActionMessage = string.Empty;
 
         var isMetaUnlockScene = IsMetaUnlockScene();
-        if (isMetaUnlockScene)
+        var isCharacterSelectScene = IsCharacterSelectScene();
+        var isWorldScene = !isMetaUnlockScene && !isCharacterSelectScene;
+
+        if (isMetaUnlockScene || isCharacterSelectScene)
         {
             ApplyWorldContentVisibility(false);
+            PlayerIcon?.Hide();
         }
         else
         {
@@ -88,8 +112,20 @@ public class GameSceneInterfaceNotInGame : BaseUI
             UnbindMetaButtons();
         }
 
+        if (ShouldShowPreBattleLoadoutPanel())
+        {
+            EnsurePreBattleLoadoutPanel();
+            BindLoadoutButtons();
+            RefreshPreBattleLoadoutUi();
+        }
+        else
+        {
+            HidePreBattleLoadoutPanel();
+            UnbindLoadoutButtons();
+        }
+
         ApplyWorldLayout();
-        if (isMetaUnlockScene)
+        if (isMetaUnlockScene || isCharacterSelectScene)
         {
             StopBankruptcyPopupRoutine();
             if (bankruptPopupRoot != null)
@@ -98,7 +134,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             if (chapterRewardPopupRoot != null)
                 chapterRewardPopupRoot.SetActive(false);
         }
-        else
+        else if (isWorldScene)
         {
             RefreshProgress();
             RefreshWorldHud();
@@ -120,6 +156,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (chapterRewardPopupRoot != null)
             chapterRewardPopupRoot.SetActive(false);
         UnbindMetaButtons();
+        UnbindLoadoutButtons();
     }
 
     public void Init(CharacterAttribute self)
@@ -147,6 +184,19 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private bool IsMetaUnlockScene()
     {
         return _flow != null && _flow.CurrentScene == AppScene.MetaUnlock;
+    }
+
+    private bool IsCharacterSelectScene()
+    {
+        return _flow != null && _flow.CurrentScene == AppScene.CharacterSelect;
+    }
+
+    public void NotifyPreBattleCharacterSelected()
+    {
+        if (!ShouldShowPreBattleLoadoutPanel()) return;
+        if (DataStream.I?.PlayerAtt != null)
+            Init(DataStream.I.PlayerAtt);
+        RefreshPreBattleLoadoutUi();
     }
 
     private void ApplyWorldContentVisibility(bool visible)
@@ -184,6 +234,14 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
+        if (IsCharacterSelectScene())
+        {
+            ApplyWorldContentVisibility(false);
+            if (ShouldShowPreBattleLoadoutPanel())
+                RefreshPreBattleLoadoutUi();
+            return;
+        }
+
         ApplyWorldLayout();
         var ds = DataStream.I;
         var wp = ds?.WorldProgress;
@@ -216,6 +274,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
             RefreshMetaUnlockUi();
         else
             HideMetaUnlockPanel();
+        if (!ShouldShowPreBattleLoadoutPanel())
+            HidePreBattleLoadoutPanel();
     }
 
     private void ApplyHudTexts(string chapter, string chips, string bossPoint, string bossState, string lowSecurity)
@@ -251,9 +311,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void ApplyWorldLayout()
     {
-        if (!IsMetaUnlockScene())
+        if (!IsMetaUnlockScene() && !IsCharacterSelectScene())
             ApplyTopHudLayout();
         ApplyMetaPanelLayout();
+        ApplyPreBattleLoadoutPanelLayout();
     }
 
     private void ApplyTopHudLayout()
@@ -294,6 +355,18 @@ public class GameSceneInterfaceNotInGame : BaseUI
             metaUnlockPanelRoot.anchoredPosition = new Vector2(12f, 10f);
             metaUnlockPanelRoot.sizeDelta = new Vector2(620f, 204f);
         }
+    }
+
+    private void ApplyPreBattleLoadoutPanelLayout()
+    {
+        if (preBattleLoadoutPanelRoot == null) return;
+        if (!IsCharacterSelectScene()) return;
+
+        preBattleLoadoutPanelRoot.anchorMin = new Vector2(1f, 0.5f);
+        preBattleLoadoutPanelRoot.anchorMax = new Vector2(1f, 0.5f);
+        preBattleLoadoutPanelRoot.pivot = new Vector2(1f, 0.5f);
+        preBattleLoadoutPanelRoot.anchoredPosition = new Vector2(-24f, 0f);
+        preBattleLoadoutPanelRoot.sizeDelta = new Vector2(560f, 500f);
     }
 
     private RectTransform ResolveHudRoot()
@@ -584,16 +657,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var canUnlockMagic = _nextMagicUnlock != null && rp >= magicCost;
         var canUnlockDice = _hasNextDiceUnlock && rp >= diceCostRp && token >= diceCostToken;
 
-        SetTitleButtonState(unlockPlayerBtn, canUnlockPlayer,
-                            _nextPlayerUnlock != null ? $"Unlock P ({playerCost}RP)" : "Unlock P (Done)");
-        SetTitleButtonState(unlockNpcBtn, canUnlockNpc,
-                            _nextNpcUnlock != null ? $"Unlock N ({npcCost}RP)" : "Unlock N (Done)");
-        SetTitleButtonState(unlockMagicBtn, canUnlockMagic,
-                            _nextMagicUnlock != null ? $"Unlock M ({magicCost}RP)" : "Unlock M (Done)");
-        SetTitleButtonState(unlockDiceBtn, canUnlockDice,
-                            _hasNextDiceUnlock
-                                ? $"Unlock {_nextDiceUnlock} ({diceCostRp}RP/{diceCostToken}T)"
-                                : "Unlock Dice (Done)");
+        SetTitleButtonState(unlockPlayerBtn, canUnlockPlayer, _nextPlayerUnlock != null ? "Unlock Player" : "Player Done");
+        SetTitleButtonState(unlockNpcBtn, canUnlockNpc, _nextNpcUnlock != null ? "Unlock NPC" : "NPC Done");
+        SetTitleButtonState(unlockMagicBtn, canUnlockMagic, _nextMagicUnlock != null ? "Unlock Magic" : "Magic Done");
+        SetTitleButtonState(unlockDiceBtn, canUnlockDice, _hasNextDiceUnlock ? "Unlock Dice" : "Dice Done");
         SetTitleButtonState(autoUnlockBtn, op.EnableAutoUnlockByCurrency, "Auto Unlock");
         SetTitleButtonState(refreshMetaBtn, true, "Refresh");
         SetTitleButtonState(backFromMetaBtn, true, "Back");
@@ -649,11 +716,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
         diceType = DiceType.D4;
         if (meta == null) return false;
         var unlocked = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
-        var order = new[] { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
-        for (var i = 0; i < order.Length; i++)
+        for (var i = 0; i < DiceUnlockOrder.Length; i++)
         {
-            if (unlocked.Contains(order[i].ToString())) continue;
-            diceType = order[i];
+            if (unlocked.Contains(DiceUnlockOrder[i].ToString())) continue;
+            diceType = DiceUnlockOrder[i];
             return true;
         }
 
@@ -675,6 +741,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var magicNeed = Mathf.Max(0, magicCost - rp);
         var diceNeedRp = Mathf.Max(0, diceCostRp - rp);
         var diceNeedToken = Mathf.Max(0, diceCostToken - token);
+        var modeLine = BuildUnlockModeLine(op);
 
         var playerLine = _nextPlayerUnlock == null
                              ? "Player: all unlocked"
@@ -694,8 +761,118 @@ public class GameSceneInterfaceNotInGame : BaseUI
                            ? "Dice: all unlocked"
                            : $"Dice: {_nextDiceUnlock} ({diceCostRp} RP / {diceCostToken} T) {(diceNeedRp == 0 && diceNeedToken == 0 ? "[OK]" : $"[Need RP {diceNeedRp}, T {diceNeedToken}]")}";
         var ownedLine = BuildOwnedStatusLine(meta);
+        var previewCharacters = BuildCharacterPreviewLine(meta);
+        var previewResources = BuildResourcePreviewLine(meta);
+        var orderLine = "Unlock order: Player/NPC by CID, Magic by ID, Dice D8>D10>D12>D20";
 
-        return $"{ownedLine}\n{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}";
+        return $"{modeLine}\n{ownedLine}\n{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}\n{previewCharacters}\n{previewResources}\n{orderLine}";
+    }
+
+    private static string BuildUnlockModeLine(GameOperation op)
+    {
+        if (op == null) return "Mode: -";
+        return $"Mode: MagicLock {(op.RestrictMagicByUnlock ? "ON" : "OFF")} | DiceLock {(op.RestrictDiceByUnlock ? "ON" : "OFF")} | AutoUnlock {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
+    }
+
+    private static string BuildCharacterPreviewLine(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (meta == null) return "Owned Preview P[-] N[-]";
+        var unlockedCharacters = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
+        var playerOwned = BuildCharacterOwnedPreview(DBTool.AllPlayerData, unlockedCharacters);
+        var npcOwned = BuildCharacterOwnedPreview(DBTool.AllNpcData, unlockedCharacters);
+        return $"Owned Preview P[{playerOwned}] | N[{npcOwned}]";
+    }
+
+    private static string BuildResourcePreviewLine(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (meta == null) return "Owned Preview M[-] D[-]";
+        var unlockedMagic = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
+        var magicOwned = BuildMagicOwnedPreview(DBTool.AllMagicSkillSkillData, unlockedMagic);
+
+        var unlockedDice = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
+        var diceOwned = BuildDiceOwnedPreview(unlockedDice);
+        return $"Owned Preview M[{magicOwned}] | D[{diceOwned}]";
+    }
+
+    private static string BuildCharacterOwnedPreview(List<CharacterData> source, HashSet<string> unlocked)
+    {
+        if (source == null || source.Count == 0 || unlocked == null || unlocked.Count == 0) return "none";
+        var seen = new HashSet<string>();
+        var names = new List<string>(MetaPreviewMaxNames);
+        var extraCount = 0;
+        for (var i = 0; i < source.Count; i++)
+        {
+            var data = source[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
+            if (data.IsBoss()) continue;
+            if (!unlocked.Contains(data.f_CID)) continue;
+            if (!seen.Add(data.f_CID)) continue;
+
+            var displayName = string.IsNullOrWhiteSpace(data.f_CharacterName) ? data.f_CID : data.f_CharacterName;
+            if (names.Count < MetaPreviewMaxNames)
+                names.Add(displayName);
+            else
+                extraCount++;
+        }
+
+        return BuildOwnedPreviewText(names, extraCount);
+    }
+
+    private static string BuildMagicOwnedPreview(List<SkillData> source, HashSet<string> unlocked)
+    {
+        if (source == null || source.Count == 0 || unlocked == null || unlocked.Count == 0) return "none";
+        var seen = new HashSet<string>();
+        var names = new List<string>(MetaPreviewMaxNames);
+        var extraCount = 0;
+        for (var i = 0; i < source.Count; i++)
+        {
+            var data = source[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+            if (!unlocked.Contains(data.f_ID)) continue;
+            if (!seen.Add(data.f_ID)) continue;
+
+            var displayName = string.IsNullOrWhiteSpace(data.f_SkillName) ? data.f_ID : data.f_SkillName;
+            if (names.Count < MetaPreviewMaxNames)
+                names.Add(displayName);
+            else
+                extraCount++;
+        }
+
+        return BuildOwnedPreviewText(names, extraCount);
+    }
+
+    private static string BuildDiceOwnedPreview(HashSet<string> unlocked)
+    {
+        if (unlocked == null || unlocked.Count == 0) return "none";
+        var names = new List<string>(MetaPreviewMaxNames);
+        var extraCount = 0;
+        for (var i = 0; i < DiceAllOrder.Length; i++)
+        {
+            var key = DiceAllOrder[i].ToString();
+            if (!unlocked.Contains(key)) continue;
+            if (names.Count < MetaPreviewMaxNames)
+                names.Add(key);
+            else
+                extraCount++;
+        }
+
+        return BuildOwnedPreviewText(names, extraCount);
+    }
+
+    private static string BuildOwnedPreviewText(List<string> names, int extraCount)
+    {
+        if (names == null || names.Count == 0) return "none";
+        var sb = new StringBuilder();
+        for (var i = 0; i < names.Count; i++)
+        {
+            if (i > 0)
+                sb.Append(", ");
+            sb.Append(names[i]);
+        }
+
+        if (extraCount > 0)
+            sb.Append($" +{extraCount}");
+        return sb.ToString();
     }
 
     private static string BuildOwnedStatusLine(SaveSystemClass.MetaProgressSaveData meta)
@@ -712,11 +889,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var magicTotal = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
         var magicOwned = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
 
-        var diceOrder = new[] { DiceType.D4, DiceType.D6, DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
         var unlockedDice = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
-        var diceOwned = CountOwnedDice(diceOrder, unlockedDice);
+        var diceOwned = CountOwnedDice(DiceAllOrder, unlockedDice);
 
-        return $"Owned P {playerOwned}/{playerTotal} | N {npcOwned}/{npcTotal} | M {magicOwned}/{magicTotal} | D {diceOwned}/{diceOrder.Length}";
+        return $"Owned P {playerOwned}/{playerTotal} | N {npcOwned}/{npcTotal} | M {magicOwned}/{magicTotal} | D {diceOwned}/{DiceAllOrder.Length}";
     }
 
     private static int CountUnlockableCharacters(List<CharacterData> source)
@@ -1086,25 +1262,386 @@ public class GameSceneInterfaceNotInGame : BaseUI
                                           new Vector2(0.68f, 0.20f), new Vector2(1f, 0.60f), new Vector2(0f, 1f),
                                           new Vector2(10f, -4f), new Vector2(-10f, 0f), "Recent reward: -");
 
-        unlockPlayerBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockPlayerBtn", template, "Unlock P",
+        unlockPlayerBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockPlayerBtn", template, "Unlock Player",
                                              new Vector2(0f, 0f), new Vector2(0.18f, 0.18f), new Color(0.24f, 0.36f, 0.50f, 0.92f));
-        unlockNpcBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockNpcBtn", template, "Unlock N",
+        unlockNpcBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockNpcBtn", template, "Unlock NPC",
                                           new Vector2(0.19f, 0f), new Vector2(0.37f, 0.18f), new Color(0.24f, 0.40f, 0.34f, 0.92f));
-        unlockMagicBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockMagicBtn", template, "Unlock M",
+        unlockMagicBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockMagicBtn", template, "Unlock Magic",
                                             new Vector2(0.38f, 0f), new Vector2(0.56f, 0.18f), new Color(0.34f, 0.28f, 0.52f, 0.92f));
-        unlockDiceBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockDiceBtn", template, "Unlock D",
+        unlockDiceBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockDiceBtn", template, "Unlock Dice",
                                            new Vector2(0.57f, 0f), new Vector2(0.75f, 0.18f), new Color(0.52f, 0.34f, 0.22f, 0.92f));
-        autoUnlockBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "AutoUnlockBtn", template, "Auto",
+        autoUnlockBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "AutoUnlockBtn", template, "Auto Unlock",
                                            new Vector2(0.76f, 0f), new Vector2(0.88f, 0.18f), new Color(0.40f, 0.40f, 0.22f, 0.92f));
-        refreshMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "RefreshMetaBtn", template, "R",
+        refreshMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "RefreshMetaBtn", template, "Refresh",
                                             new Vector2(0.89f, 0f), new Vector2(1f, 0.18f), new Color(0.24f, 0.24f, 0.24f, 0.92f));
         backFromMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "BackFromMetaBtn", template, "Back",
                                              new Vector2(0.84f, 0.80f), new Vector2(0.98f, 0.96f), new Color(0.44f, 0.24f, 0.24f, 0.92f));
     }
 
+    private bool ShouldShowPreBattleLoadoutPanel()
+    {
+        return IsCharacterSelectScene();
+    }
+
+    private void EnsurePreBattleLoadoutPanel()
+    {
+        if (!ShouldShowPreBattleLoadoutPanel()) return;
+
+        if (preBattleLoadoutPanelRoot == null)
+        {
+            var panelGo = new GameObject("PreBattleLoadoutPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            panelGo.transform.SetParent(transform, false);
+            preBattleLoadoutPanelRoot = (RectTransform)panelGo.transform;
+            preBattleLoadoutPanelRoot.anchorMin = new Vector2(1f, 0.5f);
+            preBattleLoadoutPanelRoot.anchorMax = new Vector2(1f, 0.5f);
+            preBattleLoadoutPanelRoot.pivot = new Vector2(1f, 0.5f);
+            preBattleLoadoutPanelRoot.anchoredPosition = new Vector2(-24f, 0f);
+            preBattleLoadoutPanelRoot.sizeDelta = new Vector2(560f, 500f);
+            var bg = panelGo.GetComponent<Image>();
+            bg.color = new Color(0.06f, 0.10f, 0.18f, 0.94f);
+            bg.raycastTarget = true;
+        }
+
+        if (!preBattleLoadoutPanelRoot.gameObject.activeSelf)
+            preBattleLoadoutPanelRoot.gameObject.SetActive(true);
+
+        var template = GetComponentInChildren<TextMeshProUGUI>(true);
+        loadoutTitleText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutTitleText", 28f, TextAlignmentOptions.Midline,
+                                            new Vector2(0f, 0.86f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                                            new Vector2(12f, 0f), new Vector2(-12f, -4f), "Pre-Battle Loadout");
+        loadoutCharacterText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutCharacterText", 22f, TextAlignmentOptions.TopLeft,
+                                                new Vector2(0f, 0.66f), new Vector2(1f, 0.86f), new Vector2(0f, 1f),
+                                                new Vector2(16f, -4f), new Vector2(-16f, 0f), "Character: not selected");
+        loadoutDiceText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutDiceText", 20f, TextAlignmentOptions.TopLeft,
+                                           new Vector2(0f, 0.46f), new Vector2(1f, 0.66f), new Vector2(0f, 1f),
+                                           new Vector2(16f, -4f), new Vector2(-16f, 0f), "Dice Focus: -");
+        loadoutMagicText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutMagicText", 20f, TextAlignmentOptions.TopLeft,
+                                            new Vector2(0f, 0.26f), new Vector2(1f, 0.46f), new Vector2(0f, 1f),
+                                            new Vector2(16f, -4f), new Vector2(-16f, 0f), "Magic Focus: -");
+        loadoutHintText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutHintText", 18f, TextAlignmentOptions.TopLeft,
+                                           new Vector2(0f, 0.13f), new Vector2(1f, 0.26f), new Vector2(0f, 1f),
+                                           new Vector2(16f, -2f), new Vector2(-16f, 0f), "Select character then start.");
+
+        loadoutPrevDiceBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutPrevDiceBtn", template, "< Dice",
+                                                new Vector2(0.03f, 0.04f), new Vector2(0.17f, 0.12f), new Color(0.24f, 0.24f, 0.24f, 0.95f));
+        loadoutNextDiceBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutNextDiceBtn", template, "Dice >",
+                                                new Vector2(0.18f, 0.04f), new Vector2(0.32f, 0.12f), new Color(0.24f, 0.40f, 0.34f, 0.95f));
+        loadoutPrevMagicBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutPrevMagicBtn", template, "< Magic",
+                                                 new Vector2(0.34f, 0.04f), new Vector2(0.50f, 0.12f), new Color(0.24f, 0.24f, 0.24f, 0.95f));
+        loadoutNextMagicBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutNextMagicBtn", template, "Magic >",
+                                                 new Vector2(0.51f, 0.04f), new Vector2(0.67f, 0.12f), new Color(0.28f, 0.32f, 0.50f, 0.95f));
+        loadoutStartWorldBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutStartWorldBtn", template, "Enter World",
+                                                  new Vector2(0.69f, 0.04f), new Vector2(0.97f, 0.12f), new Color(0.32f, 0.48f, 0.34f, 0.95f));
+    }
+
+    private void RefreshPreBattleLoadoutUi()
+    {
+        if (!ShouldShowPreBattleLoadoutPanel())
+        {
+            HidePreBattleLoadoutPanel();
+            return;
+        }
+
+        EnsurePreBattleLoadoutPanel();
+
+        var ds = DataStream.I;
+        var setting = ds?.GameSetting;
+        if (ds == null || setting == null)
+        {
+            if (loadoutCharacterText != null) loadoutCharacterText.text = "Character: -";
+            if (loadoutDiceText != null) loadoutDiceText.text = "Dice Focus: -";
+            if (loadoutMagicText != null) loadoutMagicText.text = "Magic Focus: -";
+            if (loadoutHintText != null) loadoutHintText.text = "Data stream missing.";
+            SetTitleButtonState(loadoutPrevDiceBtn, false, "< Dice");
+            SetTitleButtonState(loadoutNextDiceBtn, false, "Dice >");
+            SetTitleButtonState(loadoutPrevMagicBtn, false, "< Magic");
+            SetTitleButtonState(loadoutNextMagicBtn, false, "Magic >");
+            SetTitleButtonState(loadoutStartWorldBtn, false, "Enter World");
+            return;
+        }
+
+        BuildLoadoutOptions(ds);
+        var changed = EnsureLoadoutPreferenceValid(setting);
+
+        var selectedCharacterName = ds.PlayerAtt?.CharacterName;
+        var selectedCharacterCid = ds.PlayerSaveData?.CID;
+        var hasCharacter = string.IsNullOrWhiteSpace(selectedCharacterCid) == false && string.IsNullOrWhiteSpace(selectedCharacterName) == false;
+        if (loadoutCharacterText != null)
+        {
+            loadoutCharacterText.text = hasCharacter
+                                            ? $"Character: {selectedCharacterName} ({selectedCharacterCid})"
+                                            : "Character: not selected";
+        }
+
+        var diceLabel = "none";
+        if (_loadoutDiceOptions.Count > 0)
+            diceLabel = setting.LoadoutPreferredDiceType;
+        var dicePreview = BuildDicePreview(_loadoutDiceOptions, 6);
+        if (loadoutDiceText != null)
+            loadoutDiceText.text = $"Dice Focus: {diceLabel} | Owned: {dicePreview}";
+
+        var magicLabel = "none";
+        if (_loadoutMagicOptions.Count > 0)
+            magicLabel = ResolveMagicDisplayName(setting.LoadoutPreferredMagicSkillId);
+        if (loadoutMagicText != null)
+            loadoutMagicText.text = $"Magic Focus: {magicLabel} | Pool: {_loadoutMagicOptions.Count}";
+
+        if (loadoutHintText != null)
+        {
+            loadoutHintText.text = hasCharacter
+                                       ? "Character selected. Adjust loadout and click Enter World."
+                                       : "Click a character on the left first, then Enter World.";
+        }
+
+        SetTitleButtonState(loadoutPrevDiceBtn, _loadoutDiceOptions.Count > 1, "< Dice");
+        SetTitleButtonState(loadoutNextDiceBtn, _loadoutDiceOptions.Count > 1, "Dice >");
+        SetTitleButtonState(loadoutPrevMagicBtn, _loadoutMagicOptions.Count > 1, "< Magic");
+        SetTitleButtonState(loadoutNextMagicBtn, _loadoutMagicOptions.Count > 1, "Magic >");
+        SetTitleButtonState(loadoutStartWorldBtn, hasCharacter, "Enter World");
+
+        if (changed)
+            SaveSystemSever.I?.MarkDirty();
+    }
+
+    private static string BuildDicePreview(List<DiceType> diceOptions, int maxCount)
+    {
+        if (diceOptions == null || diceOptions.Count == 0) return "none";
+        var count = Mathf.Clamp(maxCount, 1, 12);
+        var sb = new StringBuilder();
+        for (var i = 0; i < diceOptions.Count && i < count; i++)
+        {
+            if (i > 0)
+                sb.Append(", ");
+            sb.Append(diceOptions[i]);
+        }
+
+        if (diceOptions.Count > count)
+            sb.Append($" +{diceOptions.Count - count}");
+        return sb.ToString();
+    }
+
+    private string ResolveMagicDisplayName(string skillId)
+    {
+        if (string.IsNullOrWhiteSpace(skillId)) return "none";
+
+        for (var i = 0; i < _loadoutMagicOptions.Count; i++)
+        {
+            var data = _loadoutMagicOptions[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+            if (!string.Equals(data.f_ID, skillId, System.StringComparison.Ordinal)) continue;
+            return string.IsNullOrWhiteSpace(data.f_SkillName) ? data.f_ID : data.f_SkillName;
+        }
+
+        return skillId;
+    }
+
+    private void BuildLoadoutOptions(DataStream ds)
+    {
+        _loadoutDiceOptions.Clear();
+        _loadoutMagicOptions.Clear();
+        if (ds == null) return;
+
+        for (var i = 0; i < DiceAllOrder.Length; i++)
+        {
+            var dice = DiceAllOrder[i];
+            if (ds.IsDiceUnlocked(dice))
+                _loadoutDiceOptions.Add(dice);
+        }
+
+        if (_loadoutDiceOptions.Count == 0)
+            _loadoutDiceOptions.Add(DiceType.D4);
+
+        var pool = ds.GetUnlockedMagicSkillPool();
+        if (pool == null || pool.Count == 0) return;
+
+        var seen = new HashSet<string>();
+        for (var i = 0; i < pool.Count; i++)
+        {
+            var data = pool[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+            if (!seen.Add(data.f_ID)) continue;
+            _loadoutMagicOptions.Add(data);
+        }
+    }
+
+    private bool EnsureLoadoutPreferenceValid(SaveSystemClass.GameSettingSaveData setting)
+    {
+        if (setting == null) return false;
+        var changed = false;
+
+        if (_loadoutDiceOptions.Count > 0)
+        {
+            var hasDice = false;
+            for (var i = 0; i < _loadoutDiceOptions.Count; i++)
+            {
+                if (!string.Equals(_loadoutDiceOptions[i].ToString(), setting.LoadoutPreferredDiceType, System.StringComparison.Ordinal))
+                    continue;
+                hasDice = true;
+                break;
+            }
+
+            if (!hasDice)
+            {
+                setting.LoadoutPreferredDiceType = _loadoutDiceOptions[0].ToString();
+                changed = true;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(setting.LoadoutPreferredDiceType))
+        {
+            setting.LoadoutPreferredDiceType = string.Empty;
+            changed = true;
+        }
+
+        if (_loadoutMagicOptions.Count > 0)
+        {
+            var hasMagic = false;
+            for (var i = 0; i < _loadoutMagicOptions.Count; i++)
+            {
+                var data = _loadoutMagicOptions[i];
+                if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+                if (!string.Equals(data.f_ID, setting.LoadoutPreferredMagicSkillId, System.StringComparison.Ordinal))
+                    continue;
+                hasMagic = true;
+                break;
+            }
+
+            if (!hasMagic)
+            {
+                setting.LoadoutPreferredMagicSkillId = _loadoutMagicOptions[0].f_ID;
+                changed = true;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(setting.LoadoutPreferredMagicSkillId))
+        {
+            setting.LoadoutPreferredMagicSkillId = string.Empty;
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private void BindLoadoutButtons()
+    {
+        if (_loadoutButtonsBound) return;
+        _loadoutButtonsBound = true;
+        BindButton(loadoutPrevDiceBtn, OnLoadoutPrevDiceClicked);
+        BindButton(loadoutNextDiceBtn, OnLoadoutNextDiceClicked);
+        BindButton(loadoutPrevMagicBtn, OnLoadoutPrevMagicClicked);
+        BindButton(loadoutNextMagicBtn, OnLoadoutNextMagicClicked);
+        BindButton(loadoutStartWorldBtn, OnLoadoutStartWorldClicked);
+    }
+
+    private void UnbindLoadoutButtons()
+    {
+        if (!_loadoutButtonsBound) return;
+        _loadoutButtonsBound = false;
+        UnbindButton(loadoutPrevDiceBtn, OnLoadoutPrevDiceClicked);
+        UnbindButton(loadoutNextDiceBtn, OnLoadoutNextDiceClicked);
+        UnbindButton(loadoutPrevMagicBtn, OnLoadoutPrevMagicClicked);
+        UnbindButton(loadoutNextMagicBtn, OnLoadoutNextMagicClicked);
+        UnbindButton(loadoutStartWorldBtn, OnLoadoutStartWorldClicked);
+    }
+
+    private void OnLoadoutPrevDiceClicked()
+    {
+        ShiftLoadoutDice(-1);
+    }
+
+    private void OnLoadoutNextDiceClicked()
+    {
+        ShiftLoadoutDice(1);
+    }
+
+    private void ShiftLoadoutDice(int delta)
+    {
+        var ds = DataStream.I;
+        var setting = ds?.GameSetting;
+        if (setting == null) return;
+        if (_loadoutDiceOptions.Count <= 1) return;
+
+        var index = 0;
+        for (var i = 0; i < _loadoutDiceOptions.Count; i++)
+        {
+            if (!string.Equals(_loadoutDiceOptions[i].ToString(), setting.LoadoutPreferredDiceType, System.StringComparison.Ordinal))
+                continue;
+            index = i;
+            break;
+        }
+
+        index = (index + delta + _loadoutDiceOptions.Count) % _loadoutDiceOptions.Count;
+        setting.LoadoutPreferredDiceType = _loadoutDiceOptions[index].ToString();
+        SaveSystemSever.I?.MarkDirty();
+        RefreshPreBattleLoadoutUi();
+    }
+
+    private void OnLoadoutPrevMagicClicked()
+    {
+        ShiftLoadoutMagic(-1);
+    }
+
+    private void OnLoadoutNextMagicClicked()
+    {
+        ShiftLoadoutMagic(1);
+    }
+
+    private void ShiftLoadoutMagic(int delta)
+    {
+        var ds = DataStream.I;
+        var setting = ds?.GameSetting;
+        if (setting == null) return;
+        if (_loadoutMagicOptions.Count <= 1) return;
+
+        var index = 0;
+        for (var i = 0; i < _loadoutMagicOptions.Count; i++)
+        {
+            var data = _loadoutMagicOptions[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+            if (!string.Equals(data.f_ID, setting.LoadoutPreferredMagicSkillId, System.StringComparison.Ordinal))
+                continue;
+            index = i;
+            break;
+        }
+
+        index = (index + delta + _loadoutMagicOptions.Count) % _loadoutMagicOptions.Count;
+        var selected = _loadoutMagicOptions[index];
+        setting.LoadoutPreferredMagicSkillId = selected != null ? selected.f_ID : string.Empty;
+        SaveSystemSever.I?.MarkDirty();
+        RefreshPreBattleLoadoutUi();
+    }
+
+    private void OnLoadoutStartWorldClicked()
+    {
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        if (player == null)
+        {
+            if (loadoutHintText != null)
+                loadoutHintText.text = "Please select a character before entering world.";
+            return;
+        }
+
+        Init(player);
+        SaveSystemSever.I?.Save(force: true);
+
+        var flow = _flow ?? GlobalUIManager?.SceneFlow;
+        if (flow == null)
+        {
+            Debug.LogError("[Loadout] SceneFlow is null, cannot enter world.");
+            return;
+        }
+
+        flow.LoadScene(AppScene.World);
+    }
+
     private bool ShouldShowMetaUnlockPanel()
     {
         return IsMetaUnlockScene();
+    }
+
+    private void HidePreBattleLoadoutPanel()
+    {
+        if (preBattleLoadoutPanelRoot != null)
+            preBattleLoadoutPanelRoot.gameObject.SetActive(false);
     }
 
     private void HideMetaUnlockPanel()
@@ -1188,7 +1725,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         text.alignment = TextAlignmentOptions.Midline;
         text.enableWordWrapping = false;
         text.raycastTarget = false;
-        text.fontSize = 18f;
+        text.fontSize = 16f;
         if (template != null)
         {
             text.font = template.font;

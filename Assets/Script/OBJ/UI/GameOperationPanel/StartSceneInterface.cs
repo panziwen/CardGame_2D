@@ -9,6 +9,8 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TitleBtn      btnSettings; // 设置
     [SerializeField]                  private TitleBtn      btnMetaUnlock; // 解锁场景
     [SerializeField]                  private TitleBtn      btnQuit;     // 退出
+    [Header("布局策略")] [SerializeField] private bool      autoNormalizeMainMenuBindings = false;
+    [SerializeField]                  private bool          applyMainMenuRuntimeLayout     = false;
     [Header("设置文案")] [SerializeField] private string        settingsOnText  = "设置";
     [SerializeField]                  private string        settingsOffText = "关闭设置";
     [SerializeField]                  private string        metaUnlockText  = "Meta Unlock";
@@ -27,7 +29,10 @@ public class StartSceneInterface : BaseUI
         base.OnSceneEnter(sceneFlowController);
         AutoResolveButtons();
         EnsureMetaUnlockButton();
-        ApplyMainMenuButtonLayout();
+        if (autoNormalizeMainMenuBindings)
+            NormalizeMainMenuRoleBindings();
+        if (applyMainMenuRuntimeLayout)
+            ApplyMainMenuButtonLayout();
         ResolveStartSettingsPanel();
         NormalizeSettingsButtonTexts();
         NormalizeMetaUnlockButtonText();
@@ -633,29 +638,76 @@ public class StartSceneInterface : BaseUI
 
     private void EnsureMetaUnlockButton()
     {
-        if (btnMetaUnlock != null)
-        {
-            if (btnMetaUnlock.self == null)
-                btnMetaUnlock.self = btnMetaUnlock.GetComponent<Button>();
-            if (btnMetaUnlock.Text == null)
-                btnMetaUnlock.Text = btnMetaUnlock.GetComponentInChildren<TMP_Text>(true);
+        if (btnMetaUnlock == null) return;
+        if (btnMetaUnlock.self == null)
+            btnMetaUnlock.self = btnMetaUnlock.GetComponent<Button>();
+        if (btnMetaUnlock.Text == null)
+            btnMetaUnlock.Text = btnMetaUnlock.GetComponentInChildren<TMP_Text>(true);
+    }
+
+    private void NormalizeMainMenuRoleBindings()
+    {
+        var allButtons = GetComponentsInChildren<TitleBtn>(true);
+        if (allButtons == null || allButtons.Length == 0)
             return;
+
+        TitleBtn resolvedMeta = null;
+        TitleBtn resolvedQuit = null;
+
+        // First pass: strict match by common naming conventions.
+        for (var i = 0; i < allButtons.Length; i++)
+        {
+            var btn = allButtons[i];
+            if (btn == null) continue;
+            var key = GetButtonKey(btn);
+            if (ShouldSkipMainButtonCandidate(btn, key)) continue;
+
+            if (resolvedMeta == null && (key.Contains("metaunlock") || key.Contains("meta unlock")))
+                resolvedMeta = btn;
+            if (resolvedQuit == null && IsQuitKey(key))
+                resolvedQuit = btn;
         }
 
-        var template = btnSettings ?? btnQuit ?? btnNewGame ?? btnContinue;
-        if (template == null || template.gameObject == null || template.transform.parent == null)
-            return;
+        // Second pass: fallback to broad matching.
+        for (var i = 0; i < allButtons.Length; i++)
+        {
+            var btn = allButtons[i];
+            if (btn == null) continue;
+            var key = GetButtonKey(btn);
+            if (ShouldSkipMainButtonCandidate(btn, key)) continue;
 
-        var clone = Instantiate(template.gameObject, template.transform.parent, false);
-        clone.name = "MetaUnlock";
-        clone.SetActive(true);
+            if (resolvedMeta == null && IsMetaUnlockKey(key) && !IsQuitKey(key))
+                resolvedMeta = btn;
+        }
 
-        var titleBtn = clone.GetComponent<TitleBtn>();
-        if (titleBtn == null)
-            titleBtn = clone.AddComponent<TitleBtn>();
-        titleBtn.self ??= clone.GetComponent<Button>();
-        titleBtn.Text ??= clone.GetComponentInChildren<TMP_Text>(true);
-        btnMetaUnlock = titleBtn;
+        for (var i = 0; i < allButtons.Length; i++)
+        {
+            var btn = allButtons[i];
+            if (btn == null || btn == resolvedMeta) continue;
+            var key = GetButtonKey(btn);
+            if (ShouldSkipMainButtonCandidate(btn, key)) continue;
+
+            if (resolvedQuit == null && IsQuitKey(key))
+            {
+                resolvedQuit = btn;
+                break;
+            }
+        }
+
+        if (resolvedMeta != null)
+            btnMetaUnlock = resolvedMeta;
+        if (resolvedQuit != null && resolvedQuit != btnMetaUnlock)
+            btnQuit = resolvedQuit;
+
+        // Last safety fallback: if references are still ambiguous, force by current vertical order.
+        if (btnMetaUnlock != null && btnQuit != null && btnMetaUnlock == btnQuit)
+        {
+            if (TryGetRect(btnMetaUnlock, out var metaRect) && TryGetRect(btnQuit, out var quitRect))
+            {
+                if (quitRect.anchoredPosition.y < metaRect.anchoredPosition.y)
+                    (btnMetaUnlock, btnQuit) = (btnQuit, btnMetaUnlock);
+            }
+        }
     }
 
     private void ApplyMainMenuButtonLayout()
@@ -679,11 +731,18 @@ public class StartSceneInterface : BaseUI
                 return;
         }
 
-        const float topMargin = 12f;
+        const float preferredTopMargin = -20f;
+        const float bottomSafeMargin = 24f;
         const float buttonHeight = 70f;
         const float gap = 6f;
         var x = continueRect.anchoredPosition.x;
         var width = continueRect.sizeDelta.x;
+        var topMargin = preferredTopMargin;
+        var requiredHeight = rects.Length * buttonHeight + (rects.Length - 1) * gap;
+        var availableDepth = Mathf.Max(0f, parentRect.rect.height - bottomSafeMargin);
+        var depth = topMargin + requiredHeight;
+        if (depth > availableDepth)
+            topMargin -= depth - availableDepth;
 
         for (var i = 0; i < rects.Length; i++)
         {

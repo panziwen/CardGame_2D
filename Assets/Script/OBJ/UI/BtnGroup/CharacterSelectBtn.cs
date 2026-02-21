@@ -1,4 +1,3 @@
-﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,12 +17,29 @@ public class CharacterSelectBtn : BaseBtn
     private void AddListener()
     {
         self.onClick.RemoveAllListeners();
-        self.onClick.AddListener(() =>
-        {
-            CharacterUtility.CreateCharacter(_curData, _curData.IsPlayer());
-            GlobalUIManager.gamePanel_NotInGame.Init(DataStream.I.PlayerAtt);
-            GlobalUIManager.SceneFlow.LoadScene(AppScene.World);
-        });
+        self.onClick.AddListener(OnClickSelectCharacter);
+    }
+
+    private void OnClickSelectCharacter()
+    {
+        if (_curData == null) return;
+
+        var ds = DataStream.I;
+        if (ds != null && ds.Player != null)
+            Destroy(ds.Player.gameObject);
+
+        CharacterUtility.CreateCharacter(_curData, _curData.IsPlayer());
+
+        var panel = GlobalUIManager.gamePanel_NotInGame;
+        if (panel != null)
+            panel.NotifyPreBattleCharacterSelected();
+
+        var sceneFlow = GlobalUIManager.SceneFlow;
+        if (sceneFlow != null && sceneFlow.CurrentScene == AppScene.CharacterSelect && panel != null)
+            return;
+
+        panel?.Init(DataStream.I.PlayerAtt);
+        sceneFlow?.LoadScene(AppScene.World);
     }
 
     public void RemoveAddListener()

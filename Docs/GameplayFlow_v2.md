@@ -176,5 +176,9 @@
 
 #### P2（场外成长与长期留存）
 - [x] `MetaCurrencyHUD`：`RP` / `BossToken` 常驻显示（已接入独立常驻HUD，跨场景显示）
-- [x] `UnlockPanel`：角色、骰子、魔法卡解锁界面（含价格、解锁条件、已拥有状态）（已在 `MetaUnlockPanel` 接入并补齐拥有状态展示）
-- [ ] `PreBattleLoadoutPanel`：战前构筑（角色选择、骰子配置、魔法池配置）
+- [x] `UnlockPanel`：角色、骰子、魔法卡解锁界面（含价格、解锁条件、已拥有状态）（已在 `MetaUnlockPanel` 接入并补齐拥有状态/模式说明/解锁顺序与预览展示）
+- [x] `PreBattleLoadoutPanel`：战前构筑（角色选择、骰子配置、魔法池配置）（已接入 `Game_CharacterSelect`：角色选择后进入构筑面板，支持骰子/魔法偏好并进入 `World`）
+
+### 技术债（TODO清理后新增）
+- [x] 骰子“面效果状态”已纳入存档：`DiceInHand` 增加 `DiceUid + Faces(FaceValue/SkillId)`，支持旧存档兼容回退。
+- [x] `HistorySaveData` 已移除（未使用结构清理完成）。

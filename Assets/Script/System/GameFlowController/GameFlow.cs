@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using UnityEngine;
 
-public class GameFlow : BaseSystem //todo 游戏流程调整 与事件重新绑定
+public class GameFlow : BaseSystem
 {
     private CustomEvent ChangeGameState = new();
     private GameOperation _gameOperation;

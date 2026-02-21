@@ -154,13 +154,17 @@ public class DiceSystem : BaseSystem
         }
 
         if (result.Count > 0)
+        {
+            ApplyLoadoutDicePreference(result);
             return result;
+        }
 
         // Fallback: if this rarity has no unlocked dice, use any unlocked progression dice.
         var fallback = new Dictionary<DiceType, float>();
         AddUnlockedWeight(fallback, CommonDiceWeight);
         AddUnlockedWeight(fallback, AdvancedDiceWeight);
         AddUnlockedWeight(fallback, RareDiceWeight);
+        ApplyLoadoutDicePreference(fallback);
         return fallback.Count > 0 ? fallback : source;
     }
 
@@ -177,6 +181,18 @@ public class DiceSystem : BaseSystem
             else
                 target[pair.Key] = pair.Value;
         }
+    }
+
+    private static void ApplyLoadoutDicePreference(Dictionary<DiceType, float> weights)
+    {
+        if (weights == null || weights.Count == 0) return;
+
+        var preferredKey = DataStream.I?.GameSetting?.LoadoutPreferredDiceType;
+        if (string.IsNullOrWhiteSpace(preferredKey)) return;
+        if (!Enum.TryParse(preferredKey, true, out DiceType preferredType)) return;
+        if (!weights.TryGetValue(preferredType, out var currentWeight)) return;
+
+        weights[preferredType] = Mathf.Max(0.01f, currentWeight) * 2.4f;
     }
 
     private void CreateAllDicePackage(List<DiceAttribute> commonDice, List<DiceAttribute> advancedDice,
@@ -460,7 +476,7 @@ public class DiceSystem : BaseSystem
         {
             foreach (var saveDice in publicSave)
             {
-                var dice = CreateDiceAttribute(saveDice?.DiceType ?? DiceType.D4);
+                var dice = CreateDiceAttribute(saveDice);
                 PublicDiceCells.Add(dice);
             }
         }
@@ -486,22 +502,31 @@ public class DiceSystem : BaseSystem
         target.dicePackger.Clear();
         if (saveDice == null || saveDice.Count == 0) return;
 
-        foreach (var diceData in saveDice)
+        for (var i = 0; i < saveDice.Count; i++)
         {
-            var dice = CreateDiceAttribute(diceData?.DiceType ?? DiceType.D4);
+            var diceData = saveDice[i];
+            var dice = CreateDiceAttribute(diceData);
             if (owner != null)
-                dice.InitDice(owner);
+                dice.InitDiceFromSave(owner, diceData);
+
+            var normalized = DataStream.I?.BuildDiceSaveData(dice, includeFaces: true);
+            if (normalized != null)
+                saveDice[i] = normalized;
+
             target.dicePackger.Add(dice);
         }
     }
 
-    private DiceAttribute CreateDiceAttribute(DiceType diceType)
+    private DiceAttribute CreateDiceAttribute(SaveSystemClass.DiceInHand saveDice)
     {
-        return new DiceAttribute
+        var diceType = saveDice?.DiceType ?? DiceType.D4;
+        var dice = new DiceAttribute
         {
             DiceType = diceType,
             Sides    = SidesForDiceType(diceType)
         };
+        dice.SetDiceUid(saveDice?.DiceUid);
+        return dice;
     }
 
     private void VerifyDiceConservation(string source)
@@ -536,7 +561,9 @@ public class DiceSystem : BaseSystem
         foreach (var dice in PublicDiceCells)
         {
             if (dice == null) continue;
-            pool.Add(new SaveSystemClass.DiceInHand { DiceType = dice.DiceType });
+            var saveData = DataStream.I.BuildDiceSaveData(dice, includeFaces: true);
+            if (saveData == null) continue;
+            pool.Add(saveData);
         }
     }
 

@@ -14,7 +14,7 @@ public partial class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public int                   Version = 5;
+        public int                   Version = 6;
         public string                SavedAt;
         public CurGameSaveData       CurGameSaveData = new();
         public CharacterSaveData     PlayerSaveData  = new();
@@ -35,6 +35,9 @@ public partial class SaveSystemClass
             CurGameSaveData.PlayerSaveData               = PlayerSaveData;
             CurGameSaveData.NpcSaveData                  = NpcSaveData;
             GameSetting.EnsureValid();
+            EnsureDiceListValid(CurGameSaveData.PublicDicePool);
+            EnsureDiceListValid(PlayerSaveData.DiceInHand);
+            EnsureDiceListValid(NpcSaveData.DiceInHand);
             WorldProgress.Chapter                        = Mathf.Max(1,   WorldProgress.Chapter);
             WorldProgress.BossPoint                      = Mathf.Max(0,   WorldProgress.BossPoint);
             WorldProgress.BossPointThreshold             = Mathf.Max(100, WorldProgress.BossPointThreshold);
@@ -48,8 +51,25 @@ public partial class SaveSystemClass
             WorldProgress.LastChapterRewardBossToken     = Mathf.Max(0,   WorldProgress.LastChapterRewardBossToken);
             WorldProgress.LastChapterFrom                = Mathf.Max(1,   WorldProgress.LastChapterFrom);
             WorldProgress.LastChapterTo                  = Mathf.Max(1,   WorldProgress.LastChapterTo);
-            WorldProgress.LastRoundIndex                = Mathf.Max(0,   WorldProgress.LastRoundIndex);
+            WorldProgress.LastRoundIndex                 = Mathf.Max(0,   WorldProgress.LastRoundIndex);
             MetaProgress.EnsureValid();
+        }
+
+        private static void EnsureDiceListValid(List<DiceInHand> list)
+        {
+            if (list == null) return;
+
+            for (var i = list.Count - 1; i >= 0; i--)
+            {
+                var item = list[i];
+                if (item == null)
+                {
+                    list.RemoveAt(i);
+                    continue;
+                }
+
+                item.EnsureValid();
+            }
         }
     }
 
@@ -69,9 +89,8 @@ public partial class SaveSystemClass
         public TurnPhaseExternal SavedTurnPhase = TurnPhaseExternal.None;
 
         public List<CardInHand> PublicCard     = new();
-        public List<DiceInHand> PublicDicePool = new(); //todo 鑰冭檻鏄惁闇€瑕佽褰曟瘡涓€闈㈢殑鏁堟灉濡傛灉闇€瑕佽褰曞垯闇€瑕佷慨鏀归瀛愮敓鎴愮殑鏂规硶
-
-        // public Dictionary<Suits, int>  PublicCard = new(); //todo 榄旀硶鍗r鎶€鑳藉晩
+        // Persist Dice identity + face snapshot so a mid-round save can restore deterministic dice state.
+        public List<DiceInHand> PublicDicePool = new();
         // MinBet: 鐢ㄤ簬鍒ゆ柇鏄惁鏈夎璺熸敞鐨勬儏鍐碉紙涓嶇敤浜庤绠楁渶灏忓姞娉級
         // MinRaise: 用于计算最小加注金额
         public int                     MinBet   => CurrentBet == 0 ? 0 : Math.Max(BigBlind, LastRaiseSize);
@@ -247,7 +266,8 @@ public partial class SaveSystemClass
         public string           CID;
         public List<string>     History    = new();
         public List<CardInHand> CardInHand = new();
-        public List<DiceInHand> DiceInHand = new(); //todo 鑰冭檻鏄惁闇€瑕佽褰曟瘡涓€闈㈢殑鏁堟灉濡傛灉闇€瑕佽褰曞垯闇€瑕佷慨鏀归瀛愮敓鎴愮殑鏂规硶
+        // Persist Dice identity + face snapshot so a mid-round save can restore deterministic dice state.
+        public List<DiceInHand> DiceInHand = new();
         public int              Chips      = 1000;
         public bool             IsDealer; // 鏄惁鎷呬换搴勫
         public int              Score;    // 褰撳墠绉垎锛堢敤浜庣疮璁″緱鍒嗘垨鍗囩骇锟?
@@ -258,8 +278,6 @@ public partial class SaveSystemClass
         public int              CurrentBet;
         public int              RoundContribution;
         public int              LastBetAmount;
-
-        // public Dictionary<Suits, int>  PublicCard = new(); //todo 榄旀硶鍗r鎶€鑳藉晩
 
         public void SetData(CharacterData characterData)
         {
@@ -315,6 +333,8 @@ public partial class SaveSystemClass
         public int    ResolutionWidth = 1920;
         public int    ResolutionHeight = 1080;
         public bool   FullScreen = true;
+        public string LoadoutPreferredDiceType = string.Empty;
+        public string LoadoutPreferredMagicSkillId = string.Empty;
 
         public void EnsureValid()
         {
@@ -327,6 +347,8 @@ public partial class SaveSystemClass
             SfxVolume = Mathf.Clamp01(SfxVolume);
             ResolutionWidth = Mathf.Max(640, ResolutionWidth);
             ResolutionHeight = Mathf.Max(360, ResolutionHeight);
+            LoadoutPreferredDiceType ??= string.Empty;
+            LoadoutPreferredMagicSkillId ??= string.Empty;
         }
     }
 
@@ -521,13 +543,6 @@ public partial class SaveSystemClass
     }
 
     [Serializable]
-    public class HistorySaveData
-    {
-        public List<string> History = new();
-        //todo
-    }
-
-    [Serializable]
     public class CardInHand
     {
         public Suits Suits;
@@ -535,8 +550,36 @@ public partial class SaveSystemClass
     }
 
     [Serializable]
+    public class DiceFaceInHand
+    {
+        public int    FaceValue = 1;
+        public string SkillId   = string.Empty;
+    }
+
+    [Serializable]
     public class DiceInHand
     {
+        public string               DiceUid = string.Empty;
         public DiceType DiceType;
+        public List<DiceFaceInHand> Faces = new();
+
+        public void EnsureValid()
+        {
+            if (string.IsNullOrWhiteSpace(DiceUid))
+                DiceUid = Guid.NewGuid().ToString("N");
+
+            Faces ??= new List<DiceFaceInHand>();
+            for (var i = Faces.Count - 1; i >= 0; i--)
+            {
+                var item = Faces[i];
+                if (item == null || item.FaceValue <= 0)
+                {
+                    Faces.RemoveAt(i);
+                    continue;
+                }
+
+                item.SkillId ??= string.Empty;
+            }
+        }
     }
 }

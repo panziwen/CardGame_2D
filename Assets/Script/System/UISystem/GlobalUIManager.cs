@@ -96,7 +96,10 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         {
             case AppScene.Title:           titlePanel?.Show(); break;
             case AppScene.Start:           startPanel?.Show(); break;
-            case AppScene.CharacterSelect: characterSelectPanel?.Show(); break;
+            case AppScene.CharacterSelect:
+                characterSelectPanel?.Show();
+                gamePanel_NotInGame?.Show();
+                break;
             case AppScene.Game:            gamePanel_InGame?.Show(); break;
             case AppScene.World:
                 npcTablePanel?.Show();
@@ -343,14 +346,14 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 
         if (gamePanel_InGame != null && gamePanel_InGame.gameObject.activeInHierarchy)
             return AppScene.Game;
+        if (characterSelectPanel != null && characterSelectPanel.gameObject.activeInHierarchy)
+            return AppScene.CharacterSelect;
         if (gamePanel_NotInGame != null && gamePanel_NotInGame.gameObject.activeInHierarchy)
         {
             if (npcTablePanel == null || !npcTablePanel.gameObject.activeInHierarchy)
                 return AppScene.MetaUnlock;
             return AppScene.World;
         }
-        if (characterSelectPanel != null && characterSelectPanel.gameObject.activeInHierarchy)
-            return AppScene.CharacterSelect;
         if (startPanel != null && startPanel.gameObject.activeInHierarchy)
             return AppScene.Start;
         if (titlePanel != null && titlePanel.gameObject.activeInHierarchy)

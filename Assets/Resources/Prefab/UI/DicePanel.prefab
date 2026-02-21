@@ -101,6 +101,9 @@ MonoBehaviour:
   diceDetailText: {fileID: 8231285817689998486}
   diceBlockedReasonText: {fileID: 7173400160106843441}
   diceSummaryText: {fileID: 3278365762582840535}
+  diceDetailTextColor: {r: 0.92, g: 0.96, b: 1, a: 1}
+  diceBlockedReasonTextColor: {r: 0.97, g: 0.84, b: 0.55, a: 1}
+  diceDetailPanelColor: {r: 0.07, g: 0.11, b: 0.17, a: 0.86}
 --- !u!1 &1389568509431495178
 GameObject:
   m_ObjectHideFlags: 0

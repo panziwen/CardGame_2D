@@ -21,6 +21,9 @@ public class DicePanel : BaseUI
     [SerializeField] private TMP_Text diceDetailText;
     [SerializeField] private TMP_Text diceBlockedReasonText;
     [SerializeField] private TMP_Text diceSummaryText;
+    [SerializeField] private Color    diceDetailTextColor        = new(0.92f, 0.96f, 1f, 1f);
+    [SerializeField] private Color    diceBlockedReasonTextColor = new(0.97f, 0.84f, 0.55f, 1f);
+    [SerializeField] private Color    diceDetailPanelColor       = new(0.07f, 0.11f, 0.17f, 0.86f);
 
     private DiceAttribute curDice;
 
@@ -233,15 +236,16 @@ public class DicePanel : BaseUI
             detailPanel.offsetMin = new Vector2(12f, 58f);
             detailPanel.offsetMax = new Vector2(-12f, 142f);
             DisablePanelRaycast(detailPanel);
+            EnsureDetailPanelBackground(detailPanel);
             detailPanel.SetAsLastSibling();
         }
 
         ConfigureText(diceDetailText, new Vector2(0f, 0.52f), new Vector2(1f, 1f), new Vector2(10f, 2f), new Vector2(-10f, -4f),
-                      TextAlignmentOptions.TopLeft, 17f);
+                      TextAlignmentOptions.TopLeft, 17f, diceDetailTextColor);
         ConfigureText(diceBlockedReasonText, new Vector2(0f, 0f), new Vector2(1f, 0.52f), new Vector2(10f, 4f), new Vector2(-10f, -4f),
-                      TextAlignmentOptions.BottomLeft, 17f);
+                      TextAlignmentOptions.BottomLeft, 17f, diceBlockedReasonTextColor);
         ConfigureText(diceSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 8f), new Vector2(-10f, -8f),
-                      TextAlignmentOptions.TopLeft, 17f);
+                      TextAlignmentOptions.TopLeft, 17f, diceDetailTextColor);
     }
 
     private RectTransform ResolveScrollViewRect()
@@ -319,7 +323,7 @@ public class DicePanel : BaseUI
     }
 
     private static void ConfigureText(TMP_Text text, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
-                                      TextAlignmentOptions alignment, float fontSize)
+                                      TextAlignmentOptions alignment, float fontSize, Color color)
     {
         if (text == null) return;
         var rect = text.rectTransform;
@@ -330,6 +334,7 @@ public class DicePanel : BaseUI
         text.alignment = alignment;
         text.fontSize = fontSize;
         text.enableWordWrapping = true;
+        text.color = color;
         text.raycastTarget = false;
     }
 
@@ -339,5 +344,15 @@ public class DicePanel : BaseUI
         var image = panelRoot.GetComponent<Image>();
         if (image != null)
             image.raycastTarget = false;
+    }
+
+    private void EnsureDetailPanelBackground(RectTransform panelRoot)
+    {
+        if (panelRoot == null) return;
+        var image = panelRoot.GetComponent<Image>();
+        if (image == null)
+            image = panelRoot.gameObject.AddComponent<Image>();
+        image.color = diceDetailPanelColor;
+        image.raycastTarget = false;
     }
 }

@@ -82,8 +82,10 @@ public class StatusIconStrip : MonoBehaviour
             _layout = iconRoot.gameObject.AddComponent<HorizontalLayoutGroup>();
 
         _layout.childAlignment = TextAnchor.MiddleLeft;
-        _layout.childControlWidth = false;
-        _layout.childControlHeight = false;
+        _layout.childControlWidth = true;
+        _layout.childControlHeight = true;
+        _layout.childScaleWidth = false;
+        _layout.childScaleHeight = false;
         _layout.childForceExpandWidth = false;
         _layout.childForceExpandHeight = false;
         _layout.spacing = Mathf.Max(0f, iconSpacing);
@@ -102,6 +104,10 @@ public class StatusIconStrip : MonoBehaviour
         itemGo.transform.SetParent(iconRoot, false);
 
         var itemRect = (RectTransform)itemGo.transform;
+        itemRect.anchorMin = new Vector2(0f, 0.5f);
+        itemRect.anchorMax = new Vector2(0f, 0.5f);
+        itemRect.pivot = new Vector2(0.5f, 0.5f);
+        itemRect.sizeDelta = new Vector2(iconMinWidth, iconHeight);
         itemRect.localScale = Vector3.one;
 
         var bg = itemGo.GetComponent<Image>();
@@ -177,6 +183,8 @@ public class StatusIconStrip : MonoBehaviour
             item.Layout.preferredWidth = width;
             item.Layout.minHeight = iconHeight;
             item.Layout.preferredHeight = iconHeight;
+            item.Rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            item.Rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, iconHeight);
         }
 
         item.Rect.SetAsLastSibling();
