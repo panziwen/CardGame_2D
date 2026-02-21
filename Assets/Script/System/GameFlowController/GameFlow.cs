@@ -485,7 +485,12 @@ public class GameFlow : BaseSystem
             DataStream.I.SetCurrentTurnActor(null);
             DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
             GlobalEventCenter.DS_BackToWorld.Invoke();
-            GlobalUIManager.SceneFlow.LoadScene(AppScene.World);
+            var progress = DataStream.I?.WorldProgress;
+            var chapterTerminalReached = progress != null && progress.ChapterTerminalReached;
+            var jumpToStartOnTerminal = _gameOperation == null || _gameOperation.ReturnToStartOnChapterTerminal;
+            var targetScene = chapterTerminalReached && jumpToStartOnTerminal ? AppScene.Start : AppScene.World;
+            SaveSystemSever.I?.Save(force: true);
+            GlobalUIManager.SceneFlow.LoadScene(targetScene);
             return;
         }
 
@@ -514,6 +519,8 @@ public class GameFlow : BaseSystem
         var winner   = draw ? "Draw" : playerWin ? player.CharacterName : npc.CharacterName;
         Debug.Log(
             $"[Progress] BattleEnd winner={winner}, chips={player.Chips}/{npc.Chips}, bossPoint={progress.BossPoint}/{progress.BossPointThreshold}, chapter={progress.Chapter}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, bossPause={progress.BossUnlockPauseMatches}");
+        if (progress.ChapterTerminalReached)
+            Debug.Log($"[Progress] Chapter terminal reached at chapter {Mathf.Max(1, progress.ChapterTerminalAt)}.");
 
         if (SaveSystemSever.I != null)
             SaveSystemSever.I.Save(force: true);

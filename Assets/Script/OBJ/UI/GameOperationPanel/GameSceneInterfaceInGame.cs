@@ -18,6 +18,7 @@ public class GameSceneInterfaceInGame : BaseUI
     [SerializeField] private TMP_Text turnPhaseText;
     [SerializeField] private TMP_Text turnActorText;
     [SerializeField] private TMP_Text turnHintSummaryText;
+    [SerializeField] private TMP_Text turnTimeoutText;
     [SerializeField] private Vector2  turnIndicatorAnchoredPosition = new(-300f, -2f);
     [SerializeField] private Vector2  turnIndicatorSize             = new(420f, 52f);
     [SerializeField] private Color    turnIndicatorBackgroundColor   = new(0.08f, 0.11f, 0.16f, 0.72f);
@@ -25,6 +26,9 @@ public class GameSceneInterfaceInGame : BaseUI
     [SerializeField] private bool     hideTurnIndicatorDuringResultPhases = true;
     [SerializeField] private float    turnIndicatorFadeDuration      = 0.2f;
     [SerializeField] private float    turnIndicatorHiddenYOffset     = 14f;
+    [SerializeField] private Color    turnTimeoutNormalColor         = new(0.86f, 0.9f, 0.95f, 1f);
+    [SerializeField] private Color    turnTimeoutWarningColor        = new(1f, 0.78f, 0.38f, 1f);
+    [SerializeField] private Color    turnTimeoutDangerColor         = new(1f, 0.42f, 0.42f, 1f);
 
     [Header("BetDis Layout")]
     [SerializeField] private Vector2  betDisAnchoredPosition = new(148f, 36f);
@@ -133,8 +137,14 @@ public class GameSceneInterfaceInGame : BaseUI
         RefreshMagicBtn();
         RefreshBettingBtn();
         RefreshTurnIndicator();
+        RefreshTurnTimeoutIndicator();
         if (GlobalUIManager?.magicJokerPanel != null && GlobalUIManager.magicJokerPanel.IsOpen)
             GlobalUIManager.magicJokerPanel.RefreshView();
+    }
+
+    private void Update()
+    {
+        RefreshTurnTimeoutIndicator();
     }
 
     public void RequestRefresh()
@@ -359,6 +369,31 @@ public class GameSceneInterfaceInGame : BaseUI
         BetDis?.ApplyPhaseVisibility(state, phase);
     }
 
+    private void RefreshTurnTimeoutIndicator()
+    {
+        if (turnTimeoutText == null) return;
+        if (!TurnFlow.TryGetTurnTimeoutUiState(out var remain, out var total, out var paused))
+        {
+            if (turnTimeoutText.gameObject.activeSelf)
+                turnTimeoutText.gameObject.SetActive(false);
+            return;
+        }
+
+        if (!turnTimeoutText.gameObject.activeSelf)
+            turnTimeoutText.gameObject.SetActive(true);
+
+        var seconds = Mathf.CeilToInt(Mathf.Max(0f, remain));
+        var text = paused ? $"Pause {seconds}s" : $"{seconds}s";
+        if (!string.Equals(turnTimeoutText.text, text, System.StringComparison.Ordinal))
+            turnTimeoutText.text = text;
+
+        var ratio = total > 0f ? Mathf.Clamp01(remain / total) : 1f;
+        turnTimeoutText.color = ratio <= 0.25f ? turnTimeoutDangerColor :
+                                ratio <= 0.5f ? turnTimeoutWarningColor :
+                                turnTimeoutNormalColor;
+        turnTimeoutText.raycastTarget = false;
+    }
+
     private void RefreshMagicDetail()
     {
         var ds = DataStream.I;
@@ -474,6 +509,9 @@ public class GameSceneInterfaceInGame : BaseUI
         {
             _loggedMissingTurnIndicatorBindings = false;
         }
+
+        if (turnTimeoutText != null)
+            turnTimeoutText.raycastTarget = false;
 
         if (magicRuleText == null && magicReasonText == null && magicSummaryText == null)
         {

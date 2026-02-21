@@ -101,8 +101,10 @@ public class StartSceneInterface : BaseUI
     {
         DataStream.I.EndResumeFromSave();
         DataStream.I.DestroyAllCharacterRuntimeObjects();
+        SaveSystemSever.I?.InvalidateContinueSave("new_game", clearActiveChallenge: true, saveImmediately: false);
         DataStream.I.WorldProgress = new SaveSystemClass.WorldProgressSaveData();
         SaveSystemSever.I?.MarkDirty();
+        SaveSystemSever.I?.Save(force: true);
         // 重置游戏数据
         // GameManager.I.AllGameUseDataSet.ResetToDefault();
         // 进入选角流程

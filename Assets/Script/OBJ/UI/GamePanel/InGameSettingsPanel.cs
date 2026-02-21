@@ -129,6 +129,7 @@ public class InGameSettingsPanel : BaseUI
     private void OnExitWorldClicked()
     {
         _lastAction = "Return to world.";
+        SaveSystemSever.I?.AbandonActiveChallenge("settings_exit_to_world", saveImmediately: false);
         SaveSystemSever.I?.Save(force: true);
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         GlobalEventCenter?.DS_BackToWorld?.Invoke();
@@ -138,8 +139,10 @@ public class InGameSettingsPanel : BaseUI
     private void OnExitTitleClicked()
     {
         _lastAction = "Return to title.";
+        SaveSystemSever.I?.AbandonActiveChallenge("settings_exit_to_title", saveImmediately: false);
         SaveSystemSever.I?.Save(force: true);
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
+        GlobalEventCenter?.DS_BackToWorld?.Invoke();
         DataStream.I?.EndResumeFromSave();
         GlobalUIManager?.SceneFlow?.LoadScene(AppScene.Start);
     }

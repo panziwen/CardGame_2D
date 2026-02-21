@@ -15,10 +15,110 @@ MonoBehaviour:
   Operations: 5
   PlayerPokerCount: 2
   NpcPokerCount: 2
+  MaxMagicCardCount: 3
+  MagicCardUsePerBettingTurn: 1
   DealFlopPublicPokerLimit: 3
   OtherPublicPokerLimit: 1
-  DiceInitCount: 3
-  PublicPoolDiceMinCount: 3
   maxAngle: 60
   CardDuration: 0.3
+  JokerDrawChance: 0.12
+  UseSeparatePublicJokerChance: 0
+  PublicJokerDrawChance: 0.12
+  BigJokerRate: 0.45
+  JokerPityDraws: 8
+  UseSeparatePublicJokerPity: 0
+  PublicJokerPityDraws: 8
+  SmallJokerUsePerRoundLimit: 1
+  BigJokerUsePerRoundLimit: 1
+  SmallJokerEffectTriggerCount: 1
+  BigJokerEffectTriggerCount: 2
+  PublicSmallJokerPerRoundLimit: 1
+  PublicBigJokerPerRoundLimit: 1
+  DiceInitCount: 3
+  DiceRollTime: 1
+  DiceVisualRecycleDelay: 0.18
+  PublicPoolDiceMinCount: 3
   DealStartPos: {x: 910, y: 490}
+  AutoSaveTime: 60
+  EnableAutoPlayForPlayer: 0
+  AutoContinueNextRound: 0
+  AutoContinueMaxRounds: 100
+  AutoContinueDelay: 0.15
+  EnableRoundMetricsLog: 1
+  EnableTurnTimeoutAutoAction: 1
+  TurnTimeoutSeconds: 15
+  PauseTurnTimeoutWhileSettingsOpen: 1
+  TurnTimeoutControlPlayerByAI: 1
+  MaxChapterCount: 1
+  ReturnToStartOnChapterTerminal: 1
+  EnableAutoUnlockByCurrency: 1
+  RestrictMagicByUnlock: 1
+  RestrictDiceByUnlock: 1
+  DefaultInitialMagicUnlockCount: 8
+  MetaRpWinBase: 12
+  MetaRpDrawBase: 7
+  MetaRpLoseBase: 4
+  MetaRpStakeFactor: 0.03
+  MetaRpPowerFactor: 2
+  MetaBossWinToken: 1
+  MetaBossDrawToken: 0
+  MetaBossLoseToken: 0
+  PlayerCharacterUnlockCostRp: 220
+  NpcCharacterUnlockCostRp: 140
+  MagicUnlockCostRp: 90
+  DiceUnlockCostRp: 130
+  DiceUnlockCostBossToken: 1
+  EnableBossUnlockReward: 1
+  BossUnlockRewardRp: 24
+  BossUnlockRewardBossToken: 0
+  EnableChapterAdvanceReward: 1
+  ChapterAdvanceBaseRp: 80
+  ChapterAdvanceRpPerChapter: 25
+  ChapterAdvanceBaseBossToken: 1
+  ChapterAdvanceExtraTokenEveryNChapter: 3
+  ChapterAdvanceExtraBossToken: 1
+  EnableAIDecisionLog: 0
+  JuniorAI:
+    Aggression: 0.24
+    BluffRate: 0.03
+    RandomJitter: 0.26
+    DiceUseBase: 0.36
+    DiceRiskTolerance: 0.3
+    AllInThreshold: 0.9
+    RaisePotFactorMin: 0.45
+    RaisePotFactorMax: 0.8
+    MagicUseBaseChance: 0.2
+    JokerUseBaseChance: 0.14
+  IntermediateAI:
+    Aggression: 0.45
+    BluffRate: 0.08
+    RandomJitter: 0.17
+    DiceUseBase: 0.48
+    DiceRiskTolerance: 0.48
+    AllInThreshold: 0.82
+    RaisePotFactorMin: 0.5
+    RaisePotFactorMax: 1
+    MagicUseBaseChance: 0.28
+    JokerUseBaseChance: 0.22
+  SeniorAI:
+    Aggression: 0.62
+    BluffRate: 0.16
+    RandomJitter: 0.1
+    DiceUseBase: 0.56
+    DiceRiskTolerance: 0.63
+    AllInThreshold: 0.74
+    RaisePotFactorMin: 0.58
+    RaisePotFactorMax: 1.25
+    MagicUseBaseChance: 0.36
+    JokerUseBaseChance: 0.31
+  BossAI:
+    Aggression: 0.78
+    BluffRate: 0.24
+    RandomJitter: 0.06
+    DiceUseBase: 0.64
+    DiceRiskTolerance: 0.8
+    AllInThreshold: 0.68
+    RaisePotFactorMin: 0.65
+    RaisePotFactorMax: 1.45
+    MagicUseBaseChance: 0.44
+    JokerUseBaseChance: 0.4

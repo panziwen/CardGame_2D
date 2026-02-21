@@ -500,9 +500,15 @@ public class StartSettingsPanel : BaseUI
         if (_bound) return;
         _bound = true;
 
-        Bind(languagePrevBtn, OnLanguagePrevClicked);
-        Bind(languageNextBtn, OnLanguageNextClicked);
-        Bind(languageBtn, OnLanguageClicked);
+        if (HasLanguageArrowBindings())
+        {
+            Bind(languagePrevBtn, OnLanguagePrevClicked);
+            Bind(languageNextBtn, OnLanguageNextClicked);
+        }
+        else
+        {
+            Bind(languageBtn, OnLanguageClicked);
+        }
         Bind(resolutionPrevBtn, OnResolutionPrevClicked);
         Bind(resolutionNextBtn, OnResolutionNextClicked);
         Bind(fullscreenBtn, OnFullscreenClicked);
@@ -521,9 +527,15 @@ public class StartSettingsPanel : BaseUI
         if (!_bound) return;
         _bound = false;
 
-        Unbind(languagePrevBtn, OnLanguagePrevClicked);
-        Unbind(languageNextBtn, OnLanguageNextClicked);
-        Unbind(languageBtn, OnLanguageClicked);
+        if (HasLanguageArrowBindings())
+        {
+            Unbind(languagePrevBtn, OnLanguagePrevClicked);
+            Unbind(languageNextBtn, OnLanguageNextClicked);
+        }
+        else
+        {
+            Unbind(languageBtn, OnLanguageClicked);
+        }
         Unbind(resolutionPrevBtn, OnResolutionPrevClicked);
         Unbind(resolutionNextBtn, OnResolutionNextClicked);
         Unbind(fullscreenBtn, OnFullscreenClicked);
@@ -557,8 +569,7 @@ public class StartSettingsPanel : BaseUI
                sfxValueText != null &&
                muteValueText != null &&
                autoSaveValueText != null &&
-               languagePrevBtn != null &&
-               languageNextBtn != null &&
+               HasLanguageBinding() &&
                resolutionPrevBtn != null &&
                resolutionNextBtn != null &&
                fullscreenBtn != null &&
@@ -569,6 +580,16 @@ public class StartSettingsPanel : BaseUI
                muteBtn != null &&
                autoSaveBtn != null &&
                closeBtn != null;
+    }
+
+    private bool HasLanguageArrowBindings()
+    {
+        return languagePrevBtn != null && languageNextBtn != null;
+    }
+
+    private bool HasLanguageBinding()
+    {
+        return HasLanguageArrowBindings() || languageBtn != null;
     }
 
     private bool EnsureBindings()

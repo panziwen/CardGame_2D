@@ -18,6 +18,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [SerializeField] private TMP_Text bossStateText;
     [SerializeField] private TMP_Text lowSecurityText;
     [SerializeField] private TMP_Text worldSummaryText;
+    [SerializeField] private TitleBtn worldBackStartBtn;
 
     [Header("Bankruptcy Popup")]
     [SerializeField] private GameObject bankruptPopupRoot;
@@ -56,6 +57,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [SerializeField] private TitleBtn      loadoutPrevMagicBtn;
     [SerializeField] private TitleBtn      loadoutNextMagicBtn;
     [SerializeField] private TitleBtn      loadoutStartWorldBtn;
+    [SerializeField] private TitleBtn      loadoutBackStartBtn;
 
     private Coroutine _bankruptPopupRoutine;
     private Coroutine _chapterRewardPopupRoutine;
@@ -67,6 +69,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private DiceType _nextDiceUnlock;
     private bool _hasNextDiceUnlock;
     private bool _loadoutButtonsBound;
+    private bool _worldBackButtonBound;
     private bool _loggedMissingWorldSummaryText;
     private bool _loggedMissingBankruptPopupBindings;
     private bool _loggedMissingChapterRewardPopupBindings;
@@ -87,6 +90,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var isMetaUnlockScene = IsMetaUnlockScene();
         var isCharacterSelectScene = IsCharacterSelectScene();
         var isWorldScene = !isMetaUnlockScene && !isCharacterSelectScene;
+
+        AutoResolveWorldHudBindings();
+        BindWorldBackButton();
+        UpdateWorldBackButtonState(isWorldScene);
 
         if (isMetaUnlockScene || isCharacterSelectScene)
         {
@@ -162,6 +169,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
             chapterRewardPopupRoot.SetActive(false);
         UnbindMetaButtons();
         UnbindLoadoutButtons();
+        UnbindWorldBackButton();
+        UpdateWorldBackButtonState(false);
     }
 
     public void Init(CharacterAttribute self)
@@ -234,6 +243,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (IsMetaUnlockScene())
         {
             ApplyWorldContentVisibility(false);
+            UpdateWorldBackButtonState(false);
             if (ShouldShowMetaUnlockPanel())
                 RefreshMetaUnlockUi();
             return;
@@ -242,11 +252,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (IsCharacterSelectScene())
         {
             ApplyWorldContentVisibility(false);
+            UpdateWorldBackButtonState(false);
             if (ShouldShowPreBattleLoadoutPanel())
                 RefreshPreBattleLoadoutUi();
             return;
         }
 
+        UpdateWorldBackButtonState(true);
         ApplyWorldLayout();
         var ds = DataStream.I;
         var wp = ds?.WorldProgress;
@@ -259,11 +271,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var playerChips = ds?.PlayerAtt?.Chips ?? ds?.PlayerSaveData?.Chips ?? 0;
         var chapter = Mathf.Max(1, wp.Chapter);
         var threshold = Mathf.Max(1, wp.BossPointThreshold);
-        var bossState = wp.IsBossUnlocked
-                            ? "Boss: Unlocked"
-                            : wp.BossUnlockPauseMatches > 0
-                                ? $"Boss: Paused ({wp.BossUnlockPauseMatches})"
-                                : "Boss: Locked";
+        var bossState = wp.ChapterTerminalReached
+                            ? $"Campaign: Cleared (Ch {Mathf.Max(1, wp.ChapterTerminalAt)})"
+                            : wp.IsBossUnlocked
+                                ? "Boss: Unlocked"
+                                : wp.BossUnlockPauseMatches > 0
+                                    ? $"Boss: Paused ({wp.BossUnlockPauseMatches})"
+                                    : "Boss: Locked";
         var lowSecurity = wp.LowSecurityPenaltyMatches > 0
                               ? $"Penalty: {wp.LowSecurityPenaltyMatches} match(es)"
                               : "Penalty: None";
@@ -869,9 +883,38 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (btn == null) return;
         if (btn.Text != null) btn.Text.text = label;
+        if (btn.self == null) btn.self = btn.GetComponent<Button>();
         if (btn.self == null) return;
         btn.self.enabled = true;
         btn.self.interactable = interactable;
+    }
+
+    private void AutoResolveWorldHudBindings()
+    {
+        worldBackStartBtn ??= FindByName<TitleBtn>(transform, "WorldBackStartBtn");
+        NormalizeTitleBtn(worldBackStartBtn);
+    }
+
+    private void BindWorldBackButton()
+    {
+        if (_worldBackButtonBound) return;
+        _worldBackButtonBound = true;
+        BindButton(worldBackStartBtn, OnBackToStartClicked);
+    }
+
+    private void UnbindWorldBackButton()
+    {
+        if (!_worldBackButtonBound) return;
+        _worldBackButtonBound = false;
+        UnbindButton(worldBackStartBtn, OnBackToStartClicked);
+    }
+
+    private void UpdateWorldBackButtonState(bool show)
+    {
+        if (worldBackStartBtn?.gameObject != null)
+            worldBackStartBtn.gameObject.SetActive(show);
+        if (show)
+            SetTitleButtonState(worldBackStartBtn, true, "Back");
     }
 
     private GameOperation ResolveGameOperation()
@@ -1152,7 +1195,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
                           loadoutNextDiceBtn != null &&
                           loadoutPrevMagicBtn != null &&
                           loadoutNextMagicBtn != null &&
-                          loadoutStartWorldBtn != null;
+                          loadoutStartWorldBtn != null &&
+                          loadoutBackStartBtn != null;
         if (hasBindings)
         {
             _loggedMissingLoadoutBindings = false;
@@ -1218,12 +1262,14 @@ public class GameSceneInterfaceNotInGame : BaseUI
         loadoutPrevMagicBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevMagicBtn");
         loadoutNextMagicBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextMagicBtn");
         loadoutStartWorldBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutStartWorldBtn");
+        loadoutBackStartBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutBackStartBtn");
 
         NormalizeTitleBtn(loadoutPrevDiceBtn);
         NormalizeTitleBtn(loadoutNextDiceBtn);
         NormalizeTitleBtn(loadoutPrevMagicBtn);
         NormalizeTitleBtn(loadoutNextMagicBtn);
         NormalizeTitleBtn(loadoutStartWorldBtn);
+        NormalizeTitleBtn(loadoutBackStartBtn);
     }
 
     private static T FindByName<T>(Transform root, string objectName) where T : Component
@@ -1286,6 +1332,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             SetTitleButtonState(loadoutPrevMagicBtn, false, "< Magic");
             SetTitleButtonState(loadoutNextMagicBtn, false, "Magic >");
             SetTitleButtonState(loadoutStartWorldBtn, false, "Enter World");
+            SetTitleButtonState(loadoutBackStartBtn, true, "Back");
             return;
         }
 
@@ -1327,6 +1374,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         SetTitleButtonState(loadoutPrevMagicBtn, _loadoutMagicOptions.Count > 1, "< Magic");
         SetTitleButtonState(loadoutNextMagicBtn, _loadoutMagicOptions.Count > 1, "Magic >");
         SetTitleButtonState(loadoutStartWorldBtn, hasCharacter, "Enter World");
+        SetTitleButtonState(loadoutBackStartBtn, true, "Back");
 
         if (changed)
             SaveSystemSever.I?.MarkDirty();
@@ -1458,6 +1506,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         BindButton(loadoutPrevMagicBtn, OnLoadoutPrevMagicClicked);
         BindButton(loadoutNextMagicBtn, OnLoadoutNextMagicClicked);
         BindButton(loadoutStartWorldBtn, OnLoadoutStartWorldClicked);
+        BindButton(loadoutBackStartBtn, OnBackToStartClicked);
     }
 
     private void UnbindLoadoutButtons()
@@ -1469,6 +1518,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         UnbindButton(loadoutPrevMagicBtn, OnLoadoutPrevMagicClicked);
         UnbindButton(loadoutNextMagicBtn, OnLoadoutNextMagicClicked);
         UnbindButton(loadoutStartWorldBtn, OnLoadoutStartWorldClicked);
+        UnbindButton(loadoutBackStartBtn, OnBackToStartClicked);
     }
 
     private void OnLoadoutPrevDiceClicked()
@@ -1560,6 +1610,18 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
 
         flow.LoadScene(AppScene.World);
+    }
+
+    private void OnBackToStartClicked()
+    {
+        var flow = _flow ?? GlobalUIManager?.SceneFlow;
+        if (flow == null)
+        {
+            Debug.LogError("[WorldUI] SceneFlow is null, cannot return to start.");
+            return;
+        }
+
+        flow.LoadScene(AppScene.Start);
     }
 
     private bool ShouldShowMetaUnlockPanel()

@@ -63,6 +63,9 @@ public partial class SaveSystemClass
             WorldProgress.LastChapterFrom                = Mathf.Max(1,   WorldProgress.LastChapterFrom);
             WorldProgress.LastChapterTo                  = Mathf.Max(1,   WorldProgress.LastChapterTo);
             WorldProgress.LastRoundIndex                 = Mathf.Max(0,   WorldProgress.LastRoundIndex);
+            WorldProgress.ChapterTerminalAt              = Mathf.Max(0,   WorldProgress.ChapterTerminalAt);
+            if (WorldProgress.ChapterTerminalReached && WorldProgress.ChapterTerminalAt <= 0)
+                WorldProgress.ChapterTerminalAt = Mathf.Max(1, WorldProgress.Chapter);
             MetaProgress.EnsureValid();
         }
 
@@ -439,9 +442,13 @@ public partial class SaveSystemClass
         public int LastChapterTo              = 1; // New chapter index in last chapter-up event.
         public int LastChapterRewardRp        = 0; // RP granted in last chapter-up reward.
         public int LastChapterRewardBossToken = 0; // BossToken granted in last chapter-up reward.
+        public bool ChapterTerminalReached    = false; // True when final chapter terminal state is reached.
+        public int  ChapterTerminalAt         = 0;     // Chapter index where terminal state was reached.
 
         // Boss table can be challenged only when threshold reached and no pause penalty is active.
-        public bool IsBossUnlocked => BossPoint >= Mathf.Max(1, BossPointThreshold) && BossUnlockPauseMatches <= 0;
+        public bool IsBossUnlocked => !ChapterTerminalReached &&
+                                      BossPoint >= Mathf.Max(1, BossPointThreshold) &&
+                                      BossUnlockPauseMatches <= 0;
 
         public void ClearChallenge()
         {

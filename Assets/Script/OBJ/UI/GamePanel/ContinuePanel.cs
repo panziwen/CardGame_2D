@@ -127,6 +127,7 @@ public class ContinuePanel : BaseUI
     {
         StopAutoContinueFailSafe();
         Hide();
+        SaveSystemSever.I?.AbandonActiveChallenge("continue_panel_exit_to_world");
         GlobalEventCenter.DS_BackToWorld.Invoke();
         GlobalUIManager.SceneFlow.LoadScene(AppScene.World);
     }

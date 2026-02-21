@@ -128,6 +128,14 @@ public class TableSystem : BaseSystem
             return;
         }
 
+        if (Table != null)
+        {
+            ReTurn();
+            if (Table.gameObject != null)
+                Object.Destroy(Table.gameObject);
+            Table = null;
+        }
+
         Table = Object.Instantiate(_allGameUseDataSet.Table, Vector3.zero, Quaternion.identity);
         if (Table == null) return;
 
@@ -193,6 +201,7 @@ public class TableSystem : BaseSystem
 
     private void StartDealPhaseInternal(GameState phase)
     {
+        EnsureDealContainersReady();
         if (phase == GameState.DealHoleCards)
             EnsureCleanTableBeforeNewRoundDeal();
 
@@ -280,6 +289,25 @@ public class TableSystem : BaseSystem
         }
 
         DrawOneCard();
+    }
+
+    private void EnsureDealContainersReady()
+    {
+        if (Table == null) return;
+
+        if (!Table.isShow)
+            Table.Show();
+
+        EnsureCardParentReady(Table.playerCardBoxParent);
+        EnsureCardParentReady(Table.npcCardBoxParent);
+        EnsureCardParentReady(Table.publicCardBoxParent);
+    }
+
+    private static void EnsureCardParentReady(CardParent cardParent)
+    {
+        if (cardParent == null) return;
+        if (!cardParent.gameObject.activeSelf)
+            cardParent.Show();
     }
 
     private static int GetPublicTargetCount(GameState state)
@@ -377,6 +405,12 @@ public class TableSystem : BaseSystem
 
         _allCardCells.Add(card);
         SetOwner(card);
+        if (card.box == null)
+        {
+            // One deterministic retry after ensuring card parents are initialized/visible.
+            EnsureDealContainersReady();
+            SetOwner(card);
+        }
 
         if (card.box != null)
         {

@@ -174,6 +174,12 @@ public class DataStream : CustomSingleton<DataStream>
         if (info == null || info.NpcData == null) return;
         WorldProgress ??= new SaveSystemClass.WorldProgressSaveData();
         EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        if (WorldProgress.ChapterTerminalReached)
+        {
+            Debug.LogWarning("[Progress] Challenge start blocked: chapter terminal has been reached.");
+            return;
+        }
+
         WorldProgress.HasActiveChallenge = true;
         WorldProgress.CurrentNpcCID      = info.NpcData.f_CID;
         WorldProgress.CurrentNpcName     = info.NpcData.f_CharacterName;
@@ -241,6 +247,7 @@ public class DataStream : CustomSingleton<DataStream>
 
         var chapterBefore = Mathf.Max(1, WorldProgress.Chapter);
         var bossUnlockedBefore = WorldProgress.IsBossUnlocked;
+        var chapterTerminalReachedThisBattle = false;
 
         var baseGain = Mathf.Max(6,
                                  Mathf.RoundToInt(WorldProgress.CurrentStake / 150f +
@@ -253,7 +260,18 @@ public class DataStream : CustomSingleton<DataStream>
             if (playerWin)
             {
                 delta = -WorldProgress.BossPoint;
-                WorldProgress.Chapter = Mathf.Max(1, WorldProgress.Chapter + 1);
+                var chapterLimit = Mathf.Max(0, _gameOperation?.MaxChapterCount ?? 0);
+                if (chapterLimit > 0 && WorldProgress.Chapter >= chapterLimit)
+                {
+                    WorldProgress.ChapterTerminalReached = true;
+                    WorldProgress.ChapterTerminalAt      = Mathf.Max(1, WorldProgress.Chapter);
+                    chapterTerminalReachedThisBattle     = true;
+                }
+                else
+                {
+                    WorldProgress.Chapter = Mathf.Max(1, WorldProgress.Chapter + 1);
+                }
+
                 WorldProgress.BossWinCount++;
                 WorldProgress.BossPointThreshold = Mathf.Clamp(WorldProgress.BossPointThreshold + 20, 100, 9999);
                 WorldProgress.LowSecurityUsedThisChapter = false;
@@ -302,6 +320,12 @@ public class DataStream : CustomSingleton<DataStream>
             Debug.Log(BuildMetaStatsSummary());
 
         WorldProgress.ClearChallenge();
+        if (chapterTerminalReachedThisBattle)
+        {
+            Debug.Log(
+                $"[Progress] Chapter terminal reached at chapter {WorldProgress.ChapterTerminalAt}. World challenge generation will stop.");
+        }
+
         MarkSaveDirty();
     }
 

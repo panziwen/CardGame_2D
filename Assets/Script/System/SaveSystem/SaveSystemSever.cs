@@ -138,6 +138,50 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         return IsValidContinueSnapshot(snapshot);
     }
 
+    public bool AbandonActiveChallenge(string reason = "", bool saveImmediately = true)
+    {
+        if (!TryGetDataStream(out var ds) || ds == null)
+            return false;
+
+        var hadActiveChallenge = ds.WorldProgress != null && ds.WorldProgress.HasActiveChallenge;
+        InvalidateContinueSave(reason, clearActiveChallenge: true, saveImmediately: saveImmediately);
+        return hadActiveChallenge;
+    }
+
+    public void InvalidateContinueSave(string reason = "", bool clearActiveChallenge = true, bool saveImmediately = true)
+    {
+        if (!TryGetDataStream(out var ds) || ds == null)
+            return;
+
+        ds.CurGameSaveData ??= new SaveSystemClass.CurGameSaveData();
+        ds.PlayerSaveData ??= new SaveSystemClass.CharacterSaveData();
+        ds.NpcSaveData ??= new SaveSystemClass.CharacterSaveData();
+        ds.WorldProgress ??= new SaveSystemClass.WorldProgressSaveData();
+
+        ds.CurGameSaveData.Init();
+        ds.CurGameSaveData.SetSavedGameState(GameState.NotStarted);
+        ds.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
+        ds.CurGameSaveData.SetSavedTurnActorRole(SaveSystemClass.CurGameSaveData.TurnActorRoleNone);
+
+        ResetCharacterRoundSave(ds.PlayerSaveData);
+        ResetCharacterRoundSave(ds.NpcSaveData);
+
+        if (clearActiveChallenge)
+            ds.WorldProgress.ClearChallenge();
+
+        ds.CurrentState = GameState.NotStarted;
+        ds.SetCurrentTurnActor(null);
+        ds.SetCurrentTurnPhase(TurnPhaseExternal.None);
+        ds.EndResumeFromSave();
+
+        MarkDirty();
+        if (saveImmediately)
+            Save(force: true);
+
+        if (!string.IsNullOrWhiteSpace(reason))
+            Debug.Log($"[SaveSystem] Continue save invalidated ({reason}).");
+    }
+
     private void StartAutoSaveLoop()
     {
         if (_autoSaveRoutine != null)
@@ -607,6 +651,15 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             return false;
         ds = existing;
         return true;
+    }
+
+    private static void ResetCharacterRoundSave(SaveSystemClass.CharacterSaveData saveData)
+    {
+        if (saveData == null) return;
+        saveData.CardInHand?.Clear();
+        saveData.DiceInHand?.Clear();
+        saveData.Score = 0;
+        saveData.SetRoundRuntimeState(ActionType.None, false, false, 0, 0, 0);
     }
 
     private static void SyncCharacterRuntimeStateToSaveData(CharacterAttribute attribute,

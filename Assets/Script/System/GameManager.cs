@@ -186,7 +186,7 @@ public class GameManager : CustomSingleton<GameManager>
         _skillVfxSystem.Init(allGameUseDataSet);
         _battleAnalyticsSystem.Init(gameOperation);
         _cardSystem.Init(gameOperation, allGameUseDataSet);
-        _turnFlow.Init();
+        _turnFlow.Init(gameOperation);
         Game.Init(gameOperation);
         AudioSystem.Instance.Init();
         Input2DRaycastController.I.Init();

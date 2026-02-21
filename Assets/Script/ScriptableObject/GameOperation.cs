@@ -4,34 +4,35 @@ using UnityEngine;
 
 [Serializable]
 [CreateAssetMenu(fileName = "GameOperation", menuName = "DataAssetGeneration/GameOperation", order = 0)]
+[Searchable]
 public class GameOperation : CusScriptableObject
 {
     [Serializable]
     public class AIProfileTuning
     {
-        [Range(0f, 1f)] public float Aggression = 0.45f;
-        [Range(0f, 1f)] public float BluffRate = 0.08f;
-        [Range(0f, 0.5f)] public float RandomJitter = 0.17f;
-        [Range(0f, 1f)] public float DiceUseBase = 0.48f;
-        [Range(0f, 1f)] public float DiceRiskTolerance = 0.48f;
-        [Range(0f, 1f)] public float AllInThreshold = 0.82f;
-        [MinValue(0.1f)] public float RaisePotFactorMin = 0.5f;
-        [MinValue(0.1f)] public float RaisePotFactorMax = 1.0f;
-        [Range(0f, 1f)] public float MagicUseBaseChance = 0.28f;
-        [Range(0f, 1f)] public float JokerUseBaseChance = 0.22f;
+        [Range(0f, 1f)]   public float Aggression         = 0.45f;
+        [Range(0f, 1f)]   public float BluffRate          = 0.08f;
+        [Range(0f, 0.5f)] public float RandomJitter       = 0.17f;
+        [Range(0f, 1f)]   public float DiceUseBase        = 0.48f;
+        [Range(0f, 1f)]   public float DiceRiskTolerance  = 0.48f;
+        [Range(0f, 1f)]   public float AllInThreshold     = 0.82f;
+        [MinValue(0.1f)]  public float RaisePotFactorMin  = 0.5f;
+        [MinValue(0.1f)]  public float RaisePotFactorMax  = 1.0f;
+        [Range(0f, 1f)]   public float MagicUseBaseChance = 0.28f;
+        [Range(0f, 1f)]   public float JokerUseBaseChance = 0.22f;
 
         public static AIProfileTuning CreateJunior()
         {
             return new AIProfileTuning
             {
-                Aggression = 0.24f,
-                BluffRate = 0.03f,
-                RandomJitter = 0.26f,
-                DiceUseBase = 0.36f,
-                DiceRiskTolerance = 0.3f,
-                AllInThreshold = 0.9f,
-                RaisePotFactorMin = 0.45f,
-                RaisePotFactorMax = 0.8f,
+                Aggression         = 0.24f,
+                BluffRate          = 0.03f,
+                RandomJitter       = 0.26f,
+                DiceUseBase        = 0.36f,
+                DiceRiskTolerance  = 0.3f,
+                AllInThreshold     = 0.9f,
+                RaisePotFactorMin  = 0.45f,
+                RaisePotFactorMax  = 0.8f,
                 MagicUseBaseChance = 0.2f,
                 JokerUseBaseChance = 0.14f
             };
@@ -41,14 +42,14 @@ public class GameOperation : CusScriptableObject
         {
             return new AIProfileTuning
             {
-                Aggression = 0.45f,
-                BluffRate = 0.08f,
-                RandomJitter = 0.17f,
-                DiceUseBase = 0.48f,
-                DiceRiskTolerance = 0.48f,
-                AllInThreshold = 0.82f,
-                RaisePotFactorMin = 0.5f,
-                RaisePotFactorMax = 1.0f,
+                Aggression         = 0.45f,
+                BluffRate          = 0.08f,
+                RandomJitter       = 0.17f,
+                DiceUseBase        = 0.48f,
+                DiceRiskTolerance  = 0.48f,
+                AllInThreshold     = 0.82f,
+                RaisePotFactorMin  = 0.5f,
+                RaisePotFactorMax  = 1.0f,
                 MagicUseBaseChance = 0.28f,
                 JokerUseBaseChance = 0.22f
             };
@@ -58,14 +59,14 @@ public class GameOperation : CusScriptableObject
         {
             return new AIProfileTuning
             {
-                Aggression = 0.62f,
-                BluffRate = 0.16f,
-                RandomJitter = 0.1f,
-                DiceUseBase = 0.56f,
-                DiceRiskTolerance = 0.63f,
-                AllInThreshold = 0.74f,
-                RaisePotFactorMin = 0.58f,
-                RaisePotFactorMax = 1.25f,
+                Aggression         = 0.62f,
+                BluffRate          = 0.16f,
+                RandomJitter       = 0.1f,
+                DiceUseBase        = 0.56f,
+                DiceRiskTolerance  = 0.63f,
+                AllInThreshold     = 0.74f,
+                RaisePotFactorMin  = 0.58f,
+                RaisePotFactorMax  = 1.25f,
                 MagicUseBaseChance = 0.36f,
                 JokerUseBaseChance = 0.31f
             };
@@ -75,14 +76,14 @@ public class GameOperation : CusScriptableObject
         {
             return new AIProfileTuning
             {
-                Aggression = 0.78f,
-                BluffRate = 0.24f,
-                RandomJitter = 0.06f,
-                DiceUseBase = 0.64f,
-                DiceRiskTolerance = 0.8f,
-                AllInThreshold = 0.68f,
-                RaisePotFactorMin = 0.65f,
-                RaisePotFactorMax = 1.45f,
+                Aggression         = 0.78f,
+                BluffRate          = 0.24f,
+                RandomJitter       = 0.06f,
+                DiceUseBase        = 0.64f,
+                DiceRiskTolerance  = 0.8f,
+                AllInThreshold     = 0.68f,
+                RaisePotFactorMin  = 0.65f,
+                RaisePotFactorMax  = 1.45f,
                 MagicUseBaseChance = 0.44f,
                 JokerUseBaseChance = 0.4f
             };
@@ -128,19 +129,16 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
     public float CardDuration = 0.3f;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [Range(0f, 1f)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
     public float JokerDrawChance = 0.12f;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
     public bool UseSeparatePublicJokerChance = false;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [Range(0f, 1f)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
     public float PublicJokerDrawChance = 0.12f;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [Range(0f, 1f)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
     public float BigJokerRate = 0.45f;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
@@ -152,28 +150,22 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
     public int PublicJokerPityDraws = 8;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [MinValue(1)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
     public int SmallJokerUsePerRoundLimit = 1;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [MinValue(1)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
     public int BigJokerUsePerRoundLimit = 1;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [MinValue(1)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
     public int SmallJokerEffectTriggerCount = 1;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [MinValue(1)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
     public int BigJokerEffectTriggerCount = 2;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
     public int PublicSmallJokerPerRoundLimit = 1;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
     public int PublicBigJokerPerRoundLimit = 1;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
@@ -200,16 +192,32 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
     public bool AutoContinueNextRound = false;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")] [MinValue(0)]
     public int AutoContinueMaxRounds = 100;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    [MinValue(0f)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")] [MinValue(0f)]
     public float AutoContinueDelay = 0.15f;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
     public bool EnableRoundMetricsLog = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
+    public bool EnableTurnTimeoutAutoAction = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")] [MinValue(0.5f)]
+    public float TurnTimeoutSeconds = 15f;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
+    public bool PauseTurnTimeoutWhileSettingsOpen = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
+    public bool TurnTimeoutControlPlayerByAI = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
+    public int MaxChapterCount = 0;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
+    public bool ReturnToStartOnChapterTerminal = true;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
     public bool EnableAutoUnlockByCurrency = true;
@@ -220,94 +228,73 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
     public bool RestrictDiceByUnlock = true;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(1)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(1)]
     public int DefaultInitialMagicUnlockCount = 8;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int MetaRpWinBase = 12;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int MetaRpDrawBase = 7;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int MetaRpLoseBase = 4;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0f)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0f)]
     public float MetaRpStakeFactor = 0.03f;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0f)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0f)]
     public float MetaRpPowerFactor = 2f;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int MetaBossWinToken = 1;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int MetaBossDrawToken = 0;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int MetaBossLoseToken = 0;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int PlayerCharacterUnlockCostRp = 220;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int NpcCharacterUnlockCostRp = 140;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int MagicUnlockCostRp = 90;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int DiceUnlockCostRp = 130;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int DiceUnlockCostBossToken = 1;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
     public bool EnableBossUnlockReward = true;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int BossUnlockRewardRp = 24;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int BossUnlockRewardBossToken = 0;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
     public bool EnableChapterAdvanceReward = true;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int ChapterAdvanceBaseRp = 80;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int ChapterAdvanceRpPerChapter = 25;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int ChapterAdvanceBaseBossToken = 1;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int ChapterAdvanceExtraTokenEveryNChapter = 3;
 
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    [MinValue(0)]
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int ChapterAdvanceExtraBossToken = 1;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/AISystem")]
@@ -329,11 +316,11 @@ public class GameOperation : CusScriptableObject
     {
         return level switch
         {
-            AILevel.Junior => JuniorAI ?? AIProfileTuning.CreateJunior(),
+            AILevel.Junior       => JuniorAI       ?? AIProfileTuning.CreateJunior(),
             AILevel.Intermediate => IntermediateAI ?? AIProfileTuning.CreateIntermediate(),
-            AILevel.Senior => SeniorAI ?? AIProfileTuning.CreateSenior(),
-            AILevel.Boss => BossAI ?? AIProfileTuning.CreateBoss(),
-            _ => IntermediateAI ?? AIProfileTuning.CreateIntermediate()
+            AILevel.Senior       => SeniorAI       ?? AIProfileTuning.CreateSenior(),
+            AILevel.Boss         => BossAI         ?? AIProfileTuning.CreateBoss(),
+            _                    => IntermediateAI ?? AIProfileTuning.CreateIntermediate()
         };
     }
 }

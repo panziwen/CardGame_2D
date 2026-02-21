@@ -49,6 +49,13 @@ public class TableSceneInterface : BaseUI
             if (DataStream.I != null) DataStream.I.WorldProgress = progress;
         }
 
+        if (progress.ChapterTerminalReached)
+        {
+            Debug.Log(
+                $"[Table] Chapter terminal reached at chapter {Mathf.Max(1, progress.ChapterTerminalAt)}. No new table offers will be generated.");
+            return;
+        }
+
         if (progress.BossPointThreshold <= 0)
             progress.BossPointThreshold = 100;
 

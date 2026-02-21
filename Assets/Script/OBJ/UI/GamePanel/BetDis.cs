@@ -372,6 +372,17 @@ public class BetDis : BaseUI
 
     private void EnsureStatusIconStripsIfNeeded()
     {
+        var hasAnyStatusStripBinding =
+            dealerStatusIconStripRoot != null ||
+            notDealerStatusIconStripRoot != null ||
+            dealerStatusIconStrip != null ||
+            notDealerStatusIconStrip != null;
+        if (!hasAnyStatusStripBinding)
+        {
+            _loggedMissingStatusStripBindings = false;
+            return;
+        }
+
         if (dealerStatusIconStrip == null && dealerStatusIconStripRoot != null)
             dealerStatusIconStrip = dealerStatusIconStripRoot.GetComponent<StatusIconStrip>();
         if (notDealerStatusIconStrip == null && notDealerStatusIconStripRoot != null)
