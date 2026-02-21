@@ -12,21 +12,21 @@ public class GameManager : CustomSingleton<GameManager>
     private const string AllGameUseDataSetResourcePath = "DataSet/AllGameUseDataSet";
     private const string GameOperationResourcePath     = "DataSet/GameOperation";
 
-    public  AllGameUseDataSet   allGameUseDataSet;
-    public  GameOperation       gameOperation;
-    public  TestMono            debug;
-    private bool                _hadInit;
-    private AISystem            _ai;
-    private BettingSystem       _bettingSystem;
-    private GameRule            _gameRule;
-    private CardSystem          _cardSystem;
-    private DiceSystem          _diceSystem;
-    private SkillVfxSystem      _skillVfxSystem;
+    public  AllGameUseDataSet     allGameUseDataSet;
+    public  GameOperation         gameOperation;
+    public  TestMono              debug;
+    private bool                  _hadInit;
+    private AISystem              _ai;
+    private BettingSystem         _bettingSystem;
+    private GameRule              _gameRule;
+    private CardSystem            _cardSystem;
+    private DiceSystem            _diceSystem;
+    private SkillVfxSystem        _skillVfxSystem;
     private BattleAnalyticsSystem _battleAnalyticsSystem;
-    public  GameFlow            Game;
-    private SceneFlowController _sceneFlowController;
-    private TableSystem         _tableSystem;
-    private TurnFlow            _turnFlow;
+    public  GameFlow              Game;
+    private SceneFlowController   _sceneFlowController;
+    private TableSystem           _tableSystem;
+    private TurnFlow              _turnFlow;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoBootstrapOnPlay()
@@ -138,17 +138,17 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void CreateSystem()
     {
-        _sceneFlowController = new SceneFlowController();
-        _tableSystem         = new TableSystem();
-        _ai                  = new AISystem();
-        _bettingSystem       = new BettingSystem();
-        _diceSystem          = new DiceSystem();
-        _skillVfxSystem      = new SkillVfxSystem();
+        _sceneFlowController   = new SceneFlowController();
+        _tableSystem           = new TableSystem();
+        _ai                    = new AISystem();
+        _bettingSystem         = new BettingSystem();
+        _diceSystem            = new DiceSystem();
+        _skillVfxSystem        = new SkillVfxSystem();
         _battleAnalyticsSystem = new BattleAnalyticsSystem();
-        _gameRule            = new GameRule();
-        _cardSystem          = new CardSystem();
-        _turnFlow            = new TurnFlow();
-        Game                 = new GameFlow();
+        _gameRule              = new GameRule();
+        _cardSystem            = new CardSystem();
+        _turnFlow              = new TurnFlow();
+        Game                   = new GameFlow();
     }
 
     private void SaveSystemInit()
@@ -160,14 +160,14 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void SystemInit()
     {
-        PoolManager.Prewarm(allGameUseDataSet.Card, 16);
-        PoolManager.Prewarm(allGameUseDataSet.Dice, 8);
-        PoolManager.Prewarm(allGameUseDataSet.FxCardPlayed, 8);
+        PoolManager.Prewarm(allGameUseDataSet.Card,              16);
+        PoolManager.Prewarm(allGameUseDataSet.Dice,              8);
+        PoolManager.Prewarm(allGameUseDataSet.FxCardPlayed,      8);
         PoolManager.Prewarm(allGameUseDataSet.FxMagicCardPlayed, 4);
         PoolManager.Prewarm(allGameUseDataSet.FxJokerCardPlayed, 4);
-        PoolManager.Prewarm(allGameUseDataSet.FxDiceSkill, 6);
-        PoolManager.Prewarm(allGameUseDataSet.FxBettingAction, 4);
-        PoolManager.Prewarm(allGameUseDataSet.FxBurnCard, 2);
+        PoolManager.Prewarm(allGameUseDataSet.FxDiceSkill,       6);
+        PoolManager.Prewarm(allGameUseDataSet.FxBettingAction,   4);
+        PoolManager.Prewarm(allGameUseDataSet.FxBurnCard,        2);
 
         var globalUiManager = Object.FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
         if (globalUiManager == null)
@@ -188,6 +188,7 @@ public class GameManager : CustomSingleton<GameManager>
         _cardSystem.Init(gameOperation, allGameUseDataSet);
         _turnFlow.Init();
         Game.Init(gameOperation);
+        AudioSystem.Instance.Init();
         Input2DRaycastController.I.Init();
     }
 
@@ -215,12 +216,12 @@ public class GameManager : CustomSingleton<GameManager>
     private void EnsureRuntimeReferences()
     {
         allGameUseDataSet ??= Resources.Load<AllGameUseDataSet>(AllGameUseDataSetResourcePath);
-        gameOperation ??= Resources.Load<GameOperation>(GameOperationResourcePath);
+        gameOperation     ??= Resources.Load<GameOperation>(GameOperationResourcePath);
     }
 
     private static void EnsureMainCameraForBootstrap()
     {
-        var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var    cameras  = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         Camera selected = null;
 
         foreach (var cam in cameras)
@@ -237,9 +238,9 @@ public class GameManager : CustomSingleton<GameManager>
         if (selected == null)
         {
             var go = new GameObject("MainCamera");
-            selected = go.AddComponent<Camera>();
-            go.tag = "MainCamera";
-            selected.clearFlags = CameraClearFlags.SolidColor;
+            selected                 = go.AddComponent<Camera>();
+            go.tag                   = "MainCamera";
+            selected.clearFlags      = CameraClearFlags.SolidColor;
             selected.backgroundColor = Color.black;
             Object.DontDestroyOnLoad(go);
             Debug.LogWarning("[GameManager] Auto-created fallback MainCamera for bootstrap scene.");

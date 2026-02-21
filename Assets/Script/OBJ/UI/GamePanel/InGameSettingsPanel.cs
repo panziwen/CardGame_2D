@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class InGameSettingsPanel : BaseUI
@@ -21,10 +22,12 @@ public class InGameSettingsPanel : BaseUI
 
     [Header("System Settings Page")] [SerializeField]
     private StartSettingsPanel systemSettingsPanel;
+    [SerializeField] private bool selectDefaultTabOnShow = true;
 
     private bool   _bound;
     private bool   _loggedMissingBindings;
     private bool   _showingSystemPage;
+    [SerializeField] private bool showSummaryInGamePage;
     private bool   _windowStyleCached;
     private Color  _windowColor;
     private bool   _windowRaycastTarget;
@@ -46,11 +49,19 @@ public class InGameSettingsPanel : BaseUI
 
     public override void Show()
     {
+        ShowWithDefaultPage(false);
+    }
+
+    public void ShowWithDefaultPage(bool showSystemPage)
+    {
         if (!EnsureBindings()) return;
 
         base.Show();
         BindButtons();
-        ShowGameMenuPage();
+        if (showSystemPage)
+            OnOpenSystemClicked();
+        else
+            OnOpenGameSettingsClicked();
     }
 
     public void RefreshView()
@@ -78,14 +89,14 @@ public class InGameSettingsPanel : BaseUI
 
             summaryText.text = $"State: {state} | Phase: {phase} | Actor: {actor} | {_lastAction}";
             summaryText.raycastTarget = false;
-            summaryText.gameObject.SetActive(!_showingSystemPage);
+            summaryText.gameObject.SetActive(showSummaryInGamePage && !_showingSystemPage);
         }
     }
 
     public bool TryHandleInnerEscape()
     {
         if (!_showingSystemPage) return false;
-        ShowGameMenuPage();
+        OnOpenGameSettingsClicked();
         return true;
     }
 
@@ -142,6 +153,7 @@ public class InGameSettingsPanel : BaseUI
             systemSettingsPanel.Hide();
 
         RefreshView();
+        SelectTabButton(resumeBtn);
     }
 
     private void ShowSystemSettingsPage()
@@ -160,6 +172,7 @@ public class InGameSettingsPanel : BaseUI
         systemSettingsPanel.ApplySavedSettingsToRuntime();
         systemSettingsPanel.Show();
         RefreshView();
+        SelectTabButton(saveBtn);
     }
 
     private void SetTabsActive(bool active)
@@ -258,14 +271,16 @@ public class InGameSettingsPanel : BaseUI
 
         windowImage.color         = new Color(_windowColor.r, _windowColor.g, _windowColor.b, 0f);
         windowImage.raycastTarget = false;
+    }
 
-        if (systemSettingsPanel == null) return;
-        var panelRect = systemSettingsPanel.transform as RectTransform;
-        if (panelRect == null) return;
-        if (panelRect.parent != windowRoot.parent) return;
+    private void SelectTabButton(TitleBtn button)
+    {
+        if (!selectDefaultTabOnShow) return;
+        if (button?.self == null) return;
 
-        panelRect.SetSiblingIndex(1);
-        windowRoot.SetSiblingIndex(2);
+        button.self.Select();
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(button.self.gameObject);
     }
 
     private void AutoResolveButtons()

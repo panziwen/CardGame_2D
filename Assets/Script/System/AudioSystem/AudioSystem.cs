@@ -29,6 +29,11 @@ public class AudioSystem : BaseSystem
     private const string    PREF_MUTE      = "Audio_IsMuted";
 
     // 纭繚杩愯鍣ㄥ瓨鍦紙鍦ㄩ渶瑕佹椂鍒涘缓甯︽湁 AudioSource 鐨?GameObject锛?
+    public void Init()
+    {
+        EnsureRunner();
+    }
+
     private void EnsureRunner()
     {
         if (_runner != null) return;
@@ -183,4 +188,3 @@ public class AudioSystem : BaseSystem
     public float GetSFXVolume()   => _sfxVolume;
     public bool  IsMuted()        => _isMuted;
 }
-

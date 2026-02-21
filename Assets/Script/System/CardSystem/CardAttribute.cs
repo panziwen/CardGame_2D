@@ -39,6 +39,7 @@ public class CardAttribute : BaseSystem
 
     protected override void EventListener()
     {
-        throw new NotImplementedException();
+        // CardAttribute currently has no event subscriptions.
+        // Keep this override as a no-op to avoid runtime NotImplementedException.
     }
 }

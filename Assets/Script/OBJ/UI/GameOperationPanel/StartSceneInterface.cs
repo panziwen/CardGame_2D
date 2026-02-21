@@ -36,13 +36,12 @@ public class StartSceneInterface : BaseUI
         ResolveStartSettingsPanel();
         NormalizeSettingsButtonTexts();
         NormalizeMetaUnlockButtonText();
-        GlobalUIManager.startSettingsPanel?.ApplySavedSettingsToRuntime();
-        GlobalUIManager.startSettingsPanel?.Hide();
+        GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         CheckContinueGame();
         RefreshSettingsButton();
         RefreshMetaUnlockButton();
         _lastSettingsPanelOpen =
-            GlobalUIManager.startSettingsPanel != null && GlobalUIManager.startSettingsPanel.IsOpen;
+            GlobalUIManager?.settingsPanel != null && GlobalUIManager.settingsPanel.IsOpen;
 
         if (GameManager.IsDebugMode)
         {
@@ -113,17 +112,24 @@ public class StartSceneInterface : BaseUI
 
     private void OnSettingsClicked()
     {
-        ResolveStartSettingsPanel();
-        if (GlobalUIManager.startSettingsPanel == null)
+        var manager = GlobalUIManager;
+        if (manager == null)
         {
-            Debug.LogError("[StartUI] StartSettingsPanel is missing. Run Tools/CardGame/UI/Apply Production UI Wiring.");
+            Debug.LogError("[StartUI] GlobalUIManager is missing.");
             return;
         }
 
-        if (GlobalUIManager.startSettingsPanel.IsOpen)
-            GlobalUIManager.startSettingsPanel.Hide();
+        manager.EnsureSettingsPanelRuntime();
+        if (manager.settingsPanel == null)
+        {
+            Debug.LogError("[StartUI] InGameSettingsPanel is missing. Check GameSceneInterface prefab wiring.");
+            return;
+        }
+
+        if (manager.settingsPanel.IsOpen)
+            manager.Close(SceneInterfacePanel.SettingsPanel);
         else
-            GlobalUIManager.startSettingsPanel.Show();
+            manager.ShowPanel(SceneInterfacePanel.SettingsPanel);
 
         RefreshSettingsButton();
     }
@@ -136,7 +142,7 @@ public class StartSceneInterface : BaseUI
 
     private void OnMetaUnlockClicked()
     {
-        GlobalUIManager.startSettingsPanel?.Hide();
+        GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         if (_flow == null)
         {
             Debug.LogError("[StartUI] SceneFlow is null, cannot open MetaUnlock scene.");
@@ -208,7 +214,7 @@ public class StartSceneInterface : BaseUI
     public override void OnSceneExit()
     {
         base.OnSceneExit();
-        GlobalUIManager.startSettingsPanel?.Hide();
+        GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         // 解绑事件
         UnbindButton(btnContinue, OnContinueClicked);
         UnbindButton(btnNewGame,  OnNewGameClicked);
@@ -537,7 +543,7 @@ public class StartSceneInterface : BaseUI
     {
         if (btnSettings?.Text == null) return;
 
-        var isOpen = GlobalUIManager.startSettingsPanel != null && GlobalUIManager.startSettingsPanel.IsOpen;
+        var isOpen = GlobalUIManager?.settingsPanel != null && GlobalUIManager.settingsPanel.IsOpen;
         btnSettings.Text.text = isOpen ? settingsOffText : settingsOnText;
     }
 
@@ -554,13 +560,7 @@ public class StartSceneInterface : BaseUI
 
     private void ResolveStartSettingsPanel()
     {
-        if (GlobalUIManager.startSettingsPanel != null) return;
-
-        GlobalUIManager.startSettingsPanel = GetComponentInChildren<StartSettingsPanel>(true);
-        if (GlobalUIManager.startSettingsPanel != null) return;
-
-        var template = GetComponentInChildren<TMP_Text>(true);
-        GlobalUIManager.startSettingsPanel = StartSettingsPanel.EnsureRuntimePanel(transform, template);
+        GlobalUIManager?.EnsureSettingsPanelRuntime();
     }
 
     private void NormalizeSettingsButtonTexts()
@@ -628,7 +628,8 @@ public class StartSceneInterface : BaseUI
         var current = tr;
         while (current != null)
         {
-            if (current.GetComponent<StartSettingsPanel>() != null)
+            if (current.GetComponent<StartSettingsPanel>() != null ||
+                current.GetComponent<InGameSettingsPanel>() != null)
                 return true;
             current = current.parent;
         }
@@ -767,7 +768,7 @@ public class StartSceneInterface : BaseUI
     private void Update()
     {
         if (!isActiveAndEnabled) return;
-        var isOpen = GlobalUIManager.startSettingsPanel != null && GlobalUIManager.startSettingsPanel.IsOpen;
+        var isOpen = GlobalUIManager?.settingsPanel != null && GlobalUIManager.settingsPanel.IsOpen;
         if (isOpen != _lastSettingsPanelOpen)
         {
             _lastSettingsPanelOpen = isOpen;

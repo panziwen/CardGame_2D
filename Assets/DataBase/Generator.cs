@@ -328,4 +328,86 @@ public partial class PokerData : BGEntity
 		public const string Suits = "Suits";
 	}
 }
+
+[Preserve]
+public partial class LocalizationData : BGEntity
+{
+	private static BansheeGz.BGDatabase.BGMetaRow _metaDefault;
+	public static BansheeGz.BGDatabase.BGMetaRow MetaDefault => _metaDefault ?? (_metaDefault = BGCodeGenUtils.GetMeta<BansheeGz.BGDatabase.BGMetaRow>(new BGId(5223621694329767186UL,1175036517658966700UL), () => _metaDefault = null));
+	public static BansheeGz.BGDatabase.BGRepoEvents Events => BGRepo.I.Events;
+	public static int CountEntities => MetaDefault.CountEntities;
+	public System.String f_name
+	{
+		get => _f_name[Index];
+		set => _f_name[Index] = value;
+	}
+	public System.String f_Key
+	{
+		get => _f_Key[Index];
+		set => _f_Key[Index] = value;
+	}
+	public System.String f_zh
+	{
+		get => _f_zh[Index];
+		set => _f_zh[Index] = value;
+	}
+	public System.String f_en
+	{
+		get => _f_en[Index];
+		set => _f_en[Index] = value;
+	}
+	public System.String f_Group
+	{
+		get => _f_Group[Index];
+		set => _f_Group[Index] = value;
+	}
+	public System.String f_Comment
+	{
+		get => _f_Comment[Index];
+		set => _f_Comment[Index] = value;
+	}
+	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
+	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(5417515370328115594UL, 17858765952212302996UL), () => _ufle12jhs77_f_name = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Key;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Key => _ufle12jhs77_f_Key ?? (_ufle12jhs77_f_Key = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5194319139149041491UL, 6922864612444421522UL), () => _ufle12jhs77_f_Key = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_zh;
+	public static BansheeGz.BGDatabase.BGFieldString _f_zh => _ufle12jhs77_f_zh ?? (_ufle12jhs77_f_zh = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5685625771286637517UL, 10465511519041898662UL), () => _ufle12jhs77_f_zh = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_en;
+	public static BansheeGz.BGDatabase.BGFieldString _f_en => _ufle12jhs77_f_en ?? (_ufle12jhs77_f_en = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5676927708811267166UL, 6841546434128687779UL), () => _ufle12jhs77_f_en = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Group;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Group => _ufle12jhs77_f_Group ?? (_ufle12jhs77_f_Group = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5603404947264754776UL, 9947421598895625637UL), () => _ufle12jhs77_f_Group = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Comment;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Comment => _ufle12jhs77_f_Comment ?? (_ufle12jhs77_f_Comment = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5758161528868098213UL, 9868223532227436448UL), () => _ufle12jhs77_f_Comment = null));
+	private LocalizationData() : base(MetaDefault) {}
+	private LocalizationData(BGId id) : base(MetaDefault, id) {}
+	private LocalizationData(BGMetaEntity meta) : base(meta) {}
+	private LocalizationData(BGMetaEntity meta, BGId id) : base(meta, id) {}
+	public static LocalizationData FindEntity(Predicate<LocalizationData> filter) => BGCodeGenUtils.FindEntity(MetaDefault, filter);
+	public static List<LocalizationData> FindEntities(Predicate<LocalizationData> filter, List<LocalizationData> result=null, Comparison<LocalizationData> sort=null) => BGCodeGenUtils.FindEntities(MetaDefault, filter, result, sort);
+	public static void ForEachEntity(Action<LocalizationData> action, Predicate<LocalizationData> filter=null, Comparison<LocalizationData> sort=null) => BGCodeGenUtils.ForEachEntity(MetaDefault, action, filter, sort);
+	public static LocalizationData GetEntity(BGId entityId) => (LocalizationData) MetaDefault.GetEntity(entityId);
+	public static LocalizationData GetEntity(int index) => (LocalizationData) MetaDefault[index];
+	public static LocalizationData GetEntity(string entityName) => (LocalizationData) MetaDefault.GetEntity(entityName);
+	public static LocalizationData NewEntity() => (LocalizationData) MetaDefault.NewEntity();
+	public static LocalizationData NewEntity(BGId entityId) => (LocalizationData) MetaDefault.NewEntity(entityId);
+	public static LocalizationData NewEntity(Action<LocalizationData> callback) => (LocalizationData) MetaDefault.NewEntity(new BGMetaEntity.NewEntityContext(entity => callback((LocalizationData)entity)));
+
+	[Preserve]
+	public class Factory : BGEntity.EntityFactory
+	{
+		public BGEntity NewEntity(BGMetaEntity meta) => new LocalizationData(meta);
+		public BGEntity NewEntity(BGMetaEntity meta, BGId id) => new LocalizationData(meta, id);
+	}
+
+	public static class __Names
+	{
+		public const string Meta = "LocalizationData";
+		public const string name = "name";
+		public const string Key = "Key";
+		public const string zh = "zh";
+		public const string en = "en";
+		public const string Group = "Group";
+		public const string Comment = "Comment";
+	}
+}
 #pragma warning restore 414

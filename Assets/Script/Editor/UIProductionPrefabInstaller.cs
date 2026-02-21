@@ -312,6 +312,14 @@ public static class UIProductionPrefabInstaller
         var languageBtn = EnsureTitleBtn(window, "LanguageBtn", template, "Switch",
                                          new Vector2(0.70f, 0.74f), new Vector2(0.92f, 0.82f),
                                          new Color(0.24f, 0.36f, 0.50f, 0.92f));
+        var languagePrevBtn = EnsureTitleBtn(window, "LanguagePrevBtn", template, "<",
+                                             new Vector2(0.70f, 0.74f), new Vector2(0.80f, 0.82f),
+                                             new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        var languageNextBtn = EnsureTitleBtn(window, "LanguageNextBtn", template, ">",
+                                             new Vector2(0.82f, 0.74f), new Vector2(0.92f, 0.82f),
+                                             new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        if (languageBtn != null)
+            languageBtn.gameObject.SetActive(false);
         var resolutionPrevBtn = EnsureTitleBtn(window, "ResolutionPrevBtn", template, "<",
                                                new Vector2(0.70f, 0.64f), new Vector2(0.80f, 0.72f),
                                                new Color(0.24f, 0.24f, 0.24f, 0.92f));
@@ -360,6 +368,8 @@ public static class UIProductionPrefabInstaller
             { "muteValueText", muteValue },
             { "autoSaveValueText", autoSaveValue },
             { "languageBtn", languageBtn },
+            { "languagePrevBtn", languagePrevBtn },
+            { "languageNextBtn", languageNextBtn },
             { "resolutionPrevBtn", resolutionPrevBtn },
             { "resolutionNextBtn", resolutionNextBtn },
             { "fullscreenBtn", fullscreenBtn },

@@ -26,6 +26,8 @@ public class StartSettingsPanel : BaseUI
 
     [Header("Buttons")]
     [SerializeField] private TitleBtn languageBtn;
+    [SerializeField] private TitleBtn languagePrevBtn;
+    [SerializeField] private TitleBtn languageNextBtn;
     [SerializeField] private TitleBtn resolutionPrevBtn;
     [SerializeField] private TitleBtn resolutionNextBtn;
     [SerializeField] private TitleBtn fullscreenBtn;
@@ -147,7 +149,8 @@ public class StartSettingsPanel : BaseUI
         if (autoSaveValueText != null)
             autoSaveValueText.text = $"AutoSave: {(setting.AutoSave ? "ON" : "OFF")}";
 
-        SetButtonLabel(languageBtn, "Switch");
+        SetButtonLabel(languagePrevBtn, "<");
+        SetButtonLabel(languageNextBtn, ">");
         SetButtonLabel(resolutionPrevBtn, "<");
         SetButtonLabel(resolutionNextBtn, ">");
         SetButtonLabel(fullscreenBtn, "Toggle");
@@ -163,7 +166,23 @@ public class StartSettingsPanel : BaseUI
             metaUnlockBtn.gameObject.SetActive(CanOpenMetaUnlockScene());
     }
 
+    private void OnLanguagePrevClicked()
+    {
+        ShiftLanguage(-1);
+    }
+
+    private void OnLanguageNextClicked()
+    {
+        ShiftLanguage(1);
+    }
+
     private void OnLanguageClicked()
+    {
+        // Backward-compatible with legacy single "LanguageBtn".
+        ShiftLanguage(1);
+    }
+
+    private void ShiftLanguage(int delta)
     {
         var setting = EnsureAndNormalizeSetting();
         if (setting == null) return;
@@ -171,7 +190,10 @@ public class StartSettingsPanel : BaseUI
         var current = NormalizeLanguageCode(setting.LanguageCode);
         var index = Array.IndexOf(LanguageOptions, current);
         if (index < 0) index = 0;
-        index = (index + 1) % LanguageOptions.Length;
+
+        index += delta;
+        while (index < 0) index += LanguageOptions.Length;
+        index %= LanguageOptions.Length;
         setting.LanguageCode = LanguageOptions[index];
 
         ApplyRuntime(setting);
@@ -497,8 +519,11 @@ public class StartSettingsPanel : BaseUI
     {
         if (_bound) return;
         _bound = true;
+        EnsureLanguageStepperButtons();
         EnsureMetaUnlockButton();
 
+        Bind(languagePrevBtn, OnLanguagePrevClicked);
+        Bind(languageNextBtn, OnLanguageNextClicked);
         Bind(languageBtn, OnLanguageClicked);
         Bind(resolutionPrevBtn, OnResolutionPrevClicked);
         Bind(resolutionNextBtn, OnResolutionNextClicked);
@@ -518,6 +543,8 @@ public class StartSettingsPanel : BaseUI
         if (!_bound) return;
         _bound = false;
 
+        Unbind(languagePrevBtn, OnLanguagePrevClicked);
+        Unbind(languageNextBtn, OnLanguageNextClicked);
         Unbind(languageBtn, OnLanguageClicked);
         Unbind(resolutionPrevBtn, OnResolutionPrevClicked);
         Unbind(resolutionNextBtn, OnResolutionNextClicked);
@@ -601,9 +628,12 @@ public class StartSettingsPanel : BaseUI
                                           new Vector2(0.06f, 0.14f), new Vector2(0.66f, 0.22f), new Vector2(0.5f, 0.5f),
                                           Vector2.zero, Vector2.zero, "AutoSave: ON");
 
-        languageBtn = EnsureTitleBtn(windowRect, "LanguageBtn", template, "Switch",
-                                     new Vector2(0.70f, 0.74f), new Vector2(0.92f, 0.82f),
-                                     new Color(0.24f, 0.36f, 0.50f, 0.92f));
+        languagePrevBtn = EnsureTitleBtn(windowRect, "LanguagePrevBtn", template, "<",
+                                         new Vector2(0.70f, 0.74f), new Vector2(0.80f, 0.82f),
+                                         new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        languageNextBtn = EnsureTitleBtn(windowRect, "LanguageNextBtn", template, ">",
+                                         new Vector2(0.82f, 0.74f), new Vector2(0.92f, 0.82f),
+                                         new Color(0.24f, 0.24f, 0.24f, 0.92f));
         resolutionPrevBtn = EnsureTitleBtn(windowRect, "ResolutionPrevBtn", template, "<",
                                            new Vector2(0.70f, 0.64f), new Vector2(0.80f, 0.72f),
                                            new Color(0.24f, 0.24f, 0.24f, 0.92f));
@@ -639,6 +669,26 @@ public class StartSettingsPanel : BaseUI
                                        new Color(0.24f, 0.36f, 0.50f, 0.92f));
 
         _loggedMissingBindings = false;
+    }
+
+    private void EnsureLanguageStepperButtons()
+    {
+        if (windowRoot == null) return;
+
+        TMP_Text template = titleText;
+        template ??= summaryText;
+        template ??= languageValueText;
+        template ??= FindFallbackTemplateText();
+
+        languagePrevBtn = EnsureTitleBtn(windowRoot, "LanguagePrevBtn", template, "<",
+                                         new Vector2(0.70f, 0.74f), new Vector2(0.80f, 0.82f),
+                                         new Color(0.24f, 0.24f, 0.24f, 0.92f));
+        languageNextBtn = EnsureTitleBtn(windowRoot, "LanguageNextBtn", template, ">",
+                                         new Vector2(0.82f, 0.74f), new Vector2(0.92f, 0.82f),
+                                         new Color(0.24f, 0.24f, 0.24f, 0.92f));
+
+        if (languageBtn != null && languageBtn != languagePrevBtn && languageBtn != languageNextBtn)
+            languageBtn.gameObject.SetActive(false);
     }
 
     private void EnsureMetaUnlockButton()
@@ -792,7 +842,8 @@ public class StartSettingsPanel : BaseUI
                sfxValueText != null &&
                muteValueText != null &&
                autoSaveValueText != null &&
-               languageBtn != null &&
+               languagePrevBtn != null &&
+               languageNextBtn != null &&
                resolutionPrevBtn != null &&
                resolutionNextBtn != null &&
                fullscreenBtn != null &&
@@ -807,6 +858,8 @@ public class StartSettingsPanel : BaseUI
 
     private bool EnsureBindings()
     {
+        EnsureLanguageStepperButtons();
+        EnsureMetaUnlockButton();
         if (HasAllBindings())
         {
             _loggedMissingBindings = false;
@@ -820,6 +873,8 @@ public class StartSettingsPanel : BaseUI
         }
 
         BuildRuntimeUiIfNeeded(FindFallbackTemplateText());
+        EnsureLanguageStepperButtons();
+        EnsureMetaUnlockButton();
         if (HasAllBindings())
         {
             _loggedMissingBindings = false;

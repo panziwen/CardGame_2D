@@ -35,6 +35,9 @@ public partial class SaveSystemClass
             CurGameSaveData.PlayerSaveData               = PlayerSaveData;
             CurGameSaveData.NpcSaveData                  = NpcSaveData;
             GameSetting.EnsureValid();
+            CurGameSaveData.PublicDicePool               ??= new List<DiceInHand>();
+            PlayerSaveData.DiceInHand                    ??= new List<DiceInHand>();
+            NpcSaveData.DiceInHand                       ??= new List<DiceInHand>();
             EnsureDiceListValid(CurGameSaveData.PublicDicePool);
             EnsureDiceListValid(PlayerSaveData.DiceInHand);
             EnsureDiceListValid(NpcSaveData.DiceInHand);

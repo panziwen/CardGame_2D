@@ -155,7 +155,9 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 Close(SceneInterfacePanel.BettingRaise);
                 Close(SceneInterfacePanel.DicePanel);
                 Close(SceneInterfacePanel.MagicJokerPanel);
-                EnsureSettingsPanelRuntime()?.Show();
+                var scene = ResolveSceneForEscapeShortcut();
+                var openSystemPageByDefault = scene != AppScene.Game;
+                EnsureSettingsPanelRuntime()?.ShowWithDefaultPage(openSystemPageByDefault);
                 settingsPanel?.RefreshView();
                 ApplyThemeToPanel(settingsPanel);
                 break;
@@ -320,23 +322,13 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 
     private void HandleEscapeOutsideGame()
     {
-        var startSettings = EnsureStartSettingsPanelRuntime();
-
         if (IsPanelActuallyOpen(settingsPanel))
-            Close(SceneInterfacePanel.SettingsPanel);
-
-        if (IsPanelActuallyOpen(startSettings))
         {
-            startSettings.Hide();
+            Close(SceneInterfacePanel.SettingsPanel);
             return;
         }
 
-        if (startSettings == null)
-            return;
-
-        startSettings.ApplySavedSettingsToRuntime();
-        startSettings.Show();
-        ApplyThemeToPanel(startSettings);
+        ShowPanel(SceneInterfacePanel.SettingsPanel);
     }
 
     private AppScene ResolveSceneForEscapeShortcut()
