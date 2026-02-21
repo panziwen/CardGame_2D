@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
@@ -652,6 +653,9 @@ public class BattleAnalyticsSystem : BaseSystem
     private int  _currentRoundPlayerDelta;
     private int  _currentRoundNpcDelta;
     private bool _autoContinueQueued;
+    private string _roundMetricsCsvPath = string.Empty;
+    private string _sessionMetricsCsvPath = string.Empty;
+    private bool _csvReady;
 
     private const int TriggerTopCount = 8;
     private const int ActionTopCount  = 8;
@@ -659,6 +663,7 @@ public class BattleAnalyticsSystem : BaseSystem
     public void Init(GameOperation gameOperation)
     {
         _gameOperation = gameOperation;
+        ConfigureCsvExport();
         EventListener();
     }
 
@@ -743,12 +748,138 @@ public class BattleAnalyticsSystem : BaseSystem
             map[key] = 1;
     }
 
+    private void ConfigureCsvExport()
+    {
+        _csvReady = false;
+        _roundMetricsCsvPath = string.Empty;
+        _sessionMetricsCsvPath = string.Empty;
+
+        var op = _gameOperation;
+        if (op == null || !op.EnableMetricsCsvExport)
+            return;
+
+        var dirName = string.IsNullOrWhiteSpace(op.MetricsCsvDirectoryName)
+                          ? "BattleMetrics"
+                          : op.MetricsCsvDirectoryName.Trim();
+        var prefix = string.IsNullOrWhiteSpace(op.MetricsCsvFilePrefix)
+                         ? "battle_metrics"
+                         : op.MetricsCsvFilePrefix.Trim();
+
+        var folder = Path.Combine(Application.persistentDataPath, dirName);
+        Directory.CreateDirectory(folder);
+        _roundMetricsCsvPath = Path.Combine(folder, $"{prefix}_round.csv");
+        _sessionMetricsCsvPath = Path.Combine(folder, $"{prefix}_session.csv");
+        _csvReady = true;
+    }
+
+    private void ExportRoundMetricsCsv()
+    {
+        if (!_csvReady) return;
+
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        var npc = ds?.NpcAtt;
+        var wp = ds?.WorldProgress;
+
+        var winner = "draw";
+        if (_currentRoundPlayerDelta > _currentRoundNpcDelta) winner = "player";
+        else if (_currentRoundNpcDelta > _currentRoundPlayerDelta) winner = "npc";
+
+        const string header =
+            "time,round,winner,chapter,stake,power,is_boss,ai_level,player_chips,npc_chips,player_delta,npc_delta,pot,turn_actions,skill_triggers";
+        var line = string.Join(",",
+                               Csv(DateTime.Now.ToString("O")),
+                               _sessionRoundCount.ToString(),
+                               Csv(winner),
+                               Mathf.Max(1, wp?.Chapter ?? 1).ToString(),
+                               Mathf.Max(0, wp?.CurrentStake ?? 0).ToString(),
+                               Mathf.Clamp(wp?.CurrentPower ?? 1, 1, 5).ToString(),
+                               (wp != null && wp.CurrentIsBoss ? "1" : "0"),
+                               Csv(wp?.CurrentAiLevel.ToString() ?? string.Empty),
+                               Mathf.Max(0, player?.Chips ?? 0).ToString(),
+                               Mathf.Max(0, npc?.Chips ?? 0).ToString(),
+                               _currentRoundPlayerDelta.ToString(),
+                               _currentRoundNpcDelta.ToString(),
+                               Mathf.Max(0, ds?.CurGameSaveData?.MainPot ?? 0).ToString(),
+                               Mathf.Max(0, _currentRoundTurnActions).ToString(),
+                               Mathf.Max(0, _currentRoundSkillTriggers).ToString());
+
+        AppendCsvLine(_roundMetricsCsvPath, header, line, append: _gameOperation?.MetricsCsvAppend ?? true);
+    }
+
+    private void ExportSessionMetricsCsv(string reason)
+    {
+        if (!_csvReady) return;
+
+        var rounds = Mathf.Max(1, _sessionRoundCount);
+        var playerWinRate = _playerRoundWinCount * 100f / rounds;
+        var npcWinRate = _npcRoundWinCount * 100f / rounds;
+        var drawRate = _drawRoundCount * 100f / rounds;
+        var avgActions = _sumRoundTurnActions / (float)rounds;
+        var avgTriggers = _sumRoundSkillTriggers / (float)rounds;
+        var avgPot = _sumRoundMainPot / (float)rounds;
+
+        var mp = DataStream.I?.MetaProgress;
+        const string header =
+            "time,reason,rounds,player_win,npc_win,draw,player_win_rate,npc_win_rate,draw_rate,avg_actions,avg_triggers,avg_pot,meta_selected,meta_settled,meta_win,meta_lose,meta_draw";
+        var line = string.Join(",",
+                               Csv(DateTime.Now.ToString("O")),
+                               Csv(reason),
+                               _sessionRoundCount.ToString(),
+                               _playerRoundWinCount.ToString(),
+                               _npcRoundWinCount.ToString(),
+                               _drawRoundCount.ToString(),
+                               playerWinRate.ToString("F2"),
+                               npcWinRate.ToString("F2"),
+                               drawRate.ToString("F2"),
+                               avgActions.ToString("F3"),
+                               avgTriggers.ToString("F3"),
+                               avgPot.ToString("F3"),
+                               Mathf.Max(0, mp?.TotalTableSelected ?? 0).ToString(),
+                               Mathf.Max(0, mp?.TotalTableSettled ?? 0).ToString(),
+                               Mathf.Max(0, mp?.TotalTableWin ?? 0).ToString(),
+                               Mathf.Max(0, mp?.TotalTableLose ?? 0).ToString(),
+                               Mathf.Max(0, mp?.TotalTableDraw ?? 0).ToString());
+
+        AppendCsvLine(_sessionMetricsCsvPath, header, line, append: _gameOperation?.MetricsCsvAppend ?? true);
+    }
+
+    private static string Csv(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        var escaped = value.Replace("\"", "\"\"");
+        var hasSpecial = escaped.Contains(",") || escaped.Contains("\"") || escaped.Contains("\n") || escaped.Contains("\r");
+        return hasSpecial ? $"\"{escaped}\"" : escaped;
+    }
+
+    private static void AppendCsvLine(string path, string header, string line, bool append)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        try
+        {
+            var exists = File.Exists(path);
+            if (!append || !exists)
+            {
+                File.WriteAllText(path, header + "\n" + line + "\n");
+                return;
+            }
+
+            File.AppendAllText(path, line + "\n");
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[BattleAnalytics] CSV export failed ({path}): {e.Message}");
+        }
+    }
+
     private void OnGameFlowEndRound()
     {
         ResolveRoundWinner();
         _sumRoundTurnActions   += _currentRoundTurnActions;
         _sumRoundSkillTriggers += _currentRoundSkillTriggers;
         _sumRoundMainPot       += Mathf.Max(0, DataStream.I?.CurGameSaveData?.MainPot ?? 0);
+        ExportRoundMetricsCsv();
 
         if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildRoundSummary());
@@ -839,6 +970,7 @@ public class BattleAnalyticsSystem : BaseSystem
         {
             if (op.EnableRoundMetricsLog)
                 Debug.Log(BuildSessionSummary());
+            ExportSessionMetricsCsv("max_rounds_reached");
             return;
         }
 
@@ -863,6 +995,7 @@ public class BattleAnalyticsSystem : BaseSystem
     {
         if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildSessionSummary());
+        ExportSessionMetricsCsv("back_to_world");
     }
 
     private string BuildSessionSummary()

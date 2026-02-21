@@ -14,8 +14,15 @@ public class DiceCell : OBJ, IPoolable
     private DiceAttribute  _diceAttribute;
     private Tween          _rollTween;
     private Tween          _previewTween;
+    private Tween          _valuePunchTween;
+    private Tween          _valueColorTween;
     private float          _rollTime = 1f;
     private Action<DiceCell> _onRollResolved;
+    private bool           _valueBgMissingLogged;
+    [SerializeField] private Color settleFlashColor = new(1f, 0.93f, 0.62f, 1f);
+    [SerializeField] private float settleFlashDuration = 0.16f;
+    [SerializeField] private float settlePunch = 0.22f;
+    [SerializeField] private float settlePunchDuration = 0.2f;
     public  Draggable2D    draggable2D;
     public  BelongTo       owner;
     public  DiceAttribute  DiceAttribute => _diceAttribute;
@@ -26,6 +33,8 @@ public class DiceCell : OBJ, IPoolable
         _diceAttribute = attribute;
         _onRollResolved = onRollResolved;
         _rollTime = Mathf.Max(0.35f, gameOperation != null ? gameOperation.DiceRollTime : 1f);
+        EnsureValueBgReference();
+        ApplyDiceTypeVisual();
         owner = _diceAttribute?.Owner == null
                     ? BelongTo.Public
                     : (_diceAttribute.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
@@ -87,6 +96,8 @@ public class DiceCell : OBJ, IPoolable
         {
             _curFace = _diceAttribute.GetValue();
             Refresh();
+            PlaySettleTextFx();
+            TryPlaySettleVfx();
             skill = _curFace?.DiceRollEnd();
         }
         else
@@ -126,6 +137,8 @@ public class DiceCell : OBJ, IPoolable
     protected override void FirstInit()
     {
         if (!spriteRenderer) spriteRenderer = GetComponent<SpriteRenderer>();
+        EnsureValueBgReference();
+        ApplyDiceTypeVisual();
     }
 
     private void Refresh()
@@ -136,12 +149,47 @@ public class DiceCell : OBJ, IPoolable
             value.text = 0.ToString();
     }
 
+    private void EnsureValueBgReference()
+    {
+        if (valueBg != null) return;
+
+        if (value != null)
+        {
+            var parent = value.transform.parent;
+            if (parent != null && parent.TryGetComponent<Image>(out var parentImage))
+                valueBg = parentImage;
+        }
+
+        if (valueBg == null && !_valueBgMissingLogged)
+        {
+            _valueBgMissingLogged = true;
+            Debug.LogWarning($"[DiceCell] Missing valueBg binding on {name}. Please bind DiceCell.valueBg in prefab.");
+        }
+    }
+
+    private void ApplyDiceTypeVisual()
+    {
+        if (valueBg == null || _diceAttribute == null) return;
+
+        var diceType = _diceAttribute.DiceType;
+        var sprite = ToolBag.GetDiceTypeSprite(diceType);
+        if (sprite == null) return;
+
+        valueBg.sprite = sprite;
+        valueBg.type = Image.Type.Simple;
+        valueBg.preserveAspect = true;
+    }
+
     private void StopRollTweens()
     {
         _rollTween?.Kill();
         _previewTween?.Kill();
+        _valuePunchTween?.Kill();
+        _valueColorTween?.Kill();
         _rollTween    = null;
         _previewTween = null;
+        _valuePunchTween = null;
+        _valueColorTween = null;
     }
 
     private void NotifyRollResolved()
@@ -149,5 +197,42 @@ public class DiceCell : OBJ, IPoolable
         var callback = _onRollResolved;
         _onRollResolved = null;
         callback?.Invoke(this);
+    }
+
+    private void PlaySettleTextFx()
+    {
+        if (!FxSwitch.AllowTextFx()) return;
+        if (value == null) return;
+
+        var rect = value.rectTransform;
+        rect.DOKill();
+        _valuePunchTween?.Kill();
+        _valueColorTween?.Kill();
+
+        rect.localScale = Vector3.one;
+        _valuePunchTween = rect.DOPunchScale(new Vector3(settlePunch, settlePunch, 0f),
+                                             Mathf.Max(0.01f, settlePunchDuration), 1, 0.2f);
+
+        var baseColor = value.color;
+        var duration = Mathf.Max(0.01f, settleFlashDuration);
+        var seq = DOTween.Sequence();
+        seq.Append(value.DOColor(settleFlashColor, duration * 0.5f));
+        seq.Append(value.DOColor(baseColor, duration * 0.5f));
+        _valueColorTween = seq;
+    }
+
+    private void TryPlaySettleVfx()
+    {
+        if (!FxSwitch.AllowVfx()) return;
+        var dataSet = ResolveFxDataSet();
+        if (dataSet == null || dataSet.FxDiceSettle == null) return;
+        EffectPool.Play(dataSet.FxDiceSettle, transform.position, Quaternion.identity, transform.parent);
+    }
+
+    private static AllGameUseDataSet ResolveFxDataSet()
+    {
+        if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
+            return manager.allGameUseDataSet;
+        return AllGameUseDataSet.I;
     }
 }

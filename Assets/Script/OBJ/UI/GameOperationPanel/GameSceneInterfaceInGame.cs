@@ -43,8 +43,13 @@ public class GameSceneInterfaceInGame : BaseUI
     private CanvasGroup _turnIndicatorCanvasGroup;
     private Tween       _turnIndicatorAlphaTween;
     private Tween       _turnIndicatorMoveTween;
+    private Tween       _turnPhasePulseTween;
+    private Tween       _turnTimeoutPulseTween;
     private bool        _loggedMissingTurnIndicatorBindings;
     private bool        _loggedMissingMagicDetailBindings;
+    private string      _lastTurnIndicatorPayload = string.Empty;
+    private int         _lastTurnTimeoutSecond = -1;
+    private GameState   _lastStreetStampState = GameState.NotStarted;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -68,6 +73,9 @@ public class GameSceneInterfaceInGame : BaseUI
         var phase = DataStream.I?.CurrentTurnPhase ?? TurnPhaseExternal.None;
         BetDis?.ApplyPhaseVisibility(state, phase, true);
         EnsureUiBindings();
+        _lastTurnIndicatorPayload = string.Empty;
+        _lastTurnTimeoutSecond = -1;
+        _lastStreetStampState = GameState.NotStarted;
         RefreshData();
         UIRuntimeTheme.ApplyPanelTheme(transform);
     }
@@ -96,6 +104,7 @@ public class GameSceneInterfaceInGame : BaseUI
 
     public override void OnSceneExit()
     {
+        StopTextFeedbackTweens();
         StopTurnIndicatorTweens();
         base.OnSceneExit();
         if (GlobalUIManager?.magicJokerPanel != null && GlobalUIManager.magicJokerPanel.IsOpen)
@@ -108,8 +117,7 @@ public class GameSceneInterfaceInGame : BaseUI
         if (betting?.self != null)
             betting.self.onClick.RemoveListener(BettingEvent);
 
-        if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
-            ds.EventCenter.OnPhaseCompleted.RemoveListener(DisableDiceBtn);
+        GlobalEventCenter.OnPhaseCompleted.RemoveListener(DisableDiceBtn);
     }
 
     private void InitBtn()
@@ -122,7 +130,7 @@ public class GameSceneInterfaceInGame : BaseUI
         betting.self.onClick.AddListener(BettingEvent);
         GlobalEventCenter.OnPhaseCompleted.RemoveListener(DisableDiceBtn);
         GlobalEventCenter.OnPhaseCompleted.AddListener(DisableDiceBtn);
-        DisableDiceBtn();
+        RefreshDiceBtn();
         RefreshMagicBtn();
         RefreshBettingBtn();
     }
@@ -134,6 +142,7 @@ public class GameSceneInterfaceInGame : BaseUI
         BetDis.Refresh();
         PlayerIcon.RefreshData();
         NpcIcon.RefreshData();
+        RefreshDiceBtn();
         RefreshMagicBtn();
         RefreshBettingBtn();
         RefreshTurnIndicator();
@@ -189,12 +198,11 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void DiceEvent()
     {
-        var player = DataStream.I?.PlayerAtt;
-        if (player == null) return;
-        if (dice == null || dice.self == null) return;
-        if (!dice.self.enabled || !dice.self.interactable) return;
-        if (player.HasUsedDice) return;
-        if (player.dicePackger == null || player.dicePackger.Count == 0) return;
+        if (!CanOpenDicePanel())
+        {
+            RefreshDiceBtn();
+            return;
+        }
 
         if (GlobalUIManager.dicePanel.IsOpen)
         {
@@ -288,6 +296,19 @@ public class GameSceneInterfaceInGame : BaseUI
         dice.self.enabled = false;
     }
 
+    private bool CanOpenDicePanel()
+    {
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        if (player == null || dice == null || dice.self == null) return false;
+        if (ds.CurrentTurnPhase != TurnPhaseExternal.Dice) return false;
+        if (!ds.IsCurrentTurnActor(player)) return false;
+        if (player.HasUsedDice) return false;
+        if (player.ActionType is ActionType.Fold or ActionType.AllIn) return false;
+        if (player.dicePackger == null || player.dicePackger.Count == 0) return false;
+        return true;
+    }
+
     private bool CanOpenBettingPanel()
     {
         var player = DataStream.I?.PlayerAtt;
@@ -309,6 +330,16 @@ public class GameSceneInterfaceInGame : BaseUI
             GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
     }
 
+    private void RefreshDiceBtn()
+    {
+        if (dice == null || dice.self == null) return;
+        var canUse = CanOpenDicePanel();
+        dice.self.interactable = canUse;
+        dice.self.enabled      = canUse;
+        if (!canUse && GlobalUIManager.dicePanel.IsOpen)
+            GlobalUIManager.Close(SceneInterfacePanel.DicePanel);
+    }
+
     private void RefreshTurnIndicator()
     {
         var ds = DataStream.I;
@@ -321,12 +352,16 @@ public class GameSceneInterfaceInGame : BaseUI
         var street = BuildStreetLabel(state);
         var phaseLabel = BuildPhaseLabel(phase);
         var stateLabel = BuildStateLabel(state);
+        var changed = false;
 
         if (compactTurnIndicator)
         {
+            var payload = $"{street} | {phaseLabel} | {actor}";
+            changed = !string.Equals(_lastTurnIndicatorPayload, payload, System.StringComparison.Ordinal);
+            _lastTurnIndicatorPayload = payload;
             if (turnPhaseText != null)
             {
-                turnPhaseText.text = $"{street} | {phaseLabel} | {actor}";
+                turnPhaseText.text = payload;
                 turnPhaseText.raycastTarget = false;
             }
             if (turnActorText != null)
@@ -336,6 +371,9 @@ public class GameSceneInterfaceInGame : BaseUI
         }
         else
         {
+            var payload = $"Street: {street} | Phase: {phaseLabel} | Actor: {actor} | State: {stateLabel}";
+            changed = !string.Equals(_lastTurnIndicatorPayload, payload, System.StringComparison.Ordinal);
+            _lastTurnIndicatorPayload = payload;
             if (turnPhaseText != null)
             {
                 turnPhaseText.text = $"Street: {street} | Phase: {phaseLabel}";
@@ -365,6 +403,14 @@ public class GameSceneInterfaceInGame : BaseUI
             }
         }
 
+        if (changed)
+        {
+            PlayTurnPhaseTextFeedback();
+            TryPlayTurnPhaseVfx();
+        }
+
+        TryPlayStreetStamp(state);
+
         UpdateTurnIndicatorVisibility(state, phase);
         BetDis?.ApplyPhaseVisibility(state, phase);
     }
@@ -376,6 +422,7 @@ public class GameSceneInterfaceInGame : BaseUI
         {
             if (turnTimeoutText.gameObject.activeSelf)
                 turnTimeoutText.gameObject.SetActive(false);
+            _lastTurnTimeoutSecond = -1;
             return;
         }
 
@@ -392,6 +439,15 @@ public class GameSceneInterfaceInGame : BaseUI
                                 ratio <= 0.5f ? turnTimeoutWarningColor :
                                 turnTimeoutNormalColor;
         turnTimeoutText.raycastTarget = false;
+
+        if (seconds != _lastTurnTimeoutSecond)
+        {
+            _lastTurnTimeoutSecond = seconds;
+            if (ratio <= 0.5f)
+                PlayTurnTimeoutTextFeedback(ratio);
+            if (ratio <= 0.25f)
+                TryPlayTurnTimeoutWarningVfx();
+        }
     }
 
     private void RefreshMagicDetail()
@@ -561,10 +617,6 @@ public class GameSceneInterfaceInGame : BaseUI
 
         return state switch
         {
-            GameState.DealHoleCards => false,
-            GameState.DealFlop => false,
-            GameState.DealTurn => false,
-            GameState.DealRiver => false,
             GameState.Showdown => false,
             GameState.EndRound => false,
             _ => true
@@ -597,6 +649,112 @@ public class GameSceneInterfaceInGame : BaseUI
             _turnIndicatorMoveTween.Kill();
             _turnIndicatorMoveTween = null;
         }
+    }
+
+    private void StopTextFeedbackTweens()
+    {
+        if (_turnPhasePulseTween != null)
+        {
+            _turnPhasePulseTween.Kill();
+            _turnPhasePulseTween = null;
+        }
+
+        if (_turnTimeoutPulseTween != null)
+        {
+            _turnTimeoutPulseTween.Kill();
+            _turnTimeoutPulseTween = null;
+        }
+    }
+
+    private void PlayTurnPhaseTextFeedback()
+    {
+        if (!FxSwitch.AllowTextFx()) return;
+        if (turnPhaseText == null) return;
+        _turnPhasePulseTween?.Kill();
+        PulseText(turnPhaseText, 0.16f, 0.2f);
+        FlashText(turnPhaseText, new Color(0.76f, 0.92f, 1f, 1f), 0.18f);
+    }
+
+    private void PlayTurnTimeoutTextFeedback(float ratio)
+    {
+        if (!FxSwitch.AllowTextFx()) return;
+        if (turnTimeoutText == null) return;
+        _turnTimeoutPulseTween?.Kill();
+        var punch = ratio <= 0.25f ? 0.24f : 0.16f;
+        var dur   = ratio <= 0.25f ? 0.24f : 0.16f;
+        PulseText(turnTimeoutText, punch, dur);
+    }
+
+    private void TryPlayTurnPhaseVfx()
+    {
+        var dataSet = ResolveFxDataSet();
+        if (dataSet == null || dataSet.FxTurnPhaseChange == null) return;
+        if (turnPhaseText == null) return;
+        EffectPool.PlayAttached(dataSet.FxTurnPhaseChange, turnPhaseText.transform, Vector3.zero, Quaternion.identity);
+    }
+
+    private void TryPlayTurnTimeoutWarningVfx()
+    {
+        var dataSet = ResolveFxDataSet();
+        if (dataSet == null || dataSet.FxTurnTimeoutWarning == null) return;
+        if (turnTimeoutText == null) return;
+        EffectPool.PlayAttached(dataSet.FxTurnTimeoutWarning, turnTimeoutText.transform, Vector3.zero, Quaternion.identity);
+    }
+
+    private AllGameUseDataSet ResolveFxDataSet()
+    {
+        if (GlobalUIManager != null && GlobalUIManager.allGameUseDataSet != null)
+            return GlobalUIManager.allGameUseDataSet;
+        if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
+            return manager.allGameUseDataSet;
+        return AllGameUseDataSet.I;
+    }
+
+    private static void PulseText(TMP_Text text, float punch, float duration)
+    {
+        if (text == null) return;
+        var rect = text.rectTransform;
+        rect.DOKill();
+        rect.localScale = Vector3.one;
+        rect.DOPunchScale(new Vector3(punch, punch, 0f), duration, 1, 0.2f);
+    }
+
+    private static void FlashText(TMP_Text text, Color flashColor, float duration)
+    {
+        if (text == null) return;
+        text.DOKill();
+        var baseColor = text.color;
+        var sequence = DOTween.Sequence();
+        sequence.Append(text.DOColor(flashColor, duration * 0.5f));
+        sequence.Append(text.DOColor(baseColor, duration * 0.5f));
+    }
+
+    private void TryPlayStreetStamp(GameState state)
+    {
+        if (state == _lastStreetStampState) return;
+        _lastStreetStampState = state;
+
+        if (!IsStreetStampState(state)) return;
+
+        if (turnPhaseText != null && FxSwitch.AllowTextFx())
+        {
+            PulseText(turnPhaseText, 0.28f, 0.24f);
+            FlashText(turnPhaseText, new Color(1f, 0.93f, 0.66f, 1f), 0.2f);
+        }
+
+        var dataSet = ResolveFxDataSet();
+        if (dataSet == null || dataSet.FxStreetStamp == null) return;
+
+        if (turnPhaseText != null)
+            EffectPool.PlayAttached(dataSet.FxStreetStamp, turnPhaseText.transform, Vector3.zero, Quaternion.identity);
+    }
+
+    private static bool IsStreetStampState(GameState state)
+    {
+        return state is GameState.DealFlop
+            or GameState.DealTurn
+            or GameState.DealRiver
+            or GameState.Showdown;
     }
 
     private static string BuildStreetLabel(GameState state)

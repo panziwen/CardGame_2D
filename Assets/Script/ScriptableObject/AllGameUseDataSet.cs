@@ -8,6 +8,7 @@ using UnityEngine;
 public class AllGameUseDataSet : CusScriptableObject
 {
     private static                     AllGameUseDataSet         _instance;
+    [NonSerialized] private Dictionary<DiceType, Sprite> _diceTypeSpriteLookup = new();
     [FoldoutGroup("OBJ")]       public CardCell                  Card;
     [FoldoutGroup("OBJ")]       public DiceCell                  Dice;
     [FoldoutGroup("OBJ")]       public TableView                 Table;
@@ -23,10 +24,23 @@ public class AllGameUseDataSet : CusScriptableObject
     [FoldoutGroup("FX")]        public GameObject                FxJokerCardPlayed;
     [FoldoutGroup("FX")]        public GameObject                FxDiceSkill;
     [FoldoutGroup("FX")]        public GameObject                FxBettingAction;
+    [FoldoutGroup("FX")]        public GameObject                FxBettingAllIn;
+    [FoldoutGroup("FX")]        public GameObject                FxBettingFold;
     [FoldoutGroup("FX")]        public GameObject                FxBurnCard;
+    [FoldoutGroup("FX")]        public GameObject                FxTurnPhaseChange;
+    [FoldoutGroup("FX")]        public GameObject                FxTurnTimeoutWarning;
+    [FoldoutGroup("FX")]        public GameObject                FxRoundVictory;
+    [FoldoutGroup("FX")]        public GameObject                FxRoundDefeat;
+    [FoldoutGroup("FX")]        public GameObject                FxRoundDraw;
+    [FoldoutGroup("FX")]        public GameObject                FxCardDealTrail;
+    [FoldoutGroup("FX")]        public GameObject                FxCardFlipFlash;
+    [FoldoutGroup("FX")]        public GameObject                FxDiceSettle;
+    [FoldoutGroup("FX")]        public GameObject                FxStreetStamp;
 
     [FoldoutGroup("Sprite")] public Sprite NorNPC;
     [FoldoutGroup("Sprite")] public Sprite Boss;
+    [FoldoutGroup("Dice")] public List<DiceTypeSpriteData> DiceTypeSprites = new();
+    [FoldoutGroup("Dice")] public Sprite DiceTypeFallbackSprite;
 
     public static AllGameUseDataSet I
     {
@@ -43,5 +57,52 @@ public class AllGameUseDataSet : CusScriptableObject
     {
         public string    Name;
         public Character Prefab;
+    }
+
+    [Serializable]
+    public class DiceTypeSpriteData
+    {
+        public DiceType DiceType;
+        public Sprite   Sprite;
+    }
+
+    public Sprite GetDiceTypeSprite(DiceType diceType)
+    {
+        EnsureDiceTypeSpriteLookup();
+        if (_diceTypeSpriteLookup.TryGetValue(diceType, out var sprite) && sprite != null)
+            return sprite;
+        return DiceTypeFallbackSprite;
+    }
+
+    private void OnEnable()
+    {
+        RebuildDiceTypeSpriteLookup();
+    }
+
+    private void OnValidate()
+    {
+        RebuildDiceTypeSpriteLookup();
+    }
+
+    private void EnsureDiceTypeSpriteLookup()
+    {
+        if (_diceTypeSpriteLookup == null || _diceTypeSpriteLookup.Count == 0)
+            RebuildDiceTypeSpriteLookup();
+    }
+
+    public void RebuildDiceTypeSpriteLookup()
+    {
+        _diceTypeSpriteLookup ??= new Dictionary<DiceType, Sprite>();
+        _diceTypeSpriteLookup.Clear();
+
+        if (DiceTypeSprites == null || DiceTypeSprites.Count == 0)
+            return;
+
+        for (var i = 0; i < DiceTypeSprites.Count; i++)
+        {
+            var entry = DiceTypeSprites[i];
+            if (entry == null || entry.Sprite == null) continue;
+            _diceTypeSpriteLookup[entry.DiceType] = entry.Sprite;
+        }
     }
 }

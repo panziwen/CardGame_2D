@@ -98,11 +98,38 @@ MonoBehaviour:
     Prefab: {fileID: -2410353411162175921, guid: fe4679a62a6a5be489cb358d386c4d43, type: 3}
   CharacterSelectBase: {fileID: -8276375790746211008, guid: 73b94e5d300d04443af954ae169a74e2, type: 3}
   CharacterTableBase: {fileID: 4390902980090102170, guid: 57b1f6f4ebcf7e24290c3663b3507f93, type: 3}
-  FxCardPlayed: {fileID: 0}
-  FxMagicCardPlayed: {fileID: 0}
-  FxJokerCardPlayed: {fileID: 0}
-  FxDiceSkill: {fileID: 0}
-  FxBettingAction: {fileID: 0}
-  FxBurnCard: {fileID: 0}
+  FxCardPlayed: {fileID: 1359336095794617879, guid: f99f1158fe46939458b0f2fdd11b1a3c, type: 3}
+  FxMagicCardPlayed: {fileID: 8646142388115411565, guid: 0c5ebf5cf1dc0bf48996529a2eb8b0e1, type: 3}
+  FxJokerCardPlayed: {fileID: 8932735578132466863, guid: 63bbd35456f4bff4098ce2fbddbee994, type: 3}
+  FxDiceSkill: {fileID: 3365086454761814348, guid: 3d6aec694615cb149982361b26411bdd, type: 3}
+  FxBettingAction: {fileID: 8386548374591141443, guid: 87155bcb002a4fb44a08bcb7e55467e4, type: 3}
+  FxBettingAllIn: {fileID: 584867613658983649, guid: 855f67629854fa949871a1a3832b2113, type: 3}
+  FxBettingFold: {fileID: 841119695022283399, guid: db3e3b93abb14524e83e849ae7ecaf1e, type: 3}
+  FxBurnCard: {fileID: 774288917903937656, guid: ac586b22096323c4b80807a6eba0d52a, type: 3}
+  FxTurnPhaseChange: {fileID: 8112853369154914536, guid: ea341dad07d07b94eac36211e8c67c39, type: 3}
+  FxTurnTimeoutWarning: {fileID: 8368408645292406821, guid: 7252e5f9aabe8464499ed807726bcc51, type: 3}
+  FxRoundVictory: {fileID: 2865127875744037579, guid: 0ef4f94c3161b96428bade19100dc1e9, type: 3}
+  FxRoundDefeat: {fileID: 8593211346993729008, guid: cf150b0392c42a24b820bd5d3921c772, type: 3}
+  FxRoundDraw: {fileID: 6606630997230909882, guid: 07d428aa9dd70f34c91aeb45dcb08e84, type: 3}
+  FxCardDealTrail: {fileID: 3184953005903129120, guid: 8c8d1eab84817f04391f0414208692fe, type: 3}
+  FxCardFlipFlash: {fileID: 5393334110405589949, guid: 10906ddd352550a4292f0438ed690bba, type: 3}
+  FxDiceSettle: {fileID: 8848310697420507613, guid: 1bfa22ceb03f39643b880840b8c9e3af, type: 3}
+  FxStreetStamp: {fileID: 1151783035939284361, guid: 47036295b93aa5949bf3377aff2cee5a, type: 3}
   NorNPC: {fileID: 21300000, guid: 496ad2b9dfe7a254cad567cbb5cd017e, type: 3}
   Boss: {fileID: 21300000, guid: 244dfadd5c08514458eb451e5dffe033, type: 3}
+  DiceTypeSprites:
+  - DiceType: 0
+    Sprite: {fileID: -468008307, guid: ac194e6f1566176428028dca28dda90d, type: 3}
+  - DiceType: 1
+    Sprite: {fileID: 1722765954, guid: ac194e6f1566176428028dca28dda90d, type: 3}
+  - DiceType: 2
+    Sprite: {fileID: 1334886899, guid: ac194e6f1566176428028dca28dda90d, type: 3}
+  - DiceType: 3
+    Sprite: {fileID: -1143299603, guid: ac194e6f1566176428028dca28dda90d, type: 3}
+  - DiceType: 4
+    Sprite: {fileID: 897768411, guid: ac194e6f1566176428028dca28dda90d, type: 3}
+  - DiceType: 5
+    Sprite: {fileID: 325833358, guid: ac194e6f1566176428028dca28dda90d, type: 3}
+  - DiceType: 6
+    Sprite: {fileID: 1817790220, guid: ac194e6f1566176428028dca28dda90d, type: 3}
+  DiceTypeFallbackSprite: {fileID: 1722765954, guid: ac194e6f1566176428028dca28dda90d, type: 3}

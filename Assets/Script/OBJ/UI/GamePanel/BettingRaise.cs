@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class BettingRaise : BaseUI
 {
@@ -8,6 +9,9 @@ public class BettingRaise : BaseUI
     [SerializeField] private TMP_Text txt;
     [SerializeField] private TitleBtn Add;
     [SerializeField] private TitleBtn Sub;
+    [SerializeField] private TitleBtn QuickAdd10;
+    [SerializeField] private TitleBtn QuickAdd50;
+    [SerializeField] private TitleBtn QuickAdd100;
     [SerializeField] private TitleBtn Confirm;
     [SerializeField] private TitleBtn Back;
 
@@ -47,14 +51,13 @@ public class BettingRaise : BaseUI
     protected override void Init()
     {
         base.Init();
-        Add.self.onClick.RemoveListener(AddEvent);
-        Sub.self.onClick.RemoveListener(SubEvent);
-        Confirm.self.onClick.RemoveListener(ConfirmEvent);
-        Back.self.onClick.RemoveListener(BackEvent);
-        Add.self.onClick.AddListener(AddEvent);
-        Sub.self.onClick.AddListener(SubEvent);
-        Confirm.self.onClick.AddListener(ConfirmEvent);
-        Back.self.onClick.AddListener(BackEvent);
+        RebindButton(Add, AddEvent);
+        RebindButton(Sub, SubEvent);
+        RebindButton(QuickAdd10, QuickAdd10Event);
+        RebindButton(QuickAdd50, QuickAdd50Event);
+        RebindButton(QuickAdd100, QuickAdd100Event);
+        RebindButton(Confirm, ConfirmEvent);
+        RebindButton(Back, BackEvent);
         SetBet();
     }
 
@@ -91,6 +94,18 @@ public class BettingRaise : BaseUI
     {
         if (!CanRaiseNow()) return;
         _curBet = Mathf.Max(_minBet, _curBet - _minBet);
+        UpdateRaiseUI();
+    }
+
+    private void QuickAdd10Event() => QuickAddEvent(10);
+    private void QuickAdd50Event() => QuickAddEvent(50);
+    private void QuickAdd100Event() => QuickAddEvent(100);
+
+    private void QuickAddEvent(int amount)
+    {
+        if (!CanRaiseNow()) return;
+        var maxRaise = GetMaxRaiseAmount();
+        _curBet = Mathf.Min(maxRaise, _curBet + amount);
         UpdateRaiseUI();
     }
 
@@ -132,6 +147,13 @@ public class BettingRaise : BaseUI
             Add.self.interactable = _curBet + _minBet <= maxRaise;
         if (Sub?.self != null)
             Sub.self.interactable = _curBet - _minBet >= _minBet;
+        var canQuickAdd = _curBet < maxRaise;
+        if (QuickAdd10?.self != null)
+            QuickAdd10.self.interactable = canQuickAdd;
+        if (QuickAdd50?.self != null)
+            QuickAdd50.self.interactable = canQuickAdd;
+        if (QuickAdd100?.self != null)
+            QuickAdd100.self.interactable = canQuickAdd;
         if (Confirm?.self != null)
             Confirm.self.interactable = _curBet > 0;
 
@@ -199,5 +221,14 @@ public class BettingRaise : BaseUI
         if (_loggedMissingRaiseSummaryBinding) return;
         _loggedMissingRaiseSummaryBinding = true;
         Debug.LogError("[BettingRaise] Missing raise hint bindings. Runtime UI creation/layout is disabled.");
+    }
+
+    private static void RebindButton(TitleBtn btn, UnityAction action)
+    {
+        if (btn?.self == null)
+            return;
+
+        btn.self.onClick.RemoveListener(action);
+        btn.self.onClick.AddListener(action);
     }
 }

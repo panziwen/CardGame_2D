@@ -34,6 +34,10 @@ public class SkillVfxSystem : BaseSystem
         GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
         GlobalEventCenter.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
         GlobalEventCenter.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
+        GlobalEventCenter.OnTurnStart.RemoveListener(OnTurnStart);
+        GlobalEventCenter.OnTurnStart.AddListener(OnTurnStart);
+        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
     }
 
     private void OnSkillTrigger(SkillTriggerContext context)
@@ -65,6 +69,10 @@ public class SkillVfxSystem : BaseSystem
                 return _allGameUseDataSet.FxDiceSkill;
 
             case TriggerTiming.OnBettingAction:
+                if (context.BettingAction == ActionType.AllIn && _allGameUseDataSet.FxBettingAllIn != null)
+                    return _allGameUseDataSet.FxBettingAllIn;
+                if (context.BettingAction == ActionType.Fold && _allGameUseDataSet.FxBettingFold != null)
+                    return _allGameUseDataSet.FxBettingFold;
                 return _allGameUseDataSet.FxBettingAction;
 
             case TriggerTiming.OnBurnCard:
@@ -113,6 +121,36 @@ public class SkillVfxSystem : BaseSystem
         return false;
     }
 
+    private void OnTurnStart()
+    {
+        if (_allGameUseDataSet == null) return;
+        var prefab = _allGameUseDataSet.FxTurnPhaseChange;
+        if (prefab == null) return;
+        if (!TryResolveTurnStartEmitTransform(out var position, out var parent))
+            return;
+        EffectPool.Play(prefab, position, Quaternion.identity, parent);
+    }
+
+    private void OnGameFlowEndRound()
+    {
+        if (_allGameUseDataSet == null || DataStream.I == null) return;
+        var wp = DataStream.I.WorldProgress;
+        if (wp == null) return;
+
+        GameObject prefab;
+        if (wp.LastBattleDraw)
+            prefab = _allGameUseDataSet.FxRoundDraw;
+        else if (wp.LastBattlePlayerWin)
+            prefab = _allGameUseDataSet.FxRoundVictory;
+        else
+            prefab = _allGameUseDataSet.FxRoundDefeat;
+
+        if (prefab == null) return;
+        if (!TryResolveRoundResultEmitTransform(out var position, out var parent))
+            return;
+        EffectPool.Play(prefab, position, Quaternion.identity, parent);
+    }
+
     private void OnPublicJokerTriggered(JokerKind kind)
     {
         if (_allGameUseDataSet == null) return;
@@ -143,6 +181,72 @@ public class SkillVfxSystem : BaseSystem
             var camera = Camera.main;
             var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
             position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.55f, dist));
+            position.z = 0f;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryResolveTurnStartEmitTransform(out Vector3 position, out Transform parent)
+    {
+        position = Vector3.zero;
+        parent   = null;
+
+        var actor = DataStream.I?.CurrentTurnActor;
+        if (actor?.Self != null)
+        {
+            position = actor.Self.transform.position;
+            parent   = actor.Self.transform.parent;
+            return true;
+        }
+
+        if (GlobalUIManager.TryGetExisting(out var ui) && ui?.gamePanel_InGame != null)
+        {
+            position = ui.gamePanel_InGame.transform.position;
+            parent   = ui.gamePanel_InGame.transform;
+            return true;
+        }
+
+        if (Camera.main != null)
+        {
+            var camera = Camera.main;
+            var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
+            position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.86f, dist));
+            position.z = 0f;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryResolveRoundResultEmitTransform(out Vector3 position, out Transform parent)
+    {
+        position = Vector3.zero;
+        parent   = null;
+
+        if (GlobalUIManager.TryGetExisting(out var ui) && ui != null)
+        {
+            if (ui.continuePanel != null)
+            {
+                position = ui.continuePanel.transform.position;
+                parent   = ui.continuePanel.transform;
+                return true;
+            }
+
+            if (ui.gamePanel_InGame != null)
+            {
+                position = ui.gamePanel_InGame.transform.position;
+                parent   = ui.gamePanel_InGame.transform;
+                return true;
+            }
+        }
+
+        if (Camera.main != null)
+        {
+            var camera = Camera.main;
+            var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
+            position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, dist));
             position.z = 0f;
             return true;
         }

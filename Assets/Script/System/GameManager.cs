@@ -167,7 +167,18 @@ public class GameManager : CustomSingleton<GameManager>
         PoolManager.Prewarm(allGameUseDataSet.FxJokerCardPlayed, 4);
         PoolManager.Prewarm(allGameUseDataSet.FxDiceSkill,       6);
         PoolManager.Prewarm(allGameUseDataSet.FxBettingAction,   4);
+        PoolManager.Prewarm(allGameUseDataSet.FxBettingAllIn,    2);
+        PoolManager.Prewarm(allGameUseDataSet.FxBettingFold,     2);
         PoolManager.Prewarm(allGameUseDataSet.FxBurnCard,        2);
+        PoolManager.Prewarm(allGameUseDataSet.FxTurnPhaseChange, 4);
+        PoolManager.Prewarm(allGameUseDataSet.FxTurnTimeoutWarning, 2);
+        PoolManager.Prewarm(allGameUseDataSet.FxRoundVictory,    2);
+        PoolManager.Prewarm(allGameUseDataSet.FxRoundDefeat,     2);
+        PoolManager.Prewarm(allGameUseDataSet.FxRoundDraw,       2);
+        PoolManager.Prewarm(allGameUseDataSet.FxCardDealTrail,   8);
+        PoolManager.Prewarm(allGameUseDataSet.FxCardFlipFlash,   8);
+        PoolManager.Prewarm(allGameUseDataSet.FxDiceSettle,      8);
+        PoolManager.Prewarm(allGameUseDataSet.FxStreetStamp,     4);
 
         var globalUiManager = Object.FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
         if (globalUiManager == null)

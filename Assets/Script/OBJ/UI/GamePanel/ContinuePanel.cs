@@ -1,4 +1,5 @@
 using System.Collections;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 
@@ -16,6 +17,9 @@ public class ContinuePanel : BaseUI
     private Coroutine _autoContinueFailSafeCoroutine;
     private bool _roundEndListenerBound;
     private bool _loggedMissingRoundResultSummaryBinding;
+    private Tween _resultBodyTween;
+    private Tween _resultMetaTween;
+    private Tween _panelPunchTween;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -57,6 +61,7 @@ public class ContinuePanel : BaseUI
 
     private void CleanupRuntimeBindings()
     {
+        StopResultTweens();
         StopAutoContinueFailSafe();
         UnbindRoundEndListener();
 
@@ -89,6 +94,7 @@ public class ContinuePanel : BaseUI
         EnsureRuntimeLayout();
         StopAutoContinueFailSafe();
         RefreshRoundResult();
+        PlayRoundResultFeedback();
 
         if (DataStream.I != null && DataStream.I.CanContinueThisGame == false)
         {
@@ -222,5 +228,73 @@ public class ContinuePanel : BaseUI
     private static string FormatSigned(int value)
     {
         return value >= 0 ? $"+{value}" : value.ToString();
+    }
+
+    private void PlayRoundResultFeedback()
+    {
+        if (!FxSwitch.AllowTextFx()) return;
+        StopResultTweens();
+        if (roundResultTitle != null)
+        {
+            PulseText(roundResultTitle, 0.24f, 0.28f);
+            FlashText(roundResultTitle, new Color(1f, 0.96f, 0.72f, 1f), 0.2f);
+        }
+
+        if (roundResultBody != null)
+        {
+            _resultBodyTween = roundResultBody.rectTransform
+                .DOPunchScale(new Vector3(0.09f, 0.09f, 0f), 0.2f, 1, 0.2f);
+        }
+
+        if (roundResultMeta != null)
+        {
+            _resultMetaTween = roundResultMeta.rectTransform
+                .DOPunchScale(new Vector3(0.06f, 0.06f, 0f), 0.16f, 1, 0.18f);
+        }
+
+        if (transform is RectTransform panelRect)
+        {
+            _panelPunchTween = panelRect.DOPunchScale(new Vector3(0.04f, 0.04f, 0f), 0.24f, 1, 0.14f);
+        }
+    }
+
+    private void StopResultTweens()
+    {
+        if (_resultBodyTween != null)
+        {
+            _resultBodyTween.Kill();
+            _resultBodyTween = null;
+        }
+
+        if (_resultMetaTween != null)
+        {
+            _resultMetaTween.Kill();
+            _resultMetaTween = null;
+        }
+
+        if (_panelPunchTween != null)
+        {
+            _panelPunchTween.Kill();
+            _panelPunchTween = null;
+        }
+    }
+
+    private static void PulseText(TMP_Text text, float punch, float duration)
+    {
+        if (text == null) return;
+        var rect = text.rectTransform;
+        rect.DOKill();
+        rect.localScale = Vector3.one;
+        rect.DOPunchScale(new Vector3(punch, punch, 0f), duration, 1, 0.22f);
+    }
+
+    private static void FlashText(TMP_Text text, Color flashColor, float duration)
+    {
+        if (text == null) return;
+        text.DOKill();
+        var baseColor = text.color;
+        var sequence = DOTween.Sequence();
+        sequence.Append(text.DOColor(flashColor, duration * 0.5f));
+        sequence.Append(text.DOColor(baseColor, duration * 0.5f));
     }
 }

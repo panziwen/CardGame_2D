@@ -132,6 +132,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         }
 
         IsConcealedForPlayer = false;
+        TryPlayFlipFlashVfx();
         CardFont.FlipCardOne();
     }
 
@@ -363,6 +364,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private void SendCardUI()
     {
         _suppressDealAck = false;
+        TryPlayDealTrailVfx();
         if (box == null)
         {
             Debug.LogError($"CardCell {gameObject.name} (owner: {owner}) has no box assigned when calling SendCardUI. Waiting for box assignment.");
@@ -407,6 +409,29 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         var tween = OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, onArrived);
         if (tween == null)
             AckDealCheckOnce();
+    }
+
+    private void TryPlayDealTrailVfx()
+    {
+        if (!FxSwitch.AllowVfx()) return;
+        var dataSet = ResolveFxDataSet();
+        if (dataSet == null || dataSet.FxCardDealTrail == null) return;
+        EffectPool.PlayAttached(dataSet.FxCardDealTrail, transform, Vector3.zero, Quaternion.identity);
+    }
+
+    private void TryPlayFlipFlashVfx()
+    {
+        if (!FxSwitch.AllowVfx()) return;
+        var dataSet = ResolveFxDataSet();
+        if (dataSet == null || dataSet.FxCardFlipFlash == null) return;
+        EffectPool.PlayAttached(dataSet.FxCardFlipFlash, transform, Vector3.zero, Quaternion.identity);
+    }
+
+    private static AllGameUseDataSet ResolveFxDataSet()
+    {
+        if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
+            return manager.allGameUseDataSet;
+        return AllGameUseDataSet.I;
     }
 
     public void OnSpawnedFromPool()

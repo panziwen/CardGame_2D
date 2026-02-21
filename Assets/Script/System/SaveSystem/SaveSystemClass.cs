@@ -3,6 +3,176 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
+public enum HeadsUpSettlementWinner
+{
+    Draw = 0,
+    Player,
+    Npc
+}
+
+public struct HeadsUpSettlementResult
+{
+    public int TotalPot;
+    public int ContestedPot;
+    public int RefundToPlayer;
+    public int RefundToNpc;
+    public int PlayerPayout;
+    public int NpcPayout;
+    public HeadsUpSettlementWinner Winner;
+}
+
+public static class SettlementMath
+{
+    public static HeadsUpSettlementResult ResolveHeadsUp(
+        int totalPot,
+        int playerContribution,
+        int npcContribution,
+        int playerScore,
+        int npcScore,
+        bool playerIsDealer)
+    {
+        var safeTotalPot = Mathf.Max(0, totalPot);
+        var safePlayerContrib = Mathf.Max(0, playerContribution);
+        var safeNpcContrib = Mathf.Max(0, npcContribution);
+
+        var result = new HeadsUpSettlementResult
+        {
+            TotalPot = safeTotalPot,
+            Winner = HeadsUpSettlementWinner.Draw
+        };
+
+        var unmatched = Mathf.Min(Mathf.Abs(safePlayerContrib - safeNpcContrib), safeTotalPot);
+        if (unmatched > 0)
+        {
+            if (safePlayerContrib > safeNpcContrib)
+                result.RefundToPlayer = unmatched;
+            else
+                result.RefundToNpc = unmatched;
+        }
+
+        var contestedPot = Mathf.Max(0, safeTotalPot - unmatched);
+        result.ContestedPot = contestedPot;
+
+        if (contestedPot <= 0)
+            return result;
+
+        if (playerScore > npcScore)
+        {
+            result.PlayerPayout += contestedPot;
+            result.Winner = HeadsUpSettlementWinner.Player;
+        }
+        else if (npcScore > playerScore)
+        {
+            result.NpcPayout += contestedPot;
+            result.Winner = HeadsUpSettlementWinner.Npc;
+        }
+        else
+        {
+            var split = contestedPot / 2;
+            var odd = contestedPot % 2;
+            result.PlayerPayout += split;
+            result.NpcPayout += split;
+            if (odd > 0)
+            {
+                if (playerIsDealer)
+                    result.NpcPayout += odd;
+                else
+                    result.PlayerPayout += odd;
+            }
+
+            result.Winner = HeadsUpSettlementWinner.Draw;
+        }
+
+        return result;
+    }
+
+    public static bool RunSelfCheck(out string report)
+    {
+        var failures = new List<string>();
+
+        ValidateCase("player_win_no_unmatched",
+                     ResolveHeadsUp(100, 50, 50, 10, 1, false),
+                     expectedPlayer: 100,
+                     expectedNpc: 0,
+                     expectedRefundPlayer: 0,
+                     expectedRefundNpc: 0,
+                     expectedWinner: HeadsUpSettlementWinner.Player,
+                     failures: failures);
+
+        ValidateCase("npc_win_no_unmatched",
+                     ResolveHeadsUp(100, 50, 50, 1, 10, false),
+                     expectedPlayer: 0,
+                     expectedNpc: 100,
+                     expectedRefundPlayer: 0,
+                     expectedRefundNpc: 0,
+                     expectedWinner: HeadsUpSettlementWinner.Npc,
+                     failures: failures);
+
+        ValidateCase("draw_odd_chip_to_non_dealer",
+                     ResolveHeadsUp(101, 50, 51, 8, 8, true),
+                     expectedPlayer: 50,
+                     expectedNpc: 51,
+                     expectedRefundPlayer: 0,
+                     expectedRefundNpc: 0,
+                     expectedWinner: HeadsUpSettlementWinner.Draw,
+                     failures: failures);
+
+        ValidateCase("refund_and_win",
+                     ResolveHeadsUp(120, 80, 40, 9, 1, false),
+                     expectedPlayer: 80,
+                     expectedNpc: 0,
+                     expectedRefundPlayer: 40,
+                     expectedRefundNpc: 0,
+                     expectedWinner: HeadsUpSettlementWinner.Player,
+                     failures: failures);
+
+        ValidateCase("all_refund_no_contested",
+                     ResolveHeadsUp(40, 80, 40, 9, 1, false),
+                     expectedPlayer: 0,
+                     expectedNpc: 0,
+                     expectedRefundPlayer: 40,
+                     expectedRefundNpc: 0,
+                     expectedWinner: HeadsUpSettlementWinner.Draw,
+                     failures: failures);
+
+        if (failures.Count == 0)
+        {
+            report = "[SettlementMath] self-check passed (5/5).";
+            return true;
+        }
+
+        report = "[SettlementMath] self-check failed:\n" + string.Join("\n", failures);
+        return false;
+    }
+
+    private static void ValidateCase(
+        string caseName,
+        HeadsUpSettlementResult result,
+        int expectedPlayer,
+        int expectedNpc,
+        int expectedRefundPlayer,
+        int expectedRefundNpc,
+        HeadsUpSettlementWinner expectedWinner,
+        List<string> failures)
+    {
+        var ok = true;
+        if (result.PlayerPayout != expectedPlayer) ok = false;
+        if (result.NpcPayout != expectedNpc) ok = false;
+        if (result.RefundToPlayer != expectedRefundPlayer) ok = false;
+        if (result.RefundToNpc != expectedRefundNpc) ok = false;
+        if (result.Winner != expectedWinner) ok = false;
+
+        var paidTotal = result.PlayerPayout + result.NpcPayout + result.RefundToPlayer + result.RefundToNpc;
+        if (paidTotal != result.TotalPot) ok = false;
+
+        if (!ok)
+        {
+            failures.Add(
+                $"{caseName}: got payoutP={result.PlayerPayout}, payoutN={result.NpcPayout}, refundP={result.RefundToPlayer}, refundN={result.RefundToNpc}, winner={result.Winner}, total={result.TotalPot}");
+        }
+    }
+}
+
 public partial class SaveSystemClass
 {
     private static void MarkDirty()
@@ -206,48 +376,25 @@ public partial class SaveSystemClass
             foreach (var pair in SidePot)
                 sideTotal += Mathf.Max(0, pair.Value);
 
-            var totalPot      = Mathf.Max(0, MainPot + sideTotal);
-            var playerContrib = Mathf.Max(0, player.RoundContribution);
-            var npcContrib    = Mathf.Max(0, npc.RoundContribution);
+            var totalPot = Mathf.Max(0, MainPot + sideTotal);
+            var result = SettlementMath.ResolveHeadsUp(totalPot,
+                                                       player.RoundContribution,
+                                                       npc.RoundContribution,
+                                                       playerScore,
+                                                       npcScore,
+                                                       player.SelfSaveData.IsDealer);
 
-            // Heads-up all-in unmatched chips should be returned to the over-contributor.
-            var unmatched = Mathf.Min(Mathf.Abs(playerContrib - npcContrib), totalPot);
-            if (unmatched > 0)
-            {
-                var refundTarget = playerContrib > npcContrib ? player : npc;
-                refundTarget.Event.CharacterAddChips.Invoke(unmatched);
-                totalPot -= unmatched;
-                Debug.Log($"[Settlement] Unmatched all-in refund: {refundTarget.CharacterName} +{unmatched}");
-            }
+            if (result.RefundToPlayer > 0)
+                player.Event.CharacterAddChips.Invoke(result.RefundToPlayer);
+            if (result.RefundToNpc > 0)
+                npc.Event.CharacterAddChips.Invoke(result.RefundToNpc);
+            if (result.PlayerPayout > 0)
+                player.Event.CharacterAddChips.Invoke(result.PlayerPayout);
+            if (result.NpcPayout > 0)
+                npc.Event.CharacterAddChips.Invoke(result.NpcPayout);
 
-            Debug.Log($"[Settlement] score Player/Npc = {playerScore}/{npcScore}, pot={totalPot}");
-            if (totalPot > 0)
-            {
-                if (playerScore > npcScore)
-                {
-                    player.Event.CharacterAddChips.Invoke(totalPot);
-                    Debug.Log("[Settlement] Player wins");
-                }
-                else if (playerScore < npcScore)
-                {
-                    npc.Event.CharacterAddChips.Invoke(totalPot);
-                    Debug.Log("[Settlement] Npc wins");
-                }
-                else
-                {
-                    var splitAmount = totalPot / 2;
-                    var oddChip     = totalPot % 2;
-                    player.Event.CharacterAddChips.Invoke(splitAmount);
-                    npc.Event.CharacterAddChips.Invoke(splitAmount);
-                    if (oddChip > 0)
-                    {
-                        var oddWinner = player.SelfSaveData.IsDealer ? npc : player;
-                        oddWinner.Event.CharacterAddChips.Invoke(oddChip);
-                    }
-
-                    Debug.Log("[Settlement] Draw");
-                }
-            }
+            Debug.Log(
+                $"[Settlement] score Player/Npc={playerScore}/{npcScore}, totalPot={result.TotalPot}, contested={result.ContestedPot}, refundP/N={result.RefundToPlayer}/{result.RefundToNpc}, payoutP/N={result.PlayerPayout}/{result.NpcPayout}, winner={result.Winner}");
 
             MainPot = 0;
             var keys = SidePot.Keys.ToList();

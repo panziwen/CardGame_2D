@@ -201,6 +201,18 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
     public bool EnableRoundMetricsLog = true;
 
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
+    public bool EnableMetricsCsvExport = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
+    public bool MetricsCsvAppend = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
+    public string MetricsCsvDirectoryName = "BattleMetrics";
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
+    public string MetricsCsvFilePrefix = "battle_metrics";
+
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
     public bool EnableTurnTimeoutAutoAction = true;
 
@@ -212,6 +224,12 @@ public class GameOperation : CusScriptableObject
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
     public bool TurnTimeoutControlPlayerByAI = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/FX")]
+    public bool EnableVfx = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/FX")]
+    public bool EnableTextFx = true;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
     public int MaxChapterCount = 0;

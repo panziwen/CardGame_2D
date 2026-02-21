@@ -29,6 +29,9 @@ public class BetDis : BaseUI
     [SerializeField] private TMP_Text      skillToastText;
     [SerializeField] private float         skillToastDuration = 1.4f;
     [SerializeField] private int           skillToastMaxQueue = 10;
+    [SerializeField] private float         skillToastEnterDuration = 0.12f;
+    [SerializeField] private float         skillToastExitDuration = 0.1f;
+    [SerializeField] private float         skillToastLiftOffset = 12f;
     [Header("Phase Visibility")]
     [SerializeField] private bool          onlyShowInBettingPhase = true;
     [SerializeField] private bool          hideInShowdownAndEndRound = true;
@@ -39,6 +42,10 @@ public class BetDis : BaseUI
     private readonly Queue<string> _skillLines = new();
     private readonly Queue<string> _skillToastQueue = new();
     private Coroutine _skillToastRoutine;
+    private Tween _skillToastMoveTween;
+    private Tween _skillToastScaleTween;
+    private Vector2 _skillToastBasePos;
+    private bool _skillToastBasePosCached;
     private CanvasGroup _panelCanvasGroup;
     private RectTransform _panelRect;
     private Tween _panelAlphaTween;
@@ -79,6 +86,7 @@ public class BetDis : BaseUI
     private void OnDisable()
     {
         StopPanelVisibilityTweens();
+        StopSkillToastTweens();
         StopToastRoutine();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
@@ -119,6 +127,8 @@ public class BetDis : BaseUI
         var targetPos = shouldShow ? _shownAnchoredPosition : _shownAnchoredPosition + new Vector2(panelHiddenOffsetX, 0f);
         var targetScale = shouldShow ? Mathf.Max(0.6f, bettingPhaseScale) : 0.84f;
         var duration = instant ? 0f : Mathf.Max(0f, panelFadeDuration);
+        if (!FxSwitch.AllowTextFx())
+            duration = 0f;
 
         StopPanelVisibilityTweens();
 
@@ -320,12 +330,47 @@ public class BetDis : BaseUI
             }
 
             skillToastText.text = message;
+            if (!_skillToastBasePosCached)
+            {
+                _skillToastBasePos = skillToastRoot.anchoredPosition;
+                _skillToastBasePosCached = true;
+            }
+            StopSkillToastTweens();
+            var enterDuration = Mathf.Max(0.06f, skillToastEnterDuration);
+            var exitDuration = Mathf.Max(0.06f, skillToastExitDuration);
+            skillToastRoot.anchoredPosition = _skillToastBasePos + new Vector2(0f, skillToastLiftOffset);
+            skillToastRoot.localScale = new Vector3(0.94f, 0.94f, 1f);
             skillToastRoot.gameObject.SetActive(true);
+            if (FxSwitch.AllowTextFx())
+            {
+                _skillToastMoveTween = skillToastRoot.DOAnchorPos(_skillToastBasePos, enterDuration).SetEase(Ease.OutQuad);
+                _skillToastScaleTween = skillToastRoot.DOScale(1f, enterDuration).SetEase(Ease.OutBack);
+                FlashText(skillToastText, new Color(1f, 0.96f, 0.72f, 1f), enterDuration);
+            }
+            else
+            {
+                skillToastRoot.anchoredPosition = _skillToastBasePos;
+                skillToastRoot.localScale = Vector3.one;
+            }
             yield return new WaitForSeconds(Mathf.Max(0.4f, skillToastDuration));
+            StopSkillToastTweens();
+            if (FxSwitch.AllowTextFx())
+            {
+                _skillToastMoveTween = skillToastRoot.DOAnchorPos(_skillToastBasePos + new Vector2(0f, skillToastLiftOffset * 0.45f), exitDuration)
+                    .SetEase(Ease.InQuad);
+                _skillToastScaleTween = skillToastRoot.DOScale(0.97f, exitDuration).SetEase(Ease.InQuad);
+                yield return new WaitForSeconds(exitDuration);
+            }
         }
 
         if (skillToastRoot != null)
+        {
+            StopSkillToastTweens();
             skillToastRoot.gameObject.SetActive(false);
+            if (_skillToastBasePosCached)
+                skillToastRoot.anchoredPosition = _skillToastBasePos;
+            skillToastRoot.localScale = Vector3.one;
+        }
         _skillToastRoutine = null;
     }
 
@@ -338,6 +383,32 @@ public class BetDis : BaseUI
         }
 
         _skillToastQueue.Clear();
+    }
+
+    private void StopSkillToastTweens()
+    {
+        if (_skillToastMoveTween != null)
+        {
+            _skillToastMoveTween.Kill();
+            _skillToastMoveTween = null;
+        }
+
+        if (_skillToastScaleTween != null)
+        {
+            _skillToastScaleTween.Kill();
+            _skillToastScaleTween = null;
+        }
+    }
+
+    private static void FlashText(TMP_Text text, Color flashColor, float duration)
+    {
+        if (!FxSwitch.AllowTextFx()) return;
+        if (text == null) return;
+        text.DOKill();
+        var baseColor = text.color;
+        var sequence = DOTween.Sequence();
+        sequence.Append(text.DOColor(flashColor, duration * 0.5f));
+        sequence.Append(text.DOColor(baseColor, duration * 0.5f));
     }
 
     private void EnsureSkillToastIfNeeded()

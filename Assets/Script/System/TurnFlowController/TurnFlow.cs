@@ -131,6 +131,9 @@ public class TurnFlow : BaseSystem
             return;
         }
 
+        if (_turnPhaseExternal == TurnPhaseExternal.Dice && TryAutoCompleteUnavailableDiceTurn(curCharacterAtt))
+            return;
+
         StartTurnTimeoutIfNeeded(curCharacterAtt, _turnPhaseExternal);
         TryDoAction();
     }
@@ -165,6 +168,42 @@ public class TurnFlow : BaseSystem
                 break;
         }
 
+        return true;
+    }
+
+    private bool TryAutoCompleteUnavailableDiceTurn(CharacterAttribute actor)
+    {
+        if (actor == null) return false;
+        if (_turnPhaseExternal != TurnPhaseExternal.Dice) return false;
+
+        if (actor.HasUsedDice || actor.ActionType is ActionType.Fold or ActionType.AllIn)
+        {
+            actor.HasUsedDice = true;
+            OnActionCompleted(actor);
+            return true;
+        }
+
+        var dicePack = actor.dicePackger;
+        if (dicePack == null || dicePack.Count == 0)
+        {
+            actor.HasUsedDice = true;
+            OnActionCompleted(actor);
+            return true;
+        }
+
+        var hasValidDice = false;
+        for (var i = 0; i < dicePack.Count; i++)
+        {
+            if (dicePack[i] == null) continue;
+            hasValidDice = true;
+            break;
+        }
+
+        if (hasValidDice) return false;
+
+        dicePack.Clear();
+        actor.HasUsedDice = true;
+        OnActionCompleted(actor);
         return true;
     }
 
