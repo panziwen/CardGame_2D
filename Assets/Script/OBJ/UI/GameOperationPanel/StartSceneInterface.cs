@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using DG.Tweening;
+using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 
@@ -21,16 +23,27 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TitleBtn      btnDebugRoundPreset;
     [SerializeField]                  private TitleBtn      btnDebugMetaStats;
     [SerializeField]                  private bool          debugEntryVisible = true;
+    [Header("Transition")] [SerializeField] private bool enableMainMenuIntroFx = true;
+    [SerializeField]                   private float mainMenuIntroDuration = 0.20f;
+    [SerializeField]                   private float mainMenuIntroStagger = 0.045f;
+    [SerializeField]                   private float mainMenuIntroOffsetY = 14f;
+    [SerializeField]                   private float mainMenuIntroStartScale = 0.92f;
     private                                   bool          _canContinue;
     private                                   bool          _debugButtonsBound;
     private                                   bool          _loggedMissingMainButtons;
     private                                   bool          _loggedMissingDebugBindings;
     private                                   bool          _lastSettingsPanelOpen;
+    private readonly List<Tween> _mainMenuTweens = new();
+    private readonly Dictionary<RectTransform, Vector2> _baseAnchoredPositionMap = new();
+    private readonly Dictionary<Transform, Vector3> _baseScaleMap = new();
     private static readonly int[] DebugRoundPresets = { 100, 300, 1000 };
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        StopMainMenuTweens();
+        ResetMainMenuTransformState();
+        ClearMainMenuTransformCache();
         ValidateMainMenuBindings();
         ResolveStartSettingsPanel();
         NormalizeSettingsButtonTexts();
@@ -62,6 +75,7 @@ public class StartSceneInterface : BaseUI
         BindButton(btnSettings, OnSettingsClicked);
         BindButton(btnMetaUnlock, OnMetaUnlockClicked);
         BindButton(btnQuit,     OnQuitClicked);
+        PlayMainMenuIntroTween();
     }
 
     private void CheckContinueGame()
@@ -235,6 +249,9 @@ public class StartSceneInterface : BaseUI
     public override void OnSceneExit()
     {
         base.OnSceneExit();
+        StopMainMenuTweens();
+        ResetMainMenuTransformState();
+        ClearMainMenuTransformCache();
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         // 解绑事件
         UnbindButton(btnContinue, OnContinueClicked);
@@ -416,6 +433,106 @@ public class StartSceneInterface : BaseUI
         if (_loggedMissingMainButtons) return;
         _loggedMissingMainButtons = true;
         Debug.LogError("[StartUI] Missing main menu button bindings. Runtime auto-binding/layout is disabled.");
+    }
+
+    private void PlayMainMenuIntroTween()
+    {
+        StopMainMenuTweens();
+        ResetMainMenuTransformState();
+        if (!enableMainMenuIntroFx || !FxSwitch.AllowTextFx())
+            return;
+
+        var buttons = BuildMainMenuButtonList();
+        if (buttons.Count == 0) return;
+
+        var duration = Mathf.Max(0.08f, mainMenuIntroDuration);
+        var stagger = Mathf.Max(0f, mainMenuIntroStagger);
+        var offset = Mathf.Max(0f, mainMenuIntroOffsetY);
+        var startScale = Mathf.Clamp(mainMenuIntroStartScale, 0.7f, 1f);
+        var animatePosition = applyMainMenuRuntimeLayout;
+
+        for (var i = 0; i < buttons.Count; i++)
+        {
+            var button = buttons[i];
+            if (button == null || !button.gameObject.activeInHierarchy) continue;
+            if (!(button.transform is RectTransform rect)) continue;
+
+            var basePos = CacheBaseAnchoredPos(rect);
+            var baseScale = CacheBaseScale(button.transform);
+
+            rect.anchoredPosition = animatePosition ? basePos + new Vector2(0f, offset) : basePos;
+            button.transform.localScale = baseScale * startScale;
+
+            var delay = i * stagger;
+            var scaleTween = button.transform.DOScale(baseScale, duration).SetEase(Ease.OutBack).SetDelay(delay);
+            if (animatePosition)
+            {
+                var moveTween = rect.DOAnchorPos(basePos, duration).SetEase(Ease.OutCubic).SetDelay(delay);
+                _mainMenuTweens.Add(moveTween);
+            }
+            _mainMenuTweens.Add(scaleTween);
+        }
+    }
+
+    private List<TitleBtn> BuildMainMenuButtonList()
+    {
+        return new List<TitleBtn>
+        {
+            btnContinue,
+            btnNewGame,
+            btnSettings,
+            btnMetaUnlock,
+            btnQuit
+        };
+    }
+
+    private Vector2 CacheBaseAnchoredPos(RectTransform rect)
+    {
+        if (_baseAnchoredPositionMap.TryGetValue(rect, out var basePos))
+            return basePos;
+        basePos = rect.anchoredPosition;
+        _baseAnchoredPositionMap[rect] = basePos;
+        return basePos;
+    }
+
+    private Vector3 CacheBaseScale(Transform target)
+    {
+        if (_baseScaleMap.TryGetValue(target, out var scale))
+            return scale;
+        scale = target.localScale;
+        _baseScaleMap[target] = scale;
+        return scale;
+    }
+
+    private void StopMainMenuTweens()
+    {
+        for (var i = 0; i < _mainMenuTweens.Count; i++)
+        {
+            if (_mainMenuTweens[i] == null) continue;
+            _mainMenuTweens[i].Kill();
+        }
+        _mainMenuTweens.Clear();
+    }
+
+    private void ResetMainMenuTransformState()
+    {
+        foreach (var item in _baseAnchoredPositionMap)
+        {
+            if (item.Key != null)
+                item.Key.anchoredPosition = item.Value;
+        }
+
+        foreach (var item in _baseScaleMap)
+        {
+            if (item.Key != null)
+                item.Key.localScale = item.Value;
+        }
+    }
+
+    private void ClearMainMenuTransformCache()
+    {
+        _baseAnchoredPositionMap.Clear();
+        _baseScaleMap.Clear();
     }
 
     private void Update()

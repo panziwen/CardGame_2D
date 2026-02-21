@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using DG.Tweening;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -63,6 +64,12 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     [SerializeField] private Color lockReasonColor = new Color(1f, 0.80f, 0.56f, 1f);
     [SerializeField] private Color bossBadgeBackgroundColor = new Color(0.90f, 0.22f, 0.22f, 0.95f);
     [SerializeField] private Color bossBadgeTextColor = Color.white;
+    [Header("Hover FX")]
+    [SerializeField] private float hoverScale = 1.03f;
+    [SerializeField] private float hoverDuration = 0.12f;
+    [SerializeField] private Color hoverTableTint = new Color(0.78f, 0.92f, 1f, 1f);
+    [SerializeField] private Color hoverLockTextColor = new Color(1f, 0.92f, 0.70f, 1f);
+    [SerializeField] private float bossAmbientInterval = 2.2f;
 
     private bool _baseStyleCached;
     private Color _baseTableColor = Color.white;
@@ -71,10 +78,26 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     private Color _basePowerColor = Color.white;
     private Color _baseRewardColor = Color.white;
     private bool _loggedMissingBindings;
+    private Tween _hoverScaleTween;
+    private Tween _hoverTableColorTween;
+    private Tween _hoverLockTextTween;
+    private Vector3 _baseScale = Vector3.one;
+    private bool _baseScaleCached;
+    private bool _isHovering;
+    private float _lastBossAmbientAt = -999f;
+    private Color _styleTableColor = Color.white;
 
     private void Awake()
     {
         EnsureReferencesAndRuntimeUi();
+        CacheBaseScaleIfNeeded();
+    }
+
+    private void OnDisable()
+    {
+        _isHovering = false;
+        StopHoverTweens();
+        ApplyHoverVisualStateImmediate();
     }
 
 #if UNITY_EDITOR
@@ -140,10 +163,16 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        _isHovering = true;
+        PlayHoverFeedback(enter: true);
+        TryPlayHoverFx();
+        TryPlayBossAmbientFx(force: true);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        _isHovering = false;
+        PlayHoverFeedback(enter: false);
     }
 
     private void RefreshView()
@@ -175,6 +204,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
         ConfigureCoreTexts();
         ApplyCardStyle(lockReason);
+        TryPlayBossAmbientFx(force: false);
     }
 
     private void ConfigureCoreTexts()
@@ -331,6 +361,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         {
             var baseColor = isBoss ? bossTableTint : _baseTableColor;
             TableImage.color = isLocked ? Color.Lerp(baseColor, lockedTableTint, 0.58f) : baseColor;
+            _styleTableColor = TableImage.color;
         }
 
         if (LockMask != null)
@@ -352,6 +383,111 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
             LockText.gameObject.SetActive(isLocked);
             LockText.color = lockReasonColor;
         }
+
+        ApplyHoverVisualStateImmediate();
+    }
+
+    private void PlayHoverFeedback(bool enter)
+    {
+        EnsureReferencesAndRuntimeUi();
+        CacheBaseScaleIfNeeded();
+        StopHoverTweens();
+
+        if (!FxSwitch.AllowTextFx())
+        {
+            ApplyHoverVisualStateImmediate();
+            return;
+        }
+
+        var targetScale = enter ? _baseScale * Mathf.Max(1f, hoverScale) : _baseScale;
+        _hoverScaleTween = transform.DOScale(targetScale, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
+
+        if (TableImage != null)
+        {
+            var targetColor = enter ? Color.Lerp(_styleTableColor, hoverTableTint, 0.24f) : _styleTableColor;
+            _hoverTableColorTween = TableImage.DOColor(targetColor, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
+        }
+
+        if (LockText != null && LockText.gameObject.activeSelf)
+        {
+            var targetLockColor = enter ? hoverLockTextColor : lockReasonColor;
+            _hoverLockTextTween = LockText.DOColor(targetLockColor, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
+            if (enter)
+            {
+                UITextTweenFx.Pulse(LockText, 0.12f, 0.16f);
+                UITextTweenFx.Flash(LockText, hoverLockTextColor, 0.16f);
+            }
+        }
+    }
+
+    private void ApplyHoverVisualStateImmediate()
+    {
+        CacheBaseScaleIfNeeded();
+        var hoverEnabled = _isHovering && FxSwitch.AllowTextFx();
+        transform.localScale = hoverEnabled ? _baseScale * Mathf.Max(1f, hoverScale) : _baseScale;
+
+        if (TableImage != null)
+            TableImage.color = hoverEnabled ? Color.Lerp(_styleTableColor, hoverTableTint, 0.24f) : _styleTableColor;
+
+        if (LockText != null && LockText.gameObject.activeSelf)
+            LockText.color = hoverEnabled ? hoverLockTextColor : lockReasonColor;
+    }
+
+    private void StopHoverTweens()
+    {
+        if (_hoverScaleTween != null)
+        {
+            _hoverScaleTween.Kill();
+            _hoverScaleTween = null;
+        }
+
+        if (_hoverTableColorTween != null)
+        {
+            _hoverTableColorTween.Kill();
+            _hoverTableColorTween = null;
+        }
+
+        if (_hoverLockTextTween != null)
+        {
+            _hoverLockTextTween.Kill();
+            _hoverLockTextTween = null;
+        }
+    }
+
+    private void CacheBaseScaleIfNeeded()
+    {
+        if (_baseScaleCached) return;
+        _baseScaleCached = true;
+        _baseScale = transform.localScale;
+    }
+
+    private void TryPlayHoverFx()
+    {
+        if (!FxSwitch.AllowVfx()) return;
+        var dataSet = _allGameUseDataSet != null ? _allGameUseDataSet : AllGameUseDataSet.I;
+        if (dataSet == null) return;
+        var prefab = dataSet.FxCharacterTableHover ?? dataSet.FxTurnPhaseChange ?? dataSet.FxCardFlipFlash;
+        if (prefab == null) return;
+        var anchor = TableImage != null ? TableImage.transform : transform;
+        EffectPool.PlayAttached(prefab, anchor, Vector3.zero, Quaternion.identity);
+    }
+
+    private void TryPlayBossAmbientFx(bool force)
+    {
+        if (_challengeInfo == null || !_challengeInfo.IsBossTable) return;
+        if (!FxSwitch.AllowVfx()) return;
+        var dataSet = _allGameUseDataSet != null ? _allGameUseDataSet : AllGameUseDataSet.I;
+        if (dataSet == null) return;
+        var prefab = dataSet.FxCharacterTableBossAmbient ?? dataSet.FxStreetStamp ?? dataSet.FxTurnPhaseChange;
+        if (prefab == null) return;
+
+        var now = Time.unscaledTime;
+        if (!force && now - _lastBossAmbientAt < Mathf.Max(0.4f, bossAmbientInterval))
+            return;
+        _lastBossAmbientAt = now;
+
+        var anchor = TableImage != null ? TableImage.transform : transform;
+        EffectPool.PlayAttached(prefab, anchor, Vector3.zero, Quaternion.identity);
     }
 
     private TMP_Text FindTextByName(string objectName)

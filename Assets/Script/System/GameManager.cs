@@ -179,6 +179,11 @@ public class GameManager : CustomSingleton<GameManager>
         PoolManager.Prewarm(allGameUseDataSet.FxCardFlipFlash,   8);
         PoolManager.Prewarm(allGameUseDataSet.FxDiceSettle,      8);
         PoolManager.Prewarm(allGameUseDataSet.FxStreetStamp,     4);
+        PoolManager.Prewarm(allGameUseDataSet.FxWorldHudGain,    4);
+        PoolManager.Prewarm(allGameUseDataSet.FxWorldRewardPopup, 3);
+        PoolManager.Prewarm(allGameUseDataSet.FxWorldBankruptcyPopup, 3);
+        PoolManager.Prewarm(allGameUseDataSet.FxCharacterTableHover, 4);
+        PoolManager.Prewarm(allGameUseDataSet.FxCharacterTableBossAmbient, 3);
 
         var globalUiManager = Object.FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
         if (globalUiManager == null)

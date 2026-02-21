@@ -639,6 +639,11 @@ MonoBehaviour:
   lockReasonColor: {r: 1, g: 0.8, b: 0.56, a: 1}
   bossBadgeBackgroundColor: {r: 0.9, g: 0.22, b: 0.22, a: 0.95}
   bossBadgeTextColor: {r: 1, g: 1, b: 1, a: 1}
+  hoverScale: 1.03
+  hoverDuration: 0.12
+  hoverTableTint: {r: 0.78, g: 0.92, b: 1, a: 1}
+  hoverLockTextColor: {r: 1, g: 0.92, b: 0.7, a: 1}
+  bossAmbientInterval: 2.2
 --- !u!1 &4576924335125714888
 GameObject:
   m_ObjectHideFlags: 0

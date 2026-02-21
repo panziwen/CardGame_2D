@@ -29,13 +29,13 @@
   - Pixel VFX: confetti/sparks variant by result.
 
 ## P1 - High Value
-- [ ] World HUD number transitions (`GameSceneInterfaceNotInGame`)
+- [x] World HUD number transitions (`GameSceneInterfaceNotInGame`)
   - Text FX: smooth count-up for Chips/BossPoint.
   - Pixel VFX: light sparks on gain.
-- [ ] Reward and bankruptcy popups (`GameSceneInterfaceNotInGame`)
+- [x] Reward and bankruptcy popups (`GameSceneInterfaceNotInGame`)
   - Text FX: title reveal.
   - Pixel VFX: reward glitter / warning dust.
-- [ ] Character table hover feedback (`CharacterTable`)
+- [x] Character table hover feedback (`CharacterTable`)
   - Text FX: lock reason emphasis.
   - Pixel VFX: hover border glow, boss table ambient particles.
 - [x] Shared button interaction feedback (`BaseBtn`)
@@ -43,8 +43,8 @@
   - Pixel VFX: 1-frame click spark.
 
 ## P2 - Polish
-- [ ] Start/settings page transitions (`StartSceneInterface`, `StartSettingsPanel`)
-- [ ] Skill trace panel readability polish (`BetDis`)
+- [x] Start/settings page transitions (`StartSceneInterface`, `StartSettingsPanel`)
+- [x] Skill trace panel readability polish (`BetDis`)
 
 ## Asset/Tech Tasks
 - [x] Add pixel particle prefabs and assign to `AllGameUseDataSet` FX slots.
@@ -53,12 +53,12 @@
 - [x] Add quick toggle to disable all FX for performance testing.
 
 ## Implemented But Needs Tuning
-- [ ] Re-tune all pixel VFX color palette and alpha curve consistency.
-- [ ] Re-tune `FxTurnPhaseChange` / `FxStreetStamp` position and burst size to avoid UI crowding.
-- [ ] Re-tune `FxDiceSettle` readability (less overlap with dice text, shorter tail).
-- [ ] Increase visual difference between `FxBettingAction` / `FxBettingFold` / `FxBettingAllIn`.
-- [ ] Re-tune round-end result effects (`FxRoundVictory` / `FxRoundDefeat` / `FxRoundDraw`) intensity.
-- [ ] Run one pass of low-spec performance tuning (particle count/lifetime cap).
+- [x] Re-tune all pixel VFX color palette and alpha curve consistency.
+- [x] Re-tune `FxTurnPhaseChange` / `FxStreetStamp` position and burst size to avoid UI crowding.
+- [x] Re-tune `FxDiceSettle` readability (less overlap with dice text, shorter tail).
+- [x] Increase visual difference between `FxBettingAction` / `FxBettingFold` / `FxBettingAllIn`.
+- [x] Re-tune round-end result effects (`FxRoundVictory` / `FxRoundDefeat` / `FxRoundDraw`) intensity.
+- [x] Run one pass of low-spec performance tuning (particle count/lifetime cap).
 
 ## Validation Checklist
 - [ ] No UI overlap caused by effects.

@@ -23,6 +23,8 @@ public class DiceCell : OBJ, IPoolable
     [SerializeField] private float settleFlashDuration = 0.16f;
     [SerializeField] private float settlePunch = 0.22f;
     [SerializeField] private float settlePunchDuration = 0.2f;
+    [SerializeField] private Vector3 settleVfxLocalOffset = new(0f, -0.06f, 0f);
+    [SerializeField] private float settleVfxRecycleDelay = 0.24f;
     public  Draggable2D    draggable2D;
     public  BelongTo       owner;
     public  DiceAttribute  DiceAttribute => _diceAttribute;
@@ -226,7 +228,8 @@ public class DiceCell : OBJ, IPoolable
         if (!FxSwitch.AllowVfx()) return;
         var dataSet = ResolveFxDataSet();
         if (dataSet == null || dataSet.FxDiceSettle == null) return;
-        EffectPool.Play(dataSet.FxDiceSettle, transform.position, Quaternion.identity, transform.parent);
+        EffectPool.PlayAttached(dataSet.FxDiceSettle, transform, settleVfxLocalOffset, Quaternion.identity,
+                                Mathf.Max(0.08f, settleVfxRecycleDelay));
     }
 
     private static AllGameUseDataSet ResolveFxDataSet()

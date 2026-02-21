@@ -29,6 +29,8 @@ public class GameSceneInterfaceInGame : BaseUI
     [SerializeField] private Color    turnTimeoutNormalColor         = new(0.86f, 0.9f, 0.95f, 1f);
     [SerializeField] private Color    turnTimeoutWarningColor        = new(1f, 0.78f, 0.38f, 1f);
     [SerializeField] private Color    turnTimeoutDangerColor         = new(1f, 0.42f, 0.42f, 1f);
+    [SerializeField] private Vector3  turnPhaseVfxLocalOffset        = new(0f, -6f, 0f);
+    [SerializeField] private Vector3  streetStampVfxLocalOffset      = new(0f, 8f, 0f);
 
     [Header("BetDis Layout")]
     [SerializeField] private Vector2  betDisAnchoredPosition = new(148f, 36f);
@@ -690,7 +692,7 @@ public class GameSceneInterfaceInGame : BaseUI
         var dataSet = ResolveFxDataSet();
         if (dataSet == null || dataSet.FxTurnPhaseChange == null) return;
         if (turnPhaseText == null) return;
-        EffectPool.PlayAttached(dataSet.FxTurnPhaseChange, turnPhaseText.transform, Vector3.zero, Quaternion.identity);
+        EffectPool.PlayAttached(dataSet.FxTurnPhaseChange, turnPhaseText.transform, turnPhaseVfxLocalOffset, Quaternion.identity);
     }
 
     private void TryPlayTurnTimeoutWarningVfx()
@@ -746,7 +748,7 @@ public class GameSceneInterfaceInGame : BaseUI
         if (dataSet == null || dataSet.FxStreetStamp == null) return;
 
         if (turnPhaseText != null)
-            EffectPool.PlayAttached(dataSet.FxStreetStamp, turnPhaseText.transform, Vector3.zero, Quaternion.identity);
+            EffectPool.PlayAttached(dataSet.FxStreetStamp, turnPhaseText.transform, streetStampVfxLocalOffset, Quaternion.identity);
     }
 
     private static bool IsStreetStampState(GameState state)

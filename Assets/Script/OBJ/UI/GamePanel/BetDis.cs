@@ -39,6 +39,12 @@ public class BetDis : BaseUI
     [SerializeField] private float         panelHiddenOffsetX = -24f;
     [SerializeField] private float         bettingPhaseScale = 0.92f;
     public int      skillTraceMaxLines = 6;
+    [Header("Skill Trace Readability")]
+    [SerializeField] private int   skillTraceMaxCharsPerLine = 88;
+    [SerializeField] private bool  skillTraceUseRichText = true;
+    [SerializeField] private Color skillTraceNewestColor = new Color(0.93f, 0.97f, 1f, 1f);
+    [SerializeField] private Color skillTraceOlderColor = new Color(0.70f, 0.80f, 0.92f, 0.88f);
+    [SerializeField] private float skillTraceFlashDuration = 0.12f;
     private readonly Queue<string> _skillLines = new();
     private readonly Queue<string> _skillToastQueue = new();
     private Coroutine _skillToastRoutine;
@@ -51,6 +57,7 @@ public class BetDis : BaseUI
     private Tween _panelAlphaTween;
     private Tween _panelMoveTween;
     private Tween _panelScaleTween;
+    private Tween _skillTraceFlashTween;
     private Vector2 _shownAnchoredPosition;
     private bool _visibilityInitialized;
     private bool _loggedMissingSkillToastBindings;
@@ -78,6 +85,7 @@ public class BetDis : BaseUI
         GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
         EnsureStatusIconStripsIfNeeded();
         EnsureSkillToastIfNeeded();
+        ConfigureSkillTracePresentation();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
         RefreshDice();
@@ -90,6 +98,11 @@ public class BetDis : BaseUI
         StopToastRoutine();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
+        if (_skillTraceFlashTween != null)
+        {
+            _skillTraceFlashTween.Kill();
+            _skillTraceFlashTween = null;
+        }
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
         var ec = ds.EventCenter;
         ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
@@ -115,6 +128,7 @@ public class BetDis : BaseUI
         if (notDealerState != null) notDealerState.text = "-";
         RefreshStatusIconStrips(null, null);
         ClearSkillTrace();
+        ConfigureSkillTracePresentation();
     }
 
     public void ApplyPhaseVisibility(GameState state, TurnPhaseExternal phase, bool instant = false)
@@ -276,25 +290,93 @@ public class BetDis : BaseUI
     {
         if (skillTrace == null || string.IsNullOrWhiteSpace(line)) return;
 
-        _skillLines.Enqueue(line);
+        var normalized = NormalizeTraceLine(line);
+        _skillLines.Enqueue(normalized);
         while (_skillLines.Count > skillTraceMaxLines)
             _skillLines.Dequeue();
 
-        var sb = new StringBuilder();
-        foreach (var traceLine in _skillLines)
-        {
-            if (sb.Length > 0) sb.Append('\n');
-            sb.Append(traceLine);
-        }
-
-        skillTrace.text = sb.ToString();
+        RenderSkillTrace();
+        PlaySkillTraceFeedback();
     }
 
     private void ClearSkillTrace()
     {
         _skillLines.Clear();
-        if (skillTrace != null)
-            skillTrace.text = "";
+        RenderSkillTrace();
+    }
+
+    private void ConfigureSkillTracePresentation()
+    {
+        if (skillTrace == null) return;
+        skillTrace.enableWordWrapping = false;
+        skillTrace.overflowMode = TextOverflowModes.Overflow;
+        skillTrace.raycastTarget = false;
+        skillTrace.richText = skillTraceUseRichText;
+    }
+
+    private string NormalizeTraceLine(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line)) return string.Empty;
+        var normalized = line.Replace('\n', ' ').Replace('\r', ' ').Trim();
+        var maxChars = Mathf.Max(28, skillTraceMaxCharsPerLine);
+        if (normalized.Length <= maxChars)
+            return normalized;
+        return normalized.Substring(0, maxChars - 3) + "...";
+    }
+
+    private void RenderSkillTrace()
+    {
+        if (skillTrace == null) return;
+        if (_skillLines.Count == 0)
+        {
+            skillTrace.text = string.Empty;
+            return;
+        }
+
+        var lines = _skillLines.ToArray();
+        var sb = new StringBuilder();
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (i > 0)
+                sb.Append('\n');
+
+            var line = lines[i];
+            if (!skillTraceUseRichText)
+            {
+                sb.Append(line);
+                continue;
+            }
+
+            var lerp = lines.Length <= 1 ? 1f : i / (float)(lines.Length - 1);
+            var color = Color.Lerp(skillTraceOlderColor, skillTraceNewestColor, lerp);
+            sb.Append("<color=#");
+            sb.Append(ColorUtility.ToHtmlStringRGBA(color));
+            sb.Append(">");
+            sb.Append(line);
+            sb.Append("</color>");
+        }
+
+        skillTrace.text = sb.ToString();
+    }
+
+    private void PlaySkillTraceFeedback()
+    {
+        if (skillTrace == null || !FxSwitch.AllowTextFx()) return;
+        UITextTweenFx.Pulse(skillTrace, 0.08f, 0.12f);
+        if (_skillTraceFlashTween != null)
+        {
+            _skillTraceFlashTween.Kill();
+            _skillTraceFlashTween = null;
+        }
+
+        var duration = Mathf.Max(0.06f, skillTraceFlashDuration);
+        var baseColor = skillTrace.color;
+        _skillTraceFlashTween = skillTrace.DOColor(skillTraceNewestColor, duration * 0.5f)
+            .OnComplete(() =>
+            {
+                if (skillTrace == null) return;
+                _skillTraceFlashTween = skillTrace.DOColor(baseColor, duration * 0.5f);
+            });
     }
 
     private static string BuildToastMessage(SkillTriggerContext context, string actor, string source)

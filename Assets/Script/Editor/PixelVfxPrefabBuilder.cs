@@ -28,10 +28,13 @@ public static class PixelVfxPrefabBuilder
         public readonly float Duration;
         public readonly ParticleSystemShapeType ShapeType;
         public readonly int SortingOrder;
+        public readonly int MaxParticles;
+        public readonly float AlphaMid;
 
         public FxPreset(Color color, short burstMin, short burstMax, float lifetimeMin, float lifetimeMax,
                         float speedMin, float speedMax, float sizeMin, float sizeMax, float radius,
-                        float duration, ParticleSystemShapeType shapeType, int sortingOrder = 60)
+                        float duration, ParticleSystemShapeType shapeType, int sortingOrder = 60,
+                        int maxParticles = 64, float alphaMid = 0.86f)
         {
             Color        = color;
             BurstMin     = burstMin;
@@ -46,6 +49,8 @@ public static class PixelVfxPrefabBuilder
             Duration     = duration;
             ShapeType    = shapeType;
             SortingOrder = sortingOrder;
+            MaxParticles = maxParticles;
+            AlphaMid     = alphaMid;
         }
     }
 
@@ -217,7 +222,7 @@ public static class PixelVfxPrefabBuilder
         main.startSpeed = new ParticleSystem.MinMaxCurve(preset.SpeedMin, preset.SpeedMax);
         main.startSize = new ParticleSystem.MinMaxCurve(preset.SizeMin, preset.SizeMax);
         main.startColor = preset.Color;
-        main.maxParticles = 256;
+        main.maxParticles = Mathf.Max(16, preset.MaxParticles);
         main.simulationSpace = ParticleSystemSimulationSpace.Local;
         main.gravityModifier = 0f;
 
@@ -251,13 +256,13 @@ public static class PixelVfxPrefabBuilder
             new[]
             {
                 new GradientColorKey(preset.Color, 0f),
-                new GradientColorKey(preset.Color * 0.92f, 0.55f),
-                new GradientColorKey(preset.Color * 0.85f, 1f)
+                new GradientColorKey(preset.Color * 0.9f, 0.55f),
+                new GradientColorKey(preset.Color * 0.8f, 1f)
             },
             new[]
             {
                 new GradientAlphaKey(1f, 0f),
-                new GradientAlphaKey(0.95f, 0.6f),
+                new GradientAlphaKey(Mathf.Clamp01(preset.AlphaMid), 0.56f),
                 new GradientAlphaKey(0f, 1f)
             }
         );
@@ -290,23 +295,28 @@ public static class PixelVfxPrefabBuilder
     {
         return new Dictionary<string, FxPreset>(StringComparer.Ordinal)
         {
-            ["PFX_CardPlayed"] = new(new Color(0.90f, 0.95f, 1.00f, 1f), 7, 11, 0.10f, 0.18f, 0.08f, 0.35f, 0.04f, 0.08f, 0.08f, 0.28f, ParticleSystemShapeType.Circle),
-            ["PFX_MagicCardPlayed"] = new(new Color(0.46f, 0.96f, 1.00f, 1f), 11, 16, 0.12f, 0.24f, 0.18f, 0.55f, 0.05f, 0.10f, 0.12f, 0.32f, ParticleSystemShapeType.Circle),
-            ["PFX_JokerCardPlayed"] = new(new Color(1.00f, 0.74f, 0.28f, 1f), 12, 18, 0.12f, 0.24f, 0.18f, 0.62f, 0.05f, 0.10f, 0.12f, 0.32f, ParticleSystemShapeType.Circle),
-            ["PFX_DiceSkill"] = new(new Color(0.80f, 1.00f, 0.86f, 1f), 9, 13, 0.10f, 0.20f, 0.10f, 0.46f, 0.05f, 0.10f, 0.09f, 0.30f, ParticleSystemShapeType.Circle),
-            ["PFX_BettingAction"] = new(new Color(1.00f, 0.90f, 0.62f, 1f), 9, 14, 0.10f, 0.18f, 0.14f, 0.40f, 0.05f, 0.09f, 0.08f, 0.26f, ParticleSystemShapeType.Hemisphere),
-            ["PFX_BettingAllIn"] = new(new Color(1.00f, 0.38f, 0.36f, 1f), 18, 24, 0.12f, 0.28f, 0.22f, 0.85f, 0.06f, 0.12f, 0.16f, 0.38f, ParticleSystemShapeType.Circle),
-            ["PFX_BettingFold"] = new(new Color(0.68f, 0.75f, 0.84f, 1f), 7, 11, 0.10f, 0.18f, 0.05f, 0.22f, 0.05f, 0.09f, 0.08f, 0.24f, ParticleSystemShapeType.Circle),
-            ["PFX_BurnCard"] = new(new Color(1.00f, 0.56f, 0.28f, 1f), 8, 12, 0.18f, 0.36f, 0.05f, 0.24f, 0.04f, 0.08f, 0.05f, 0.40f, ParticleSystemShapeType.Circle),
-            ["PFX_TurnPhaseChange"] = new(new Color(0.56f, 0.86f, 1.00f, 1f), 12, 18, 0.10f, 0.20f, 0.14f, 0.50f, 0.05f, 0.10f, 0.11f, 0.26f, ParticleSystemShapeType.Circle),
-            ["PFX_TurnTimeoutWarning"] = new(new Color(1.00f, 0.48f, 0.38f, 1f), 10, 15, 0.10f, 0.22f, 0.10f, 0.44f, 0.05f, 0.09f, 0.10f, 0.28f, ParticleSystemShapeType.Circle),
-            ["PFX_RoundVictory"] = new(new Color(0.72f, 1.00f, 0.70f, 1f), 20, 30, 0.16f, 0.42f, 0.18f, 0.70f, 0.05f, 0.11f, 0.18f, 0.44f, ParticleSystemShapeType.Circle),
-            ["PFX_RoundDefeat"] = new(new Color(1.00f, 0.55f, 0.52f, 1f), 16, 24, 0.14f, 0.36f, 0.16f, 0.62f, 0.05f, 0.11f, 0.16f, 0.42f, ParticleSystemShapeType.Circle),
-            ["PFX_RoundDraw"] = new(new Color(0.90f, 0.92f, 0.98f, 1f), 14, 20, 0.14f, 0.34f, 0.15f, 0.56f, 0.05f, 0.10f, 0.14f, 0.40f, ParticleSystemShapeType.Circle),
-            ["PFX_CardDealTrail"] = new(new Color(0.72f, 0.88f, 1.00f, 1f), 5, 8, 0.08f, 0.16f, 0.08f, 0.26f, 0.03f, 0.06f, 0.04f, 0.20f, ParticleSystemShapeType.Circle),
-            ["PFX_CardFlipFlash"] = new(new Color(1.00f, 0.98f, 0.80f, 1f), 9, 13, 0.08f, 0.15f, 0.08f, 0.28f, 0.04f, 0.08f, 0.06f, 0.20f, ParticleSystemShapeType.Circle),
-            ["PFX_DiceSettle"] = new(new Color(0.88f, 0.98f, 1.00f, 1f), 10, 14, 0.10f, 0.22f, 0.10f, 0.42f, 0.04f, 0.08f, 0.07f, 0.24f, ParticleSystemShapeType.Circle),
-            ["PFX_StreetStamp"] = new(new Color(1.00f, 0.92f, 0.60f, 1f), 12, 18, 0.10f, 0.24f, 0.10f, 0.44f, 0.05f, 0.10f, 0.10f, 0.26f, ParticleSystemShapeType.Circle),
+            ["PFX_CardPlayed"] = new(new Color(0.90f, 0.95f, 1.00f, 1f), 6, 10, 0.10f, 0.18f, 0.08f, 0.32f, 0.04f, 0.08f, 0.08f, 0.26f, ParticleSystemShapeType.Circle, maxParticles: 56),
+            ["PFX_MagicCardPlayed"] = new(new Color(0.46f, 0.96f, 1.00f, 1f), 10, 14, 0.12f, 0.22f, 0.18f, 0.52f, 0.05f, 0.09f, 0.11f, 0.30f, ParticleSystemShapeType.Circle, maxParticles: 72),
+            ["PFX_JokerCardPlayed"] = new(new Color(1.00f, 0.74f, 0.28f, 1f), 11, 16, 0.12f, 0.24f, 0.18f, 0.58f, 0.05f, 0.10f, 0.12f, 0.30f, ParticleSystemShapeType.Circle, maxParticles: 76),
+            ["PFX_DiceSkill"] = new(new Color(0.80f, 1.00f, 0.86f, 1f), 8, 12, 0.10f, 0.20f, 0.10f, 0.42f, 0.05f, 0.09f, 0.09f, 0.28f, ParticleSystemShapeType.Circle, maxParticles: 64),
+            ["PFX_BettingAction"] = new(new Color(1.00f, 0.88f, 0.56f, 1f), 8, 12, 0.09f, 0.16f, 0.12f, 0.30f, 0.05f, 0.08f, 0.07f, 0.24f, ParticleSystemShapeType.Hemisphere, maxParticles: 52),
+            ["PFX_BettingAllIn"] = new(new Color(1.00f, 0.34f, 0.30f, 1f), 20, 28, 0.12f, 0.24f, 0.28f, 1.05f, 0.06f, 0.12f, 0.16f, 0.34f, ParticleSystemShapeType.Circle, maxParticles: 88, alphaMid: 0.92f),
+            ["PFX_BettingFold"] = new(new Color(0.56f, 0.66f, 0.80f, 1f), 4, 7, 0.08f, 0.14f, 0.04f, 0.14f, 0.04f, 0.07f, 0.06f, 0.22f, ParticleSystemShapeType.Circle, maxParticles: 40, alphaMid: 0.72f),
+            ["PFX_BurnCard"] = new(new Color(1.00f, 0.56f, 0.28f, 1f), 7, 10, 0.16f, 0.32f, 0.05f, 0.22f, 0.04f, 0.08f, 0.05f, 0.36f, ParticleSystemShapeType.Circle, maxParticles: 56, alphaMid: 0.82f),
+            ["PFX_TurnPhaseChange"] = new(new Color(0.58f, 0.86f, 1.00f, 1f), 7, 10, 0.08f, 0.16f, 0.08f, 0.26f, 0.04f, 0.08f, 0.06f, 0.22f, ParticleSystemShapeType.Circle, maxParticles: 48),
+            ["PFX_TurnTimeoutWarning"] = new(new Color(1.00f, 0.46f, 0.34f, 1f), 8, 12, 0.09f, 0.20f, 0.10f, 0.36f, 0.05f, 0.09f, 0.09f, 0.26f, ParticleSystemShapeType.Circle, maxParticles: 56),
+            ["PFX_RoundVictory"] = new(new Color(0.70f, 1.00f, 0.68f, 1f), 14, 20, 0.14f, 0.34f, 0.16f, 0.56f, 0.05f, 0.11f, 0.16f, 0.40f, ParticleSystemShapeType.Circle, maxParticles: 80),
+            ["PFX_RoundDefeat"] = new(new Color(1.00f, 0.54f, 0.50f, 1f), 12, 18, 0.12f, 0.30f, 0.14f, 0.52f, 0.05f, 0.11f, 0.14f, 0.38f, ParticleSystemShapeType.Circle, maxParticles: 72, alphaMid: 0.84f),
+            ["PFX_RoundDraw"] = new(new Color(0.88f, 0.92f, 1.00f, 1f), 10, 14, 0.12f, 0.28f, 0.12f, 0.46f, 0.05f, 0.10f, 0.12f, 0.36f, ParticleSystemShapeType.Circle, maxParticles: 64, alphaMid: 0.80f),
+            ["PFX_CardDealTrail"] = new(new Color(0.72f, 0.88f, 1.00f, 1f), 4, 7, 0.08f, 0.15f, 0.08f, 0.22f, 0.03f, 0.06f, 0.04f, 0.18f, ParticleSystemShapeType.Circle, maxParticles: 40),
+            ["PFX_CardFlipFlash"] = new(new Color(1.00f, 0.98f, 0.80f, 1f), 7, 11, 0.08f, 0.14f, 0.08f, 0.24f, 0.04f, 0.08f, 0.05f, 0.18f, ParticleSystemShapeType.Circle, maxParticles: 52),
+            ["PFX_DiceSettle"] = new(new Color(0.88f, 0.98f, 1.00f, 1f), 6, 9, 0.06f, 0.13f, 0.06f, 0.18f, 0.035f, 0.07f, 0.055f, 0.18f, ParticleSystemShapeType.Circle, maxParticles: 44, alphaMid: 0.78f),
+            ["PFX_StreetStamp"] = new(new Color(1.00f, 0.92f, 0.60f, 1f), 7, 11, 0.08f, 0.18f, 0.08f, 0.28f, 0.04f, 0.08f, 0.06f, 0.22f, ParticleSystemShapeType.Circle, maxParticles: 52),
+            ["PFX_WorldHudGain"] = new(new Color(0.76f, 0.96f, 1.00f, 1f), 5, 8, 0.08f, 0.16f, 0.08f, 0.24f, 0.04f, 0.08f, 0.05f, 0.20f, ParticleSystemShapeType.Circle, maxParticles: 40),
+            ["PFX_WorldRewardPopup"] = new(new Color(1.00f, 0.92f, 0.62f, 1f), 10, 16, 0.12f, 0.26f, 0.12f, 0.42f, 0.05f, 0.10f, 0.09f, 0.28f, ParticleSystemShapeType.Circle, maxParticles: 68),
+            ["PFX_WorldBankruptcyPopup"] = new(new Color(1.00f, 0.62f, 0.50f, 1f), 8, 13, 0.12f, 0.24f, 0.07f, 0.26f, 0.05f, 0.10f, 0.08f, 0.28f, ParticleSystemShapeType.Circle, maxParticles: 60, alphaMid: 0.80f),
+            ["PFX_CharacterTableHover"] = new(new Color(0.70f, 0.90f, 1.00f, 1f), 6, 10, 0.10f, 0.20f, 0.08f, 0.26f, 0.04f, 0.08f, 0.10f, 0.22f, ParticleSystemShapeType.Circle, maxParticles: 52, alphaMid: 0.82f),
+            ["PFX_CharacterTableBossAmbient"] = new(new Color(1.00f, 0.84f, 0.54f, 1f), 3, 6, 0.22f, 0.48f, 0.03f, 0.12f, 0.04f, 0.08f, 0.11f, 0.52f, ParticleSystemShapeType.Circle, maxParticles: 36, alphaMid: 0.72f),
         };
     }
 
@@ -333,6 +343,11 @@ public static class PixelVfxPrefabBuilder
         dataSet.FxCardFlipFlash       = prefabs["PFX_CardFlipFlash"];
         dataSet.FxDiceSettle          = prefabs["PFX_DiceSettle"];
         dataSet.FxStreetStamp         = prefabs["PFX_StreetStamp"];
+        dataSet.FxWorldHudGain        = prefabs["PFX_WorldHudGain"];
+        dataSet.FxWorldRewardPopup    = prefabs["PFX_WorldRewardPopup"];
+        dataSet.FxWorldBankruptcyPopup = prefabs["PFX_WorldBankruptcyPopup"];
+        dataSet.FxCharacterTableHover = prefabs["PFX_CharacterTableHover"];
+        dataSet.FxCharacterTableBossAmbient = prefabs["PFX_CharacterTableBossAmbient"];
 
         EditorUtility.SetDirty(dataSet);
     }

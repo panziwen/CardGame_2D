@@ -36,6 +36,11 @@ public class AllGameUseDataSet : CusScriptableObject
     [FoldoutGroup("FX")]        public GameObject                FxCardFlipFlash;
     [FoldoutGroup("FX")]        public GameObject                FxDiceSettle;
     [FoldoutGroup("FX")]        public GameObject                FxStreetStamp;
+    [FoldoutGroup("FX")]        public GameObject                FxWorldHudGain;
+    [FoldoutGroup("FX")]        public GameObject                FxWorldRewardPopup;
+    [FoldoutGroup("FX")]        public GameObject                FxWorldBankruptcyPopup;
+    [FoldoutGroup("FX")]        public GameObject                FxCharacterTableHover;
+    [FoldoutGroup("FX")]        public GameObject                FxCharacterTableBossAmbient;
 
     [FoldoutGroup("Sprite")] public Sprite NorNPC;
     [FoldoutGroup("Sprite")] public Sprite Boss;

@@ -115,6 +115,11 @@ MonoBehaviour:
   FxCardFlipFlash: {fileID: 5393334110405589949, guid: 10906ddd352550a4292f0438ed690bba, type: 3}
   FxDiceSettle: {fileID: 8848310697420507613, guid: 1bfa22ceb03f39643b880840b8c9e3af, type: 3}
   FxStreetStamp: {fileID: 1151783035939284361, guid: 47036295b93aa5949bf3377aff2cee5a, type: 3}
+  FxWorldHudGain: {fileID: 4327900051724207568, guid: 58ef808a69e5fc843977b57d341ae908, type: 3}
+  FxWorldRewardPopup: {fileID: 3562825943601970112, guid: cb9cae2f73d486b4ca36c20fab7707cb, type: 3}
+  FxWorldBankruptcyPopup: {fileID: 3474907526639256436, guid: 2fcacb0b29709714485f1abcd56d13f9, type: 3}
+  FxCharacterTableHover: {fileID: 8398731812822739305, guid: d8245da58bc06e54ba44aeea65164566, type: 3}
+  FxCharacterTableBossAmbient: {fileID: 8489069248471003555, guid: b209fd97146d4724b8de0fa5793c3e6e, type: 3}
   NorNPC: {fileID: 21300000, guid: 496ad2b9dfe7a254cad567cbb5cd017e, type: 3}
   Boss: {fileID: 21300000, guid: 244dfadd5c08514458eb451e5dffe033, type: 3}
   DiceTypeSprites:
