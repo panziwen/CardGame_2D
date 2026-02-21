@@ -18,21 +18,20 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TMP_Text      debugStatusText;
     [SerializeField]                  private TitleBtn      btnDebugAutoPlay;
     [SerializeField]                  private TitleBtn      btnDebugAutoContinue;
+    [SerializeField]                  private TitleBtn      btnDebugRoundPreset;
     [SerializeField]                  private TitleBtn      btnDebugMetaStats;
     [SerializeField]                  private bool          debugEntryVisible = true;
     private                                   bool          _canContinue;
     private                                   bool          _debugButtonsBound;
+    private                                   bool          _loggedMissingMainButtons;
+    private                                   bool          _loggedMissingDebugBindings;
     private                                   bool          _lastSettingsPanelOpen;
+    private static readonly int[] DebugRoundPresets = { 100, 300, 1000 };
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
-        AutoResolveButtons();
-        EnsureMetaUnlockButton();
-        if (autoNormalizeMainMenuBindings)
-            NormalizeMainMenuRoleBindings();
-        if (applyMainMenuRuntimeLayout)
-            ApplyMainMenuButtonLayout();
+        ValidateMainMenuBindings();
         ResolveStartSettingsPanel();
         NormalizeSettingsButtonTexts();
         NormalizeMetaUnlockButtonText();
@@ -94,7 +93,7 @@ public class StartSceneInterface : BaseUI
             return;
         }
 
-        DataStream.I.EndResumeFromSave();
+        DataStream.I.BeginResumeFromSave();
         _flow.LoadScene(AppScene.Game);
     }
 
@@ -183,6 +182,26 @@ public class StartSceneInterface : BaseUI
         RefreshDebugEntryUi();
     }
 
+    private void OnDebugRoundPresetClicked()
+    {
+        if (!GameManager.IsDebugMode) return;
+        var op = ResolveGameOperation();
+        if (op == null) return;
+
+        var current = Mathf.Max(0, op.AutoContinueMaxRounds);
+        var next = DebugRoundPresets[0];
+        for (var i = 0; i < DebugRoundPresets.Length; i++)
+        {
+            if (current != DebugRoundPresets[i]) continue;
+            next = DebugRoundPresets[(i + 1) % DebugRoundPresets.Length];
+            break;
+        }
+
+        op.AutoContinueMaxRounds = next;
+        RefreshDebugEntryUi();
+        Debug.Log($"[StartUI-Debug] AutoContinueMaxRounds = {op.AutoContinueMaxRounds}");
+    }
+
     private static bool IsValidCharacterSave(SaveSystemClass.CharacterSaveData saveData)
     {
         if (saveData == null) return false;
@@ -245,6 +264,7 @@ public class StartSceneInterface : BaseUI
         _debugButtonsBound = true;
         BindButton(btnDebugAutoPlay,     OnDebugAutoPlayClicked);
         BindButton(btnDebugAutoContinue, OnDebugAutoContinueClicked);
+        BindButton(btnDebugRoundPreset,  OnDebugRoundPresetClicked);
         BindButton(btnDebugMetaStats,    OnDebugMetaStatsClicked);
     }
 
@@ -254,6 +274,7 @@ public class StartSceneInterface : BaseUI
         _debugButtonsBound = false;
         UnbindButton(btnDebugAutoPlay,     OnDebugAutoPlayClicked);
         UnbindButton(btnDebugAutoContinue, OnDebugAutoContinueClicked);
+        UnbindButton(btnDebugRoundPreset,  OnDebugRoundPresetClicked);
         UnbindButton(btnDebugMetaStats,    OnDebugMetaStatsClicked);
     }
 
@@ -287,6 +308,7 @@ public class StartSceneInterface : BaseUI
         SetDebugButton(btnDebugAutoPlay, autoPlay ? "AutoPlay: ON" : "AutoPlay: OFF");
         SetDebugButton(btnDebugAutoContinue,
                        autoContinue ? $"AutoRound: ON ({roundLimit})" : "AutoRound: OFF");
+        SetDebugButton(btnDebugRoundPreset, $"Rounds: {roundLimit}");
         SetDebugButton(btnDebugMetaStats, "Log Stats");
 
         if (debugStatusText != null)
@@ -314,229 +336,27 @@ public class StartSceneInterface : BaseUI
     private void EnsureDebugEntryUi()
     {
         if (!GameManager.IsDebugMode) return;
-
-        if (debugEntryPanelRoot == null)
+        var missing = debugEntryPanelRoot == null ||
+                      debugStatusText == null ||
+                      btnDebugAutoPlay == null ||
+                      btnDebugAutoContinue == null ||
+                      btnDebugRoundPreset == null ||
+                      btnDebugMetaStats == null;
+        if (!missing)
         {
-            var rootGo = new GameObject("DebugEntryPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer),
-                                        typeof(Image));
-            rootGo.transform.SetParent(transform, false);
-            debugEntryPanelRoot                  = (RectTransform)rootGo.transform;
-            debugEntryPanelRoot.anchorMin        = new Vector2(1f,   1f);
-            debugEntryPanelRoot.anchorMax        = new Vector2(1f,   1f);
-            debugEntryPanelRoot.pivot            = new Vector2(1f,   1f);
-            debugEntryPanelRoot.anchoredPosition = new Vector2(-16f, -16f);
-            debugEntryPanelRoot.sizeDelta        = new Vector2(540f, 170f);
-            var image = rootGo.GetComponent<Image>();
-            image.color         = new Color(0f, 0f, 0f, 0.55f);
-            image.raycastTarget = false;
+            _loggedMissingDebugBindings = false;
+            return;
         }
 
-        var template = GetComponentInChildren<TextMeshProUGUI>(true);
-        debugStatusText ??= EnsureDebugText(debugEntryPanelRoot, "DebugStatusText", template, 18f,
-                                            TextAlignmentOptions.TopLeft,
-                                            new Vector2(0f, 0.44f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                                            new Vector2(12f, -8f), new Vector2(-12f, 0f), "Debug Entry");
-        btnDebugAutoPlay ??= EnsureDebugButton(debugEntryPanelRoot, "DebugAutoPlayBtn", template, "AutoPlay",
-                                               new Vector2(0f, 0f), new Vector2(0.33f, 0.34f),
-                                               new Color(0.24f, 0.36f, 0.50f, 0.92f));
-        btnDebugAutoContinue ??= EnsureDebugButton(debugEntryPanelRoot, "DebugAutoContinueBtn", template, "AutoRound",
-                                                   new Vector2(0.34f, 0f), new Vector2(0.67f, 0.34f),
-                                                   new Color(0.34f, 0.28f, 0.52f, 0.92f));
-        btnDebugMetaStats ??= EnsureDebugButton(debugEntryPanelRoot,    "DebugMetaStatsBtn", template, "Log Stats",
-                                                new Vector2(0.68f, 0f), new Vector2(1f, 0.34f),
-                                                new Color(0.24f, 0.40f, 0.34f, 0.92f));
+        if (_loggedMissingDebugBindings) return;
+        _loggedMissingDebugBindings = true;
+        Debug.LogError("[StartUI] Missing debug entry prefab bindings. Runtime UI creation is disabled.");
     }
 
     private void HideDebugEntryUi()
     {
         if (debugEntryPanelRoot != null)
             debugEntryPanelRoot.gameObject.SetActive(false);
-    }
-
-    private static TMP_Text EnsureDebugText(Transform parent, string name, TMP_Text template, float fontSize,
-                                            TextAlignmentOptions alignment,
-                                            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 offsetMin,
-                                            Vector2 offsetMax,
-                                            string defaultText)
-    {
-        var rect = EnsureDebugRect(parent, name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot     = pivot;
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
-
-        if (rect.GetComponent<CanvasRenderer>() == null)
-            rect.gameObject.AddComponent<CanvasRenderer>();
-        var text               = rect.GetComponent<TextMeshProUGUI>();
-        if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.fontSize           = fontSize;
-        text.alignment          = alignment;
-        text.enableWordWrapping = true;
-        text.raycastTarget      = false;
-        if (template != null)
-        {
-            text.font               = template.font;
-            text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color              = template.color;
-        }
-        else
-        {
-            text.color = Color.white;
-        }
-
-        if (string.IsNullOrWhiteSpace(text.text))
-            text.text = defaultText;
-        return text;
-    }
-
-    private static TitleBtn EnsureDebugButton(Transform parent,    string  name, TMP_Text template, string label,
-                                              Vector2   anchorMin, Vector2 anchorMax,
-                                              Color     color)
-    {
-        var rect = EnsureDebugRect(parent, name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot     = new Vector2(0.5f, 0.5f);
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-
-        if (rect.GetComponent<CanvasRenderer>() == null)
-            rect.gameObject.AddComponent<CanvasRenderer>();
-        var image                = rect.GetComponent<Image>();
-        if (image == null) image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
-
-        var button                 = rect.GetComponent<Button>();
-        if (button == null) button = rect.gameObject.AddComponent<Button>();
-
-        var titleBtn                   = rect.GetComponent<TitleBtn>();
-        if (titleBtn == null) titleBtn = rect.gameObject.AddComponent<TitleBtn>();
-        titleBtn.self = button;
-        titleBtn.Text = EnsureDebugButtonText(rect, template, label);
-        return titleBtn;
-    }
-
-    private static TMP_Text EnsureDebugButtonText(RectTransform buttonRect, TMP_Text template, string label)
-    {
-        var textRect = buttonRect.Find("Text") as RectTransform;
-        if (textRect == null)
-        {
-            var textGo = new GameObject("Text", typeof(RectTransform));
-            textRect = textGo.GetComponent<RectTransform>();
-            textRect.SetParent(buttonRect, false);
-        }
-
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(4f,  2f);
-        textRect.offsetMax = new Vector2(-4f, -2f);
-
-        if (textRect.GetComponent<CanvasRenderer>() == null)
-            textRect.gameObject.AddComponent<CanvasRenderer>();
-        var text               = textRect.GetComponent<TextMeshProUGUI>();
-        if (text == null) text = textRect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.text               = label;
-        text.alignment          = TextAlignmentOptions.Midline;
-        text.enableWordWrapping = false;
-        text.raycastTarget      = false;
-        text.fontSize           = 18f;
-        if (template != null)
-        {
-            text.font               = template.font;
-            text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color              = template.color;
-        }
-        else
-        {
-            text.color = Color.white;
-        }
-
-        return text;
-    }
-
-    private static RectTransform EnsureDebugRect(Transform parent, string name)
-    {
-        var existing = parent.Find(name) as RectTransform;
-        if (existing != null) return existing;
-        var go   = new GameObject(name, typeof(RectTransform));
-        var rect = go.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.localScale = Vector3.one;
-        return rect;
-    }
-
-    private void AutoResolveButtons()
-    {
-        if (btnContinue != null && btnNewGame != null && btnSettings != null && btnMetaUnlock != null && btnQuit != null)
-            return;
-
-        var allButtons = GetComponentsInChildren<TitleBtn>(true);
-        foreach (var btn in allButtons)
-        {
-            var key = GetButtonKey(btn);
-            if (ShouldSkipMainButtonCandidate(btn, key))
-                continue;
-            if (btnContinue == null && IsContinueKey(key))
-            {
-                btnContinue = btn;
-                continue;
-            }
-
-            if (btnNewGame == null && IsNewGameKey(key))
-            {
-                btnNewGame = btn;
-                continue;
-            }
-
-            if (btnSettings == null && IsSettingsKey(key))
-            {
-                btnSettings = btn;
-                continue;
-            }
-
-            if (btnMetaUnlock == null && IsMetaUnlockKey(key))
-            {
-                btnMetaUnlock = btn;
-                continue;
-            }
-
-            if (btnQuit == null && IsQuitKey(key))
-            {
-                btnQuit = btn;
-                continue;
-            }
-        }
-
-        foreach (var btn in allButtons)
-        {
-            var key = GetButtonKey(btn);
-            if (ShouldSkipMainButtonCandidate(btn, key))
-                continue;
-            if (btnContinue == null)
-            {
-                btnContinue = btn;
-                continue;
-            }
-
-            if (btnNewGame == null)
-            {
-                btnNewGame = btn;
-                continue;
-            }
-
-            if (btnSettings == null)
-            {
-                btnSettings = btn;
-                continue;
-            }
-
-            if (btnQuit == null)
-            {
-                btnQuit = btn;
-                continue;
-            }
-        }
     }
 
     private void RefreshSettingsButton()
@@ -578,191 +398,22 @@ public class StartSceneInterface : BaseUI
             metaUnlockText = "Meta Unlock";
     }
 
-    private static string GetButtonKey(TitleBtn btn)
+    private void ValidateMainMenuBindings()
     {
-        var name = btn       != null ? btn.name : string.Empty;
-        var text = btn?.Text != null ? btn.Text.text : string.Empty;
-        return $"{name} {text}".ToLowerInvariant();
-    }
-
-    private static bool IsContinueKey(string key)
-    {
-        return key.Contains("continue") || key.Contains("继");
-    }
-
-    private static bool IsNewGameKey(string key)
-    {
-        return key.Contains("new") || key.Contains("start") || key.Contains("开");
-    }
-
-    private static bool IsSettingsKey(string key)
-    {
-        return key.Contains("setting") || key.Contains("option") || key.Contains("设");
-    }
-
-    private static bool IsQuitKey(string key)
-    {
-        return key.Contains("quit") || key.Contains("exit") || key.Contains("退");
-    }
-
-    private static bool IsMetaUnlockKey(string key)
-    {
-        return key.Contains("metaunlock") || key.Contains("meta unlock") || key.Contains("unlock") || key.Contains("解锁");
-    }
-
-    private static bool IsDebugKey(string key)
-    {
-        return key.Contains("debug") || key.Contains("autoplay") || key.Contains("autoround") ||
-               key.Contains("log stats");
-    }
-
-    private static bool ShouldSkipMainButtonCandidate(TitleBtn btn, string key)
-    {
-        if (btn == null) return true;
-        if (IsDebugKey(key)) return true;
-        return IsUnderStartSettingsPanel(btn.transform);
-    }
-
-    private static bool IsUnderStartSettingsPanel(Transform tr)
-    {
-        var current = tr;
-        while (current != null)
+        var missing = btnContinue == null ||
+                      btnNewGame == null ||
+                      btnSettings == null ||
+                      btnMetaUnlock == null ||
+                      btnQuit == null;
+        if (!missing)
         {
-            if (current.GetComponent<StartSettingsPanel>() != null ||
-                current.GetComponent<InGameSettingsPanel>() != null)
-                return true;
-            current = current.parent;
-        }
-
-        return false;
-    }
-
-    private void EnsureMetaUnlockButton()
-    {
-        if (btnMetaUnlock == null) return;
-        if (btnMetaUnlock.self == null)
-            btnMetaUnlock.self = btnMetaUnlock.GetComponent<Button>();
-        if (btnMetaUnlock.Text == null)
-            btnMetaUnlock.Text = btnMetaUnlock.GetComponentInChildren<TMP_Text>(true);
-    }
-
-    private void NormalizeMainMenuRoleBindings()
-    {
-        var allButtons = GetComponentsInChildren<TitleBtn>(true);
-        if (allButtons == null || allButtons.Length == 0)
+            _loggedMissingMainButtons = false;
             return;
-
-        TitleBtn resolvedMeta = null;
-        TitleBtn resolvedQuit = null;
-
-        // First pass: strict match by common naming conventions.
-        for (var i = 0; i < allButtons.Length; i++)
-        {
-            var btn = allButtons[i];
-            if (btn == null) continue;
-            var key = GetButtonKey(btn);
-            if (ShouldSkipMainButtonCandidate(btn, key)) continue;
-
-            if (resolvedMeta == null && (key.Contains("metaunlock") || key.Contains("meta unlock")))
-                resolvedMeta = btn;
-            if (resolvedQuit == null && IsQuitKey(key))
-                resolvedQuit = btn;
         }
 
-        // Second pass: fallback to broad matching.
-        for (var i = 0; i < allButtons.Length; i++)
-        {
-            var btn = allButtons[i];
-            if (btn == null) continue;
-            var key = GetButtonKey(btn);
-            if (ShouldSkipMainButtonCandidate(btn, key)) continue;
-
-            if (resolvedMeta == null && IsMetaUnlockKey(key) && !IsQuitKey(key))
-                resolvedMeta = btn;
-        }
-
-        for (var i = 0; i < allButtons.Length; i++)
-        {
-            var btn = allButtons[i];
-            if (btn == null || btn == resolvedMeta) continue;
-            var key = GetButtonKey(btn);
-            if (ShouldSkipMainButtonCandidate(btn, key)) continue;
-
-            if (resolvedQuit == null && IsQuitKey(key))
-            {
-                resolvedQuit = btn;
-                break;
-            }
-        }
-
-        if (resolvedMeta != null)
-            btnMetaUnlock = resolvedMeta;
-        if (resolvedQuit != null && resolvedQuit != btnMetaUnlock)
-            btnQuit = resolvedQuit;
-
-        // Last safety fallback: if references are still ambiguous, force by current vertical order.
-        if (btnMetaUnlock != null && btnQuit != null && btnMetaUnlock == btnQuit)
-        {
-            if (TryGetRect(btnMetaUnlock, out var metaRect) && TryGetRect(btnQuit, out var quitRect))
-            {
-                if (quitRect.anchoredPosition.y < metaRect.anchoredPosition.y)
-                    (btnMetaUnlock, btnQuit) = (btnQuit, btnMetaUnlock);
-            }
-        }
-    }
-
-    private void ApplyMainMenuButtonLayout()
-    {
-        if (btnContinue == null || btnNewGame == null || btnSettings == null || btnMetaUnlock == null || btnQuit == null)
-            return;
-
-        if (btnContinue.transform is not RectTransform continueRect) return;
-        if (continueRect.parent is not RectTransform parentRect) return;
-
-        var rects = new RectTransform[5];
-        if (!TryGetRect(btnContinue, out rects[0])) return;
-        if (!TryGetRect(btnNewGame, out rects[1])) return;
-        if (!TryGetRect(btnSettings, out rects[2])) return;
-        if (!TryGetRect(btnMetaUnlock, out rects[3])) return;
-        if (!TryGetRect(btnQuit, out rects[4])) return;
-
-        for (var i = 0; i < rects.Length; i++)
-        {
-            if (rects[i].parent != parentRect)
-                return;
-        }
-
-        const float preferredTopMargin = -20f;
-        const float bottomSafeMargin = 24f;
-        const float buttonHeight = 70f;
-        const float gap = 6f;
-        var x = continueRect.anchoredPosition.x;
-        var width = continueRect.sizeDelta.x;
-        var topMargin = preferredTopMargin;
-        var requiredHeight = rects.Length * buttonHeight + (rects.Length - 1) * gap;
-        var availableDepth = Mathf.Max(0f, parentRect.rect.height - bottomSafeMargin);
-        var depth = topMargin + requiredHeight;
-        if (depth > availableDepth)
-            topMargin -= depth - availableDepth;
-
-        for (var i = 0; i < rects.Length; i++)
-        {
-            var rect = rects[i];
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(width, buttonHeight);
-            var y = -(topMargin + buttonHeight * 0.5f + i * (buttonHeight + gap));
-            rect.anchoredPosition = new Vector2(x, y);
-        }
-    }
-
-    private static bool TryGetRect(TitleBtn btn, out RectTransform rect)
-    {
-        rect = null;
-        if (btn == null) return false;
-        rect = btn.transform as RectTransform;
-        return rect != null;
+        if (_loggedMissingMainButtons) return;
+        _loggedMissingMainButtons = true;
+        Debug.LogError("[StartUI] Missing main menu button bindings. Runtime auto-binding/layout is disabled.");
     }
 
     private void Update()

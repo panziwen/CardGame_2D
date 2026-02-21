@@ -36,6 +36,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     private                   int                         _lastMetaHudRp = int.MinValue;
     private                   int                         _lastMetaHudToken = int.MinValue;
     private                   AppScene                    _lastMetaHudScene = (AppScene)(-1);
+    private                   bool                        _loggedMissingMetaHudBindings;
     protected override        bool                        ShouldUseDontDestroyOnLoad => true;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet, GameOperation _gameOperation)
@@ -416,7 +417,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         if (metaCurrencyHudRoot == null || metaCurrencyHudText == null)
             return;
 
-        ApplyMetaCurrencyHudLayout();
         metaCurrencyHudRoot.SetAsLastSibling();
         SetMetaCurrencyHudActive(true);
 
@@ -461,76 +461,46 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 
     private void EnsureMetaCurrencyHudRuntime()
     {
-        if (metaCurrencyHudRoot == null)
+        AutoResolveMetaCurrencyHudBindings();
+        if (metaCurrencyHudRoot != null && metaCurrencyHudText != null)
         {
-            var rootGo = new GameObject("MetaCurrencyHUD_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            rootGo.transform.SetParent(transform, false);
-            metaCurrencyHudRoot = (RectTransform)rootGo.transform;
+            _loggedMissingMetaHudBindings = false;
+            return;
         }
 
-        var rootImage = metaCurrencyHudRoot.GetComponent<Image>();
-        if (rootImage == null)
-            rootImage = metaCurrencyHudRoot.gameObject.AddComponent<Image>();
-        rootImage.color = metaCurrencyHudBackgroundColor;
-        rootImage.raycastTarget = false;
-
-        var canvas = metaCurrencyHudRoot.GetComponent<Canvas>();
-        if (canvas == null)
-            canvas = metaCurrencyHudRoot.gameObject.AddComponent<Canvas>();
-        canvas.overrideSorting = true;
-        canvas.sortingOrder = 260;
-
-        var raycaster = metaCurrencyHudRoot.GetComponent<GraphicRaycaster>();
-        if (raycaster == null)
-            raycaster = metaCurrencyHudRoot.gameObject.AddComponent<GraphicRaycaster>();
-        raycaster.enabled = false;
-
-        if (metaCurrencyHudText == null)
-        {
-            var textRect = metaCurrencyHudRoot.Find("Text") as RectTransform;
-            if (textRect == null)
-            {
-                var textGo = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-                textRect = (RectTransform)textGo.transform;
-                textRect.SetParent(metaCurrencyHudRoot, false);
-            }
-
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(12f, 6f);
-            textRect.offsetMax = new Vector2(-12f, -6f);
-
-            var text = textRect.GetComponent<TextMeshProUGUI>();
-            if (text == null)
-                text = textRect.gameObject.AddComponent<TextMeshProUGUI>();
-            text.alignment = TextAlignmentOptions.MidlineLeft;
-            text.fontSize = 20f;
-            text.enableWordWrapping = false;
-            text.raycastTarget = false;
-
-            var template = GetComponentInChildren<TextMeshProUGUI>(true);
-            if (template != null)
-            {
-                text.font = template.font;
-                text.fontSharedMaterial = template.fontSharedMaterial;
-                text.color = template.color;
-            }
-            else
-            {
-                text.color = Color.white;
-            }
-
-            metaCurrencyHudText = text;
-        }
+        if (_loggedMissingMetaHudBindings) return;
+        _loggedMissingMetaHudBindings = true;
+        Debug.LogWarning("[GlobalUIManager] Missing MetaCurrencyHUD bindings. HUD feature will stay disabled.");
     }
 
-    private void ApplyMetaCurrencyHudLayout()
+    private void AutoResolveMetaCurrencyHudBindings()
     {
-        if (metaCurrencyHudRoot == null) return;
-        metaCurrencyHudRoot.anchorMin = new Vector2(1f, 1f);
-        metaCurrencyHudRoot.anchorMax = new Vector2(1f, 1f);
-        metaCurrencyHudRoot.pivot = new Vector2(1f, 1f);
-        metaCurrencyHudRoot.anchoredPosition = metaCurrencyHudAnchoredPosition;
-        metaCurrencyHudRoot.sizeDelta = metaCurrencyHudSize;
+        if (metaCurrencyHudRoot == null)
+        {
+            metaCurrencyHudRoot = FindRectByName(transform, "MetaCurrencyHUD");
+            metaCurrencyHudRoot ??= FindRectByName(transform, "MetaCurrencyHUD_Auto");
+            metaCurrencyHudRoot ??= FindRectByName(transform, "MetaCurrencyHud");
+            metaCurrencyHudRoot ??= FindRectByName(transform, "MetaCurrencyHUDRoot");
+        }
+
+        if (metaCurrencyHudText == null && metaCurrencyHudRoot != null)
+            metaCurrencyHudText = metaCurrencyHudRoot.GetComponentInChildren<TMP_Text>(true);
+    }
+
+    private static RectTransform FindRectByName(Transform root, string name)
+    {
+        if (root == null || string.IsNullOrWhiteSpace(name))
+            return null;
+
+        var all = root.GetComponentsInChildren<RectTransform>(true);
+        for (var i = 0; i < all.Length; i++)
+        {
+            var rect = all[i];
+            if (rect == null) continue;
+            if (!string.Equals(rect.name, name, StringComparison.Ordinal)) continue;
+            return rect;
+        }
+
+        return null;
     }
 }

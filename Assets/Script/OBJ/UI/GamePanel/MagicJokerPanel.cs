@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class MagicJokerPanel : BaseUI
 {
@@ -26,6 +25,8 @@ public class MagicJokerPanel : BaseUI
 
     private int _selectedMagicIndex;
     private bool _listenersBound;
+    private bool _loggedMissingBindings;
+    private bool _loggedMissingSummaryBinding;
 
     protected override void Init()
     {
@@ -256,190 +257,38 @@ public class MagicJokerPanel : BaseUI
     private void EnsureRuntimeWiringIfNeeded()
     {
         if (panelRoot == null)
-        {
             panelRoot = transform as RectTransform;
-            if (panelRoot == null)
-                panelRoot = gameObject.AddComponent<RectTransform>();
-        }
 
-        if (panelRoot.anchorMin == Vector2.zero && panelRoot.anchorMax == Vector2.zero && panelRoot.sizeDelta == Vector2.zero)
+        var hasBindings = panelRoot != null &&
+                          selectedMagicText != null &&
+                          selectedMagicDescText != null &&
+                          magicListText != null &&
+                          reasonText != null &&
+                          prevMagicBtn != null &&
+                          nextMagicBtn != null &&
+                          useMagicBtn != null &&
+                          useSmallJokerBtn != null &&
+                          useBigJokerBtn != null &&
+                          closeBtn != null;
+        if (hasBindings)
         {
-            panelRoot.anchorMin = new Vector2(0.5f, 0.5f);
-            panelRoot.anchorMax = new Vector2(0.5f, 0.5f);
-            panelRoot.pivot = new Vector2(0.5f, 0.5f);
-            panelRoot.anchoredPosition = new Vector2(0f, -10f);
-            panelRoot.sizeDelta = new Vector2(980f, 360f);
+            _loggedMissingBindings = false;
+            return;
         }
 
-        var bg = GetComponent<Image>();
-        if (bg == null) bg = gameObject.AddComponent<Image>();
-        bg.color = new Color(0f, 0f, 0f, 0.74f);
-
-        var template = GetComponentInParent<TextMeshProUGUI>(true);
-        magicListText ??= EnsureText("MagicListText", template,
-                                     new Vector2(0f, 0.26f), new Vector2(0.34f, 0.96f), new Vector2(0f, 1f),
-                                     new Vector2(10f, -10f), new Vector2(-8f, 8f),
-                                     20f, TextAlignmentOptions.TopLeft, "Magic Cards: none");
-
-        selectedMagicText ??= EnsureText("SelectedMagicText", template,
-                                         new Vector2(0.34f, 0.78f), new Vector2(0.98f, 0.96f), new Vector2(0f, 1f),
-                                         new Vector2(10f, -10f), new Vector2(-8f, 8f),
-                                         23f, TextAlignmentOptions.TopLeft, "Selected: none");
-
-        selectedMagicDescText ??= EnsureText("SelectedMagicDescText", template,
-                                             new Vector2(0.34f, 0.40f), new Vector2(0.98f, 0.78f), new Vector2(0f, 1f),
-                                             new Vector2(10f, -4f), new Vector2(-8f, 8f),
-                                             20f, TextAlignmentOptions.TopLeft, "No description.");
-
-        reasonText ??= EnsureText("ReasonText", template,
-                                  new Vector2(0f, 0.18f), new Vector2(1f, 0.40f), new Vector2(0f, 0.5f),
-                                  new Vector2(10f, 2f), new Vector2(-8f, -2f),
-                                  20f, TextAlignmentOptions.MidlineLeft, "Unavailable.");
-
-        prevMagicBtn ??= EnsureButton("PrevMagicBtn", template, "Prev",
-                                      new Vector2(0.02f, 0.02f), new Vector2(0.20f, 0.16f),
-                                      new Color(0.30f, 0.30f, 0.30f, 0.92f));
-
-        nextMagicBtn ??= EnsureButton("NextMagicBtn", template, "Next",
-                                      new Vector2(0.22f, 0.02f), new Vector2(0.40f, 0.16f),
-                                      new Color(0.30f, 0.30f, 0.30f, 0.92f));
-
-        useMagicBtn ??= EnsureButton("UseMagicBtn", template, "Use Magic",
-                                     new Vector2(0.42f, 0.02f), new Vector2(0.60f, 0.16f),
-                                     new Color(0.22f, 0.38f, 0.52f, 0.92f));
-
-        useSmallJokerBtn ??= EnsureButton("UseSmallJokerBtn", template, "Small Joker",
-                                          new Vector2(0.62f, 0.02f), new Vector2(0.80f, 0.16f),
-                                          new Color(0.34f, 0.26f, 0.52f, 0.92f));
-
-        useBigJokerBtn ??= EnsureButton("UseBigJokerBtn", template, "Big Joker",
-                                        new Vector2(0.82f, 0.02f), new Vector2(0.98f, 0.16f),
-                                        new Color(0.52f, 0.24f, 0.24f, 0.92f));
-
-        closeBtn ??= EnsureButton("CloseBtn", template, "X",
-                                  new Vector2(0.92f, 0.90f), new Vector2(0.98f, 0.98f),
-                                  new Color(0.24f, 0.24f, 0.24f, 0.92f));
-    }
-
-    private TMP_Text EnsureText(string name, TMP_Text template, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
-                                Vector2 offsetMin, Vector2 offsetMax, float size, TextAlignmentOptions alignment, string defaultText)
-    {
-        var rect = EnsureRect(name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
-
-        if (rect.GetComponent<CanvasRenderer>() == null)
-            rect.gameObject.AddComponent<CanvasRenderer>();
-        var text = rect.GetComponent<TextMeshProUGUI>();
-        if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-
-        if (template != null)
-        {
-            text.font = template.font;
-            text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color = template.color;
-        }
-        else
-        {
-            text.color = Color.white;
-        }
-
-        text.text = defaultText;
-        text.fontSize = size;
-        text.alignment = alignment;
-        text.enableWordWrapping = true;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private TitleBtn EnsureButton(string name, TMP_Text template, string label, Vector2 anchorMin, Vector2 anchorMax, Color color)
-    {
-        var rect = EnsureRect(name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.offsetMin = new Vector2(0f, 0f);
-        rect.offsetMax = new Vector2(0f, 0f);
-
-        if (rect.GetComponent<CanvasRenderer>() == null)
-            rect.gameObject.AddComponent<CanvasRenderer>();
-        var image = rect.GetComponent<Image>();
-        if (image == null) image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
-        var button = rect.GetComponent<Button>();
-        if (button == null) button = rect.gameObject.AddComponent<Button>();
-
-        var titleBtn = rect.GetComponent<TitleBtn>();
-        if (titleBtn == null) titleBtn = rect.gameObject.AddComponent<TitleBtn>();
-        titleBtn.self = button;
-        titleBtn.Text = EnsureButtonText(rect, template, label);
-        return titleBtn;
-    }
-
-    private static TMP_Text EnsureButtonText(RectTransform buttonRect, TMP_Text template, string label)
-    {
-        var child = buttonRect.Find("Text") as RectTransform;
-        if (child == null)
-        {
-            var go = new GameObject("Text", typeof(RectTransform));
-            child = go.GetComponent<RectTransform>();
-            child.SetParent(buttonRect, false);
-        }
-
-        child.anchorMin = Vector2.zero;
-        child.anchorMax = Vector2.one;
-        child.offsetMin = new Vector2(4f, 2f);
-        child.offsetMax = new Vector2(-4f, -2f);
-
-        if (child.GetComponent<CanvasRenderer>() == null)
-            child.gameObject.AddComponent<CanvasRenderer>();
-        var text = child.GetComponent<TextMeshProUGUI>();
-        if (text == null) text = child.gameObject.AddComponent<TextMeshProUGUI>();
-
-        if (template != null)
-        {
-            text.font = template.font;
-            text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color = template.color;
-        }
-        else
-        {
-            text.color = Color.white;
-        }
-
-        text.text = label;
-        text.fontSize = 20f;
-        text.alignment = TextAlignmentOptions.Midline;
-        text.enableWordWrapping = false;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private RectTransform EnsureRect(string name)
-    {
-        var found = panelRoot.Find(name) as RectTransform;
-        if (found != null) return found;
-
-        var go = new GameObject(name, typeof(RectTransform));
-        var rect = go.GetComponent<RectTransform>();
-        rect.SetParent(panelRoot, false);
-        rect.localScale = Vector3.one;
-        return rect;
+        if (_loggedMissingBindings) return;
+        _loggedMissingBindings = true;
+        Debug.LogError("[MagicJokerPanel] Missing prefab bindings. Runtime UI creation/layout is disabled.");
     }
 
     private void EnsureSummaryTextIfNeeded()
     {
-        if (summaryText != null) return;
-        if (selectedMagicText != null || selectedMagicDescText != null || magicListText != null || reasonText != null)
+        if (summaryText != null || selectedMagicText != null || selectedMagicDescText != null || magicListText != null || reasonText != null)
             return;
 
-        summaryText = EnsureText("MagicJokerSummary_Auto", null,
-                                 new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                                 new Vector2(12f, 12f), new Vector2(-12f, -12f),
-                                 20f, TextAlignmentOptions.TopLeft, string.Empty);
+        if (_loggedMissingSummaryBinding) return;
+        _loggedMissingSummaryBinding = true;
+        Debug.LogError("[MagicJokerPanel] Missing summary text bindings. Runtime UI creation is disabled.");
     }
 
     private void BindButtonListeners()

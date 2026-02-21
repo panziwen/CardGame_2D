@@ -54,26 +54,9 @@ public class StartSettingsPanel : BaseUI
 
         var panel = parent.GetComponentInChildren<StartSettingsPanel>(true);
         if (panel == null)
-        {
-            var go = new GameObject("StartSettingsPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image),
-                                    typeof(StartSettingsPanel));
-            var rect = go.GetComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            var image = go.GetComponent<Image>();
-            image.color = Color.clear;
-            image.raycastTarget = false;
-
-            panel = go.GetComponent<StartSettingsPanel>();
-        }
-
-        panel.BuildRuntimeUiIfNeeded(template);
-        panel.Hide();
+            Debug.LogError("[StartSettingsPanel] Missing prefab instance under parent. Runtime UI creation is disabled.");
+        else
+            panel.Hide();
         return panel;
     }
 
@@ -84,10 +67,7 @@ public class StartSettingsPanel : BaseUI
 
     public override void Show()
     {
-        if (!EnsureBindings())
-            BuildRuntimeUiIfNeeded(FindFallbackTemplateText());
         if (!EnsureBindings()) return;
-        EnsureMetaUnlockButton();
         base.Show();
         BindButtons();
         ApplySavedSettingsToRuntime();
@@ -130,7 +110,7 @@ public class StartSettingsPanel : BaseUI
 
         if (summaryText != null)
         {
-            summaryText.text = "Changes apply immediately. Close to return.";
+            summaryText.text = "Changes apply immediately.";
             summaryText.raycastTarget = false;
         }
 
@@ -519,8 +499,6 @@ public class StartSettingsPanel : BaseUI
     {
         if (_bound) return;
         _bound = true;
-        EnsureLanguageStepperButtons();
-        EnsureMetaUnlockButton();
 
         Bind(languagePrevBtn, OnLanguagePrevClicked);
         Bind(languageNextBtn, OnLanguageNextClicked);
@@ -559,274 +537,11 @@ public class StartSettingsPanel : BaseUI
         Unbind(metaUnlockBtn, OnMetaUnlockClicked);
     }
 
-    private TMP_Text FindFallbackTemplateText()
-    {
-        var selfTemplate = GetComponentInChildren<TextMeshProUGUI>(true);
-        if (selfTemplate != null) return selfTemplate;
-
-        var canvas = GetComponentInParent<Canvas>();
-        return canvas != null ? canvas.GetComponentInChildren<TextMeshProUGUI>(true) : null;
-    }
-
-    private void BuildRuntimeUiIfNeeded(TMP_Text template)
-    {
-        if (HasAllBindings()) return;
-
-        var rootRect = transform as RectTransform;
-        if (rootRect != null)
-        {
-            rootRect.anchorMin = Vector2.zero;
-            rootRect.anchorMax = Vector2.one;
-            rootRect.pivot = new Vector2(0.5f, 0.5f);
-            rootRect.offsetMin = Vector2.zero;
-            rootRect.offsetMax = Vector2.zero;
-        }
-
-        if (GetComponent<CanvasRenderer>() == null)
-            gameObject.AddComponent<CanvasRenderer>();
-        var rootImage = GetComponent<Image>();
-        if (rootImage == null) rootImage = gameObject.AddComponent<Image>();
-        rootImage.color = Color.clear;
-        rootImage.raycastTarget = false;
-
-        var backdropRect = EnsureImagePanel(transform, "Backdrop",
-                                            Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                                            Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.62f));
-        backdrop = backdropRect.GetComponent<Image>();
-
-        var windowRect = EnsureImagePanel(transform, "Window",
-                                          new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                                          Vector2.zero, new Vector2(900f, 560f), new Color(0.08f, 0.11f, 0.16f, 0.96f));
-        windowRoot = windowRect;
-
-        titleText = EnsureTmpText(windowRect, "Title", template, 34f, TextAlignmentOptions.Center,
-                                  new Vector2(0.06f, 0.88f), new Vector2(0.94f, 0.97f), new Vector2(0.5f, 0.5f),
-                                  Vector2.zero, Vector2.zero, "Game Settings");
-        summaryText = EnsureTmpText(windowRect, "Summary", template, 20f, TextAlignmentOptions.MidlineLeft,
-                                    new Vector2(0.06f, 0.04f), new Vector2(0.70f, 0.12f), new Vector2(0.5f, 0.5f),
-                                    Vector2.zero, Vector2.zero, "Changes apply immediately.");
-
-        languageValueText = EnsureTmpText(windowRect, "LanguageValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
-                                          new Vector2(0.06f, 0.74f), new Vector2(0.66f, 0.82f), new Vector2(0.5f, 0.5f),
-                                          Vector2.zero, Vector2.zero, "Language: Chinese (zh)");
-        resolutionValueText = EnsureTmpText(windowRect, "ResolutionValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
-                                            new Vector2(0.06f, 0.64f), new Vector2(0.66f, 0.72f), new Vector2(0.5f, 0.5f),
-                                            Vector2.zero, Vector2.zero, "Resolution: 1920 x 1080");
-        fullscreenValueText = EnsureTmpText(windowRect, "FullscreenValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
-                                            new Vector2(0.06f, 0.54f), new Vector2(0.66f, 0.62f), new Vector2(0.5f, 0.5f),
-                                            Vector2.zero, Vector2.zero, "Display: Fullscreen");
-        musicValueText = EnsureTmpText(windowRect, "MusicValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
-                                       new Vector2(0.06f, 0.44f), new Vector2(0.66f, 0.52f), new Vector2(0.5f, 0.5f),
-                                       Vector2.zero, Vector2.zero, "Music Volume: 100%");
-        sfxValueText = EnsureTmpText(windowRect, "SfxValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
-                                     new Vector2(0.06f, 0.34f), new Vector2(0.66f, 0.42f), new Vector2(0.5f, 0.5f),
-                                     Vector2.zero, Vector2.zero, "SFX Volume: 100%");
-        muteValueText = EnsureTmpText(windowRect, "MuteValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
-                                      new Vector2(0.06f, 0.24f), new Vector2(0.66f, 0.32f), new Vector2(0.5f, 0.5f),
-                                      Vector2.zero, Vector2.zero, "Mute: OFF");
-        autoSaveValueText = EnsureTmpText(windowRect, "AutoSaveValueText", template, 22f, TextAlignmentOptions.MidlineLeft,
-                                          new Vector2(0.06f, 0.14f), new Vector2(0.66f, 0.22f), new Vector2(0.5f, 0.5f),
-                                          Vector2.zero, Vector2.zero, "AutoSave: ON");
-
-        languagePrevBtn = EnsureTitleBtn(windowRect, "LanguagePrevBtn", template, "<",
-                                         new Vector2(0.70f, 0.74f), new Vector2(0.80f, 0.82f),
-                                         new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        languageNextBtn = EnsureTitleBtn(windowRect, "LanguageNextBtn", template, ">",
-                                         new Vector2(0.82f, 0.74f), new Vector2(0.92f, 0.82f),
-                                         new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        resolutionPrevBtn = EnsureTitleBtn(windowRect, "ResolutionPrevBtn", template, "<",
-                                           new Vector2(0.70f, 0.64f), new Vector2(0.80f, 0.72f),
-                                           new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        resolutionNextBtn = EnsureTitleBtn(windowRect, "ResolutionNextBtn", template, ">",
-                                           new Vector2(0.82f, 0.64f), new Vector2(0.92f, 0.72f),
-                                           new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        fullscreenBtn = EnsureTitleBtn(windowRect, "FullscreenBtn", template, "Toggle",
-                                       new Vector2(0.70f, 0.54f), new Vector2(0.92f, 0.62f),
-                                       new Color(0.24f, 0.40f, 0.34f, 0.92f));
-        musicDownBtn = EnsureTitleBtn(windowRect, "MusicDownBtn", template, "-",
-                                      new Vector2(0.70f, 0.44f), new Vector2(0.80f, 0.52f),
-                                      new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        musicUpBtn = EnsureTitleBtn(windowRect, "MusicUpBtn", template, "+",
-                                    new Vector2(0.82f, 0.44f), new Vector2(0.92f, 0.52f),
-                                    new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        sfxDownBtn = EnsureTitleBtn(windowRect, "SfxDownBtn", template, "-",
-                                    new Vector2(0.70f, 0.34f), new Vector2(0.80f, 0.42f),
-                                    new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        sfxUpBtn = EnsureTitleBtn(windowRect, "SfxUpBtn", template, "+",
-                                  new Vector2(0.82f, 0.34f), new Vector2(0.92f, 0.42f),
-                                  new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        muteBtn = EnsureTitleBtn(windowRect, "MuteBtn", template, "Toggle",
-                                 new Vector2(0.70f, 0.24f), new Vector2(0.92f, 0.32f),
-                                 new Color(0.34f, 0.28f, 0.52f, 0.92f));
-        autoSaveBtn = EnsureTitleBtn(windowRect, "AutoSaveBtn", template, "Toggle",
-                                     new Vector2(0.70f, 0.14f), new Vector2(0.92f, 0.22f),
-                                     new Color(0.30f, 0.36f, 0.22f, 0.92f));
-        closeBtn = EnsureTitleBtn(windowRect, "CloseBtn", template, "Back",
-                                  new Vector2(0.74f, 0.04f), new Vector2(0.92f, 0.12f),
-                                  new Color(0.44f, 0.24f, 0.24f, 0.92f));
-        metaUnlockBtn = EnsureTitleBtn(windowRect, "MetaUnlockBtn", template, "Meta Unlock",
-                                       new Vector2(0.50f, 0.04f), new Vector2(0.68f, 0.12f),
-                                       new Color(0.24f, 0.36f, 0.50f, 0.92f));
-
-        _loggedMissingBindings = false;
-    }
-
-    private void EnsureLanguageStepperButtons()
-    {
-        if (windowRoot == null) return;
-
-        TMP_Text template = titleText;
-        template ??= summaryText;
-        template ??= languageValueText;
-        template ??= FindFallbackTemplateText();
-
-        languagePrevBtn = EnsureTitleBtn(windowRoot, "LanguagePrevBtn", template, "<",
-                                         new Vector2(0.70f, 0.74f), new Vector2(0.80f, 0.82f),
-                                         new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        languageNextBtn = EnsureTitleBtn(windowRoot, "LanguageNextBtn", template, ">",
-                                         new Vector2(0.82f, 0.74f), new Vector2(0.92f, 0.82f),
-                                         new Color(0.24f, 0.24f, 0.24f, 0.92f));
-
-        if (languageBtn != null && languageBtn != languagePrevBtn && languageBtn != languageNextBtn)
-            languageBtn.gameObject.SetActive(false);
-    }
-
-    private void EnsureMetaUnlockButton()
-    {
-        if (metaUnlockBtn != null) return;
-        if (windowRoot == null) return;
-
-        TMP_Text template = titleText;
-        template ??= summaryText;
-        template ??= FindFallbackTemplateText();
-        metaUnlockBtn = EnsureTitleBtn(windowRoot, "MetaUnlockBtn", template, "Meta Unlock",
-                                       new Vector2(0.50f, 0.04f), new Vector2(0.68f, 0.12f),
-                                       new Color(0.24f, 0.36f, 0.50f, 0.92f));
-    }
-
     private bool CanOpenMetaUnlockScene()
     {
         var sceneFlow = _flow ?? GlobalUIManager?.SceneFlow;
         if (sceneFlow == null) return true;
         return sceneFlow.CurrentScene != AppScene.Game;
-    }
-
-    private static RectTransform EnsureRect(Transform parent, string name)
-    {
-        var existing = parent.Find(name) as RectTransform;
-        if (existing != null) return existing;
-
-        var go = new GameObject(name, typeof(RectTransform));
-        var rect = go.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.localScale = Vector3.one;
-        return rect;
-    }
-
-    private static RectTransform EnsureImagePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
-                                                  Vector2 anchoredPosition, Vector2 sizeDelta, Color color)
-    {
-        var rect = EnsureRect(parent, name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = sizeDelta;
-
-        if (rect.GetComponent<CanvasRenderer>() == null)
-            rect.gameObject.AddComponent<CanvasRenderer>();
-        var image = rect.GetComponent<Image>();
-        if (image == null) image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
-        return rect;
-    }
-
-    private static TMP_Text EnsureTmpText(Transform parent, string name, TMP_Text template, float fontSize, TextAlignmentOptions alignment,
-                                          Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 offsetMin, Vector2 offsetMax,
-                                          string defaultText)
-    {
-        var rect = EnsureRect(parent, name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
-
-        if (rect.GetComponent<CanvasRenderer>() == null)
-            rect.gameObject.AddComponent<CanvasRenderer>();
-        var text = rect.GetComponent<TextMeshProUGUI>();
-        if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.fontSize = fontSize;
-        text.alignment = alignment;
-        text.enableWordWrapping = true;
-        text.raycastTarget = false;
-        if (template != null)
-        {
-            text.font = template.font;
-            text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color = template.color;
-        }
-        else
-        {
-            text.color = Color.white;
-        }
-
-        if (string.IsNullOrWhiteSpace(text.text))
-            text.text = defaultText;
-        return text;
-    }
-
-    private static TitleBtn EnsureTitleBtn(Transform parent, string name, TMP_Text template, string label, Vector2 anchorMin,
-                                           Vector2 anchorMax, Color color)
-    {
-        var rect = EnsureImagePanel(parent, name, anchorMin, anchorMax, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, color);
-        var button = rect.GetComponent<Button>();
-        if (button == null) button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = rect.GetComponent<Image>();
-
-        var titleBtn = rect.GetComponent<TitleBtn>();
-        if (titleBtn == null) titleBtn = rect.gameObject.AddComponent<TitleBtn>();
-        titleBtn.self = button;
-        titleBtn.Text = EnsureButtonText(rect, template, label);
-        return titleBtn;
-    }
-
-    private static TMP_Text EnsureButtonText(RectTransform buttonRect, TMP_Text template, string text)
-    {
-        var textRect = buttonRect.Find("Text") as RectTransform;
-        if (textRect == null)
-        {
-            var go = new GameObject("Text", typeof(RectTransform));
-            textRect = go.GetComponent<RectTransform>();
-            textRect.SetParent(buttonRect, false);
-        }
-
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(4f, 2f);
-        textRect.offsetMax = new Vector2(-4f, -2f);
-
-        if (textRect.GetComponent<CanvasRenderer>() == null)
-            textRect.gameObject.AddComponent<CanvasRenderer>();
-        var tmp = textRect.GetComponent<TextMeshProUGUI>();
-        if (tmp == null) tmp = textRect.gameObject.AddComponent<TextMeshProUGUI>();
-        tmp.text = text;
-        tmp.fontSize = 22f;
-        tmp.alignment = TextAlignmentOptions.Midline;
-        tmp.enableWordWrapping = false;
-        tmp.raycastTarget = false;
-        if (template != null)
-        {
-            tmp.font = template.font;
-            tmp.fontSharedMaterial = template.fontSharedMaterial;
-            tmp.color = template.color;
-        }
-        else
-        {
-            tmp.color = Color.white;
-        }
-
-        return tmp;
     }
 
     private bool HasAllBindings()
@@ -858,8 +573,7 @@ public class StartSettingsPanel : BaseUI
 
     private bool EnsureBindings()
     {
-        EnsureLanguageStepperButtons();
-        EnsureMetaUnlockButton();
+        AutoResolveBindings();
         if (HasAllBindings())
         {
             _loggedMissingBindings = false;
@@ -869,20 +583,243 @@ public class StartSettingsPanel : BaseUI
         if (!_loggedMissingBindings)
         {
             _loggedMissingBindings = true;
-            Debug.LogWarning("[StartSettingsPanel] Missing prefab bindings. Fallback runtime UI build is being used.");
+            Debug.LogError("[StartSettingsPanel] Missing prefab bindings. Runtime UI creation/layout is disabled, please wire references in prefab.");
         }
-
-        BuildRuntimeUiIfNeeded(FindFallbackTemplateText());
-        EnsureLanguageStepperButtons();
-        EnsureMetaUnlockButton();
-        if (HasAllBindings())
-        {
-            _loggedMissingBindings = false;
-            return true;
-        }
-
-        Debug.LogError("[StartSettingsPanel] Missing bindings after runtime build fallback.");
         return false;
+    }
+
+    private void AutoResolveBindings()
+    {
+        backdrop ??= FindByName<Image>("Backdrop");
+        if (windowRoot == null)
+            windowRoot = FindByName<RectTransform>("Window");
+        windowRoot ??= transform as RectTransform;
+
+        titleText ??= FindByName<TMP_Text>("Title");
+        summaryText ??= FindByName<TMP_Text>("Summary");
+
+        languageValueText ??= FindByName<TMP_Text>("LanguageValueText");
+        resolutionValueText ??= FindByName<TMP_Text>("ResolutionValueText");
+        fullscreenValueText ??= FindByName<TMP_Text>("FullscreenValueText");
+        musicValueText ??= FindByName<TMP_Text>("MusicValueText");
+        sfxValueText ??= FindByName<TMP_Text>("SfxValueText");
+        muteValueText ??= FindByName<TMP_Text>("MuteValueText");
+        autoSaveValueText ??= FindByName<TMP_Text>("AutoSaveValueText");
+
+        languageBtn ??= FindByName<TitleBtn>("LanguageBtn");
+        languagePrevBtn ??= FindByName<TitleBtn>("LanguagePrevBtn");
+        languageNextBtn ??= FindByName<TitleBtn>("LanguageNextBtn");
+        resolutionPrevBtn ??= FindByName<TitleBtn>("ResolutionPrevBtn");
+        resolutionNextBtn ??= FindByName<TitleBtn>("ResolutionNextBtn");
+        fullscreenBtn ??= FindByName<TitleBtn>("FullscreenBtn");
+        musicDownBtn ??= FindByName<TitleBtn>("MusicDownBtn");
+        musicUpBtn ??= FindByName<TitleBtn>("MusicUpBtn");
+        sfxDownBtn ??= FindByName<TitleBtn>("SfxDownBtn");
+        sfxUpBtn ??= FindByName<TitleBtn>("SfxUpBtn");
+        muteBtn ??= FindByName<TitleBtn>("MuteBtn");
+        autoSaveBtn ??= FindByName<TitleBtn>("AutoSaveBtn");
+        closeBtn ??= FindByName<TitleBtn>("CloseBtn");
+        metaUnlockBtn ??= FindByName<TitleBtn>("MetaUnlockBtn");
+
+        NormalizeTitleBtn(languageBtn);
+        NormalizeTitleBtn(languagePrevBtn);
+        NormalizeTitleBtn(languageNextBtn);
+        NormalizeTitleBtn(resolutionPrevBtn);
+        NormalizeTitleBtn(resolutionNextBtn);
+        NormalizeTitleBtn(fullscreenBtn);
+        NormalizeTitleBtn(musicDownBtn);
+        NormalizeTitleBtn(musicUpBtn);
+        NormalizeTitleBtn(sfxDownBtn);
+        NormalizeTitleBtn(sfxUpBtn);
+        NormalizeTitleBtn(muteBtn);
+        NormalizeTitleBtn(autoSaveBtn);
+        NormalizeTitleBtn(closeBtn);
+        NormalizeTitleBtn(metaUnlockBtn);
+
+        // Fallback matching for legacy prefab naming.
+        AutoResolveTextByHints();
+        AutoResolveButtonByHints();
+    }
+
+    private T FindByName<T>(string objectName) where T : Component
+    {
+        if (string.IsNullOrWhiteSpace(objectName)) return null;
+        var all = GetComponentsInChildren<Transform>(true);
+        for (var i = 0; i < all.Length; i++)
+        {
+            var tr = all[i];
+            if (tr == null) continue;
+            if (!string.Equals(tr.name, objectName, StringComparison.Ordinal)) continue;
+            return tr.GetComponent<T>();
+        }
+
+        return null;
+    }
+
+    private static void NormalizeTitleBtn(TitleBtn button)
+    {
+        if (button == null) return;
+        button.self ??= button.GetComponent<Button>();
+        button.Text ??= button.GetComponentInChildren<TMP_Text>(true);
+    }
+
+    private void AutoResolveTextByHints()
+    {
+        var texts = GetComponentsInChildren<TMP_Text>(true);
+        for (var i = 0; i < texts.Length; i++)
+        {
+            var t = texts[i];
+            if (t == null) continue;
+
+            var name = t.name.ToLowerInvariant();
+            var content = (t.text ?? string.Empty).ToLowerInvariant();
+            var key = $"{name} {content}";
+
+            if (titleText == null && key.Contains("game settings"))
+            {
+                titleText = t;
+                continue;
+            }
+
+            if (summaryText == null && (key.Contains("changes apply") || key.Contains("immediately")))
+            {
+                summaryText = t;
+                continue;
+            }
+
+            if (languageValueText == null && key.Contains("language"))
+            {
+                languageValueText = t;
+                continue;
+            }
+
+            if (resolutionValueText == null && key.Contains("resolution"))
+            {
+                resolutionValueText = t;
+                continue;
+            }
+
+            if (fullscreenValueText == null && (key.Contains("display") || key.Contains("fullscreen")))
+            {
+                fullscreenValueText = t;
+                continue;
+            }
+
+            if (musicValueText == null && key.Contains("music"))
+            {
+                musicValueText = t;
+                continue;
+            }
+
+            if (sfxValueText == null && (key.Contains("sfx") || key.Contains("sound effect")))
+            {
+                sfxValueText = t;
+                continue;
+            }
+
+            if (muteValueText == null && key.Contains("mute"))
+            {
+                muteValueText = t;
+                continue;
+            }
+
+            if (autoSaveValueText == null && key.Contains("autosave"))
+            {
+                autoSaveValueText = t;
+            }
+        }
+    }
+
+    private void AutoResolveButtonByHints()
+    {
+        var buttons = GetComponentsInChildren<TitleBtn>(true);
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            var b = buttons[i];
+            if (b == null) continue;
+            NormalizeTitleBtn(b);
+
+            var name = b.name.ToLowerInvariant();
+            var label = (b.Text != null ? b.Text.text : string.Empty).ToLowerInvariant();
+            var key = $"{name} {label}";
+
+            if (languagePrevBtn == null && (key.Contains("languageprev") || (key.Contains("language") && label == "<")))
+            {
+                languagePrevBtn = b;
+                continue;
+            }
+
+            if (languageNextBtn == null && (key.Contains("languagenext") || (key.Contains("language") && label == ">")))
+            {
+                languageNextBtn = b;
+                continue;
+            }
+
+            if (resolutionPrevBtn == null && (key.Contains("resolutionprev") || (key.Contains("resolution") && label == "<")))
+            {
+                resolutionPrevBtn = b;
+                continue;
+            }
+
+            if (resolutionNextBtn == null && (key.Contains("resolutionnext") || (key.Contains("resolution") && label == ">")))
+            {
+                resolutionNextBtn = b;
+                continue;
+            }
+
+            if (fullscreenBtn == null && (key.Contains("fullscreen") || (key.Contains("display") && key.Contains("toggle"))))
+            {
+                fullscreenBtn = b;
+                continue;
+            }
+
+            if (musicDownBtn == null && key.Contains("music") && label == "-")
+            {
+                musicDownBtn = b;
+                continue;
+            }
+
+            if (musicUpBtn == null && key.Contains("music") && label == "+")
+            {
+                musicUpBtn = b;
+                continue;
+            }
+
+            if (sfxDownBtn == null && key.Contains("sfx") && label == "-")
+            {
+                sfxDownBtn = b;
+                continue;
+            }
+
+            if (sfxUpBtn == null && key.Contains("sfx") && label == "+")
+            {
+                sfxUpBtn = b;
+                continue;
+            }
+
+            if (muteBtn == null && key.Contains("mute"))
+            {
+                muteBtn = b;
+                continue;
+            }
+
+            if (autoSaveBtn == null && key.Contains("autosave"))
+            {
+                autoSaveBtn = b;
+                continue;
+            }
+
+            if (closeBtn == null && (key.Contains("close") || key.Contains("back")))
+            {
+                closeBtn = b;
+                continue;
+            }
+
+            if (metaUnlockBtn == null && key.Contains("meta"))
+            {
+                metaUnlockBtn = b;
+            }
+        }
     }
 
     private static void SetButtonLabel(TitleBtn button, string label)

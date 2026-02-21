@@ -23,6 +23,7 @@ public class CharacterIcon : BaseUI
     public                   TMP_Text dice;
     private                  bool     _isPlayer;
     private                  int      _tempChips = 0;
+    private                  bool     _loggedMissingStatusStripBindings;
 
     private SaveSystemClass.CharacterSaveData characterData
     {
@@ -114,69 +115,40 @@ public class CharacterIcon : BaseUI
 
     private void EnsureStatusIconStripIfNeeded()
     {
-        if (statusIconStrip != null) return;
         if (statusIconStripRoot == null)
-            statusIconStripRoot = ResolveStatusIconStripRoot();
-        if (statusIconStripRoot == null) return;
-
-        statusIconStrip = statusIconStripRoot.GetComponent<StatusIconStrip>();
-        if (statusIconStrip == null)
-            statusIconStrip = statusIconStripRoot.gameObject.AddComponent<StatusIconStrip>();
-        statusIconStrip.SetShowEmptyPlaceholder(false);
-    }
-
-    private RectTransform ResolveStatusIconStripRoot()
-    {
-        if (statusIconStripRoot != null) return statusIconStripRoot;
-
-        if (statusBadge != null && statusBadge.rectTransform.parent != null)
         {
-            var badgeParent = statusBadge.rectTransform.parent;
-            var existing = badgeParent.Find("StatusIconStrip");
-            if (existing is RectTransform existingRect)
-                return existingRect;
+            if (statusBadge != null && statusBadge.rectTransform.parent != null)
+            {
+                var fromBadge = statusBadge.rectTransform.parent.Find("StatusIconStrip") as RectTransform;
+                if (fromBadge != null)
+                    statusIconStripRoot = fromBadge;
+            }
 
-            var rootGo = new GameObject("StatusIconStrip", typeof(RectTransform));
-            var rect = (RectTransform)rootGo.transform;
-            rect.SetParent(badgeParent, false);
-            ConfigureStatusStripRootLayout(rect);
-            rect.SetSiblingIndex(statusBadge.rectTransform.GetSiblingIndex());
-            return rect;
+            if (statusIconStripRoot == null && status != null && status.rectTransform.parent != null)
+            {
+                var fromStatus = status.rectTransform.parent.Find("StatusIconStrip") as RectTransform;
+                if (fromStatus != null)
+                    statusIconStripRoot = fromStatus;
+            }
         }
 
-        RectTransform fallback = status != null ? status.rectTransform : null;
-        if (fallback == null || fallback.parent == null) return null;
-        var existingFallback = fallback.parent.Find("StatusIconStrip");
-        if (existingFallback is RectTransform existingFallbackRect) return existingFallbackRect;
+        if (statusIconStrip == null && statusIconStripRoot != null)
+            statusIconStrip = statusIconStripRoot.GetComponent<StatusIconStrip>();
+        if (statusIconStrip == null)
+            statusIconStrip = GetComponentInChildren<StatusIconStrip>(true);
+        if (statusIconStrip != null && statusIconStripRoot == null)
+            statusIconStripRoot = statusIconStrip.transform as RectTransform;
 
-        var fallbackGo = new GameObject("StatusIconStrip", typeof(RectTransform));
-        var fallbackRect = (RectTransform)fallbackGo.transform;
-        fallbackRect.SetParent(fallback.parent, false);
-        CopyRectTransform(fallback, fallbackRect);
-        return fallbackRect;
-    }
+        if (statusIconStrip != null)
+        {
+            _loggedMissingStatusStripBindings = false;
+            statusIconStrip.SetShowEmptyPlaceholder(false);
+            return;
+        }
 
-    private static void ConfigureStatusStripRootLayout(RectTransform target)
-    {
-        if (target == null) return;
-        target.anchorMin = new Vector2(0f, 0f);
-        target.anchorMax = new Vector2(1f, 0f);
-        target.pivot = new Vector2(0.5f, 0f);
-        target.anchoredPosition = new Vector2(0f, 2f);
-        target.sizeDelta = new Vector2(-12f, 24f);
-        target.localScale = Vector3.one;
-    }
-
-    private static void CopyRectTransform(RectTransform source, RectTransform target)
-    {
-        if (source == null || target == null) return;
-        target.anchorMin = source.anchorMin;
-        target.anchorMax = source.anchorMax;
-        target.pivot = source.pivot;
-        target.anchoredPosition = source.anchoredPosition;
-        target.sizeDelta = source.sizeDelta;
-        target.localRotation = Quaternion.identity;
-        target.localScale = Vector3.one;
+        if (_loggedMissingStatusStripBindings) return;
+        _loggedMissingStatusStripBindings = true;
+        Debug.LogWarning("[CharacterIcon] Missing StatusIconStrip bindings. Fallback to text status only.");
     }
 }
 

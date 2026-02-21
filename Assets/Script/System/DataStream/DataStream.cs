@@ -76,11 +76,28 @@ public class DataStream : CustomSingleton<DataStream>
     public void SetCurrentTurnActor(CharacterAttribute actor)
     {
         CurrentTurnActor = actor;
+        CurGameSaveData?.SetSavedTurnActorRole(ResolveTurnActorRole(actor));
     }
 
     public bool IsCurrentTurnActor(CharacterAttribute actor)
     {
         return actor != null && actor == CurrentTurnActor;
+    }
+
+    private string ResolveTurnActorRole(CharacterAttribute actor)
+    {
+        if (actor == null)
+            return SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
+
+        if (actor == PlayerAtt || (actor.Self != null && actor.Self.IsPlayer))
+            return SaveSystemClass.CurGameSaveData.TurnActorRolePlayer;
+
+        if (actor == NpcAtt)
+            return SaveSystemClass.CurGameSaveData.TurnActorRoleNpc;
+
+        return actor.Self != null && actor.Self.IsPlayer
+                   ? SaveSystemClass.CurGameSaveData.TurnActorRolePlayer
+                   : SaveSystemClass.CurGameSaveData.TurnActorRoleNpc;
     }
 
     public void SetCurrentTurnPhase(TurnPhaseExternal turnPhaseExternal)

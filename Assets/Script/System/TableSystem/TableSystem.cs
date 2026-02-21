@@ -28,6 +28,7 @@ public class TableSystem : BaseSystem
     private bool     _waitingDealAck;
     private int      _dealAckToken;
     private Coroutine _dealAckFallbackCoroutine;
+    private Coroutine _pendingDealWhenTableReadyCoroutine;
 
     public void Init(AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
@@ -71,6 +72,7 @@ public class TableSystem : BaseSystem
 
     private void ReTurn()
     {
+        StopPendingDealWhenTableReady();
         if (Table != null)
             Table.DestroyAllCard();
 
@@ -137,6 +139,59 @@ public class TableSystem : BaseSystem
     }
 
     private void StartDealPhase(GameState phase)
+    {
+        if (!EnsureTableReadyForDeal(phase))
+            return;
+        StartDealPhaseInternal(phase);
+    }
+
+    private bool EnsureTableReadyForDeal(GameState phase)
+    {
+        if (Table != null) return true;
+
+        Debug.LogWarning($"[TableSystem] StartDealPhase without table. Rebuilding table first. phase={phase}");
+        GlobalEventCenter.StartTableInit.Invoke();
+        if (Table != null) return true;
+
+        StopPendingDealWhenTableReady();
+        if (CoroutineHost.I == null)
+        {
+            Debug.LogError($"[TableSystem] Cannot recover deal phase: CoroutineHost missing. phase={phase}");
+            return false;
+        }
+
+        _pendingDealWhenTableReadyCoroutine = CoroutineHost.I.Run(WaitForTableThenDeal(phase));
+        return false;
+    }
+
+    private System.Collections.IEnumerator WaitForTableThenDeal(GameState phase)
+    {
+        var timeout = 1.6f;
+        while (timeout > 0f && Table == null)
+        {
+            timeout -= Time.deltaTime;
+            yield return null;
+        }
+
+        _pendingDealWhenTableReadyCoroutine = null;
+        if (Table == null)
+        {
+            Debug.LogError($"[TableSystem] Table recovery timed out. phase={phase}");
+            yield break;
+        }
+
+        StartDealPhaseInternal(phase);
+    }
+
+    private void StopPendingDealWhenTableReady()
+    {
+        if (_pendingDealWhenTableReadyCoroutine == null) return;
+        if (CoroutineHost.I != null)
+            CoroutineHost.I.StopRunning(_pendingDealWhenTableReadyCoroutine);
+        _pendingDealWhenTableReadyCoroutine = null;
+    }
+
+    private void StartDealPhaseInternal(GameState phase)
     {
         if (phase == GameState.DealHoleCards)
             EnsureCleanTableBeforeNewRoundDeal();
@@ -469,6 +524,7 @@ public class TableSystem : BaseSystem
         _isDealing      = false;
         _waitingDealAck = false;
         StopDealAckFallback();
+        StopPendingDealWhenTableReady();
     }
 
     private static bool IsRuntimeShuttingDown()
@@ -506,7 +562,9 @@ public class TableSystem : BaseSystem
     {
         if (DataStream.I != null && DataStream.I.IsResumingGame)
         {
-            RestoreTableFromSave();
+            // Continue mode intentionally does not restore intra-round cards/phase.
+            // Rebuild deck, restore dice snapshot, then let GameFlow restart from a fresh round.
+            GlobalEventCenter.StartGameCardSystemInit.Invoke();
             GlobalEventCenter.RestoreGameFromSave.Invoke();
             return;
         }

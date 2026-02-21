@@ -1,10 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class BetDis : BaseUI
 {
@@ -47,6 +46,8 @@ public class BetDis : BaseUI
     private Tween _panelScaleTween;
     private Vector2 _shownAnchoredPosition;
     private bool _visibilityInitialized;
+    private bool _loggedMissingSkillToastBindings;
+    private bool _loggedMissingStatusStripBindings;
 
     private void OnEnable()
     {
@@ -341,42 +342,15 @@ public class BetDis : BaseUI
 
     private void EnsureSkillToastIfNeeded()
     {
-        if (skillToastRoot != null && skillToastText != null) return;
-        if (skillTrace == null) return;
-
-        if (skillToastRoot == null)
+        if (skillToastRoot != null && skillToastText != null)
         {
-            var rootGo = new GameObject("SkillToastPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            rootGo.transform.SetParent(transform, false);
-            skillToastRoot = (RectTransform)rootGo.transform;
-            skillToastRoot.anchorMin = new Vector2(0.5f, 1f);
-            skillToastRoot.anchorMax = new Vector2(0.5f, 1f);
-            skillToastRoot.pivot = new Vector2(0.5f, 1f);
-            skillToastRoot.anchoredPosition = new Vector2(0f, -10f);
-            skillToastRoot.sizeDelta = new Vector2(980f, 56f);
-
-            var bg = rootGo.GetComponent<Image>();
-            bg.color = new Color(0f, 0f, 0f, 0.72f);
-            bg.raycastTarget = false;
+            _loggedMissingSkillToastBindings = false;
+            return;
         }
 
-        if (skillToastText == null)
-        {
-            var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            textGo.transform.SetParent(skillToastRoot, false);
-            var rect = (RectTransform)textGo.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(16f, 8f);
-            rect.offsetMax = new Vector2(-16f, -8f);
-
-            skillToastText = textGo.GetComponent<TextMeshProUGUI>();
-            skillToastText.alignment = TextAlignmentOptions.Midline;
-            skillToastText.fontSize = 22f;
-            skillToastText.enableWordWrapping = true;
-            skillToastText.raycastTarget = false;
-            skillToastText.text = string.Empty;
-        }
+        if (_loggedMissingSkillToastBindings) return;
+        _loggedMissingSkillToastBindings = true;
+        Debug.LogError("[BetDis] Missing skill toast bindings. Runtime UI creation/layout is disabled.");
     }
 
     private void RefreshStatusIconStrips(CharacterAttribute dealerAttr, CharacterAttribute notDealerAttr)
@@ -398,62 +372,25 @@ public class BetDis : BaseUI
 
     private void EnsureStatusIconStripsIfNeeded()
     {
-        dealerStatusIconStrip = EnsureSingleStatusIconStrip(
-            ref dealerStatusIconStripRoot,
-            dealerStatusIconStrip,
-            dealerState,
-            "DealerStatusIconStrip");
-        notDealerStatusIconStrip = EnsureSingleStatusIconStrip(
-            ref notDealerStatusIconStripRoot,
-            notDealerStatusIconStrip,
-            notDealerState,
-            "NotDealerStatusIconStrip");
-    }
+        if (dealerStatusIconStrip == null && dealerStatusIconStripRoot != null)
+            dealerStatusIconStrip = dealerStatusIconStripRoot.GetComponent<StatusIconStrip>();
+        if (notDealerStatusIconStrip == null && notDealerStatusIconStripRoot != null)
+            notDealerStatusIconStrip = notDealerStatusIconStripRoot.GetComponent<StatusIconStrip>();
 
-    private StatusIconStrip EnsureSingleStatusIconStrip(
-        ref RectTransform root,
-        StatusIconStrip existingStrip,
-        TMP_Text fallbackText,
-        string autoRootName)
-    {
-        if (existingStrip != null) return existingStrip;
+        if (dealerStatusIconStrip != null)
+            dealerStatusIconStrip.SetShowEmptyPlaceholder(false);
+        if (notDealerStatusIconStrip != null)
+            notDealerStatusIconStrip.SetShowEmptyPlaceholder(false);
 
-        if (root == null)
-            root = ResolveStatusStripRoot(fallbackText, autoRootName);
-        if (root == null) return null;
+        if (dealerStatusIconStrip != null && notDealerStatusIconStrip != null)
+        {
+            _loggedMissingStatusStripBindings = false;
+            return;
+        }
 
-        var strip = root.GetComponent<StatusIconStrip>();
-        if (strip == null)
-            strip = root.gameObject.AddComponent<StatusIconStrip>();
-        strip.SetShowEmptyPlaceholder(false);
-        return strip;
-    }
-
-    private static RectTransform ResolveStatusStripRoot(TMP_Text fallbackText, string autoRootName)
-    {
-        if (fallbackText == null || fallbackText.transform.parent == null) return null;
-        var fallbackRect = fallbackText.rectTransform;
-        var existing = fallbackRect.parent.Find(autoRootName);
-        if (existing is RectTransform existingRect) return existingRect;
-
-        var rootGo = new GameObject(autoRootName, typeof(RectTransform));
-        var rect = (RectTransform)rootGo.transform;
-        rect.SetParent(fallbackRect.parent, false);
-        CopyRectTransform(fallbackRect, rect);
-        return rect;
-    }
-
-    private static void CopyRectTransform(RectTransform source, RectTransform target)
-    {
-        if (source == null || target == null) return;
-        target.anchorMin = source.anchorMin;
-        target.anchorMax = source.anchorMax;
-        target.pivot = source.pivot;
-        target.anchoredPosition = source.anchoredPosition;
-        target.sizeDelta = source.sizeDelta;
-        target.offsetMin = source.offsetMin;
-        target.offsetMax = source.offsetMax;
-        target.localScale = Vector3.one;
+        if (_loggedMissingStatusStripBindings) return;
+        _loggedMissingStatusStripBindings = true;
+        Debug.LogError("[BetDis] Missing status icon strip bindings. Runtime UI creation/layout is disabled.");
     }
 
     private static string BuildDisplayName(CharacterAttribute attr)
@@ -486,7 +423,10 @@ public class BetDis : BaseUI
 
         _panelCanvasGroup = GetComponent<CanvasGroup>();
         if (_panelCanvasGroup == null)
-            _panelCanvasGroup = gameObject.AddComponent<CanvasGroup>();
+        {
+            Debug.LogError("[BetDis] Missing CanvasGroup on panel root. Runtime component creation is disabled.");
+            return;
+        }
         _panelCanvasGroup.interactable = false;
         _panelCanvasGroup.blocksRaycasts = false;
     }

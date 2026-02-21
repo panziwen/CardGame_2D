@@ -1,7 +1,6 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class ContinuePanel : BaseUI
 {
@@ -16,6 +15,7 @@ public class ContinuePanel : BaseUI
 
     private Coroutine _autoContinueFailSafeCoroutine;
     private bool _roundEndListenerBound;
+    private bool _loggedMissingRoundResultSummaryBinding;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -108,65 +108,8 @@ public class ContinuePanel : BaseUI
 
     private void EnsureRuntimeLayout()
     {
-        var root = transform as RectTransform;
-        if (root == null) return;
-
-        // Continue panel should behave as a full-screen overlay host.
-        root.anchorMin = Vector2.zero;
-        root.anchorMax = Vector2.one;
-        root.pivot = new Vector2(0.5f, 0.5f);
-        root.anchoredPosition = Vector2.zero;
-        root.sizeDelta = Vector2.zero;
-        root.offsetMin = Vector2.zero;
-        root.offsetMax = Vector2.zero;
-        root.SetAsLastSibling();
-
-        var rootImage = GetComponent<Image>();
-        if (rootImage != null)
-        {
-            rootImage.color = Color.clear;
-            rootImage.raycastTarget = false;
-        }
-
-        var resultPanel = ResolveResultPanelRect();
-        if (resultPanel != null)
-        {
-            resultPanel.anchorMin = new Vector2(0.5f, 0f);
-            resultPanel.anchorMax = new Vector2(0.5f, 0f);
-            resultPanel.pivot = new Vector2(0.5f, 0f);
-            resultPanel.anchoredPosition = new Vector2(0f, 108f);
-            resultPanel.sizeDelta = new Vector2(900f, 132f);
-            resultPanel.SetAsLastSibling();
-        }
-
-        LayoutActionButton(continueButton, new Vector2(-112f, 32f));
-        LayoutActionButton(exitButton, new Vector2(112f, 32f));
-
         if (roundResultSummary != null && (roundResultTitle != null || roundResultBody != null || roundResultMeta != null))
             roundResultSummary.gameObject.SetActive(false);
-    }
-
-    private RectTransform ResolveResultPanelRect()
-    {
-        if (roundResultTitle != null && roundResultTitle.transform.parent is RectTransform fromTitle)
-            return fromTitle;
-        if (roundResultBody != null && roundResultBody.transform.parent is RectTransform fromBody)
-            return fromBody;
-        if (roundResultMeta != null && roundResultMeta.transform.parent is RectTransform fromMeta)
-            return fromMeta;
-        return transform.Find("RoundResultPanel") as RectTransform;
-    }
-
-    private static void LayoutActionButton(TitleBtn button, Vector2 anchoredPos)
-    {
-        if (button == null) return;
-        if (button.transform is not RectTransform rect) return;
-
-        rect.anchorMin = new Vector2(0.5f, 0f);
-        rect.anchorMax = new Vector2(0.5f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = anchoredPos;
-        rect.sizeDelta = new Vector2(206f, 52f);
     }
 
     private void OnContinueClicked()
@@ -267,23 +210,12 @@ public class ContinuePanel : BaseUI
     {
         if (!this) return;
         if (transform == null) return;
-        if (roundResultSummary != null) return;
-        if (roundResultTitle != null || roundResultBody != null || roundResultMeta != null) return;
+        if (roundResultSummary != null || roundResultTitle != null || roundResultBody != null || roundResultMeta != null)
+            return;
 
-        var textGo = new GameObject("RoundResultSummary_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textGo.transform.SetParent(transform, false);
-        var rect = (RectTransform)textGo.transform;
-        rect.anchorMin = new Vector2(0.5f, 1f);
-        rect.anchorMax = new Vector2(0.5f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -24f);
-        rect.sizeDelta = new Vector2(700f, 88f);
-
-        roundResultSummary = textGo.GetComponent<TextMeshProUGUI>();
-        roundResultSummary.alignment = TextAlignmentOptions.Midline;
-        roundResultSummary.fontSize = 22f;
-        roundResultSummary.enableWordWrapping = true;
-        roundResultSummary.raycastTarget = false;
+        if (_loggedMissingRoundResultSummaryBinding) return;
+        _loggedMissingRoundResultSummaryBinding = true;
+        Debug.LogError("[ContinuePanel] Missing round result text bindings. Runtime UI creation/layout is disabled.");
     }
 
     private static string FormatSigned(int value)

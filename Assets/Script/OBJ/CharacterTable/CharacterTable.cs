@@ -70,6 +70,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     private Color _baseStakeColor = Color.white;
     private Color _basePowerColor = Color.white;
     private Color _baseRewardColor = Color.white;
+    private bool _loggedMissingBindings;
 
     private void Awake()
     {
@@ -257,9 +258,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
                 BossBadgeRoot = bossBadgeTransform as RectTransform;
         }
 
-        EnsureCoreDetailLabelsIfNeeded();
-        EnsureLockVisualsIfNeeded();
-        EnsureBossBadgeVisualIfNeeded();
+        ValidateUiBindings();
         CacheBaseStyleIfNeeded();
     }
 
@@ -272,119 +271,24 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
                && LockMask != null;
     }
 
-    private void EnsureCoreDetailLabelsIfNeeded()
+    private void ValidateUiBindings()
     {
-        if (StakeText == null)
-            StakeText = CreateLabel(
-                "StakeText",
-                new Vector2(0f, 0f), new Vector2(0.66f, 0f),
-                new Vector2(0f, 0f), new Vector2(8f, 52f), new Vector2(-16f, 24f),
-                18f, TextAlignmentOptions.BottomLeft);
-
-        if (PowerText == null)
-            PowerText = CreateLabel(
-                "PowerText",
-                new Vector2(0f, 0f), new Vector2(0.66f, 0f),
-                new Vector2(0f, 0f), new Vector2(8f, 30f), new Vector2(-16f, 22f),
-                16f, TextAlignmentOptions.BottomLeft);
-
-        if (RewardText == null)
-            RewardText = CreateLabel(
-                "RewardText",
-                new Vector2(0.66f, 0f), new Vector2(1f, 0f),
-                new Vector2(1f, 0f), new Vector2(-8f, 30f), new Vector2(-12f, 22f),
-                16f, TextAlignmentOptions.BottomRight);
-    }
-
-    private void EnsureLockVisualsIfNeeded()
-    {
-        if (LockMask == null)
+        var missing = StakeText == null ||
+                      PowerText == null ||
+                      RewardText == null ||
+                      LockText == null ||
+                      LockMask == null ||
+                      BossBadgeRoot == null ||
+                      BossBadgeText == null;
+        if (!missing)
         {
-            var go = new GameObject("LockMask", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            go.transform.SetParent(transform, false);
-            var rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            rect.SetAsLastSibling();
-
-            var image = go.GetComponent<Image>();
-            image.color = new Color(0f, 0f, 0f, 0.35f);
-            image.raycastTarget = false;
-            go.SetActive(false);
-            LockMask = go;
+            _loggedMissingBindings = false;
+            return;
         }
 
-        if (LockText == null)
-        {
-            LockText = CreateLabel(
-                "LockText",
-                new Vector2(0.08f, 0.5f), new Vector2(0.92f, 0.5f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0f, 58f),
-                18f, TextAlignmentOptions.Center);
-
-            if (LockText != null)
-                LockText.gameObject.transform.SetAsLastSibling();
-        }
-    }
-
-    private void EnsureBossBadgeVisualIfNeeded()
-    {
-        if (BossBadgeRoot == null)
-        {
-            var go = new GameObject("BossBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            go.transform.SetParent(transform, false);
-            var rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(1f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 1f);
-            rect.anchoredPosition = new Vector2(-10f, -8f);
-            rect.sizeDelta = new Vector2(78f, 28f);
-            rect.localScale = Vector3.one;
-            BossBadgeRoot = rect;
-        }
-
-        var bg = BossBadgeRoot.GetComponent<Image>();
-        if (bg == null)
-            bg = BossBadgeRoot.gameObject.AddComponent<Image>();
-        bg.color = bossBadgeBackgroundColor;
-        bg.raycastTarget = false;
-
-        if (BossBadgeText == null)
-        {
-            var existingText = BossBadgeRoot.Find("Text");
-            if (existingText != null)
-                BossBadgeText = existingText.GetComponent<TMP_Text>();
-        }
-
-        if (BossBadgeText == null)
-        {
-            var textGo = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-            textGo.transform.SetParent(BossBadgeRoot, false);
-            var rect = textGo.GetComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(2f, 2f);
-            rect.offsetMax = new Vector2(-2f, -2f);
-
-            var text = textGo.GetComponent<TextMeshProUGUI>();
-            if (CharacterNameText != null && CharacterNameText.font != null)
-                text.font = CharacterNameText.font;
-            text.fontSize = 16f;
-            text.alignment = TextAlignmentOptions.Center;
-            text.enableWordWrapping = false;
-            text.raycastTarget = false;
-            BossBadgeText = text;
-        }
-
-        if (BossBadgeText != null)
-        {
-            BossBadgeText.text = "BOSS";
-            BossBadgeText.color = bossBadgeTextColor;
-        }
-
-        BossBadgeRoot.gameObject.SetActive(false);
+        if (_loggedMissingBindings) return;
+        _loggedMissingBindings = true;
+        Debug.LogError("[CharacterTable] Missing prefab bindings. Runtime UI creation/layout is disabled.");
     }
 
     private void CacheBaseStyleIfNeeded()
@@ -456,36 +360,6 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         if (target != null)
             return target.GetComponent<TMP_Text>();
         return null;
-    }
-
-    private TMP_Text CreateLabel(
-        string objectName,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        Vector2 pivot,
-        Vector2 anchoredPosition,
-        Vector2 sizeDelta,
-        float fontSize,
-        TextAlignmentOptions alignment)
-    {
-        var go = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        go.transform.SetParent(transform, false);
-        var rect = go.GetComponent<RectTransform>();
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = sizeDelta;
-
-        var text = go.GetComponent<TextMeshProUGUI>();
-        if (CharacterNameText != null && CharacterNameText.font != null)
-            text.font = CharacterNameText.font;
-        text.fontSize = fontSize;
-        text.alignment = alignment;
-        text.enableWordWrapping = false;
-        text.raycastTarget = false;
-        text.text = string.Empty;
-        return text;
     }
 
     private static void SetTextColor(TMP_Text text, Color color)

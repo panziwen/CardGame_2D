@@ -129,6 +129,7 @@ public class InGameSettingsPanel : BaseUI
     private void OnExitWorldClicked()
     {
         _lastAction = "Return to world.";
+        SaveSystemSever.I?.Save(force: true);
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         GlobalEventCenter?.DS_BackToWorld?.Invoke();
         GlobalUIManager?.SceneFlow?.LoadScene(AppScene.World);
@@ -137,6 +138,7 @@ public class InGameSettingsPanel : BaseUI
     private void OnExitTitleClicked()
     {
         _lastAction = "Return to title.";
+        SaveSystemSever.I?.Save(force: true);
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         DataStream.I?.EndResumeFromSave();
         GlobalUIManager?.SceneFlow?.LoadScene(AppScene.Start);
@@ -217,15 +219,6 @@ public class InGameSettingsPanel : BaseUI
         if (backdrop   == null) backdrop   = GetComponent<Image>();
         if (windowRoot == null) windowRoot = transform as RectTransform;
 
-        if (titleText == null || summaryText == null)
-        {
-            var texts                                                = GetComponentsInChildren<TMP_Text>(true);
-            if (titleText   == null && texts.Length > 0) titleText   = texts[0];
-            if (summaryText == null && texts.Length > 1) summaryText = texts[1];
-        }
-
-        AutoResolveButtons();
-
         var ok = backdrop     != null &&
                  windowRoot   != null &&
                  titleText    != null &&
@@ -281,55 +274,6 @@ public class InGameSettingsPanel : BaseUI
         button.self.Select();
         if (EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(button.self.gameObject);
-    }
-
-    private void AutoResolveButtons()
-    {
-        if (resumeBtn != null && saveBtn != null && autoSaveBtn != null && muteBtn != null && exitWorldBtn != null)
-            return;
-
-        var allButtons = GetComponentsInChildren<TitleBtn>(true);
-        foreach (var btn in allButtons)
-        {
-            var key = GetButtonKey(btn);
-
-            if (resumeBtn == null && (key.Contains("resume") || key.Contains("continue")))
-            {
-                resumeBtn = btn;
-                continue;
-            }
-
-            if (saveBtn == null && key.Contains("save"))
-            {
-                saveBtn = btn;
-                continue;
-            }
-
-            if (autoSaveBtn == null && (key.Contains("system") || key.Contains("setting")))
-            {
-                autoSaveBtn = btn;
-                continue;
-            }
-
-            if (exitWorldBtn == null &&
-                (key.Contains("exit world") || key.Contains("world") || key.Contains("exitworld")))
-            {
-                exitWorldBtn = btn;
-                continue;
-            }
-
-            if (muteBtn == null && (key.Contains("exit title") || key.Contains("title") || key.Contains("exittitle")))
-            {
-                muteBtn = btn;
-            }
-        }
-    }
-
-    private static string GetButtonKey(TitleBtn btn)
-    {
-        var name = btn       != null ? btn.name : string.Empty;
-        var text = btn?.Text != null ? btn.Text.text : string.Empty;
-        return $"{name} {text}".ToLowerInvariant();
     }
 
     private static void Bind(TitleBtn button, UnityAction action)

@@ -169,58 +169,51 @@ public class GameFlow : BaseSystem
         _hasRoundStartSnapshot = false;
 
         ConnectCharacter(resetTable: false);
-        DataStream.I.CurrentState = ResolveResumeState();
-        DataStream.I.CurGameSaveData.SetSavedGameState(DataStream.I.CurrentState);
-        DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
+        PrepareResumeAsNewRound();
+        DataStream.I.CurrentState = GameState.NotStarted;
+        DataStream.I.CurGameSaveData.SetSavedGameState(GameState.NotStarted);
         DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
+        DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
+        DataStream.I.SetCurrentTurnActor(null);
+        Debug.Log("[GameFlow] Resume mode: ignore intra-round phase and restart from new round.");
         GlobalEventCenter.StartTableInit.Invoke();
     }
 
-    private static GameState ResolveResumeState()
+    private static void PrepareResumeAsNewRound()
     {
-        var saved = DataStream.I?.CurGameSaveData?.SavedGameState ?? GameState.NotStarted;
-        var normalized = saved switch
+        var ds = DataStream.I;
+        if (ds == null) return;
+        var game = ds.CurGameSaveData;
+        if (game == null) return;
+
+        game.PublicCard?.Clear();
+        game.MainPot = 0;
+        game.CurrentBet = 0;
+        game.LastBet = 0;
+        game.LastRaiseSize = 0;
+        game.SetSavedTurnPhase(TurnPhaseExternal.None);
+        game.SetSavedTurnActorRole(SaveSystemClass.CurGameSaveData.TurnActorRoleNone);
+
+        var playerSave = ds.PlayerSaveData;
+        var npcSave = ds.NpcSaveData;
+        if (playerSave != null)
         {
-            GameState.NotStarted    => InferStateByPublicCardCount(),
-            GameState.StartRound    => GameState.PreFlopBetting,
-            GameState.DealHoleCards => GameState.PreFlopBetting,
-            GameState.DealFlop      => GameState.FlopBetting,
-            GameState.DealTurn      => GameState.TurnBetting,
-            GameState.DealRiver     => GameState.RiverBetting,
-            GameState.EndRound      => GameState.PreFlopBetting,
-            GameState.SomeOneAllIn  => GameState.Showdown,
-            _                       => saved
-        };
+            playerSave.CardInHand?.Clear();
+            playerSave.SetRoundRuntimeState(ActionType.None, false, false, 0, 0, 0);
+        }
 
-        return NormalizeResumeState(normalized);
-    }
-
-    private static GameState NormalizeResumeState(GameState state)
-    {
-        var publicCount = DataStream.I?.CurGameSaveData?.PublicCard?.Count ?? 0;
-
-        if (publicCount == 0 && state is GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
-            return GameState.PreFlopBetting;
-        if (publicCount <= 3 && state is GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
-            return GameState.FlopBetting;
-        if (publicCount == 4 && state is GameState.RiverBetting or GameState.Showdown)
-            return GameState.TurnBetting;
-        if (publicCount >= 5 && state == GameState.PreFlopBetting)
-            return GameState.RiverBetting;
-
-        return state;
-    }
-
-    private static GameState InferStateByPublicCardCount()
-    {
-        var publicCount = DataStream.I?.CurGameSaveData?.PublicCard?.Count ?? 0;
-        return publicCount switch
+        if (npcSave != null)
         {
-            <= 0 => GameState.PreFlopBetting,
-            <= 3 => GameState.FlopBetting,
-            4    => GameState.TurnBetting,
-            _    => GameState.RiverBetting
-        };
+            npcSave.CardInHand?.Clear();
+            npcSave.SetRoundRuntimeState(ActionType.None, false, false, 0, 0, 0);
+        }
+
+        if (game.SidePot != null)
+        {
+            var keys = game.SidePot.Keys.ToList();
+            foreach (var key in keys)
+                game.SidePot[key] = 0;
+        }
     }
 
     private void OnRestoreGameFromSave()
@@ -239,26 +232,10 @@ public class GameFlow : BaseSystem
 
         if (DataStream.I == null || DataStream.I.IsResumingGame == false)
             yield break;
-
-        if (DataStream.I.CurrentState == GameState.Showdown)
-        {
-            DataStream.I.EndResumeFromSave();
-            Showdown();
-            yield break;
-        }
-
-        var state = DataStream.I.CurrentState;
-        if (IsTurnDrivenState(state))
-        {
-            var firstPhase = NeedsDiceSubPhase(state) ? TurnPhaseExternal.Dice : TurnPhaseExternal.Betting;
-            DataStream.I.EndResumeFromSave();
-            GlobalEventCenter.TurnStart.Invoke(firstPhase);
-            GlobalUIManager.gamePanel_InGame?.RequestRefresh();
-            yield break;
-        }
-
+        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
         DataStream.I.EndResumeFromSave();
         ChangeGameState.Invoke();
+        GlobalUIManager.gamePanel_InGame?.RequestRefresh();
     }
 
     private void ChangeNextStep()
@@ -345,6 +322,7 @@ public class GameFlow : BaseSystem
         {
             DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
             DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
+            DataStream.I.SetCurrentTurnActor(null);
         }
 
         switch (DataStream.I.CurrentState)

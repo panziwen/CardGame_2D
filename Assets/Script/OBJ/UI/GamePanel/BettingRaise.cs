@@ -1,6 +1,5 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class BettingRaise : BaseUI
 {
@@ -19,6 +18,7 @@ public class BettingRaise : BaseUI
 
     private int _minBet;
     private int _curBet;
+    private bool _loggedMissingRaiseSummaryBinding;
 
     private bool CanRaiseNow()
     {
@@ -47,7 +47,6 @@ public class BettingRaise : BaseUI
     protected override void Init()
     {
         base.Init();
-        ApplyRuntimeLayout();
         Add.self.onClick.RemoveListener(AddEvent);
         Sub.self.onClick.RemoveListener(SubEvent);
         Confirm.self.onClick.RemoveListener(ConfirmEvent);
@@ -62,7 +61,6 @@ public class BettingRaise : BaseUI
     public override void Show()
     {
         base.Show();
-        ApplyRuntimeLayout();
         SetBet();
     }
 
@@ -177,8 +175,6 @@ public class BettingRaise : BaseUI
                 raiseSummaryText.raycastTarget = false;
             }
         }
-
-        ApplyRuntimeLayout();
     }
 
     private string BuildCannotRaiseReason()
@@ -197,86 +193,11 @@ public class BettingRaise : BaseUI
 
     private void EnsureRaiseSummaryIfNeeded()
     {
-        if (raiseSummaryText != null) return;
-        if (raiseRuleText != null || raiseReasonText != null) return;
+        if (raiseSummaryText != null || raiseRuleText != null || raiseReasonText != null)
+            return;
 
-        var textGo = new GameObject("RaiseHintSummary_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textGo.transform.SetParent(transform, false);
-        var rect = (RectTransform)textGo.transform;
-        rect.anchorMin = new Vector2(0.5f, 0f);
-        rect.anchorMax = new Vector2(0.5f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = new Vector2(0f, 18f);
-        rect.sizeDelta = new Vector2(760f, 88f);
-
-        raiseSummaryText = textGo.GetComponent<TextMeshProUGUI>();
-        raiseSummaryText.alignment = TextAlignmentOptions.Midline;
-        raiseSummaryText.fontSize = 22f;
-        raiseSummaryText.enableWordWrapping = true;
-        raiseSummaryText.raycastTarget = false;
-    }
-
-    private void ApplyRuntimeLayout()
-    {
-        if (transform is RectTransform rootRect)
-        {
-            rootRect.anchorMin = new Vector2(1f, 0.5f);
-            rootRect.anchorMax = new Vector2(1f, 0.5f);
-            rootRect.pivot = new Vector2(1f, 0.5f);
-            rootRect.anchoredPosition = new Vector2(-28f, -80f);
-            rootRect.sizeDelta = new Vector2(390f, 228f);
-        }
-
-        var hintPanel = ResolveHintPanelRoot();
-        if (hintPanel != null)
-        {
-            hintPanel.anchorMin = new Vector2(1f, 1f);
-            hintPanel.anchorMax = new Vector2(1f, 1f);
-            hintPanel.pivot = new Vector2(1f, 0f);
-            hintPanel.anchoredPosition = new Vector2(-6f, 8f);
-            hintPanel.sizeDelta = new Vector2(360f, 84f);
-            DisablePanelRaycast(hintPanel);
-        }
-
-        ConfigureHintText(raiseRuleText, new Vector2(0f, 0.52f), new Vector2(1f, 1f), new Vector2(10f, 4f), new Vector2(-10f, -6f),
-                          TextAlignmentOptions.Left, 18f);
-        ConfigureHintText(raiseReasonText, new Vector2(0f, 0f), new Vector2(1f, 0.52f), new Vector2(10f, 6f), new Vector2(-10f, -4f),
-                          TextAlignmentOptions.BottomLeft, 18f);
-        ConfigureHintText(raiseSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 8f), new Vector2(-10f, -8f),
-                          TextAlignmentOptions.TopLeft, 18f);
-    }
-
-    private RectTransform ResolveHintPanelRoot()
-    {
-        if (raiseRuleText != null && raiseRuleText.rectTransform.parent is RectTransform rt)
-            return rt;
-        if (raiseReasonText != null && raiseReasonText.rectTransform.parent is RectTransform rt2)
-            return rt2;
-        if (raiseSummaryText != null && raiseSummaryText.rectTransform.parent is RectTransform rt3)
-            return rt3;
-        return null;
-    }
-
-    private static void ConfigureHintText(TMP_Text text, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
-                                          TextAlignmentOptions alignment, float fontSize)
-    {
-        if (text == null) return;
-        var rect = text.rectTransform;
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
-        text.alignment = alignment;
-        text.fontSize = fontSize;
-        text.enableWordWrapping = true;
-        text.raycastTarget = false;
-    }
-
-    private static void DisablePanelRaycast(RectTransform panelRoot)
-    {
-        if (panelRoot == null) return;
-        var image = panelRoot.GetComponent<Image>();
-        if (image != null)
-            image.raycastTarget = false;
+        if (_loggedMissingRaiseSummaryBinding) return;
+        _loggedMissingRaiseSummaryBinding = true;
+        Debug.LogError("[BettingRaise] Missing raise hint bindings. Runtime UI creation/layout is disabled.");
     }
 }

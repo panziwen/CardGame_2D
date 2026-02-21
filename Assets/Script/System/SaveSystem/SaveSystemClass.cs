@@ -14,7 +14,8 @@ public partial class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public int                   Version = 6;
+        public const int             CurrentVersion = 7;
+        public int                   Version = CurrentVersion;
         public string                SavedAt;
         public CurGameSaveData       CurGameSaveData = new();
         public CharacterSaveData     PlayerSaveData  = new();
@@ -25,6 +26,9 @@ public partial class SaveSystemClass
 
         public void EnsureValid()
         {
+            if (Version <= 0)
+                Version = CurrentVersion;
+
             CurGameSaveData ??= new CurGameSaveData();
             PlayerSaveData  ??= new CharacterSaveData();
             NpcSaveData     ??= new CharacterSaveData();
@@ -34,6 +38,10 @@ public partial class SaveSystemClass
 
             CurGameSaveData.PlayerSaveData               = PlayerSaveData;
             CurGameSaveData.NpcSaveData                  = NpcSaveData;
+            CurGameSaveData.SidePot                      ??= new Dictionary<string, int>();
+            CurGameSaveData.SavedTurnActorRole           = CurGameSaveData.NormalizeTurnActorRole(CurGameSaveData.SavedTurnActorRole);
+            if (CurGameSaveData.SavedTurnPhase == TurnPhaseExternal.None)
+                CurGameSaveData.SavedTurnActorRole = CurGameSaveData.TurnActorRoleNone;
             GameSetting.EnsureValid();
             CurGameSaveData.PublicDicePool               ??= new List<DiceInHand>();
             PlayerSaveData.DiceInHand                    ??= new List<DiceInHand>();
@@ -90,6 +98,10 @@ public partial class SaveSystemClass
         public int               LastRaiseSize;  // 涓婁竴娆″姞娉ㄧ殑灏哄锛堢敤浜庢渶灏忓姞娉級
         public GameState         SavedGameState = GameState.NotStarted;
         public TurnPhaseExternal SavedTurnPhase = TurnPhaseExternal.None;
+        public string            SavedTurnActorRole = TurnActorRoleNone;
+        public const string      TurnActorRoleNone = "";
+        public const string      TurnActorRolePlayer = "player";
+        public const string      TurnActorRoleNpc = "npc";
 
         public List<CardInHand> PublicCard     = new();
         // Persist Dice identity + face snapshot so a mid-round save can restore deterministic dice state.
@@ -108,6 +120,7 @@ public partial class SaveSystemClass
             CurrentBet     = 0;
             LastRaiseSize  = 0;
             SavedTurnPhase = TurnPhaseExternal.None;
+            SavedTurnActorRole = TurnActorRoleNone;
             MainPot        = 0;
             PublicCard.Clear();
             PublicDicePool.Clear();
@@ -258,6 +271,30 @@ public partial class SaveSystemClass
         {
             if (SavedTurnPhase == phase) return;
             SavedTurnPhase = phase;
+            if (phase == TurnPhaseExternal.None)
+                SavedTurnActorRole = TurnActorRoleNone;
+            MarkDirty();
+        }
+
+        public static string NormalizeTurnActorRole(string role)
+        {
+            if (string.IsNullOrWhiteSpace(role))
+                return TurnActorRoleNone;
+
+            role = role.Trim().ToLowerInvariant();
+            return role switch
+            {
+                TurnActorRolePlayer => TurnActorRolePlayer,
+                TurnActorRoleNpc    => TurnActorRoleNpc,
+                _                   => TurnActorRoleNone
+            };
+        }
+
+        public void SetSavedTurnActorRole(string role)
+        {
+            var normalized = NormalizeTurnActorRole(role);
+            if (SavedTurnActorRole == normalized) return;
+            SavedTurnActorRole = normalized;
             MarkDirty();
         }
     }

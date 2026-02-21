@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class StatusIconStrip : MonoBehaviour
 {
     [SerializeField] private RectTransform iconRoot;
+    [SerializeField] private RectTransform iconItemTemplate;
     [SerializeField] private int           maxVisibleIcons = 8;
     [SerializeField] private float         iconMinWidth = 46f;
     [SerializeField] private float         iconHeight = 24f;
@@ -18,6 +19,8 @@ public class StatusIconStrip : MonoBehaviour
 
     private HorizontalLayoutGroup _layout;
     private readonly List<IconItem> _items = new();
+    private bool _loggedMissingLayout;
+    private bool _loggedMissingTemplate;
 
     private sealed class IconItem
     {
@@ -79,7 +82,14 @@ public class StatusIconStrip : MonoBehaviour
 
         _layout = iconRoot.GetComponent<HorizontalLayoutGroup>();
         if (_layout == null)
-            _layout = iconRoot.gameObject.AddComponent<HorizontalLayoutGroup>();
+        {
+            if (_loggedMissingLayout) return;
+            _loggedMissingLayout = true;
+            Debug.LogError("[StatusIconStrip] Missing HorizontalLayoutGroup on iconRoot. Runtime UI creation/layout is disabled.");
+            return;
+        }
+
+        _loggedMissingLayout = false;
 
         _layout.childAlignment = TextAnchor.MiddleLeft;
         _layout.childControlWidth = true;
@@ -99,40 +109,36 @@ public class StatusIconStrip : MonoBehaviour
 
     private IconItem CreateItem(int index)
     {
-        var itemGo = new GameObject($"StatusIcon_{index}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image),
-            typeof(LayoutElement));
-        itemGo.transform.SetParent(iconRoot, false);
+        if (iconItemTemplate == null)
+        {
+            if (!_loggedMissingTemplate)
+            {
+                _loggedMissingTemplate = true;
+                Debug.LogError("[StatusIconStrip] Missing iconItemTemplate. Runtime UI creation is disabled.");
+            }
 
-        var itemRect = (RectTransform)itemGo.transform;
-        itemRect.anchorMin = new Vector2(0f, 0.5f);
-        itemRect.anchorMax = new Vector2(0f, 0.5f);
-        itemRect.pivot = new Vector2(0.5f, 0.5f);
-        itemRect.sizeDelta = new Vector2(iconMinWidth, iconHeight);
-        itemRect.localScale = Vector3.one;
+            return new IconItem();
+        }
 
-        var bg = itemGo.GetComponent<Image>();
-        bg.raycastTarget = false;
+        _loggedMissingTemplate = false;
+        var itemRect = Instantiate(iconItemTemplate, iconRoot, false);
+        itemRect.name = $"StatusIcon_{index}";
+        itemRect.gameObject.SetActive(true);
 
-        var layout = itemGo.GetComponent<LayoutElement>();
-        layout.minHeight = iconHeight;
-        layout.preferredHeight = iconHeight;
-        layout.flexibleHeight = 0f;
-        layout.flexibleWidth = 0f;
+        var bg = itemRect.GetComponent<Image>();
+        if (bg != null)
+            bg.raycastTarget = false;
 
-        var textGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textGo.transform.SetParent(itemRect, false);
-        var textRect = (RectTransform)textGo.transform;
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(4f, 2f);
-        textRect.offsetMax = new Vector2(-4f, -2f);
-
-        var text = textGo.GetComponent<TextMeshProUGUI>();
-        text.alignment = TextAlignmentOptions.Center;
-        text.fontSize = 14f;
-        text.enableWordWrapping = false;
-        text.raycastTarget = false;
-        text.text = string.Empty;
+        var layout = itemRect.GetComponent<LayoutElement>();
+        var text = itemRect.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (text != null)
+        {
+            text.alignment = TextAlignmentOptions.Center;
+            text.fontSize = 14f;
+            text.enableWordWrapping = false;
+            text.raycastTarget = false;
+            text.text = string.Empty;
+        }
 
         return new IconItem
         {

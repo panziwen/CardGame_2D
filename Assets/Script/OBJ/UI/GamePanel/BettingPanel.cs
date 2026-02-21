@@ -1,7 +1,6 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class BettingPanel : BaseUI
 {
@@ -16,13 +15,13 @@ public class BettingPanel : BaseUI
     [SerializeField] private TMP_Text minRaiseHintText;
     [SerializeField] private TMP_Text unavailableReasonText;
     [SerializeField] private TMP_Text bettingHintSummaryText;
+    private bool _loggedMissingHintSummaryBinding;
 
     private Character self => DataStream.I.Player;
 
     public override void Show()
     {
         base.Show();
-        ApplyRuntimeLayout();
         UpdateButtonsByState();
     }
 
@@ -72,7 +71,6 @@ public class BettingPanel : BaseUI
     protected override void Init()
     {
         base.Init();
-        ApplyRuntimeLayout();
         Check.self.onClick.RemoveListener(CheckEvent);
         Call.self.onClick.RemoveListener(CallEvent);
         Raise.self.onClick.RemoveListener(RaiseEvent);
@@ -198,96 +196,16 @@ public class BettingPanel : BaseUI
                 bettingHintSummaryText.text = $"{toCall} | {minRaise}\n{reason}";
             }
         }
-
-        ApplyRuntimeLayout();
     }
 
     private void EnsureHintSummaryIfNeeded()
     {
-        if (bettingHintSummaryText != null) return;
-        if (toCallHintText != null || minRaiseHintText != null || unavailableReasonText != null) return;
+        if (bettingHintSummaryText != null || toCallHintText != null || minRaiseHintText != null || unavailableReasonText != null)
+            return;
 
-        var textGo = new GameObject("BettingHintSummary_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textGo.transform.SetParent(transform, false);
-        var rect = (RectTransform)textGo.transform;
-        rect.anchorMin = new Vector2(0.5f, 1f);
-        rect.anchorMax = new Vector2(0.5f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -24f);
-        rect.sizeDelta = new Vector2(640f, 78f);
-
-        bettingHintSummaryText = textGo.GetComponent<TextMeshProUGUI>();
-        bettingHintSummaryText.alignment = TextAlignmentOptions.Midline;
-        bettingHintSummaryText.fontSize = 20f;
-        bettingHintSummaryText.enableWordWrapping = true;
-        bettingHintSummaryText.raycastTarget = false;
+        if (_loggedMissingHintSummaryBinding) return;
+        _loggedMissingHintSummaryBinding = true;
+        Debug.LogError("[BettingPanel] Missing hint text bindings. Runtime UI creation/layout is disabled.");
     }
 
-    private void ApplyRuntimeLayout()
-    {
-        if (transform is RectTransform rootRect)
-        {
-            rootRect.anchorMin = new Vector2(1f, 0.5f);
-            rootRect.anchorMax = new Vector2(1f, 0.5f);
-            rootRect.pivot = new Vector2(1f, 0.5f);
-            rootRect.anchoredPosition = new Vector2(-28f, 24f);
-            rootRect.sizeDelta = new Vector2(430f, 580f);
-        }
-
-        var hintPanel = ResolveHintPanelRoot();
-        if (hintPanel != null)
-        {
-            hintPanel.anchorMin = new Vector2(1f, 0f);
-            hintPanel.anchorMax = new Vector2(1f, 0f);
-            hintPanel.pivot = new Vector2(1f, 0f);
-            hintPanel.anchoredPosition = new Vector2(-10f, 12f);
-            hintPanel.sizeDelta = new Vector2(360f, 96f);
-            DisablePanelRaycast(hintPanel);
-        }
-
-        ConfigureHintText(toCallHintText, new Vector2(0f, 0.55f), new Vector2(0.5f, 1f), new Vector2(10f, 4f), new Vector2(-6f, -6f),
-                          TextAlignmentOptions.Left, 19f);
-        ConfigureHintText(minRaiseHintText, new Vector2(0.5f, 0.55f), new Vector2(1f, 1f), new Vector2(6f, 4f), new Vector2(-10f, -6f),
-                          TextAlignmentOptions.Right, 19f);
-        ConfigureHintText(unavailableReasonText, new Vector2(0f, 0f), new Vector2(1f, 0.55f), new Vector2(10f, 8f), new Vector2(-10f, -4f),
-                          TextAlignmentOptions.BottomLeft, 18f);
-        ConfigureHintText(bettingHintSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 8f), new Vector2(-10f, -8f),
-                          TextAlignmentOptions.TopLeft, 18f);
-    }
-
-    private RectTransform ResolveHintPanelRoot()
-    {
-        if (toCallHintText != null && toCallHintText.rectTransform.parent is RectTransform rt)
-            return rt;
-        if (minRaiseHintText != null && minRaiseHintText.rectTransform.parent is RectTransform rt2)
-            return rt2;
-        if (unavailableReasonText != null && unavailableReasonText.rectTransform.parent is RectTransform rt3)
-            return rt3;
-        if (bettingHintSummaryText != null && bettingHintSummaryText.rectTransform.parent is RectTransform rt4)
-            return rt4;
-        return null;
-    }
-
-    private static void ConfigureHintText(TMP_Text text, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
-                                          TextAlignmentOptions alignment, float fontSize)
-    {
-        if (text == null) return;
-        var rect = text.rectTransform;
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
-        text.alignment = alignment;
-        text.fontSize = fontSize;
-        text.enableWordWrapping = true;
-        text.raycastTarget = false;
-    }
-
-    private static void DisablePanelRaycast(RectTransform panelRoot)
-    {
-        if (panelRoot == null) return;
-        var image = panelRoot.GetComponent<Image>();
-        if (image != null)
-            image.raycastTarget = false;
-    }
 }

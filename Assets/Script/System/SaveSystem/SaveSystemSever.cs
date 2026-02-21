@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -20,6 +21,8 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     private const string GameSettingKey   = "GameSetting";
     private const string SaveHeaderKey    = "SaveHeader";
     private const int    SplitFormatVer   = 1;
+    private const int    MinSnapshotVer   = 1;
+    private const int    CurSnapshotVer   = SaveSystemClass.SaveSnapshot.CurrentVersion;
 
     private enum SaveDataSource
     {
@@ -237,6 +240,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     private bool WriteSplitSnapshot(SaveSystemClass.SaveSnapshot snapshot)
     {
         snapshot ??= new SaveSystemClass.SaveSnapshot();
+        snapshot.Version = CurSnapshotVer;
         snapshot.EnsureValid();
 
         var savedAt = DateTime.Now.ToString("O");
@@ -343,7 +347,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             !string.IsNullOrWhiteSpace(header.SavedAt))
             loaded.SavedAt = header.SavedAt;
 
-        loaded.EnsureValid();
+        PrepareSnapshotForUse(loaded, "split");
         snapshot = loaded;
         return true;
     }
@@ -357,7 +361,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         {
             var loaded = ES3.Load<SaveSystemClass.SaveSnapshot>(SnapshotKey, path);
             if (loaded == null) return false;
-            loaded.EnsureValid();
+            PrepareSnapshotForUse(loaded, path);
             snapshot = loaded;
             return true;
         }
@@ -412,8 +416,9 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         snapshot.GameSetting     = gameSetting ?? new SaveSystemClass.GameSettingSaveData();
         snapshot.WorldProgress   = worldData   ?? new SaveSystemClass.WorldProgressSaveData();
         snapshot.MetaProgress    = metaData    ?? new SaveSystemClass.MetaProgressSaveData();
+        snapshot.Version         = CurSnapshotVer;
         snapshot.SavedAt         = DateTime.Now.ToString("O");
-        snapshot.EnsureValid();
+        PrepareSnapshotForUse(snapshot, $"legacy@{basePath}");
         return true;
     }
 
@@ -462,29 +467,27 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     private static void ApplySnapshot(SaveSystemClass.SaveSnapshot snapshot)
     {
         snapshot ??= new SaveSystemClass.SaveSnapshot();
-        snapshot.EnsureValid();
+        PrepareSnapshotForUse(snapshot, "apply");
         DataStream.I.ApplyLoadedSaveData(snapshot);
     }
 
     private static SaveSystemClass.SaveSnapshot BuildSnapshotFromRuntime(DataStream ds)
     {
         var now = DateTime.Now;
-        if (ds.CurGameSaveData != null)
-        {
-            ds.CurGameSaveData.Time = now.ToString("yy-MM-dd HH:mm:ss");
-            ds.CurGameSaveData.SetSavedGameState(ds.CurrentState);
-            ds.CurGameSaveData.SetSavedTurnPhase(ds.CurrentTurnPhase);
-        }
-
         SyncCharacterRuntimeStateToSaveData(ds.PlayerAtt, ds.PlayerSaveData);
         SyncCharacterRuntimeStateToSaveData(ds.NpcAtt, ds.NpcSaveData);
 
+        var playerSave = CloneCharacterSaveDataForContinue(ds.PlayerSaveData);
+        var npcSave    = CloneCharacterSaveDataForContinue(ds.NpcSaveData);
+        var gameSave   = CloneCurGameSaveDataForContinue(ds.CurGameSaveData, playerSave, npcSave, now);
+
         var snapshot = new SaveSystemClass.SaveSnapshot
         {
+            Version         = CurSnapshotVer,
             SavedAt         = now.ToString("O"),
-            CurGameSaveData = ds.CurGameSaveData,
-            PlayerSaveData  = ds.PlayerSaveData,
-            NpcSaveData     = ds.NpcSaveData,
+            CurGameSaveData = gameSave,
+            PlayerSaveData  = playerSave,
+            NpcSaveData     = npcSave,
             GameSetting     = ds.GameSetting,
             WorldProgress   = ds.WorldProgress,
             MetaProgress    = ds.MetaProgress
@@ -492,6 +495,109 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
         snapshot.EnsureValid();
         return snapshot;
+    }
+
+    private static SaveSystemClass.CharacterSaveData CloneCharacterSaveDataForContinue(
+        SaveSystemClass.CharacterSaveData source)
+    {
+        source ??= new SaveSystemClass.CharacterSaveData();
+        var clone = new SaveSystemClass.CharacterSaveData
+        {
+            CharacterName     = source.CharacterName,
+            CID               = source.CID,
+            History           = source.History != null ? new List<string>(source.History) : new List<string>(),
+            CardInHand        = new List<SaveSystemClass.CardInHand>(), // Continue does not persist intra-round hand cards.
+            DiceInHand        = CloneDiceList(source.DiceInHand),
+            Chips             = Mathf.Max(0, source.Chips),
+            IsDealer          = source.IsDealer,
+            Score             = source.Score,
+            ActionType        = source.ActionType,
+            HasActed          = source.HasActed,
+            HasUsedDice       = source.HasUsedDice,
+            CurrentBet        = Mathf.Max(0, source.CurrentBet),
+            RoundContribution = Mathf.Max(0, source.RoundContribution),
+            LastBetAmount     = Mathf.Max(0, source.LastBetAmount)
+        };
+        return clone;
+    }
+
+    private static SaveSystemClass.CurGameSaveData CloneCurGameSaveDataForContinue(
+        SaveSystemClass.CurGameSaveData source,
+        SaveSystemClass.CharacterSaveData playerSave,
+        SaveSystemClass.CharacterSaveData npcSave,
+        DateTime now)
+    {
+        source ??= new SaveSystemClass.CurGameSaveData();
+        var clone = new SaveSystemClass.CurGameSaveData
+        {
+            Time              = now.ToString("yy-MM-dd HH:mm:ss"),
+            PlayerSaveData    = playerSave,
+            NpcSaveData       = npcSave,
+            BigBlind          = Mathf.Max(0, source.BigBlind),
+            SmallBlind        = Mathf.Max(0, source.SmallBlind),
+            MainPot           = 0,
+            CurrentBet        = 0,
+            LastBet           = 0,
+            LastRaiseSize     = 0,
+            SavedGameState    = GameState.NotStarted,
+            SavedTurnPhase    = TurnPhaseExternal.None,
+            SavedTurnActorRole = SaveSystemClass.CurGameSaveData.TurnActorRoleNone,
+            PublicCard        = new List<SaveSystemClass.CardInHand>(), // Continue does not restore public cards.
+            PublicDicePool    = CloneDiceList(source.PublicDicePool),
+            SidePot           = new Dictionary<string, int>()
+        };
+
+        if (source.SidePot != null)
+        {
+            foreach (var pair in source.SidePot)
+            {
+                if (string.IsNullOrWhiteSpace(pair.Key)) continue;
+                clone.SidePot[pair.Key] = 0;
+            }
+        }
+
+        return clone;
+    }
+
+    private static List<SaveSystemClass.DiceInHand> CloneDiceList(List<SaveSystemClass.DiceInHand> source)
+    {
+        var list = new List<SaveSystemClass.DiceInHand>();
+        if (source == null || source.Count == 0) return list;
+
+        for (var i = 0; i < source.Count; i++)
+        {
+            var dice = CloneDice(source[i]);
+            if (dice != null) list.Add(dice);
+        }
+
+        return list;
+    }
+
+    private static SaveSystemClass.DiceInHand CloneDice(SaveSystemClass.DiceInHand source)
+    {
+        if (source == null) return null;
+        var clone = new SaveSystemClass.DiceInHand
+        {
+            DiceUid  = source.DiceUid,
+            DiceType = source.DiceType,
+            Faces    = new List<SaveSystemClass.DiceFaceInHand>()
+        };
+
+        if (source.Faces != null)
+        {
+            for (var i = 0; i < source.Faces.Count; i++)
+            {
+                var face = source.Faces[i];
+                if (face == null) continue;
+                clone.Faces.Add(new SaveSystemClass.DiceFaceInHand
+                {
+                    FaceValue = face.FaceValue,
+                    SkillId   = face.SkillId
+                });
+            }
+        }
+
+        return clone;
     }
 
     private static bool TryGetDataStream(out DataStream ds)
@@ -510,6 +616,204 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
         saveData.SetRoundRuntimeState(attribute.ActionType, attribute.HasActed, attribute.HasUsedDice,
                                       attribute.CurrentBet, attribute.RoundContribution, attribute.LastBetAmount);
+    }
+
+    private static string ResolveTurnActorRole(CharacterAttribute actor, CharacterAttribute playerAtt,
+                                               CharacterAttribute npcAtt)
+    {
+        if (actor == null)
+            return SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
+        if (actor == playerAtt || (actor.Self != null && actor.Self.IsPlayer))
+            return SaveSystemClass.CurGameSaveData.TurnActorRolePlayer;
+        if (actor == npcAtt)
+            return SaveSystemClass.CurGameSaveData.TurnActorRoleNpc;
+        return actor.Self != null && actor.Self.IsPlayer
+                   ? SaveSystemClass.CurGameSaveData.TurnActorRolePlayer
+                   : SaveSystemClass.CurGameSaveData.TurnActorRoleNpc;
+    }
+
+    private static void PrepareSnapshotForUse(SaveSystemClass.SaveSnapshot snapshot, string source)
+    {
+        if (snapshot == null) return;
+        snapshot.EnsureValid();
+
+        var loadedVer = snapshot.Version;
+        if (snapshot.Version < MinSnapshotVer)
+            snapshot.Version = MinSnapshotVer;
+
+        if (loadedVer > CurSnapshotVer)
+            Debug.LogWarning($"[SaveSystem] Snapshot version {loadedVer} is newer than runtime {CurSnapshotVer}. source={source}");
+
+        MigrateSnapshotToCurrent(snapshot);
+        NormalizeRoundStateForSnapshot(snapshot);
+        snapshot.Version = Mathf.Max(snapshot.Version, CurSnapshotVer);
+        snapshot.EnsureValid();
+    }
+
+    private static void MigrateSnapshotToCurrent(SaveSystemClass.SaveSnapshot snapshot)
+    {
+        if (snapshot == null) return;
+        snapshot.EnsureValid();
+
+        if (snapshot.Version < 7)
+        {
+            snapshot.CurGameSaveData.SavedTurnActorRole = SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
+            snapshot.Version = 7;
+        }
+    }
+
+    private static void NormalizeRoundStateForSnapshot(SaveSystemClass.SaveSnapshot snapshot)
+    {
+        if (snapshot?.CurGameSaveData == null) return;
+
+        var game = snapshot.CurGameSaveData;
+        var publicCardCount = game.PublicCard?.Count ?? 0;
+        var hasBattleRuntimeState = HasBattleRuntimeState(game, snapshot.PlayerSaveData, snapshot.NpcSaveData, publicCardCount);
+        var hasHoleCards = HasCompleteHoleCards(snapshot.PlayerSaveData, snapshot.NpcSaveData);
+        game.SavedGameState = NormalizeSavedGameState(game.SavedGameState, publicCardCount, hasBattleRuntimeState, hasHoleCards);
+        game.SavedTurnPhase = NormalizeSavedTurnPhase(game.SavedGameState, game.SavedTurnPhase,
+                                                      snapshot.PlayerSaveData, snapshot.NpcSaveData);
+
+        if (game.SavedTurnPhase == TurnPhaseExternal.None)
+        {
+            game.SavedTurnActorRole = SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
+            return;
+        }
+
+        var role = SaveSystemClass.CurGameSaveData.NormalizeTurnActorRole(game.SavedTurnActorRole);
+        if (string.IsNullOrWhiteSpace(role))
+            role = InferSavedTurnActorRole(game.SavedTurnPhase, snapshot.PlayerSaveData, snapshot.NpcSaveData);
+        game.SavedTurnActorRole = role;
+    }
+
+    private static GameState NormalizeSavedGameState(GameState saved, int publicCardCount, bool hasBattleRuntimeState,
+                                                     bool hasHoleCards)
+    {
+        var normalized = saved switch
+        {
+            GameState.NotStarted    => hasBattleRuntimeState ? InferStateByPublicCardCount(publicCardCount) : GameState.NotStarted,
+            GameState.StartRound    => hasHoleCards ? GameState.PreFlopBetting : GameState.StartRound,
+            GameState.DealHoleCards => hasHoleCards ? GameState.PreFlopBetting : GameState.StartRound,
+            GameState.DealFlop      => GameState.FlopBetting,
+            GameState.DealTurn      => GameState.TurnBetting,
+            GameState.DealRiver     => GameState.RiverBetting,
+            GameState.EndRound      => GameState.PreFlopBetting,
+            GameState.SomeOneAllIn  => GameState.Showdown,
+            _                       => saved
+        };
+
+        if (!hasHoleCards &&
+            normalized is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
+            return GameState.StartRound;
+
+        if (publicCardCount == 0 &&
+            normalized is GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
+            return GameState.PreFlopBetting;
+        if (publicCardCount <= 3 && normalized is GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
+            return GameState.FlopBetting;
+        if (publicCardCount == 4 && normalized is GameState.RiverBetting or GameState.Showdown)
+            return GameState.TurnBetting;
+        if (publicCardCount >= 5 && normalized == GameState.PreFlopBetting)
+            return GameState.RiverBetting;
+
+        return normalized;
+    }
+
+    private static bool HasCompleteHoleCards(SaveSystemClass.CharacterSaveData playerSaveData,
+                                             SaveSystemClass.CharacterSaveData npcSaveData)
+    {
+        var playerCount = playerSaveData?.CardInHand?.Count ?? 0;
+        var npcCount    = npcSaveData?.CardInHand?.Count ?? 0;
+        return playerCount >= 2 && npcCount >= 2;
+    }
+
+    private static bool HasBattleRuntimeState(SaveSystemClass.CurGameSaveData gameSaveData,
+                                              SaveSystemClass.CharacterSaveData playerSaveData,
+                                              SaveSystemClass.CharacterSaveData npcSaveData,
+                                              int publicCardCount)
+    {
+        if (gameSaveData == null) return false;
+        if (publicCardCount > 0) return true;
+        if (gameSaveData.BigBlind > 0 || gameSaveData.SmallBlind > 0) return true;
+        if (gameSaveData.MainPot > 0 || gameSaveData.CurrentBet > 0 || gameSaveData.LastBet > 0) return true;
+        if ((playerSaveData?.CurrentBet ?? 0) > 0 || (npcSaveData?.CurrentBet ?? 0) > 0) return true;
+        if ((playerSaveData?.HasActed ?? false) || (npcSaveData?.HasActed ?? false)) return true;
+        if ((playerSaveData?.HasUsedDice ?? false) || (npcSaveData?.HasUsedDice ?? false)) return true;
+        return false;
+    }
+
+    private static GameState InferStateByPublicCardCount(int publicCardCount)
+    {
+        return publicCardCount switch
+        {
+            <= 0 => GameState.PreFlopBetting,
+            <= 3 => GameState.FlopBetting,
+            4    => GameState.TurnBetting,
+            _    => GameState.RiverBetting
+        };
+    }
+
+    private static TurnPhaseExternal NormalizeSavedTurnPhase(GameState state, TurnPhaseExternal savedPhase,
+                                                             SaveSystemClass.CharacterSaveData playerSaveData,
+                                                             SaveSystemClass.CharacterSaveData npcSaveData)
+    {
+        if (!IsTurnDrivenState(state))
+            return TurnPhaseExternal.None;
+
+        if (savedPhase == TurnPhaseExternal.Betting)
+            return TurnPhaseExternal.Betting;
+
+        if (savedPhase == TurnPhaseExternal.Dice)
+            return NeedsDiceSubPhase(state) ? TurnPhaseExternal.Dice : TurnPhaseExternal.Betting;
+
+        if (!NeedsDiceSubPhase(state))
+            return TurnPhaseExternal.Betting;
+
+        var playerUsedDice = playerSaveData?.HasUsedDice ?? false;
+        var npcUsedDice    = npcSaveData?.HasUsedDice ?? false;
+        return playerUsedDice && npcUsedDice ? TurnPhaseExternal.Betting : TurnPhaseExternal.Dice;
+    }
+
+    private static string InferSavedTurnActorRole(TurnPhaseExternal phase,
+                                                   SaveSystemClass.CharacterSaveData playerSaveData,
+                                                   SaveSystemClass.CharacterSaveData npcSaveData)
+    {
+        if (phase == TurnPhaseExternal.None || playerSaveData == null || npcSaveData == null)
+            return SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
+
+        if (phase == TurnPhaseExternal.Dice)
+        {
+            if (!playerSaveData.HasUsedDice && npcSaveData.HasUsedDice)
+                return SaveSystemClass.CurGameSaveData.TurnActorRolePlayer;
+            if (playerSaveData.HasUsedDice && !npcSaveData.HasUsedDice)
+                return SaveSystemClass.CurGameSaveData.TurnActorRoleNpc;
+            if (!playerSaveData.HasUsedDice && !npcSaveData.HasUsedDice)
+                return SaveSystemClass.CurGameSaveData.TurnActorRolePlayer;
+            return SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
+        }
+
+        if (!playerSaveData.HasActed && npcSaveData.HasActed)
+            return SaveSystemClass.CurGameSaveData.TurnActorRolePlayer;
+        if (playerSaveData.HasActed && !npcSaveData.HasActed)
+            return SaveSystemClass.CurGameSaveData.TurnActorRoleNpc;
+        if (playerSaveData.CurrentBet < npcSaveData.CurrentBet)
+            return SaveSystemClass.CurGameSaveData.TurnActorRolePlayer;
+        if (npcSaveData.CurrentBet < playerSaveData.CurrentBet)
+            return SaveSystemClass.CurGameSaveData.TurnActorRoleNpc;
+        if (!playerSaveData.HasActed && !npcSaveData.HasActed)
+            return SaveSystemClass.CurGameSaveData.TurnActorRolePlayer;
+
+        return SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
+    }
+
+    private static bool NeedsDiceSubPhase(GameState state)
+    {
+        return state is GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting;
+    }
+
+    private static bool IsTurnDrivenState(GameState state)
+    {
+        return state is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting;
     }
 
     private void EnsureSaveDirectory()
@@ -543,14 +847,53 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     private static bool IsValidContinueSnapshot(SaveSystemClass.SaveSnapshot snapshot)
     {
         if (snapshot == null) return false;
-        snapshot.EnsureValid();
-        return IsValidCharacterSave(snapshot.PlayerSaveData) &&
-               IsValidCharacterSave(snapshot.NpcSaveData);
+        PrepareSnapshotForUse(snapshot, "continue-check");
+
+        if (!IsValidCharacterSave(snapshot.PlayerSaveData) || !IsValidCharacterSave(snapshot.NpcSaveData))
+            return false;
+        if (!IsSaneCharacterRuntimeState(snapshot.PlayerSaveData) ||
+            !IsSaneCharacterRuntimeState(snapshot.NpcSaveData))
+            return false;
+
+        var game = snapshot.CurGameSaveData;
+        if (game == null) return false;
+        if (game.BigBlind < 0 || game.SmallBlind < 0) return false;
+        if (game.MainPot < 0 || game.CurrentBet < 0 || game.LastBet < 0 || game.LastRaiseSize < 0)
+            return false;
+        if (game.BigBlind > 0 && game.SmallBlind > game.BigBlind) return false;
+        if (game.CurrentBet < game.LastBet) return false;
+        if (game.PublicCard == null || game.PublicCard.Count > 5) return false;
+        if (game.PublicDicePool == null || game.SidePot == null) return false;
+        var world = snapshot.WorldProgress;
+        if (world == null) return false;
+        if (!world.HasActiveChallenge) return false;
+        if (string.IsNullOrWhiteSpace(world.CurrentNpcCID) &&
+            string.IsNullOrWhiteSpace(world.CurrentNpcName))
+            return false;
+
+        foreach (var pair in game.SidePot)
+        {
+            if (string.IsNullOrWhiteSpace(pair.Key)) return false;
+            if (pair.Value < 0) return false;
+        }
+
+        if (snapshot.PlayerSaveData.CurrentBet > snapshot.PlayerSaveData.RoundContribution) return false;
+        if (snapshot.NpcSaveData.CurrentBet > snapshot.NpcSaveData.RoundContribution) return false;
+
+        return true;
     }
 
     private static bool IsValidCharacterSave(SaveSystemClass.CharacterSaveData saveData)
     {
         if (saveData == null) return false;
         return !string.IsNullOrWhiteSpace(saveData.CID) || !string.IsNullOrWhiteSpace(saveData.CharacterName);
+    }
+
+    private static bool IsSaneCharacterRuntimeState(SaveSystemClass.CharacterSaveData saveData)
+    {
+        if (saveData == null) return false;
+        if (saveData.Chips < 0) return false;
+        if (saveData.CurrentBet < 0 || saveData.RoundContribution < 0 || saveData.LastBetAmount < 0) return false;
+        return true;
     }
 }

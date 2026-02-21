@@ -67,6 +67,11 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private DiceType _nextDiceUnlock;
     private bool _hasNextDiceUnlock;
     private bool _loadoutButtonsBound;
+    private bool _loggedMissingWorldSummaryText;
+    private bool _loggedMissingBankruptPopupBindings;
+    private bool _loggedMissingChapterRewardPopupBindings;
+    private bool _loggedMissingMetaUnlockBindings;
+    private bool _loggedMissingLoadoutBindings;
     private readonly List<DiceType> _loadoutDiceOptions = new();
     private readonly List<SkillData> _loadoutMagicOptions = new();
     private const int MetaPreviewMaxNames = 3;
@@ -311,89 +316,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void ApplyWorldLayout()
     {
-        if (!IsMetaUnlockScene() && !IsCharacterSelectScene())
-            ApplyTopHudLayout();
-        ApplyMetaPanelLayout();
-        ApplyPreBattleLoadoutPanelLayout();
-    }
-
-    private void ApplyTopHudLayout()
-    {
-        var hudRoot = ResolveHudRoot();
-        if (hudRoot == null) return;
-
-        hudRoot.anchorMin = new Vector2(0.5f, 1f);
-        hudRoot.anchorMax = new Vector2(0.5f, 1f);
-        hudRoot.pivot = new Vector2(0.5f, 1f);
-        hudRoot.anchoredPosition = new Vector2(0f, -4f);
-        hudRoot.sizeDelta = new Vector2(1500f, 84f);
-
-        ConfigureHudText(chapterText, new Vector2(0f, 0f), new Vector2(0.2f, 1f), 20f, TextAlignmentOptions.MidlineLeft);
-        ConfigureHudText(chipsText, new Vector2(0.2f, 0f), new Vector2(0.4f, 1f), 20f, TextAlignmentOptions.Center);
-        ConfigureHudText(bossPointText, new Vector2(0.4f, 0f), new Vector2(0.6f, 1f), 20f, TextAlignmentOptions.Center);
-        ConfigureHudText(bossStateText, new Vector2(0.6f, 0f), new Vector2(0.8f, 1f), 20f, TextAlignmentOptions.Center);
-        ConfigureHudText(lowSecurityText, new Vector2(0.8f, 0f), new Vector2(1f, 1f), 20f, TextAlignmentOptions.MidlineRight);
-        ConfigureHudText(worldSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), 18f, TextAlignmentOptions.MidlineLeft);
-    }
-
-    private void ApplyMetaPanelLayout()
-    {
-        if (metaUnlockPanelRoot == null) return;
-        if (IsMetaUnlockScene())
-        {
-            metaUnlockPanelRoot.anchorMin = new Vector2(0.5f, 0.5f);
-            metaUnlockPanelRoot.anchorMax = new Vector2(0.5f, 0.5f);
-            metaUnlockPanelRoot.pivot = new Vector2(0.5f, 0.5f);
-            metaUnlockPanelRoot.anchoredPosition = Vector2.zero;
-            metaUnlockPanelRoot.sizeDelta = new Vector2(980f, 520f);
-        }
-        else
-        {
-            metaUnlockPanelRoot.anchorMin = new Vector2(0f, 0f);
-            metaUnlockPanelRoot.anchorMax = new Vector2(0f, 0f);
-            metaUnlockPanelRoot.pivot = new Vector2(0f, 0f);
-            metaUnlockPanelRoot.anchoredPosition = new Vector2(12f, 10f);
-            metaUnlockPanelRoot.sizeDelta = new Vector2(620f, 204f);
-        }
-    }
-
-    private void ApplyPreBattleLoadoutPanelLayout()
-    {
-        if (preBattleLoadoutPanelRoot == null) return;
-        if (!IsCharacterSelectScene()) return;
-
-        preBattleLoadoutPanelRoot.anchorMin = new Vector2(1f, 0.5f);
-        preBattleLoadoutPanelRoot.anchorMax = new Vector2(1f, 0.5f);
-        preBattleLoadoutPanelRoot.pivot = new Vector2(1f, 0.5f);
-        preBattleLoadoutPanelRoot.anchoredPosition = new Vector2(-24f, 0f);
-        preBattleLoadoutPanelRoot.sizeDelta = new Vector2(560f, 500f);
-    }
-
-    private RectTransform ResolveHudRoot()
-    {
-        if (chapterText != null && chapterText.rectTransform.parent is RectTransform c) return c;
-        if (chipsText != null && chipsText.rectTransform.parent is RectTransform c2) return c2;
-        if (bossPointText != null && bossPointText.rectTransform.parent is RectTransform c3) return c3;
-        if (bossStateText != null && bossStateText.rectTransform.parent is RectTransform c4) return c4;
-        if (lowSecurityText != null && lowSecurityText.rectTransform.parent is RectTransform c5) return c5;
-        if (worldSummaryText != null && worldSummaryText.rectTransform.parent is RectTransform c6) return c6;
-        return null;
-    }
-
-    private static void ConfigureHudText(TMP_Text text, Vector2 anchorMin, Vector2 anchorMax, float fontSize, TextAlignmentOptions alignment)
-    {
-        if (text == null) return;
-
-        var rect = text.rectTransform;
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.offsetMin = new Vector2(8f, 2f);
-        rect.offsetMax = new Vector2(-8f, -2f);
-
-        text.alignment = alignment;
-        text.fontSize = fontSize;
-        text.enableWordWrapping = false;
-        text.raycastTarget = false;
+        // Layout is prefab-authored only. Runtime anchor/size manipulation is intentionally disabled.
     }
 
     private void TryShowBankruptcyPopup()
@@ -507,105 +430,53 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void EnsureSummaryTextIfNeeded()
     {
-        if (worldSummaryText != null) return;
-        if (chapterText != null || chipsText != null || bossPointText != null || bossStateText != null || lowSecurityText != null)
+        if (worldSummaryText != null || chapterText != null || chipsText != null || bossPointText != null || bossStateText != null ||
+            lowSecurityText != null)
             return;
 
-        var summaryGo = new GameObject("WorldTopProgressHUD_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
-        summaryGo.transform.SetParent(transform, false);
-        var rect = (RectTransform)summaryGo.transform;
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(1f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -12f);
-        rect.sizeDelta = new Vector2(0f, 36f);
-
-        worldSummaryText = summaryGo.GetComponent<TextMeshProUGUI>();
-        worldSummaryText.alignment = TextAlignmentOptions.MidlineLeft;
-        worldSummaryText.fontSize = 24f;
-        worldSummaryText.enableWordWrapping = false;
-        worldSummaryText.raycastTarget = false;
-        worldSummaryText.text = string.Empty;
+        if (_loggedMissingWorldSummaryText) return;
+        _loggedMissingWorldSummaryText = true;
+        Debug.LogError("[WorldUI] Missing world HUD text bindings. Runtime UI creation is disabled.");
     }
 
     private void EnsureBankruptcyPopup()
     {
-        if (bankruptPopupRoot != null && bankruptPopupText != null) return;
-
         if (bankruptPopupRoot == null)
-        {
-            var rootGo = new GameObject("BankruptcyResultPopup_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            rootGo.transform.SetParent(transform, false);
-            var rect = (RectTransform)rootGo.transform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(760f, 180f);
-            rect.anchoredPosition = new Vector2(0f, 180f);
+            bankruptPopupRoot = FindGameObjectByName(transform, "BankruptcyResultPopup");
+        if (bankruptPopupRoot == null)
+            bankruptPopupRoot = FindGameObjectByName(transform, "BankruptcyResultPopup_Auto");
+        if (bankruptPopupText == null && bankruptPopupRoot != null)
+            bankruptPopupText = bankruptPopupRoot.GetComponentInChildren<TMP_Text>(true);
 
-            var bg = rootGo.GetComponent<Image>();
-            bg.color = new Color(0f, 0f, 0f, 0.72f);
-            bg.raycastTarget = false;
-            bankruptPopupRoot = rootGo;
+        if (bankruptPopupRoot != null && bankruptPopupText != null)
+        {
+            _loggedMissingBankruptPopupBindings = false;
+            return;
         }
 
-        if (bankruptPopupText == null)
-        {
-            var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            textGo.transform.SetParent(bankruptPopupRoot.transform, false);
-            var rect = (RectTransform)textGo.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(20f, 20f);
-            rect.offsetMax = new Vector2(-20f, -20f);
-
-            bankruptPopupText = textGo.GetComponent<TextMeshProUGUI>();
-            bankruptPopupText.alignment = TextAlignmentOptions.Midline;
-            bankruptPopupText.fontSize = 28f;
-            bankruptPopupText.enableWordWrapping = true;
-            bankruptPopupText.raycastTarget = false;
-            bankruptPopupText.text = string.Empty;
-        }
+        if (_loggedMissingBankruptPopupBindings) return;
+        _loggedMissingBankruptPopupBindings = true;
+        Debug.LogError("[WorldUI] Missing Bankruptcy popup bindings. Runtime UI creation is disabled.");
     }
 
     private void EnsureChapterRewardPopup()
     {
-        if (chapterRewardPopupRoot != null && chapterRewardPopupText != null) return;
-
         if (chapterRewardPopupRoot == null)
-        {
-            var rootGo = new GameObject("ChapterRewardPopup_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            rootGo.transform.SetParent(transform, false);
-            var rect = (RectTransform)rootGo.transform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(820f, 180f);
-            rect.anchoredPosition = new Vector2(0f, 36f);
+            chapterRewardPopupRoot = FindGameObjectByName(transform, "ChapterRewardPopup");
+        if (chapterRewardPopupRoot == null)
+            chapterRewardPopupRoot = FindGameObjectByName(transform, "ChapterRewardPopup_Auto");
+        if (chapterRewardPopupText == null && chapterRewardPopupRoot != null)
+            chapterRewardPopupText = chapterRewardPopupRoot.GetComponentInChildren<TMP_Text>(true);
 
-            var bg = rootGo.GetComponent<Image>();
-            bg.color = new Color(0f, 0f, 0f, 0.72f);
-            bg.raycastTarget = false;
-            chapterRewardPopupRoot = rootGo;
+        if (chapterRewardPopupRoot != null && chapterRewardPopupText != null)
+        {
+            _loggedMissingChapterRewardPopupBindings = false;
+            return;
         }
 
-        if (chapterRewardPopupText == null)
-        {
-            var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            textGo.transform.SetParent(chapterRewardPopupRoot.transform, false);
-            var rect = (RectTransform)textGo.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(20f, 20f);
-            rect.offsetMax = new Vector2(-20f, -20f);
-
-            chapterRewardPopupText = textGo.GetComponent<TextMeshProUGUI>();
-            chapterRewardPopupText.alignment = TextAlignmentOptions.MidlineLeft;
-            chapterRewardPopupText.fontSize = 26f;
-            chapterRewardPopupText.enableWordWrapping = true;
-            chapterRewardPopupText.raycastTarget = false;
-            chapterRewardPopupText.text = string.Empty;
-        }
+        if (_loggedMissingChapterRewardPopupBindings) return;
+        _loggedMissingChapterRewardPopupBindings = true;
+        Debug.LogError("[WorldUI] Missing ChapterReward popup bindings. Runtime UI creation is disabled.");
     }
 
     private void RefreshMetaUnlockUi()
@@ -1217,65 +1088,46 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void EnsureMetaSummaryTextIfNeeded()
     {
-        if (metaSummaryText != null) return;
-        if (metaCurrencyText != null || metaUnlockStatsText != null || nextUnlockHintText != null || metaRewardText != null)
+        if (metaSummaryText != null ||
+            metaCurrencyText != null ||
+            metaUnlockStatsText != null ||
+            nextUnlockHintText != null ||
+            metaRewardText != null)
             return;
 
-        metaSummaryText = EnsureMetaText(metaUnlockPanelRoot, "MetaSummary_Auto", 20f, TextAlignmentOptions.TopLeft,
-                                         new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                                         new Vector2(12f, 12f), new Vector2(-12f, -12f), string.Empty);
+        if (_loggedMissingMetaUnlockBindings) return;
+        _loggedMissingMetaUnlockBindings = true;
+        Debug.LogError("[MetaUnlock] Missing summary text bindings. Runtime UI creation is disabled.");
     }
 
     private void EnsureMetaUnlockPanel()
     {
         if (!ShouldShowMetaUnlockPanel()) return;
-
-        if (metaUnlockPanelRoot == null)
-        {
-            var panelGo = new GameObject("MetaUnlockPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            panelGo.transform.SetParent(transform, false);
-            metaUnlockPanelRoot = (RectTransform)panelGo.transform;
-            metaUnlockPanelRoot.anchorMin = new Vector2(0f, 0f);
-            metaUnlockPanelRoot.anchorMax = new Vector2(0f, 0f);
-            metaUnlockPanelRoot.pivot = new Vector2(0f, 0f);
-            metaUnlockPanelRoot.anchoredPosition = new Vector2(14f, 14f);
-            metaUnlockPanelRoot.sizeDelta = new Vector2(640f, 208f);
-            var bg = panelGo.GetComponent<Image>();
-            bg.color = new Color(0f, 0f, 0f, 0.62f);
-            bg.raycastTarget = false;
-        }
-
-        if (!metaUnlockPanelRoot.gameObject.activeSelf)
+        AutoResolveMetaUnlockBindings();
+        if (metaUnlockPanelRoot != null)
             metaUnlockPanelRoot.gameObject.SetActive(true);
 
-        var template = GetComponentInChildren<TextMeshProUGUI>(true);
-        metaCurrencyText ??= EnsureMetaText(metaUnlockPanelRoot, "MetaCurrencyText", 22f, TextAlignmentOptions.TopLeft,
-                                            new Vector2(0f, 0.78f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                                            new Vector2(12f, -8f), new Vector2(-12f, 0f), "RP - | BossToken -");
-        metaUnlockStatsText ??= EnsureMetaText(metaUnlockPanelRoot, "MetaUnlockStatsText", 20f, TextAlignmentOptions.TopLeft,
-                                               new Vector2(0f, 0.60f), new Vector2(1f, 0.78f), new Vector2(0f, 1f),
-                                               new Vector2(12f, -6f), new Vector2(-12f, 0f), "Unlock -");
-        nextUnlockHintText ??= EnsureMetaText(metaUnlockPanelRoot, "NextUnlockHintText", 18f, TextAlignmentOptions.TopLeft,
-                                              new Vector2(0f, 0.20f), new Vector2(0.68f, 0.60f), new Vector2(0f, 1f),
-                                              new Vector2(12f, -4f), new Vector2(-8f, 0f), "No unlock data.");
-        metaRewardText ??= EnsureMetaText(metaUnlockPanelRoot, "MetaRewardText", 18f, TextAlignmentOptions.TopLeft,
-                                          new Vector2(0.68f, 0.20f), new Vector2(1f, 0.60f), new Vector2(0f, 1f),
-                                          new Vector2(10f, -4f), new Vector2(-10f, 0f), "Recent reward: -");
+        var hasBindings = metaUnlockPanelRoot != null &&
+                          metaCurrencyText != null &&
+                          metaUnlockStatsText != null &&
+                          nextUnlockHintText != null &&
+                          metaRewardText != null &&
+                          unlockPlayerBtn != null &&
+                          unlockNpcBtn != null &&
+                          unlockMagicBtn != null &&
+                          unlockDiceBtn != null &&
+                          autoUnlockBtn != null &&
+                          refreshMetaBtn != null &&
+                          backFromMetaBtn != null;
+        if (hasBindings)
+        {
+            _loggedMissingMetaUnlockBindings = false;
+            return;
+        }
 
-        unlockPlayerBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockPlayerBtn", template, "Unlock Player",
-                                             new Vector2(0f, 0f), new Vector2(0.18f, 0.18f), new Color(0.24f, 0.36f, 0.50f, 0.92f));
-        unlockNpcBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockNpcBtn", template, "Unlock NPC",
-                                          new Vector2(0.19f, 0f), new Vector2(0.37f, 0.18f), new Color(0.24f, 0.40f, 0.34f, 0.92f));
-        unlockMagicBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockMagicBtn", template, "Unlock Magic",
-                                            new Vector2(0.38f, 0f), new Vector2(0.56f, 0.18f), new Color(0.34f, 0.28f, 0.52f, 0.92f));
-        unlockDiceBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "UnlockDiceBtn", template, "Unlock Dice",
-                                           new Vector2(0.57f, 0f), new Vector2(0.75f, 0.18f), new Color(0.52f, 0.34f, 0.22f, 0.92f));
-        autoUnlockBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "AutoUnlockBtn", template, "Auto Unlock",
-                                           new Vector2(0.76f, 0f), new Vector2(0.88f, 0.18f), new Color(0.40f, 0.40f, 0.22f, 0.92f));
-        refreshMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "RefreshMetaBtn", template, "Refresh",
-                                            new Vector2(0.89f, 0f), new Vector2(1f, 0.18f), new Color(0.24f, 0.24f, 0.24f, 0.92f));
-        backFromMetaBtn ??= EnsureMetaButton(metaUnlockPanelRoot, "BackFromMetaBtn", template, "Back",
-                                             new Vector2(0.84f, 0.80f), new Vector2(0.98f, 0.96f), new Color(0.44f, 0.24f, 0.24f, 0.92f));
+        if (_loggedMissingMetaUnlockBindings) return;
+        _loggedMissingMetaUnlockBindings = true;
+        Debug.LogError("[MetaUnlock] Missing panel bindings. Runtime UI creation/layout is disabled.");
     }
 
     private bool ShouldShowPreBattleLoadoutPanel()
@@ -1286,52 +1138,129 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private void EnsurePreBattleLoadoutPanel()
     {
         if (!ShouldShowPreBattleLoadoutPanel()) return;
-
-        if (preBattleLoadoutPanelRoot == null)
-        {
-            var panelGo = new GameObject("PreBattleLoadoutPanel_Auto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            panelGo.transform.SetParent(transform, false);
-            preBattleLoadoutPanelRoot = (RectTransform)panelGo.transform;
-            preBattleLoadoutPanelRoot.anchorMin = new Vector2(1f, 0.5f);
-            preBattleLoadoutPanelRoot.anchorMax = new Vector2(1f, 0.5f);
-            preBattleLoadoutPanelRoot.pivot = new Vector2(1f, 0.5f);
-            preBattleLoadoutPanelRoot.anchoredPosition = new Vector2(-24f, 0f);
-            preBattleLoadoutPanelRoot.sizeDelta = new Vector2(560f, 500f);
-            var bg = panelGo.GetComponent<Image>();
-            bg.color = new Color(0.06f, 0.10f, 0.18f, 0.94f);
-            bg.raycastTarget = true;
-        }
-
-        if (!preBattleLoadoutPanelRoot.gameObject.activeSelf)
+        AutoResolveLoadoutBindings();
+        if (preBattleLoadoutPanelRoot != null)
             preBattleLoadoutPanelRoot.gameObject.SetActive(true);
 
-        var template = GetComponentInChildren<TextMeshProUGUI>(true);
-        loadoutTitleText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutTitleText", 28f, TextAlignmentOptions.Midline,
-                                            new Vector2(0f, 0.86f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
-                                            new Vector2(12f, 0f), new Vector2(-12f, -4f), "Pre-Battle Loadout");
-        loadoutCharacterText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutCharacterText", 22f, TextAlignmentOptions.TopLeft,
-                                                new Vector2(0f, 0.66f), new Vector2(1f, 0.86f), new Vector2(0f, 1f),
-                                                new Vector2(16f, -4f), new Vector2(-16f, 0f), "Character: not selected");
-        loadoutDiceText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutDiceText", 20f, TextAlignmentOptions.TopLeft,
-                                           new Vector2(0f, 0.46f), new Vector2(1f, 0.66f), new Vector2(0f, 1f),
-                                           new Vector2(16f, -4f), new Vector2(-16f, 0f), "Dice Focus: -");
-        loadoutMagicText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutMagicText", 20f, TextAlignmentOptions.TopLeft,
-                                            new Vector2(0f, 0.26f), new Vector2(1f, 0.46f), new Vector2(0f, 1f),
-                                            new Vector2(16f, -4f), new Vector2(-16f, 0f), "Magic Focus: -");
-        loadoutHintText ??= EnsureMetaText(preBattleLoadoutPanelRoot, "LoadoutHintText", 18f, TextAlignmentOptions.TopLeft,
-                                           new Vector2(0f, 0.13f), new Vector2(1f, 0.26f), new Vector2(0f, 1f),
-                                           new Vector2(16f, -2f), new Vector2(-16f, 0f), "Select character then start.");
+        var hasBindings = preBattleLoadoutPanelRoot != null &&
+                          loadoutTitleText != null &&
+                          loadoutCharacterText != null &&
+                          loadoutDiceText != null &&
+                          loadoutMagicText != null &&
+                          loadoutHintText != null &&
+                          loadoutPrevDiceBtn != null &&
+                          loadoutNextDiceBtn != null &&
+                          loadoutPrevMagicBtn != null &&
+                          loadoutNextMagicBtn != null &&
+                          loadoutStartWorldBtn != null;
+        if (hasBindings)
+        {
+            _loggedMissingLoadoutBindings = false;
+            return;
+        }
 
-        loadoutPrevDiceBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutPrevDiceBtn", template, "< Dice",
-                                                new Vector2(0.03f, 0.04f), new Vector2(0.17f, 0.12f), new Color(0.24f, 0.24f, 0.24f, 0.95f));
-        loadoutNextDiceBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutNextDiceBtn", template, "Dice >",
-                                                new Vector2(0.18f, 0.04f), new Vector2(0.32f, 0.12f), new Color(0.24f, 0.40f, 0.34f, 0.95f));
-        loadoutPrevMagicBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutPrevMagicBtn", template, "< Magic",
-                                                 new Vector2(0.34f, 0.04f), new Vector2(0.50f, 0.12f), new Color(0.24f, 0.24f, 0.24f, 0.95f));
-        loadoutNextMagicBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutNextMagicBtn", template, "Magic >",
-                                                 new Vector2(0.51f, 0.04f), new Vector2(0.67f, 0.12f), new Color(0.28f, 0.32f, 0.50f, 0.95f));
-        loadoutStartWorldBtn ??= EnsureMetaButton(preBattleLoadoutPanelRoot, "LoadoutStartWorldBtn", template, "Enter World",
-                                                  new Vector2(0.69f, 0.04f), new Vector2(0.97f, 0.12f), new Color(0.32f, 0.48f, 0.34f, 0.95f));
+        if (_loggedMissingLoadoutBindings) return;
+        _loggedMissingLoadoutBindings = true;
+        Debug.LogError("[Loadout] Missing panel bindings. Runtime UI creation/layout is disabled.");
+    }
+
+    private void AutoResolveMetaUnlockBindings()
+    {
+        if (metaUnlockPanelRoot == null)
+        {
+            metaUnlockPanelRoot = FindByName<RectTransform>(transform, "MetaUnlockPanel");
+            metaUnlockPanelRoot ??= FindByName<RectTransform>(transform, "MetaUnlockPanel_Auto");
+        }
+
+        if (metaUnlockPanelRoot == null) return;
+
+        metaCurrencyText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaCurrencyText");
+        metaUnlockStatsText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaUnlockStatsText");
+        nextUnlockHintText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "NextUnlockHintText");
+        metaRewardText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaRewardText");
+        metaSummaryText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaSummaryText");
+
+        unlockPlayerBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockPlayerBtn");
+        unlockNpcBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockNpcBtn");
+        unlockMagicBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockMagicBtn");
+        unlockDiceBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockDiceBtn");
+        autoUnlockBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "AutoUnlockBtn");
+        refreshMetaBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "RefreshMetaBtn");
+        backFromMetaBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "BackFromMetaBtn");
+
+        NormalizeTitleBtn(unlockPlayerBtn);
+        NormalizeTitleBtn(unlockNpcBtn);
+        NormalizeTitleBtn(unlockMagicBtn);
+        NormalizeTitleBtn(unlockDiceBtn);
+        NormalizeTitleBtn(autoUnlockBtn);
+        NormalizeTitleBtn(refreshMetaBtn);
+        NormalizeTitleBtn(backFromMetaBtn);
+    }
+
+    private void AutoResolveLoadoutBindings()
+    {
+        if (preBattleLoadoutPanelRoot == null)
+        {
+            preBattleLoadoutPanelRoot = FindByName<RectTransform>(transform, "PreBattleLoadoutPanel");
+            preBattleLoadoutPanelRoot ??= FindByName<RectTransform>(transform, "PreBattleLoadoutPanel_Auto");
+        }
+
+        if (preBattleLoadoutPanelRoot == null) return;
+
+        loadoutTitleText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutTitleText");
+        loadoutCharacterText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutCharacterText");
+        loadoutDiceText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutDiceText");
+        loadoutMagicText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutMagicText");
+        loadoutHintText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutHintText");
+
+        loadoutPrevDiceBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevDiceBtn");
+        loadoutNextDiceBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextDiceBtn");
+        loadoutPrevMagicBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevMagicBtn");
+        loadoutNextMagicBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextMagicBtn");
+        loadoutStartWorldBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutStartWorldBtn");
+
+        NormalizeTitleBtn(loadoutPrevDiceBtn);
+        NormalizeTitleBtn(loadoutNextDiceBtn);
+        NormalizeTitleBtn(loadoutPrevMagicBtn);
+        NormalizeTitleBtn(loadoutNextMagicBtn);
+        NormalizeTitleBtn(loadoutStartWorldBtn);
+    }
+
+    private static T FindByName<T>(Transform root, string objectName) where T : Component
+    {
+        if (root == null || string.IsNullOrWhiteSpace(objectName)) return null;
+        var all = root.GetComponentsInChildren<Transform>(true);
+        for (var i = 0; i < all.Length; i++)
+        {
+            var tr = all[i];
+            if (tr == null) continue;
+            if (!string.Equals(tr.name, objectName, System.StringComparison.Ordinal)) continue;
+            return tr.GetComponent<T>();
+        }
+
+        return null;
+    }
+
+    private static GameObject FindGameObjectByName(Transform root, string objectName)
+    {
+        if (root == null || string.IsNullOrWhiteSpace(objectName)) return null;
+        var all = root.GetComponentsInChildren<Transform>(true);
+        for (var i = 0; i < all.Length; i++)
+        {
+            var tr = all[i];
+            if (tr == null) continue;
+            if (!string.Equals(tr.name, objectName, System.StringComparison.Ordinal)) continue;
+            return tr.gameObject;
+        }
+
+        return null;
+    }
+
+    private static void NormalizeTitleBtn(TitleBtn btn)
+    {
+        if (btn == null) return;
+        btn.self ??= btn.GetComponent<Button>();
+        btn.Text ??= btn.GetComponentInChildren<TMP_Text>(true);
     }
 
     private void RefreshPreBattleLoadoutUi()
@@ -1650,104 +1579,4 @@ public class GameSceneInterfaceNotInGame : BaseUI
             metaUnlockPanelRoot.gameObject.SetActive(false);
     }
 
-    private static TMP_Text EnsureMetaText(Transform parent, string name, float fontSize, TextAlignmentOptions alignment,
-                                           Vector2         anchorMin, Vector2 anchorMax, Vector2 pivot,
-                                           Vector2         offsetMin, Vector2 offsetMax, string defaultText)
-    {
-        var rect = EnsureMetaRect(parent, name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
-
-        if (rect.GetComponent<CanvasRenderer>() == null)
-            rect.gameObject.AddComponent<CanvasRenderer>();
-        var text = rect.GetComponent<TextMeshProUGUI>();
-        if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.fontSize = fontSize;
-        text.alignment = alignment;
-        text.enableWordWrapping = true;
-        text.raycastTarget = false;
-        if (text.color.a <= 0.001f)
-            text.color = Color.white;
-        if (string.IsNullOrWhiteSpace(text.text))
-            text.text = defaultText;
-        return text;
-    }
-
-    private static TitleBtn EnsureMetaButton(Transform parent, string name, TMP_Text template, string label, Vector2 anchorMin,
-                                             Vector2         anchorMax,
-                                             Color           color)
-    {
-        var rect = EnsureMetaRect(parent, name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-
-        if (rect.GetComponent<CanvasRenderer>() == null)
-            rect.gameObject.AddComponent<CanvasRenderer>();
-        var image = rect.GetComponent<Image>();
-        if (image == null) image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
-        var button = rect.GetComponent<Button>();
-        if (button == null) button = rect.gameObject.AddComponent<Button>();
-
-        var titleBtn = rect.GetComponent<TitleBtn>();
-        if (titleBtn == null) titleBtn = rect.gameObject.AddComponent<TitleBtn>();
-        titleBtn.self = button;
-        titleBtn.Text = EnsureMetaButtonText(rect, template, label);
-        return titleBtn;
-    }
-
-    private static TMP_Text EnsureMetaButtonText(RectTransform buttonRect, TMP_Text template, string label)
-    {
-        var textRect = buttonRect.Find("Text") as RectTransform;
-        if (textRect == null)
-        {
-            var textGo = new GameObject("Text", typeof(RectTransform));
-            textRect = textGo.GetComponent<RectTransform>();
-            textRect.SetParent(buttonRect, false);
-        }
-
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(4f, 2f);
-        textRect.offsetMax = new Vector2(-4f, -2f);
-
-        if (textRect.GetComponent<CanvasRenderer>() == null)
-            textRect.gameObject.AddComponent<CanvasRenderer>();
-        var text = textRect.GetComponent<TextMeshProUGUI>();
-        if (text == null) text = textRect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.text = label;
-        text.alignment = TextAlignmentOptions.Midline;
-        text.enableWordWrapping = false;
-        text.raycastTarget = false;
-        text.fontSize = 16f;
-        if (template != null)
-        {
-            text.font = template.font;
-            text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color = template.color;
-        }
-        else
-        {
-            text.color = Color.white;
-        }
-
-        return text;
-    }
-
-    private static RectTransform EnsureMetaRect(Transform parent, string name)
-    {
-        var existing = parent.Find(name) as RectTransform;
-        if (existing != null) return existing;
-        var go = new GameObject(name, typeof(RectTransform));
-        var rect = go.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.localScale = Vector3.one;
-        return rect;
-    }
 }

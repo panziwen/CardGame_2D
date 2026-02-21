@@ -40,7 +40,15 @@ public class TurnFlow : BaseSystem
         DataStream.I.SetCurrentTurnPhase(_turnPhaseExternal);
         DataStream.I.CurGameSaveData.SetSavedTurnPhase(_turnPhaseExternal);
         MarkSaveDirty();
-        curCharacterAtt    = GetCurCharacter(_turnPhaseExternal);
+        var resolvedByRules  = GetCurCharacter(_turnPhaseExternal);
+        var resolvedByResume = ResolveResumeTurnActor(_turnPhaseExternal);
+        curCharacterAtt      = resolvedByResume ?? resolvedByRules;
+        if (resolvedByResume != null && resolvedByRules != null && resolvedByResume != resolvedByRules)
+        {
+            Debug.LogWarning(
+                $"[TurnFlow] Resume actor override applied: saved={resolvedByResume.CharacterName}, rules={resolvedByRules.CharacterName}, phase={_turnPhaseExternal}");
+        }
+
         StartTurn();
     }
 
@@ -256,6 +264,44 @@ public class TurnFlow : BaseSystem
         // Postflop: non-dealer(big blind) acts first.
         var playerActsFirst = isPreFlop ? isPlayerDealer : !isPlayerDealer;
         return playerActsFirst ? PlayerAtt : NpcAtt;
+    }
+
+    private CharacterAttribute ResolveResumeTurnActor(TurnPhaseExternal phase)
+    {
+        var ds = DataStream.I;
+        if (ds == null || !ds.IsResumingGame) return null;
+        if (ds.CurGameSaveData == null) return null;
+        if (ds.CurGameSaveData.SavedTurnPhase != phase) return null;
+
+        var role = SaveSystemClass.CurGameSaveData.NormalizeTurnActorRole(ds.CurGameSaveData.SavedTurnActorRole);
+        if (role == SaveSystemClass.CurGameSaveData.TurnActorRoleNone)
+            return null;
+
+        var actor = role == SaveSystemClass.CurGameSaveData.TurnActorRolePlayer ? PlayerAtt : NpcAtt;
+        if (!CanUseAsCurrentTurnActor(actor, phase))
+            return null;
+        return actor;
+    }
+
+    private static bool CanUseAsCurrentTurnActor(CharacterAttribute actor, TurnPhaseExternal phase)
+    {
+        if (actor == null) return false;
+        if (phase == TurnPhaseExternal.Betting)
+        {
+            if (actor.HasActed) return false;
+            if (actor.ActionType is ActionType.Fold or ActionType.AllIn) return false;
+            if (actor.Enemy != null && actor.Enemy.ActionType == ActionType.Fold) return false;
+            return true;
+        }
+
+        if (phase == TurnPhaseExternal.Dice)
+        {
+            if (actor.HasUsedDice) return false;
+            if (actor.ActionType is ActionType.Fold or ActionType.AllIn) return false;
+            return true;
+        }
+
+        return false;
     }
 
     protected override void EventListener()

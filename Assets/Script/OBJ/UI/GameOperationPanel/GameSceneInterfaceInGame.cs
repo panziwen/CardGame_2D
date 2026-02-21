@@ -2,7 +2,6 @@ using System.Collections;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class GameSceneInterfaceInGame : BaseUI
 {
@@ -40,6 +39,8 @@ public class GameSceneInterfaceInGame : BaseUI
     private CanvasGroup _turnIndicatorCanvasGroup;
     private Tween       _turnIndicatorAlphaTween;
     private Tween       _turnIndicatorMoveTween;
+    private bool        _loggedMissingTurnIndicatorBindings;
+    private bool        _loggedMissingMagicDetailBindings;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -49,13 +50,20 @@ public class GameSceneInterfaceInGame : BaseUI
 
         InitBtn();
         CharacterIconInit();
-        DataStream.I?.EndResumeFromSave();
-        GlobalEventCenter.GameStart.Invoke();
+        var isResuming = DataStream.I != null && DataStream.I.IsResumingGame;
+        if (isResuming)
+            GlobalEventCenter.GameResume.Invoke();
+        else
+        {
+            DataStream.I?.EndResumeFromSave();
+            GlobalEventCenter.GameStart.Invoke();
+        }
+
         BetDis.InitTxt();
         var state = DataStream.I?.CurrentState ?? GameState.NotStarted;
         var phase = DataStream.I?.CurrentTurnPhase ?? TurnPhaseExternal.None;
         BetDis?.ApplyPhaseVisibility(state, phase, true);
-        ApplyRuntimeLayout();
+        EnsureUiBindings();
         RefreshData();
         UIRuntimeTheme.ApplyPanelTheme(transform);
     }
@@ -118,7 +126,7 @@ public class GameSceneInterfaceInGame : BaseUI
     public void RefreshData()
     {
         _refreshQueued = false;
-        ApplyRuntimeLayout();
+        EnsureUiBindings();
         BetDis.Refresh();
         PlayerIcon.RefreshData();
         NpcIcon.RefreshData();
@@ -338,7 +346,6 @@ public class GameSceneInterfaceInGame : BaseUI
             }
             else
             {
-                EnsureTurnSummaryTextIfNeeded();
                 if (turnHintSummaryText != null)
                 {
                     turnHintSummaryText.gameObject.SetActive(true);
@@ -348,7 +355,6 @@ public class GameSceneInterfaceInGame : BaseUI
             }
         }
 
-        ApplyTurnIndicatorLayout();
         UpdateTurnIndicatorVisibility(state, phase);
         BetDis?.ApplyPhaseVisibility(state, phase);
     }
@@ -425,7 +431,6 @@ public class GameSceneInterfaceInGame : BaseUI
         }
         else
         {
-            EnsureMagicSummaryTextIfNeeded();
             if (magicSummaryText != null)
             {
                 magicSummaryText.gameObject.SetActive(true);
@@ -433,139 +438,6 @@ public class GameSceneInterfaceInGame : BaseUI
                 magicSummaryText.raycastTarget = false;
             }
         }
-
-        ApplyMagicDetailLayout();
-    }
-
-    private void EnsureTurnSummaryTextIfNeeded()
-    {
-        if (turnHintSummaryText != null) return;
-        if (turnPhaseText != null || turnActorText != null) return;
-
-        var textGo = new GameObject("TurnPhaseIndicator_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textGo.transform.SetParent(transform, false);
-        var rect = (RectTransform)textGo.transform;
-        rect.anchorMin = new Vector2(0.5f, 1f);
-        rect.anchorMax = new Vector2(0.5f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = turnIndicatorAnchoredPosition;
-        rect.sizeDelta = turnIndicatorSize;
-
-        turnHintSummaryText = textGo.GetComponent<TextMeshProUGUI>();
-        turnHintSummaryText.alignment = TextAlignmentOptions.Midline;
-        turnHintSummaryText.fontSize = 14f;
-        turnHintSummaryText.enableWordWrapping = false;
-        turnHintSummaryText.raycastTarget = false;
-    }
-
-    private void EnsureMagicSummaryTextIfNeeded()
-    {
-        if (magicSummaryText != null) return;
-        if (magicRuleText != null || magicReasonText != null) return;
-
-        var textGo = new GameObject("MagicJokerDetailSummary_Auto", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textGo.transform.SetParent(transform, false);
-        var rect = (RectTransform)textGo.transform;
-        rect.anchorMin = new Vector2(0.5f, 0f);
-        rect.anchorMax = new Vector2(0.5f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = new Vector2(0f, 112f);
-        rect.sizeDelta = new Vector2(760f, 74f);
-
-        magicSummaryText = textGo.GetComponent<TextMeshProUGUI>();
-        magicSummaryText.alignment = TextAlignmentOptions.Midline;
-        magicSummaryText.fontSize = 18f;
-        magicSummaryText.enableWordWrapping = true;
-        magicSummaryText.raycastTarget = false;
-    }
-
-    private void ApplyRuntimeLayout()
-    {
-        ApplyQuickActionLayout();
-        ApplyBetDisLayout();
-        ApplyTurnIndicatorLayout();
-        ApplyMagicDetailLayout();
-    }
-
-    private void ApplyQuickActionLayout()
-    {
-        ConfigureButtonRect(magicCard, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-16f, 122f),
-                            new Vector2(96f, 90f));
-        ConfigureButtonRect(dice, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-122f, 16f),
-                            new Vector2(86f, 78f));
-        ConfigureButtonRect(betting, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-20f, 16f),
-                            new Vector2(86f, 78f));
-    }
-
-    private void ApplyBetDisLayout()
-    {
-        if (BetDis != null && BetDis.transform is RectTransform betRect)
-        {
-            betRect.anchorMin = new Vector2(0f, 0.5f);
-            betRect.anchorMax = new Vector2(0f, 0.5f);
-            betRect.pivot = new Vector2(0.5f, 0.5f);
-            betRect.anchoredPosition = betDisAnchoredPosition;
-            betRect.sizeDelta = betDisSize;
-        }
-
-        if (!keepCharacterIconsAboveBetDis)
-            return;
-
-        if (PlayerIcon != null && PlayerIcon.transform is RectTransform playerRect)
-            playerRect.SetAsLastSibling();
-        if (NpcIcon != null && NpcIcon.transform is RectTransform npcRect)
-            npcRect.SetAsLastSibling();
-    }
-
-    private void ApplyTurnIndicatorLayout()
-    {
-        var panelRoot = ResolvePanelRoot(turnPhaseText, turnActorText, turnHintSummaryText);
-        if (panelRoot == null) return;
-
-        panelRoot.anchorMin = new Vector2(0.5f, 1f);
-        panelRoot.anchorMax = new Vector2(0.5f, 1f);
-        panelRoot.pivot = new Vector2(0.5f, 1f);
-        panelRoot.anchoredPosition = turnIndicatorAnchoredPosition;
-        panelRoot.sizeDelta = turnIndicatorSize;
-        panelRoot.SetAsLastSibling();
-        EnsureOverlayCanvas(panelRoot, 240);
-        EnsureTurnIndicatorBackground(panelRoot);
-        DisablePanelRaycast(panelRoot);
-
-        if (compactTurnIndicator)
-        {
-            ConfigureInfoText(turnPhaseText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(8f, 2f), new Vector2(-8f, -2f),
-                              TextAlignmentOptions.Center, 13f);
-        }
-        else
-        {
-            ConfigureInfoText(turnPhaseText, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(6f, 2f), new Vector2(-6f, -2f),
-                              TextAlignmentOptions.Center, 14f);
-            ConfigureInfoText(turnActorText, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(6f, 2f), new Vector2(-6f, -2f),
-                              TextAlignmentOptions.Center, 14f);
-            ConfigureInfoText(turnHintSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(6f, 2f), new Vector2(-6f, -2f),
-                              TextAlignmentOptions.Center, 14f);
-        }
-    }
-
-    private void ApplyMagicDetailLayout()
-    {
-        var panelRoot = ResolvePanelRoot(magicRuleText, magicReasonText, magicSummaryText);
-        if (panelRoot == null) return;
-
-        panelRoot.anchorMin = new Vector2(0f, 0f);
-        panelRoot.anchorMax = new Vector2(0f, 0f);
-        panelRoot.pivot = new Vector2(0f, 0f);
-        panelRoot.anchoredPosition = new Vector2(14f, 12f);
-        panelRoot.sizeDelta = new Vector2(620f, 84f);
-        DisablePanelRaycast(panelRoot);
-
-        ConfigureInfoText(magicRuleText, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(12f, 4f), new Vector2(-12f, -4f),
-                          TextAlignmentOptions.Left, 18f);
-        ConfigureInfoText(magicReasonText, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(12f, 4f), new Vector2(-12f, -4f),
-                          TextAlignmentOptions.BottomLeft, 17f);
-        ConfigureInfoText(magicSummaryText, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(12f, 6f), new Vector2(-12f, -6f),
-                          TextAlignmentOptions.TopLeft, 17f);
     }
 
     private static RectTransform ResolvePanelRoot(params TMP_Text[] texts)
@@ -580,72 +452,41 @@ public class GameSceneInterfaceInGame : BaseUI
         return null;
     }
 
-    private static void ConfigureInfoText(TMP_Text text, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
-                                          TextAlignmentOptions alignment, float fontSize)
+    private void EnsureUiBindings()
     {
-        if (text == null) return;
+        if (keepCharacterIconsAboveBetDis)
+        {
+            if (PlayerIcon != null && PlayerIcon.transform is RectTransform playerRect)
+                playerRect.SetAsLastSibling();
+            if (NpcIcon != null && NpcIcon.transform is RectTransform npcRect)
+                npcRect.SetAsLastSibling();
+        }
 
-        var rect = text.rectTransform;
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
+        if (turnPhaseText == null && turnActorText == null && turnHintSummaryText == null)
+        {
+            if (!_loggedMissingTurnIndicatorBindings)
+            {
+                _loggedMissingTurnIndicatorBindings = true;
+                Debug.LogError("[GameUI] Turn indicator texts are not bound in prefab.");
+            }
+        }
+        else
+        {
+            _loggedMissingTurnIndicatorBindings = false;
+        }
 
-        text.alignment = alignment;
-        text.fontSize = fontSize;
-        text.enableWordWrapping = true;
-        text.raycastTarget = false;
-    }
-
-    private static void ConfigureButtonRect(TitleBtn button, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPosition,
-                                            Vector2 size)
-    {
-        if (button == null) return;
-        if (button.transform is not RectTransform rect) return;
-
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = size;
-    }
-
-    private static void DisablePanelRaycast(RectTransform panelRoot)
-    {
-        if (panelRoot == null) return;
-        var image = panelRoot.GetComponent<Image>();
-        if (image != null)
-            image.raycastTarget = false;
-    }
-
-    private void EnsureTurnIndicatorBackground(RectTransform panelRoot)
-    {
-        if (panelRoot == null) return;
-        var image = panelRoot.GetComponent<Image>();
-        if (image == null)
-            image = panelRoot.gameObject.AddComponent<Image>();
-
-        image.sprite = null;
-        image.type = Image.Type.Simple;
-        image.preserveAspect = false;
-        image.color = turnIndicatorBackgroundColor;
-        image.raycastTarget = false;
-    }
-
-    private static void EnsureOverlayCanvas(RectTransform panelRoot, int sortingOrder)
-    {
-        if (panelRoot == null) return;
-        var canvas = panelRoot.GetComponent<Canvas>();
-        if (canvas == null)
-            canvas = panelRoot.gameObject.AddComponent<Canvas>();
-
-        canvas.overrideSorting = true;
-        canvas.sortingOrder = sortingOrder;
-
-        var raycaster = panelRoot.GetComponent<GraphicRaycaster>();
-        if (raycaster == null)
-            raycaster = panelRoot.gameObject.AddComponent<GraphicRaycaster>();
-        raycaster.enabled = false;
+        if (magicRuleText == null && magicReasonText == null && magicSummaryText == null)
+        {
+            if (!_loggedMissingMagicDetailBindings)
+            {
+                _loggedMissingMagicDetailBindings = true;
+                Debug.LogError("[GameUI] Magic detail texts are not bound in prefab.");
+            }
+        }
+        else
+        {
+            _loggedMissingMagicDetailBindings = false;
+        }
     }
 
     private void UpdateTurnIndicatorVisibility(GameState state, TurnPhaseExternal phase)
@@ -697,7 +538,10 @@ public class GameSceneInterfaceInGame : BaseUI
         if (panelRoot == null) return;
         _turnIndicatorCanvasGroup = panelRoot.GetComponent<CanvasGroup>();
         if (_turnIndicatorCanvasGroup == null)
-            _turnIndicatorCanvasGroup = panelRoot.gameObject.AddComponent<CanvasGroup>();
+        {
+            Debug.LogError("[GameUI] Missing CanvasGroup on turn indicator root. Runtime component creation is disabled.");
+            return;
+        }
         _turnIndicatorCanvasGroup.interactable = false;
         _turnIndicatorCanvasGroup.blocksRaycasts = false;
     }
