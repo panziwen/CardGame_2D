@@ -169,7 +169,7 @@ public class TableSceneInterface : BaseUI
             var rt = table.transform as RectTransform;
             if (rt == null)
             {
-                table.transform.localPosition = RandomInsideBox(halfW, halfH);
+                PlaceTableLocal(table.transform, ResolveTableSize(table), nonBossTargets[i], placed, halfW, halfH);
                 continue;
             }
 
@@ -181,19 +181,16 @@ public class TableSceneInterface : BaseUI
         {
             var table = bosses[i];
             var rt = table.transform as RectTransform;
-            if (rt == null)
-            {
-                table.transform.localPosition = RandomInsideBox(halfW, halfH);
-                continue;
-            }
-
-            var size = ResolveRectSize(rt);
+            var size = rt != null ? ResolveRectSize(rt) : ResolveTableSize(table);
             var ratio = (i + 1f) / (bosses.Count + 1f);
             var target = new Vector2(
                 safeRight - size.x * 0.52f - 18f,
                 Mathf.Lerp(safeTop - size.y * 0.48f - 24f, safeBottom + size.y * 0.55f + 50f, ratio * 0.48f)
             );
-            PlaceTableUi(rt, target, placed, halfW, halfH);
+            if (rt != null)
+                PlaceTableUi(rt, target, placed, halfW, halfH);
+            else
+                PlaceTableLocal(table.transform, size, target, placed, halfW, halfH);
         }
     }
 
@@ -215,9 +212,7 @@ public class TableSceneInterface : BaseUI
         var maxH = 300f;
         for (var i = 0; i < tables.Count; i++)
         {
-            var rt = tables[i]?.transform as RectTransform;
-            if (rt == null) continue;
-            var size = ResolveRectSize(rt);
+            var size = ResolveTableSize(tables[i]);
             maxW = Mathf.Max(maxW, size.x);
             maxH = Mathf.Max(maxH, size.y);
         }
@@ -319,6 +314,39 @@ public class TableSceneInterface : BaseUI
         placed.Add((chosen, size));
     }
 
+    private static void PlaceTableLocal(
+        Transform tr,
+        Vector2 size,
+        Vector2 target,
+        List<(Vector2 pos, Vector2 size)> placed,
+        float halfW,
+        float halfH)
+    {
+        if (tr == null) return;
+
+        var chosen = ClampInsideBounds(target, size, halfW, halfH);
+        var found = !HasOverlap(chosen, size, placed) && !OverlapsReservedUiZones(chosen, size, halfW, halfH);
+
+        for (var i = 0; i < LayoutMaxTry && !found; i++)
+        {
+            var radius = 30f + i * 7f;
+            var angle = (i * 47f) * Mathf.Deg2Rad;
+            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            var candidate = ClampInsideBounds(target + offset, size, halfW, halfH);
+            if (HasOverlap(candidate, size, placed)) continue;
+            if (OverlapsReservedUiZones(candidate, size, halfW, halfH)) continue;
+            chosen = candidate;
+            found = true;
+        }
+
+        if (!found)
+            chosen = ClampInsideBounds(BuildFallbackPos(placed.Count), size, halfW, halfH);
+
+        var local = tr.localPosition;
+        tr.localPosition = new Vector3(chosen.x, chosen.y, local.z);
+        placed.Add((chosen, size));
+    }
+
     private static Vector2 ResolveRectSize(RectTransform rt)
     {
         var size = rt.rect.size;
@@ -327,6 +355,23 @@ public class TableSceneInterface : BaseUI
 
         var scale = rt.localScale;
         return new Vector2(Mathf.Abs(size.x * scale.x), Mathf.Abs(size.y * scale.y));
+    }
+
+    private static Vector2 ResolveTableSize(CharacterTableParent table)
+    {
+        if (table == null) return new Vector2(240f, 320f);
+
+        if (table.transform is RectTransform rootRect)
+            return ResolveRectSize(rootRect);
+
+        var panelRect = table.cell != null && table.cell.canvas != null
+            ? table.cell.canvas.transform as RectTransform
+            : null;
+
+        if (panelRect != null)
+            return ResolveRectSize(panelRect);
+
+        return new Vector2(240f, 320f);
     }
 
     private static Vector2 ClampInsideBounds(Vector2 center, Vector2 size, float halfW, float halfH)

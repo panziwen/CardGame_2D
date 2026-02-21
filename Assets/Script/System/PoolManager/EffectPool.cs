@@ -1,5 +1,19 @@
 using UnityEngine;
 
+public sealed class EffectParticleCache : MonoBehaviour
+{
+    public ParticleSystem[] Particles = System.Array.Empty<ParticleSystem>();
+    public float            EstimatedLifetime = 0.25f;
+
+    public void EnsureBuilt()
+    {
+        if (Particles != null && Particles.Length > 0) return;
+
+        Particles = GetComponentsInChildren<ParticleSystem>(true);
+        EstimatedLifetime = EffectPool.EstimateLifeTime(Particles, 0.25f);
+    }
+}
+
 public static class EffectPool
 {
     public static GameObject Play(GameObject effectPrefab, Vector3 position, Quaternion rotation,
@@ -15,7 +29,8 @@ public static class EffectPool
         tr.position = position;
         tr.rotation = rotation;
 
-        var particles = go.GetComponentsInChildren<ParticleSystem>(true);
+        var cache = GetOrBuildCache(go);
+        var particles = cache.Particles;
         for (var i = 0; i < particles.Length; i++)
         {
             var ps = particles[i];
@@ -25,7 +40,7 @@ public static class EffectPool
         }
 
         if (recycleDelay < 0f)
-            recycleDelay = EstimateLifeTime(particles, 1.0f);
+            recycleDelay = cache.EstimatedLifetime;
 
         PoolManager.RecycleAfter(go, recycleDelay);
         return go;
@@ -45,7 +60,8 @@ public static class EffectPool
         tr.localRotation = localRotation;
         tr.localScale    = Vector3.one;
 
-        var particles = go.GetComponentsInChildren<ParticleSystem>(true);
+        var cache = GetOrBuildCache(go);
+        var particles = cache.Particles;
         for (var i = 0; i < particles.Length; i++)
         {
             var ps = particles[i];
@@ -55,13 +71,23 @@ public static class EffectPool
         }
 
         if (recycleDelay < 0f)
-            recycleDelay = EstimateLifeTime(particles, 1.0f);
+            recycleDelay = cache.EstimatedLifetime;
 
         PoolManager.RecycleAfter(go, recycleDelay);
         return go;
     }
 
-    private static float EstimateLifeTime(ParticleSystem[] particles, float fallback)
+    private static EffectParticleCache GetOrBuildCache(GameObject go)
+    {
+        var cache = go.GetComponent<EffectParticleCache>();
+        if (cache == null)
+            cache = go.AddComponent<EffectParticleCache>();
+
+        cache.EnsureBuilt();
+        return cache;
+    }
+
+    public static float EstimateLifeTime(ParticleSystem[] particles, float fallback)
     {
         if (particles == null || particles.Length == 0) return fallback;
 

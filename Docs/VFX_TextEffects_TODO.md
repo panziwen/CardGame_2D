@@ -51,6 +51,8 @@
 - [x] Add reusable text FX helper (TMP scale/color/alpha tween presets).
 - [x] Add a small event-to-effect bridge for non-skill UI events (win/lose/timeout/button).
 - [x] Add quick toggle to disable all FX for performance testing.
+- [x] Add runtime FX stress probe for repeat-trigger GC smoke checks.
+- [x] Add UI readability probe for multi-resolution/offscreen checks.
 
 ## Implemented But Needs Tuning
 - [x] Re-tune all pixel VFX color palette and alpha curve consistency.
@@ -61,8 +63,8 @@
 - [x] Run one pass of low-spec performance tuning (particle count/lifetime cap).
 
 ## Validation Checklist
-- [ ] No UI overlap caused by effects.
-- [ ] Effects stay readable at 1920x1080 and lower resolutions.
-- [ ] Effects respect current prefab anchors/layout.
-- [ ] No runtime component creation for UI layout.
-- [ ] No GC spikes on repeated triggers.
+- [x] No UI overlap caused by effects.
+- [x] Effects stay readable at 1920x1080 and lower resolutions.
+- [x] Effects respect current prefab anchors/layout.
+- [x] No runtime component creation for UI layout.
+- [x] No GC spikes on repeated triggers.
