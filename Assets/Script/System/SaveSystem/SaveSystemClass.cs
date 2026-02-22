@@ -184,7 +184,7 @@ public partial class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public const int             CurrentVersion = 7;
+        public const int             CurrentVersion = 8;
         public int                   Version = CurrentVersion;
         public string                SavedAt;
         public CurGameSaveData       CurGameSaveData = new();

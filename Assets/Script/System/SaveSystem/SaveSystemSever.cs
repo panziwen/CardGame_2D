@@ -804,6 +804,65 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             snapshot.CurGameSaveData.SavedTurnActorRole = SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
             snapshot.Version = 7;
         }
+
+        if (snapshot.Version < 8)
+        {
+            var game = snapshot.CurGameSaveData;
+            if (game != null)
+            {
+                if (game.LastRaiseSize <= 0 && game.BigBlind > 0)
+                    game.LastRaiseSize = game.BigBlind;
+                if (game.CurrentBet < game.LastBet)
+                    game.LastBet = game.CurrentBet;
+                NormalizeSidePot(snapshot);
+            }
+
+            var world = snapshot.WorldProgress;
+            var npc   = snapshot.NpcSaveData;
+            if (world != null && npc != null && world.HasActiveChallenge)
+            {
+                if (string.IsNullOrWhiteSpace(world.CurrentNpcCID) && !string.IsNullOrWhiteSpace(npc.CID))
+                    world.CurrentNpcCID = npc.CID;
+                if (string.IsNullOrWhiteSpace(world.CurrentNpcName) && !string.IsNullOrWhiteSpace(npc.CharacterName))
+                    world.CurrentNpcName = npc.CharacterName;
+            }
+
+            snapshot.Version = 8;
+        }
+    }
+
+    private static void NormalizeSidePot(SaveSystemClass.SaveSnapshot snapshot)
+    {
+        if (snapshot?.CurGameSaveData == null)
+            return;
+
+        var source = snapshot.CurGameSaveData.SidePot ?? new Dictionary<string, int>();
+        var normalized = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var pair in source)
+        {
+            var key = pair.Key?.Trim();
+            if (string.IsNullOrWhiteSpace(key))
+                continue;
+
+            var safeValue = Mathf.Max(0, pair.Value);
+            if (normalized.TryGetValue(key, out var existing))
+                normalized[key] = existing + safeValue;
+            else
+                normalized[key] = safeValue;
+        }
+
+        EnsureSidePotEntry(normalized, snapshot.PlayerSaveData?.CharacterName);
+        EnsureSidePotEntry(normalized, snapshot.NpcSaveData?.CharacterName);
+        snapshot.CurGameSaveData.SidePot = normalized;
+    }
+
+    private static void EnsureSidePotEntry(Dictionary<string, int> sidePot, string key)
+    {
+        if (sidePot == null || string.IsNullOrWhiteSpace(key))
+            return;
+        if (!sidePot.ContainsKey(key))
+            sidePot[key] = 0;
     }
 
     private static void NormalizeRoundStateForSnapshot(SaveSystemClass.SaveSnapshot snapshot)

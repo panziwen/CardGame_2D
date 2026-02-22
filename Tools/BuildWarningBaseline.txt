@@ -1,0 +1,4 @@
+# Build warning baseline (id|project)
+MSB3277|Assembly-CSharp.csproj
+MSB3277|Assembly-CSharp-firstpass.csproj
+MSB3277|Sirenix.OdinInspector.Modules.Unity.Addressables.csproj

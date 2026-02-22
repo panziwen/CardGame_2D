@@ -49,6 +49,7 @@ public class GameSceneInterfaceInGame : BaseUI
     private Tween       _turnTimeoutPulseTween;
     private bool        _loggedMissingTurnIndicatorBindings;
     private bool        _loggedMissingMagicDetailBindings;
+    private bool        _loggedMissingTurnIndicatorCanvasGroup;
     private string      _lastTurnIndicatorPayload = string.Empty;
     private int         _lastTurnTimeoutSecond = -1;
     private GameState   _lastStreetStampState = GameState.NotStarted;
@@ -590,7 +591,7 @@ public class GameSceneInterfaceInGame : BaseUI
         var panelRoot = ResolvePanelRoot(turnPhaseText, turnActorText, turnHintSummaryText);
         if (panelRoot == null) return;
         EnsureTurnIndicatorCanvasGroup(panelRoot);
-        if (_turnIndicatorCanvasGroup == null) return;
+        var hasCanvasGroup = _turnIndicatorCanvasGroup != null;
 
         var show = ShouldShowTurnIndicator(state, phase);
         var targetAlpha = show ? 1f : 0f;
@@ -598,18 +599,30 @@ public class GameSceneInterfaceInGame : BaseUI
         var hiddenY = turnIndicatorAnchoredPosition.y + Mathf.Abs(turnIndicatorHiddenYOffset);
         var targetY = show ? shownY : hiddenY;
         var duration = Mathf.Max(0f, turnIndicatorFadeDuration);
+        if (!hasCanvasGroup && show && !panelRoot.gameObject.activeSelf)
+            panelRoot.gameObject.SetActive(true);
 
         StopTurnIndicatorTweens();
 
         if (duration <= 0f)
         {
-            _turnIndicatorCanvasGroup.alpha = targetAlpha;
+            if (hasCanvasGroup)
+                _turnIndicatorCanvasGroup.alpha = targetAlpha;
             panelRoot.anchoredPosition = new Vector2(panelRoot.anchoredPosition.x, targetY);
+            if (!hasCanvasGroup && !show)
+                panelRoot.gameObject.SetActive(false);
             return;
         }
 
-        _turnIndicatorAlphaTween = _turnIndicatorCanvasGroup.DOFade(targetAlpha, duration).SetEase(Ease.OutQuad);
+        if (hasCanvasGroup)
+            _turnIndicatorAlphaTween = _turnIndicatorCanvasGroup.DOFade(targetAlpha, duration).SetEase(Ease.OutQuad);
         _turnIndicatorMoveTween = panelRoot.DOAnchorPosY(targetY, duration).SetEase(Ease.OutQuad);
+        if (!hasCanvasGroup && !show && _turnIndicatorMoveTween != null)
+            _turnIndicatorMoveTween.OnComplete(() =>
+            {
+                if (panelRoot != null)
+                    panelRoot.gameObject.SetActive(false);
+            });
     }
 
     private bool ShouldShowTurnIndicator(GameState state, TurnPhaseExternal _)
@@ -631,9 +644,12 @@ public class GameSceneInterfaceInGame : BaseUI
         _turnIndicatorCanvasGroup = panelRoot.GetComponent<CanvasGroup>();
         if (_turnIndicatorCanvasGroup == null)
         {
-            Debug.LogError("[GameUI] Missing CanvasGroup on turn indicator root. Runtime component creation is disabled.");
+            if (_loggedMissingTurnIndicatorCanvasGroup) return;
+            _loggedMissingTurnIndicatorCanvasGroup = true;
+            Debug.LogWarning("[GameUI] Missing CanvasGroup on turn indicator root. Fade will be disabled for this panel.");
             return;
         }
+        _loggedMissingTurnIndicatorCanvasGroup = false;
         _turnIndicatorCanvasGroup.interactable = false;
         _turnIndicatorCanvasGroup.blocksRaycasts = false;
     }

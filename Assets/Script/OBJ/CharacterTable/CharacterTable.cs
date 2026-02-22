@@ -70,6 +70,13 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     [SerializeField] private Color hoverTableTint = new Color(0.78f, 0.92f, 1f, 1f);
     [SerializeField] private Color hoverLockTextColor = new Color(1f, 0.92f, 0.70f, 1f);
     [SerializeField] private float bossAmbientInterval = 2.2f;
+    [Header("Text Readability")]
+    [SerializeField] private float nameTextMaxSize = 38f;
+    [SerializeField] private float nameTextMinSize = 20f;
+    [SerializeField] private float valueTextMaxSize = 24f;
+    [SerializeField] private float valueTextMinSize = 14f;
+    [SerializeField] private float lockTextMaxSize = 20f;
+    [SerializeField] private float lockTextMinSize = 12f;
 
     private bool _baseStyleCached;
     private Color _baseTableColor = Color.white;
@@ -197,8 +204,8 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
             CharacterNameText.text = _challengeInfo.NpcData.f_CharacterName;
 
         StakeText.text = $"Stake {_challengeInfo.StakeRequirement}";
-        PowerText.text = $"Power P{_challengeInfo.PowerLevel} [{_challengeInfo.AiLevel}]";
-        RewardText.text = $"Reward x{_challengeInfo.RewardMultiplier:F2}";
+        PowerText.text = $"Pow P{_challengeInfo.PowerLevel} AI{_challengeInfo.AiLevel}";
+        RewardText.text = $"x{_challengeInfo.RewardMultiplier:0.##}";
 
         var lockReason = _canChallenge ? string.Empty : BuildLockReason(playerChips, bossPoint);
 
@@ -210,29 +217,52 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     private void ConfigureCoreTexts()
     {
         if (CharacterNameText != null)
+        {
             CharacterNameText.raycastTarget = false;
+            CharacterNameText.enableWordWrapping = false;
+            CharacterNameText.overflowMode = TextOverflowModes.Ellipsis;
+            CharacterNameText.enableAutoSizing = true;
+            CharacterNameText.fontSizeMin = Mathf.Min(nameTextMinSize, nameTextMaxSize);
+            CharacterNameText.fontSizeMax = Mathf.Max(nameTextMinSize, nameTextMaxSize);
+        }
         if (StakeText != null)
         {
             StakeText.enableWordWrapping = false;
+            StakeText.overflowMode = TextOverflowModes.Ellipsis;
+            StakeText.enableAutoSizing = true;
+            StakeText.fontSizeMin = Mathf.Min(valueTextMinSize, valueTextMaxSize);
+            StakeText.fontSizeMax = Mathf.Max(valueTextMinSize, valueTextMaxSize);
             StakeText.raycastTarget = false;
         }
 
         if (PowerText != null)
         {
             PowerText.enableWordWrapping = false;
+            PowerText.overflowMode = TextOverflowModes.Ellipsis;
+            PowerText.enableAutoSizing = true;
+            PowerText.fontSizeMin = Mathf.Min(valueTextMinSize, valueTextMaxSize);
+            PowerText.fontSizeMax = Mathf.Max(valueTextMinSize, valueTextMaxSize);
             PowerText.raycastTarget = false;
         }
 
         if (RewardText != null)
         {
             RewardText.enableWordWrapping = false;
+            RewardText.overflowMode = TextOverflowModes.Ellipsis;
+            RewardText.enableAutoSizing = true;
+            RewardText.fontSizeMin = Mathf.Min(valueTextMinSize, valueTextMaxSize);
+            RewardText.fontSizeMax = Mathf.Max(valueTextMinSize, valueTextMaxSize);
             RewardText.raycastTarget = false;
         }
 
         if (LockText != null)
         {
-            LockText.enableWordWrapping = false;
+            LockText.enableWordWrapping = true;
+            LockText.overflowMode = TextOverflowModes.Ellipsis;
             LockText.alignment = TextAlignmentOptions.Center;
+            LockText.enableAutoSizing = true;
+            LockText.fontSizeMin = Mathf.Min(lockTextMinSize, lockTextMaxSize);
+            LockText.fontSizeMax = Mathf.Max(lockTextMinSize, lockTextMaxSize);
             LockText.raycastTarget = false;
         }
 
@@ -337,9 +367,9 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     {
         if (_challengeInfo == null) return string.Empty;
         if (playerChips < _challengeInfo.StakeRequirement)
-            return $"LOCKED: Need {_challengeInfo.StakeRequirement} chips (you {playerChips})";
+            return $"LOCKED: Need {_challengeInfo.StakeRequirement} chips | you {playerChips}";
         if (_challengeInfo.IsBossTable && bossPoint < _challengeInfo.BossPointRequirement)
-            return $"LOCKED: Need BossPoint {_challengeInfo.BossPointRequirement} (you {bossPoint})";
+            return $"LOCKED: Need Boss {_challengeInfo.BossPointRequirement} | you {bossPoint}";
         return string.Empty;
     }
 

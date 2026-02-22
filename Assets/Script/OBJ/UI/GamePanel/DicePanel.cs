@@ -23,6 +23,9 @@ public class DicePanel : BaseUI
     [SerializeField] private Color    diceDetailTextColor        = new(0.92f, 0.96f, 1f, 1f);
     [SerializeField] private Color    diceBlockedReasonTextColor = new(0.97f, 0.84f, 0.55f, 1f);
     [SerializeField] private Color    diceDetailPanelColor       = new(0.07f, 0.11f, 0.17f, 0.86f);
+    [SerializeField] private float    diceDetailMaxSize          = 26f;
+    [SerializeField] private float    diceDetailMinSize          = 14f;
+    [SerializeField] private int      diceFacePreviewCount       = 3;
     private bool _loggedMissingDiceSummaryBinding;
 
     private DiceAttribute curDice;
@@ -99,6 +102,7 @@ public class DicePanel : BaseUI
 
     private void RefreshDiceDetailAndState()
     {
+        ConfigureDetailPresentation();
         var blockedReason = GetBlockedReason();
         if (diceBlockedReasonText != null)
         {
@@ -146,7 +150,7 @@ public class DicePanel : BaseUI
         return string.Empty;
     }
 
-    private static string BuildDiceDetail(DiceAttribute dice)
+    private string BuildDiceDetail(DiceAttribute dice)
     {
         if (dice == null) return "Dice: <none>";
 
@@ -163,17 +167,53 @@ public class DicePanel : BaseUI
 
         var preview = faces
                       .Where(face => face != null)
-                      .Take(3)
+                      .Take(Mathf.Max(1, diceFacePreviewCount))
                       .Select(face =>
                               {
                                   var skill = face.SkillData;
                                   if (skill == null || string.IsNullOrWhiteSpace(skill.f_SkillName))
                                       return $"{face.FaceValue}: Neutral";
-                                  return $"{face.FaceValue}: {skill.f_SkillName}";
+                                  return $"{face.FaceValue}: {ClampSkillName(skill.f_SkillName)}";
                               });
 
-        sb.Append("Preview: ").Append(string.Join(" | ", preview));
+        sb.Append("Preview: ").Append(string.Join("\n", preview));
         return sb.ToString();
+    }
+
+    private void ConfigureDetailPresentation()
+    {
+        ConfigureDetailText(diceDetailText, diceDetailTextColor, TextAlignmentOptions.TopLeft);
+        ConfigureDetailText(diceBlockedReasonText, diceBlockedReasonTextColor, TextAlignmentOptions.TopLeft);
+        ConfigureDetailText(diceSummaryText, diceDetailTextColor, TextAlignmentOptions.TopLeft);
+
+        var panelRoot = diceSummaryText != null ? diceSummaryText.transform.parent : diceDetailText?.transform.parent;
+        if (panelRoot == null) return;
+        var image = panelRoot.GetComponent<UnityEngine.UI.Image>();
+        if (image != null)
+            image.color = diceDetailPanelColor;
+    }
+
+    private void ConfigureDetailText(TMP_Text text, Color color, TextAlignmentOptions alignment)
+    {
+        if (text == null) return;
+        text.color = color;
+        text.alignment = alignment;
+        text.enableWordWrapping = true;
+        text.overflowMode = TextOverflowModes.Ellipsis;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = Mathf.Min(diceDetailMinSize, diceDetailMaxSize);
+        text.fontSizeMax = Mathf.Max(diceDetailMinSize, diceDetailMaxSize);
+        text.raycastTarget = false;
+    }
+
+    private static string ClampSkillName(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return "Neutral";
+        var normalized = raw.Trim();
+        if (normalized.Length <= 22)
+            return normalized;
+        return normalized.Substring(0, 19) + "...";
     }
 
     private void EnsureSummaryTextIfNeeded()

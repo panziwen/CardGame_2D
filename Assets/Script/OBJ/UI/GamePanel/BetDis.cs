@@ -62,6 +62,7 @@ public class BetDis : BaseUI
     private bool _visibilityInitialized;
     private bool _loggedMissingSkillToastBindings;
     private bool _loggedMissingStatusStripBindings;
+    private bool _loggedMissingPanelCanvasGroup;
 
     private void OnEnable()
     {
@@ -134,7 +135,7 @@ public class BetDis : BaseUI
     public void ApplyPhaseVisibility(GameState state, TurnPhaseExternal phase, bool instant = false)
     {
         EnsurePanelVisibilityRuntime();
-        if (_panelRect == null || _panelCanvasGroup == null) return;
+        if (_panelRect == null) return;
 
         var shouldShow = ShouldShowPanel(state, phase);
         var targetAlpha = shouldShow ? 1f : 0f;
@@ -143,20 +144,43 @@ public class BetDis : BaseUI
         var duration = instant ? 0f : Mathf.Max(0f, panelFadeDuration);
         if (!FxSwitch.AllowTextFx())
             duration = 0f;
+        if (_panelCanvasGroup == null && shouldShow && !_panelRect.gameObject.activeSelf)
+            _panelRect.gameObject.SetActive(true);
 
         StopPanelVisibilityTweens();
 
         if (duration <= 0f)
         {
-            _panelCanvasGroup.alpha = targetAlpha;
+            if (_panelCanvasGroup != null)
+                _panelCanvasGroup.alpha = targetAlpha;
+            else if (_panelRect.gameObject.activeSelf != shouldShow)
+                _panelRect.gameObject.SetActive(shouldShow);
             _panelRect.anchoredPosition = targetPos;
             _panelRect.localScale = new Vector3(targetScale, targetScale, 1f);
             return;
         }
 
-        _panelAlphaTween = _panelCanvasGroup.DOFade(targetAlpha, duration).SetEase(Ease.OutQuad);
+        if (_panelCanvasGroup != null)
+            _panelAlphaTween = _panelCanvasGroup.DOFade(targetAlpha, duration).SetEase(Ease.OutQuad);
         _panelMoveTween = _panelRect.DOAnchorPos(targetPos, duration).SetEase(Ease.OutQuad);
         _panelScaleTween = _panelRect.DOScale(targetScale, duration).SetEase(Ease.OutQuad);
+        if (_panelCanvasGroup == null && !shouldShow)
+        {
+            if (_panelScaleTween != null)
+                _panelScaleTween.OnComplete(() =>
+                {
+                    if (_panelRect != null)
+                        _panelRect.gameObject.SetActive(false);
+                });
+            else if (_panelMoveTween != null)
+                _panelMoveTween.OnComplete(() =>
+                {
+                    if (_panelRect != null)
+                        _panelRect.gameObject.SetActive(false);
+                });
+            else
+                _panelRect.gameObject.SetActive(false);
+        }
     }
 
     public void Refresh()
@@ -503,7 +527,7 @@ public class BetDis : BaseUI
 
         if (_loggedMissingSkillToastBindings) return;
         _loggedMissingSkillToastBindings = true;
-        Debug.LogError("[BetDis] Missing skill toast bindings. Runtime UI creation/layout is disabled.");
+        Debug.LogWarning("[BetDis] Missing skill toast bindings. Skill toast will stay disabled.");
     }
 
     private void RefreshStatusIconStrips(CharacterAttribute dealerAttr, CharacterAttribute notDealerAttr)
@@ -554,7 +578,7 @@ public class BetDis : BaseUI
 
         if (_loggedMissingStatusStripBindings) return;
         _loggedMissingStatusStripBindings = true;
-        Debug.LogError("[BetDis] Missing status icon strip bindings. Runtime UI creation/layout is disabled.");
+        Debug.LogWarning("[BetDis] Missing status icon strip bindings. Fallback to text status only.");
     }
 
     private static string BuildDisplayName(CharacterAttribute attr)
@@ -588,9 +612,14 @@ public class BetDis : BaseUI
         _panelCanvasGroup = GetComponent<CanvasGroup>();
         if (_panelCanvasGroup == null)
         {
-            Debug.LogError("[BetDis] Missing CanvasGroup on panel root. Runtime component creation is disabled.");
+            if (!_loggedMissingPanelCanvasGroup)
+            {
+                _loggedMissingPanelCanvasGroup = true;
+                Debug.LogWarning("[BetDis] Missing CanvasGroup on panel root. Fade animation disabled for this panel.");
+            }
             return;
         }
+        _loggedMissingPanelCanvasGroup = false;
         _panelCanvasGroup.interactable = false;
         _panelCanvasGroup.blocksRaycasts = false;
     }

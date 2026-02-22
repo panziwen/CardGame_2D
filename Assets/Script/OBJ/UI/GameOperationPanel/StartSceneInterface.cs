@@ -11,7 +11,7 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TitleBtn      btnSettings; // 设置
     [SerializeField]                  private TitleBtn      btnMetaUnlock; // 解锁场景
     [SerializeField]                  private TitleBtn      btnQuit;     // 退出
-    [Header("布局策略")] [SerializeField] private bool      autoNormalizeMainMenuBindings = false;
+    [Header("布局策略")]
     [SerializeField]                  private bool          applyMainMenuRuntimeLayout     = false;
     [Header("设置文案")] [SerializeField] private string        settingsOnText  = "设置";
     [SerializeField]                  private string        settingsOffText = "关闭设置";
@@ -80,6 +80,7 @@ public class StartSceneInterface : BaseUI
 
     private void CheckContinueGame()
     {
+        AutoResolveMainMenuBindings();
         _canContinue = CanContinueGame();
         if (btnContinue == null) return;
 
@@ -201,6 +202,7 @@ public class StartSceneInterface : BaseUI
     private void OnDebugRoundPresetClicked()
     {
         if (!GameManager.IsDebugMode) return;
+        if (btnDebugRoundPreset == null) return;
         var op = ResolveGameOperation();
         if (op == null) return;
 
@@ -327,7 +329,8 @@ public class StartSceneInterface : BaseUI
         SetDebugButton(btnDebugAutoPlay, autoPlay ? "AutoPlay: ON" : "AutoPlay: OFF");
         SetDebugButton(btnDebugAutoContinue,
                        autoContinue ? $"AutoRound: ON ({roundLimit})" : "AutoRound: OFF");
-        SetDebugButton(btnDebugRoundPreset, $"Rounds: {roundLimit}");
+        if (btnDebugRoundPreset != null)
+            SetDebugButton(btnDebugRoundPreset, $"Rounds: {roundLimit}");
         SetDebugButton(btnDebugMetaStats, "Log Stats");
 
         if (debugStatusText != null)
@@ -355,11 +358,11 @@ public class StartSceneInterface : BaseUI
     private void EnsureDebugEntryUi()
     {
         if (!GameManager.IsDebugMode) return;
+        AutoResolveDebugBindings();
         var missing = debugEntryPanelRoot == null ||
                       debugStatusText == null ||
                       btnDebugAutoPlay == null ||
                       btnDebugAutoContinue == null ||
-                      btnDebugRoundPreset == null ||
                       btnDebugMetaStats == null;
         if (!missing)
         {
@@ -369,7 +372,7 @@ public class StartSceneInterface : BaseUI
 
         if (_loggedMissingDebugBindings) return;
         _loggedMissingDebugBindings = true;
-        Debug.LogError("[StartUI] Missing debug entry prefab bindings. Runtime UI creation is disabled.");
+        Debug.LogWarning("[StartUI] Missing debug entry bindings. Optional debug controls will be partially disabled.");
     }
 
     private void HideDebugEntryUi()
@@ -419,6 +422,7 @@ public class StartSceneInterface : BaseUI
 
     private void ValidateMainMenuBindings()
     {
+        AutoResolveMainMenuBindings();
         var missing = btnContinue == null ||
                       btnNewGame == null ||
                       btnSettings == null ||
@@ -534,6 +538,114 @@ public class StartSceneInterface : BaseUI
         _baseAnchoredPositionMap.Clear();
         _baseScaleMap.Clear();
     }
+
+    private void AutoResolveMainMenuBindings()
+    {
+        btnContinue ??= FindByName<TitleBtn>("ContinueBtn");
+        btnNewGame ??= FindByName<TitleBtn>("NewGameBtn");
+        btnSettings ??= FindByName<TitleBtn>("SettingsBtn");
+        btnMetaUnlock ??= FindByName<TitleBtn>("MetaUnlockBtn");
+        btnQuit ??= FindByName<TitleBtn>("QuitBtn");
+
+        AutoResolveMainMenuButtonsByHints();
+
+        NormalizeTitleBtn(btnContinue);
+        NormalizeTitleBtn(btnNewGame);
+        NormalizeTitleBtn(btnSettings);
+        NormalizeTitleBtn(btnMetaUnlock);
+        NormalizeTitleBtn(btnQuit);
+    }
+
+    private void AutoResolveDebugBindings()
+    {
+        debugEntryPanelRoot ??= FindByName<RectTransform>("DebugEntryPanel");
+        debugStatusText ??= FindByName<TMP_Text>("DebugStatusText");
+
+        btnDebugAutoPlay ??= FindByName<TitleBtn>("DebugAutoPlayBtn");
+        btnDebugAutoContinue ??= FindByName<TitleBtn>("DebugAutoContinueBtn");
+        btnDebugRoundPreset ??= FindByName<TitleBtn>("DebugRoundPresetBtn");
+        btnDebugMetaStats ??= FindByName<TitleBtn>("DebugMetaStatsBtn");
+
+        NormalizeTitleBtn(btnDebugAutoPlay);
+        NormalizeTitleBtn(btnDebugAutoContinue);
+        NormalizeTitleBtn(btnDebugRoundPreset);
+        NormalizeTitleBtn(btnDebugMetaStats);
+    }
+
+    private void AutoResolveMainMenuButtonsByHints()
+    {
+        var buttons = GetComponentsInChildren<TitleBtn>(true);
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            var btn = buttons[i];
+            if (btn == null) continue;
+            NormalizeTitleBtn(btn);
+
+            var name = btn.name.ToLowerInvariant();
+            var label = (btn.Text != null ? btn.Text.text : string.Empty).ToLowerInvariant();
+            var key = $"{name} {label}";
+
+            if (btnContinue == null && (key.Contains("continue") || key.Contains("继续")))
+            {
+                btnContinue = btn;
+                continue;
+            }
+
+            if (btnNewGame == null &&
+                ((key.Contains("new") && key.Contains("game")) || key.Contains("开始")))
+            {
+                btnNewGame = btn;
+                continue;
+            }
+
+            if (btnSettings == null && (key.Contains("setting") || key.Contains("设置")))
+            {
+                btnSettings = btn;
+                continue;
+            }
+
+            if (btnMetaUnlock == null && (key.Contains("meta") || key.Contains("unlock")))
+            {
+                btnMetaUnlock = btn;
+                continue;
+            }
+
+            if (btnQuit == null && (key.Contains("quit") || key.Contains("exit") || key.Contains("退出")))
+            {
+                btnQuit = btn;
+            }
+        }
+    }
+
+    private T FindByName<T>(string objectName) where T : Component
+    {
+        if (string.IsNullOrWhiteSpace(objectName)) return null;
+        var all = GetComponentsInChildren<Transform>(true);
+        for (var i = 0; i < all.Length; i++)
+        {
+            var tr = all[i];
+            if (tr == null) continue;
+            if (!string.Equals(tr.name, objectName, System.StringComparison.Ordinal)) continue;
+            return tr.GetComponent<T>();
+        }
+
+        return null;
+    }
+
+    private static void NormalizeTitleBtn(TitleBtn btn)
+    {
+        if (btn == null) return;
+        btn.self ??= btn.GetComponent<Button>();
+        btn.Text ??= btn.GetComponentInChildren<TMP_Text>(true);
+    }
+
+#if UNITY_EDITOR
+    public void EditorEnsureBindingsWired()
+    {
+        AutoResolveMainMenuBindings();
+        AutoResolveDebugBindings();
+    }
+#endif
 
     private void Update()
     {

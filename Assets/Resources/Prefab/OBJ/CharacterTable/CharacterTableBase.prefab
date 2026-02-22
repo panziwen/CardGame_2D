@@ -644,6 +644,12 @@ MonoBehaviour:
   hoverTableTint: {r: 0.78, g: 0.92, b: 1, a: 1}
   hoverLockTextColor: {r: 1, g: 0.92, b: 0.7, a: 1}
   bossAmbientInterval: 2.2
+  nameTextMaxSize: 38
+  nameTextMinSize: 20
+  valueTextMaxSize: 24
+  valueTextMinSize: 14
+  lockTextMaxSize: 20
+  lockTextMinSize: 12
 --- !u!1 &4576924335125714888
 GameObject:
   m_ObjectHideFlags: 0

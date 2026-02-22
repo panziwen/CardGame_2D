@@ -717,10 +717,7 @@ public class StartSettingsPanel : BaseUI
 
     private bool HasAllBindings()
     {
-        return backdrop != null &&
-               windowRoot != null &&
-               titleText != null &&
-               summaryText != null &&
+        return windowRoot != null &&
                languageValueText != null &&
                resolutionValueText != null &&
                fullscreenValueText != null &&
@@ -763,9 +760,34 @@ public class StartSettingsPanel : BaseUI
         if (!_loggedMissingBindings)
         {
             _loggedMissingBindings = true;
-            Debug.LogError("[StartSettingsPanel] Missing prefab bindings. Runtime UI creation/layout is disabled, please wire references in prefab.");
+            Debug.LogError("[StartSettingsPanel] Missing prefab bindings. Runtime UI creation/layout is disabled, please wire references in prefab. Missing=" + BuildMissingBindingSummary());
         }
         return false;
+    }
+
+    private string BuildMissingBindingSummary()
+    {
+        var missing = new List<string>(16);
+        if (windowRoot == null) missing.Add(nameof(windowRoot));
+        if (languageValueText == null) missing.Add(nameof(languageValueText));
+        if (resolutionValueText == null) missing.Add(nameof(resolutionValueText));
+        if (fullscreenValueText == null) missing.Add(nameof(fullscreenValueText));
+        if (musicValueText == null) missing.Add(nameof(musicValueText));
+        if (sfxValueText == null) missing.Add(nameof(sfxValueText));
+        if (muteValueText == null) missing.Add(nameof(muteValueText));
+        if (autoSaveValueText == null) missing.Add(nameof(autoSaveValueText));
+        if (!HasLanguageBinding()) missing.Add("language binding");
+        if (resolutionPrevBtn == null) missing.Add(nameof(resolutionPrevBtn));
+        if (resolutionNextBtn == null) missing.Add(nameof(resolutionNextBtn));
+        if (fullscreenBtn == null) missing.Add(nameof(fullscreenBtn));
+        if (musicDownBtn == null) missing.Add(nameof(musicDownBtn));
+        if (musicUpBtn == null) missing.Add(nameof(musicUpBtn));
+        if (sfxDownBtn == null) missing.Add(nameof(sfxDownBtn));
+        if (sfxUpBtn == null) missing.Add(nameof(sfxUpBtn));
+        if (muteBtn == null) missing.Add(nameof(muteBtn));
+        if (autoSaveBtn == null) missing.Add(nameof(autoSaveBtn));
+        if (closeBtn == null) missing.Add(nameof(closeBtn));
+        return missing.Count == 0 ? "<none>" : string.Join(", ", missing);
     }
 
     private void AutoResolveBindings()
