@@ -6,6 +6,8 @@ public partial class SkillLibrary
 {
     public class BaseDiceSkill : DiceSkill
     {
+        protected SkillTriggerContext LinkageContext => CurrentContext;
+
         protected bool ReplaceWeakestHandCard(Character target)
         {
             if (target?.Attribute == null) return false;
@@ -32,6 +34,70 @@ public partial class SkillLibrary
             return true;
         }
 
+        protected bool TryProduceTag(LinkageTagType tag)
+        {
+            if (tag == LinkageTagType.None) return false;
+            if (Owner?.Attribute == null) return false;
+            if (!Owner.Attribute.TryAddLinkageTag(tag)) return false;
+
+            if (LinkageContext != null)
+            {
+                LinkageContext.LinkageTriggered = true;
+                if (LinkageContext.ProducedLinkageTag == LinkageTagType.None)
+                    LinkageContext.ProducedLinkageTag = tag;
+                else if (LinkageContext.ProducedLinkageTag != tag)
+                    AppendLinkageNote($"extraTag:{tag}");
+            }
+
+            return true;
+        }
+
+        protected bool TryConsumeTag(LinkageTagType tag)
+        {
+            if (tag == LinkageTagType.None) return false;
+            if (Owner?.Attribute == null) return false;
+            if (!Owner.Attribute.TryConsumeLinkageTag(tag)) return false;
+
+            if (LinkageContext != null)
+            {
+                LinkageContext.LinkageTriggered = true;
+                if (LinkageContext.ConsumedLinkageTag == LinkageTagType.None)
+                    LinkageContext.ConsumedLinkageTag = tag;
+                else if (LinkageContext.ConsumedLinkageTag != tag)
+                    AppendLinkageNote($"extraConsume:{tag}");
+            }
+
+            return true;
+        }
+
+        protected bool TryGainMomentum(int amount, string reason = "", bool ignoreRoundCap = false)
+        {
+            if (amount <= 0) return false;
+            if (Owner?.Attribute == null) return false;
+            if (!Owner.Attribute.TryGainMomentum(amount, $"Dice:{SkillName}/{reason}", ignoreRoundCap))
+                return false;
+
+            if (LinkageContext != null)
+            {
+                LinkageContext.LinkageTriggered = true;
+                LinkageContext.MomentumDelta += amount;
+            }
+
+            return true;
+        }
+
+        protected void AppendLinkageNote(string note)
+        {
+            if (string.IsNullOrWhiteSpace(note) || LinkageContext == null) return;
+            if (string.IsNullOrWhiteSpace(LinkageContext.LinkageNote))
+            {
+                LinkageContext.LinkageNote = note.Trim();
+                return;
+            }
+
+            LinkageContext.LinkageNote += $" | {note.Trim()}";
+        }
+
         protected override void DiceInit()
         {
             base.DiceInit();
@@ -56,7 +122,14 @@ public partial class SkillLibrary
             if (Owner?.Attribute == null) return;
             var granted = Owner.Attribute.TryAddRandomMagicCard();
             if (!granted)
+            {
                 Debug.Log($"{Owner.CharacterName} 触发 [LuckyDraw]，但魔法卡栏已满或卡池为空");
+                return;
+            }
+
+            TryProduceTag(LinkageTagType.Insight);
+            if (TryGainMomentum(1, "LuckyDraw"))
+                AppendLinkageNote("LuckyDraw: +1 Momentum.");
         }
     }
 
@@ -75,7 +148,15 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            Owner.Attribute.NextDiceBonus = 1;
+            if (Owner?.Attribute == null) return;
+
+            var insightBoost = TryConsumeTag(LinkageTagType.Insight);
+            var nextBonus = insightBoost ? 2 : 1;
+            Owner.Attribute.NextDiceBonus = Mathf.Max(Owner.Attribute.NextDiceBonus, nextBonus);
+            if (insightBoost && TryGainMomentum(1, "DoubleDiceLuckInsight"))
+                AppendLinkageNote("Insight boost: next dice +2 and +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Pressure);
         }
     }
 
@@ -105,6 +186,15 @@ public partial class SkillLibrary
             if (Owner == null) return;
             var changed = ReplaceWeakestHandCard(Owner);
             if (changed) Owner.Attribute.LuckBonus += 1;
+            var pressureCombo = changed && TryConsumeTag(LinkageTagType.Pressure);
+            if (pressureCombo)
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                if (TryGainMomentum(1, "StrongHandComboPressure"))
+                    AppendLinkageNote("Pressure combo: +1 Momentum and next dice +1.");
+            }
+
+            TryProduceTag(LinkageTagType.Pressure);
             Debug.Log($"{Owner.CharacterName} 触发 [StrongHandCombo]，重铸弱牌并获得运气加成");
         }
     }
@@ -115,9 +205,21 @@ public partial class SkillLibrary
         {
             base.DiceEffect();
             if (Owner == null) return;
+            var insightCombo = TryConsumeTag(LinkageTagType.Insight);
             var changed = ReplaceWeakestHandCard(Owner);
             if (changed)
-                Owner.Attribute.NextDiceBonus += 1;
+                Owner.Attribute.NextDiceBonus += insightCombo ? 2 : 1;
+
+            if (insightCombo)
+            {
+                TryProduceTag(LinkageTagType.Guard);
+                AppendLinkageNote("Insight combo: upgrade redraw and gain Guard.");
+            }
+            else
+            {
+                TryProduceTag(LinkageTagType.Insight);
+            }
+
             Debug.Log($"{Owner.CharacterName} 触发 [MysteriousCardPower]，优化手牌并强化下次骰子");
         }
     }
@@ -201,6 +303,14 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
+            if (TryConsumeTag(LinkageTagType.Guard))
+            {
+                TryProduceTag(LinkageTagType.Insight);
+                AppendLinkageNote("Guard consumed: EmergencyDiscard negated.");
+                Debug.Log($"{Owner?.CharacterName} 触发 [EmergencyDiscard]，守势抵消弃牌。");
+                return;
+            }
+
             if (Owner.Attribute.HandCards.Count > 0)
             {
                 var bestCard = Owner.Attribute.HandCards.OrderByDescending(c => c.NumberInt).FirstOrDefault();
@@ -209,6 +319,8 @@ public partial class SkillLibrary
                     Owner.Attribute.RemoveCardFromHand(bestCard);
                 }
             }
+
+            TryProduceTag(LinkageTagType.Chaos);
         }
     }
 
@@ -247,6 +359,13 @@ public partial class SkillLibrary
             if (Owner?.Enemy == null) return;
             var a = ReplaceRandomHandCard(Owner);
             var b = ReplaceRandomHandCard(Owner.Enemy);
+            if (a || b)
+            {
+                TryProduceTag(LinkageTagType.Chaos);
+                if (TryConsumeTag(LinkageTagType.Guard) && TryGainMomentum(1, "TemporaryChaosGuard"))
+                    AppendLinkageNote("Guard stabilizes chaos: +1 Momentum.");
+            }
+
             Debug.Log($"触发 [TemporaryChaos]：双方各随机重铸一张手牌 ({a}/{b})");
         }
     }
@@ -282,6 +401,10 @@ public partial class SkillLibrary
             Owner.Enemy.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Enemy.Attribute.MisfortuneImmunityRate, 0.35f);
             Owner.Attribute.AllDiceBadThisRound = false;
             Owner.Enemy.Attribute.AllDiceBadThisRound = false;
+            var consumedChaos = TryConsumeTag(LinkageTagType.Chaos);
+            TryProduceTag(LinkageTagType.Guard);
+            if (consumedChaos && TryGainMomentum(1, "LuckBalanceChaos"))
+                AppendLinkageNote("Chaos -> Guard: +1 Momentum.");
             Debug.Log("触发 [LuckBalance]：双方负面骰面影响被缓和");
         }
     }

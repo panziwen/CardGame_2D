@@ -651,7 +651,11 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             HasUsedDice       = source.HasUsedDice,
             CurrentBet        = Mathf.Max(0, source.CurrentBet),
             RoundContribution = Mathf.Max(0, source.RoundContribution),
-            LastBetAmount     = Mathf.Max(0, source.LastBetAmount)
+            LastBetAmount     = Mathf.Max(0, source.LastBetAmount),
+            BigJokerBoostUsedThisBattleCount = Mathf.Max(0, source.BigJokerBoostUsedThisBattleCount),
+            Momentum          = 0,
+            RoundMomentumGain = 0,
+            LinkageTags       = new List<LinkageTagType>()
         };
         return clone;
     }
@@ -751,6 +755,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         saveData.DiceInHand?.Clear();
         saveData.Score = 0;
         saveData.SetRoundRuntimeState(ActionType.None, false, false, 0, 0, 0);
+        saveData.SetLinkageState(0, 0);
     }
 
     private static void SyncCharacterRuntimeStateToSaveData(CharacterAttribute attribute,
@@ -759,7 +764,10 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         if (attribute == null || saveData == null) return;
 
         saveData.SetRoundRuntimeState(attribute.ActionType, attribute.HasActed, attribute.HasUsedDice,
-                                      attribute.CurrentBet, attribute.RoundContribution, attribute.LastBetAmount);
+                                      attribute.CurrentBet, attribute.RoundContribution, attribute.LastBetAmount,
+                                      attribute.BigJokerBoostUsedThisBattleCount);
+        saveData.SetLinkageState(attribute.Momentum, attribute.RoundMomentumGain,
+                                 new List<LinkageTagType>(attribute.LinkageTags));
     }
 
     private static string ResolveTurnActorRole(CharacterAttribute actor, CharacterAttribute playerAtt,
@@ -828,6 +836,31 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             }
 
             snapshot.Version = 8;
+        }
+
+        if (snapshot.Version < 9)
+        {
+            snapshot.PlayerSaveData?.EnsureValid();
+            snapshot.NpcSaveData?.EnsureValid();
+            snapshot.Version = 9;
+        }
+
+        if (snapshot.Version < 10)
+        {
+            snapshot.PlayerSaveData?.EnsureValid();
+            snapshot.NpcSaveData?.EnsureValid();
+            snapshot.Version = 10;
+        }
+
+        if (snapshot.Version < 11)
+        {
+            if (snapshot.PlayerSaveData != null)
+                snapshot.PlayerSaveData.BigJokerBoostUsedThisBattleCount =
+                    Mathf.Max(0, snapshot.PlayerSaveData.BigJokerBoostUsedThisBattleCount);
+            if (snapshot.NpcSaveData != null)
+                snapshot.NpcSaveData.BigJokerBoostUsedThisBattleCount =
+                    Mathf.Max(0, snapshot.NpcSaveData.BigJokerBoostUsedThisBattleCount);
+            snapshot.Version = 11;
         }
     }
 
@@ -1181,6 +1214,23 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         if (saveData == null) return false;
         if (saveData.Chips < 0) return false;
         if (saveData.CurrentBet < 0 || saveData.RoundContribution < 0 || saveData.LastBetAmount < 0) return false;
+        if (saveData.BigJokerBoostUsedThisBattleCount < 0) return false;
+        if (saveData.Momentum < 0 || saveData.Momentum > CharacterAttribute.MaxMomentum) return false;
+        if (saveData.RoundMomentumGain < 0) return false;
+        if (!AreLinkageTagsValid(saveData.LinkageTags)) return false;
+        return true;
+    }
+
+    private static bool AreLinkageTagsValid(List<LinkageTagType> tags)
+    {
+        if (tags == null) return true;
+        var used = new HashSet<LinkageTagType>();
+        foreach (var tag in tags)
+        {
+            if (tag == LinkageTagType.None) return false;
+            if (!used.Add(tag)) return false;
+        }
+
         return true;
     }
 }

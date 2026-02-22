@@ -8,6 +8,8 @@ public partial class SkillLibrary
 {
     public class BaseMagicCard : MagicCard
     {
+        protected SkillTriggerContext LinkageContext => CurrentContext;
+
         protected BelongTo ResolveBelong(Character target)
         {
             if (target == null) return BelongTo.No;
@@ -49,17 +51,88 @@ public partial class SkillLibrary
             GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(target));
             return true;
         }
+
+        protected bool HasConsumedTag(LinkageTagType tag)
+        {
+            if (tag == LinkageTagType.None) return false;
+            return LinkageContext != null && LinkageContext.ConsumedLinkageTag == tag;
+        }
+
+        protected bool TrySpendMagicMomentum(int cost, string reason = "")
+        {
+            if (cost <= 0) return true;
+            if (Owner?.Attribute == null) return false;
+
+            if (!Owner.Attribute.TrySpendMomentum(cost, $"Magic:{SkillName}/{reason}"))
+            {
+                AppendLinkageNote($"Need {cost} Momentum");
+                return false;
+            }
+
+            if (LinkageContext != null)
+                LinkageContext.MomentumDelta -= cost;
+            return true;
+        }
+
+        protected bool TryGainMagicMomentum(int amount, string reason = "")
+        {
+            if (amount <= 0) return false;
+            if (Owner?.Attribute == null) return false;
+            if (!Owner.Attribute.TryGainMomentum(amount, $"Magic:{SkillName}/{reason}", ignoreRoundCap: true))
+                return false;
+
+            if (LinkageContext != null)
+                LinkageContext.MomentumDelta += amount;
+            return true;
+        }
+
+        protected bool TryProduceTag(LinkageTagType tag)
+        {
+            if (tag == LinkageTagType.None) return false;
+            if (Owner?.Attribute == null) return false;
+            if (!Owner.Attribute.TryAddLinkageTag(tag)) return false;
+
+            if (LinkageContext != null)
+            {
+                if (LinkageContext.ProducedLinkageTag == LinkageTagType.None)
+                    LinkageContext.ProducedLinkageTag = tag;
+                else if (LinkageContext.ProducedLinkageTag != tag)
+                    AppendLinkageNote($"extraTag:{tag}");
+            }
+
+            return true;
+        }
+
+        protected void AppendLinkageNote(string note)
+        {
+            if (string.IsNullOrWhiteSpace(note) || LinkageContext == null) return;
+            if (string.IsNullOrWhiteSpace(LinkageContext.LinkageNote))
+            {
+                LinkageContext.LinkageNote = note.Trim();
+                return;
+            }
+
+            LinkageContext.LinkageNote += $" | {note.Trim()}";
+        }
     }
 
     public class LuckyBlessing : BaseMagicCard // 幸运加持 幸运加持 增益类魔法卡	使本轮掷骰增加+1（最多至6）	幸运之神的恩赐，令你更容易获得好牌。
     {
         protected override void OnEffect()
         {
-            if (Owner?.Attribute != null)
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "LuckyBlessing")) return;
+
+            var boostedByInsight = HasConsumedTag(LinkageTagType.Insight);
+            Owner.Attribute.LuckBonus += boostedByInsight ? 2 : 1;
+            if (boostedByInsight)
             {
-                Owner.Attribute.LuckBonus += 1;
-                Debug.Log($"{Owner.CharacterName} 使用幸运加持，LuckBonus: {Owner.Attribute.LuckBonus}");
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Insight boost: +1 next dice.");
             }
+
+            TryProduceTag(LinkageTagType.Guard);
+            Debug.Log($"{Owner.CharacterName} 使用幸运加持，LuckBonus: {Owner.Attribute.LuckBonus}");
         }
     }
 
@@ -67,11 +140,18 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
-            if (Owner?.Attribute != null)
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "DivineProtection")) return;
+
+            Owner.Attribute.IsImmuneToNegativeMagic = true;
+            if (HasConsumedTag(LinkageTagType.Guard))
             {
-                Owner.Attribute.IsImmuneToNegativeMagic = true;
-                Debug.Log($"{Owner.CharacterName} 使用神圣庇护，获得负面魔法免疫");
+                Owner.Attribute.ConvertBadToGood = true;
+                AppendLinkageNote("Guard boost: bad dice convert to good.");
             }
+
+            TryProduceTag(LinkageTagType.Guard);
+            Debug.Log($"{Owner.CharacterName} 使用神圣庇护，获得负面魔法免疫");
         }
     }
 
@@ -144,12 +224,23 @@ public partial class SkillLibrary
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "Clairvoyance")) return;
+
             var cards = Owner.Enemy.Attribute.HandCards;
             if (cards == null || cards.Count == 0) return;
 
-            var peeked = cards[Random.Range(0, cards.Count)];
+            var boostedByInsight = HasConsumedTag(LinkageTagType.Insight);
+            var peeked = boostedByInsight
+                             ? cards.OrderByDescending(c => c.NumberInt).FirstOrDefault()
+                             : cards[Random.Range(0, cards.Count)];
+            if (peeked == null) return;
+
             Owner.Attribute.NextDiceBonus += 1;
             if (peeked.NumberInt >= 10) Owner.Attribute.LuckBonus += 1;
+            if (boostedByInsight && TryGainMagicMomentum(1, "ClairvoyanceInsight"))
+                AppendLinkageNote("Insight boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Insight);
             Debug.Log($"{Owner.CharacterName} 使用千里眼，窥视到 {peeked.Suit}-{peeked.NumberInt} 并获得洞察加成");
         }
     }
@@ -158,10 +249,18 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
+            if (!TrySpendMagicMomentum(2, "MindLock")) return;
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 Owner.Enemy.Attribute.ApplySkipNextTurn();
+                if (HasConsumedTag(LinkageTagType.Pressure))
+                {
+                    Owner.Enemy.Attribute.ApplySilenceNextRound(1);
+                    AppendLinkageNote("Pressure boost: also silence next round.");
+                }
+
+                TryProduceTag(LinkageTagType.Pressure);
                 Debug.Log($"{Owner.Enemy.CharacterName} 将在下一个行动回合被封锁思维影响");
             }
         }
@@ -185,10 +284,19 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
+            if (!TrySpendMagicMomentum(1, "CursedTouch")) return;
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 Owner.Enemy.Attribute.ApplyForceNextDiceBad();
+                if (HasConsumedTag(LinkageTagType.Chaos))
+                {
+                    Owner.Enemy.Attribute.AllDiceBadThisRound = true;
+                    Owner.Enemy.Attribute.ConvertBadToGood = false;
+                    AppendLinkageNote("Chaos boost: all dice bad this round.");
+                }
+
+                TryProduceTag(LinkageTagType.Chaos);
                 Debug.Log($"{Owner.Enemy.CharacterName} 被施加诅咒之触");
             }
         }
@@ -216,6 +324,7 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
+            if (!TrySpendMagicMomentum(2, "SpatialDisplacement")) return;
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
@@ -228,6 +337,24 @@ public partial class SkillLibrary
                     if (actualRefund <= 0) return;
                     Owner.Enemy.Attribute.RollbackBet(actualRefund);
                     DataStream.I.CurGameSaveData.RemoveFromPot(actualRefund);
+                    if (HasConsumedTag(LinkageTagType.Pressure))
+                    {
+                        var remainPot = DataStream.I.CurGameSaveData.MainPot;
+                        var bonusTry = Mathf.Max(1, actualRefund / 2);
+                        var bonusRollback = Math.Min(Math.Min(bonusTry, remainPot), Owner.Enemy.Attribute.CurrentBet);
+                        if (bonusRollback > 0)
+                        {
+                            Owner.Enemy.Attribute.RollbackBet(bonusRollback);
+                            DataStream.I.CurGameSaveData.RemoveFromPot(bonusRollback);
+                            actualRefund += bonusRollback;
+                            AppendLinkageNote($"Pressure boost: extra rollback {bonusRollback}.");
+                        }
+                    }
+
+                    if (HasConsumedTag(LinkageTagType.Guard) && TryGainMagicMomentum(1, "SpatialDisplacementGuard"))
+                        AppendLinkageNote("Guard boost: +1 Momentum.");
+
+                    TryProduceTag(LinkageTagType.Guard);
                     Debug.Log($"{Owner.Enemy.CharacterName} 回溯了上一次下注 {actualRefund}");
                 }
             }
@@ -265,11 +392,16 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
+            if (!TrySpendMagicMomentum(2, "MisfortuneStrikes")) return;
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 Owner.Enemy.Attribute.AllDiceBadThisRound = true;
                 Owner.Enemy.Attribute.ConvertBadToGood = false;
+                if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "MisfortuneChaos"))
+                    AppendLinkageNote("Chaos boost: +1 Momentum.");
+
+                TryProduceTag(LinkageTagType.Pressure);
                 Debug.Log($"{Owner.Enemy.CharacterName} 触发倒霉降临，本轮掷骰将偏向坏事");
             }
         }
@@ -315,9 +447,26 @@ public partial class SkillLibrary
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "ComebackMoment")) return;
+
             var changed = ReplaceWeakestHandCard(Owner);
-            if (Owner.Enemy != null && Owner.Attribute.Chips < Owner.Enemy.Attribute.Chips)
+            var isBehind = Owner.Enemy != null && Owner.Attribute.Chips < Owner.Enemy.Attribute.Chips;
+            if (isBehind)
                 Owner.Attribute.LuckBonus += 1;
+
+            if (isBehind && HasConsumedTag(LinkageTagType.Guard))
+            {
+                var initialChips = Owner.Attribute.Data != null ? Owner.Attribute.Data.f_Chips : Owner.Attribute.Chips;
+                var lostChips = Mathf.Max(0, initialChips - Owner.Attribute.Chips);
+                var recovery = Mathf.Max(0, Mathf.RoundToInt(lostChips * 0.05f));
+                if (recovery > 0)
+                {
+                    Owner.Attribute.Event.CharacterAddChips.Invoke(recovery);
+                    AppendLinkageNote($"Guard boost: recover {recovery} chips.");
+                }
+            }
+
+            TryProduceTag(LinkageTagType.Insight);
             Debug.Log($"{Owner.CharacterName} 使用翻盘时刻：重铸弱牌({changed})并提升翻盘概率");
         }
     }

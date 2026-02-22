@@ -304,7 +304,10 @@ public class BetDis : BaseUI
         if (context.JokerKind != JokerKind.None)
             source += "/" + context.JokerKind;
 
-        var line = $"{stage}:{context.Timing} | {source} | {actor} | {context.GameState}";
+        var linkage = BuildLinkageSegment(context);
+        var line = string.IsNullOrWhiteSpace(linkage)
+                       ? $"{stage}:{context.Timing} | {source} | {actor} | {context.GameState}"
+                       : $"{stage}:{context.Timing} | {source} | {actor} | {context.GameState} | {linkage}";
         AppendTraceLine(line);
         if (stage is "TRG" or "EFF")
             PushSkillToast(BuildToastMessage(context, actor, source));
@@ -321,6 +324,11 @@ public class BetDis : BaseUI
 
         RenderSkillTrace();
         PlaySkillTraceFeedback();
+    }
+
+    public void AppendExternalTrace(string line)
+    {
+        AppendTraceLine(line);
     }
 
     private void ClearSkillTrace()
@@ -407,7 +415,43 @@ public class BetDis : BaseUI
     {
         if (context == null) return "Skill triggered";
         var timing = context.Timing.ToString();
-        return $"{actor}: {source} ({timing})";
+        var linkage = BuildLinkageSegment(context);
+        return string.IsNullOrWhiteSpace(linkage)
+                   ? $"{actor}: {source} ({timing})"
+                   : $"{actor}: {source} ({timing}) | {linkage}";
+    }
+
+    private static string BuildLinkageSegment(SkillTriggerContext context)
+    {
+        if (context == null) return string.Empty;
+
+        var parts = new List<string>(4);
+        if (context.ProducedLinkageTag != LinkageTagType.None)
+            parts.Add($"+Tag:{FormatLinkageTag(context.ProducedLinkageTag)}");
+        if (context.ConsumedLinkageTag != LinkageTagType.None)
+            parts.Add($"-Tag:{FormatLinkageTag(context.ConsumedLinkageTag)}");
+        if (context.MomentumDelta != 0)
+        {
+            var sign = context.MomentumDelta > 0 ? "+" : string.Empty;
+            parts.Add($"M:{sign}{context.MomentumDelta}");
+        }
+
+        if (!context.LinkageTriggered && !string.IsNullOrWhiteSpace(context.LinkageNote))
+            parts.Add(context.LinkageNote);
+
+        return parts.Count == 0 ? string.Empty : string.Join(" ", parts);
+    }
+
+    private static string FormatLinkageTag(LinkageTagType tag)
+    {
+        return tag switch
+        {
+            LinkageTagType.Insight => "INS",
+            LinkageTagType.Pressure => "PRS",
+            LinkageTagType.Chaos => "CHS",
+            LinkageTagType.Guard => "GRD",
+            _ => "-"
+        };
     }
 
     private void PushSkillToast(string message)
@@ -422,6 +466,11 @@ public class BetDis : BaseUI
 
         if (_skillToastRoutine == null)
             _skillToastRoutine = StartCoroutine(DrainToastQueue());
+    }
+
+    public void PushExternalToast(string message)
+    {
+        PushSkillToast(message);
     }
 
     private System.Collections.IEnumerator DrainToastQueue()

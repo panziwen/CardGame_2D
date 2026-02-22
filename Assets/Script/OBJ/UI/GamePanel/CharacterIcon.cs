@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 public class CharacterIcon : BaseUI
 {
+    private const int MomentumMax = 5;
     public                   Image    Icon;
     public                   Image    icon_chips;
     public                   Image    icon_dices;
@@ -82,8 +83,16 @@ public class CharacterIcon : BaseUI
 
         if (joker != null)
         {
-            if (attr == null) joker.text = "S0/B0/+0";
-            else joker.text = $"S{attr.SmallJokerCharges}/B{attr.BigJokerCharges}/+{attr.ExtraJokerCount}";
+            if (attr == null)
+            {
+                joker.text = "S0/B0/+0 | M0";
+            }
+            else
+            {
+                var linkageSummary = BuildLinkageSummary(attr, 1);
+                joker.text =
+                    $"S{attr.SmallJokerCharges}/B{attr.BigJokerCharges}/+{attr.ExtraJokerCount} | M{attr.Momentum}{linkageSummary}";
+            }
         }
 
         RefreshStatusVisual(attr);
@@ -103,7 +112,7 @@ public class CharacterIcon : BaseUI
             status.text = UIStatusTokenBuilder.BuildDetail(attr);
 
         if (statusBadge != null)
-            statusBadge.text = UIStatusTokenBuilder.BuildBadge(attr);
+            statusBadge.text = BuildStatusBadgeComposite(attr);
 
         EnsureStatusIconStripIfNeeded();
         if (statusIconStrip == null) return;
@@ -149,6 +158,82 @@ public class CharacterIcon : BaseUI
         if (_loggedMissingStatusStripBindings) return;
         _loggedMissingStatusStripBindings = true;
         Debug.LogWarning("[CharacterIcon] Missing StatusIconStrip bindings. Fallback to text status only.");
+    }
+
+    private static string BuildLinkageSummary(CharacterAttribute attr, int maxTagCount)
+    {
+        if (attr == null || attr.LinkageTags == null || attr.LinkageTags.Count == 0 || maxTagCount <= 0)
+            return string.Empty;
+
+        var summary = new StringBuilder();
+        summary.Append(" | ");
+        var appended = 0;
+        for (var i = 0; i < attr.LinkageTags.Count && appended < maxTagCount; i++)
+        {
+            var tag = attr.LinkageTags[i];
+            if (tag == LinkageTagType.None) continue;
+            if (appended > 0) summary.Append("/");
+            summary.Append(FormatLinkageTag(tag));
+            appended++;
+        }
+
+        return appended > 0 ? summary.ToString() : string.Empty;
+    }
+
+    private static string BuildStatusBadgeComposite(CharacterAttribute attr)
+    {
+        var momentumSummary = BuildMomentumSummary(attr, 2);
+        var statusSummary = UIStatusTokenBuilder.BuildBadge(attr);
+        if (string.IsNullOrWhiteSpace(statusSummary) || statusSummary == "-")
+            return momentumSummary;
+        return $"{momentumSummary}\n{statusSummary}";
+    }
+
+    private static string BuildMomentumSummary(CharacterAttribute attr, int maxTagCount)
+    {
+        var momentum = Mathf.Clamp(attr?.Momentum ?? 0, 0, MomentumMax);
+        var bar = BuildMomentumBar(momentum);
+        var tags = BuildLinkageTagList(attr, maxTagCount);
+        return string.IsNullOrWhiteSpace(tags)
+            ? $"M{momentum} {bar}"
+            : $"M{momentum} {bar} {tags}";
+    }
+
+    private static string BuildMomentumBar(int momentum)
+    {
+        var safe = Mathf.Clamp(momentum, 0, MomentumMax);
+        return $"[{new string('#', safe)}{new string('.', MomentumMax - safe)}]";
+    }
+
+    private static string BuildLinkageTagList(CharacterAttribute attr, int maxTagCount)
+    {
+        if (attr == null || attr.LinkageTags == null || attr.LinkageTags.Count == 0 || maxTagCount <= 0)
+            return string.Empty;
+
+        var summary = new StringBuilder();
+        var appended = 0;
+        for (var i = 0; i < attr.LinkageTags.Count && appended < maxTagCount; i++)
+        {
+            var tag = attr.LinkageTags[i];
+            if (tag == LinkageTagType.None) continue;
+            if (appended > 0) summary.Append("/");
+            summary.Append(FormatLinkageTag(tag));
+            appended++;
+        }
+
+        return appended > 0 ? summary.ToString() : string.Empty;
+    }
+
+    private static string FormatLinkageTag(LinkageTagType tag)
+    {
+        return tag switch
+        {
+            LinkageTagType.Insight => "INS",
+            LinkageTagType.Pressure => "PRS",
+            LinkageTagType.Chaos => "CHS",
+            LinkageTagType.Guard => "GRD",
+            _ => "-"
+        };
     }
 }
 

@@ -163,6 +163,12 @@ public class GameOperation : CusScriptableObject
     public int BigJokerEffectTriggerCount = 2;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
+    public int SmallJokerMomentumCost = 2;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
+    public int BigJokerMomentumCost = 4;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
     public int PublicSmallJokerPerRoundLimit = 1;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
@@ -224,6 +230,9 @@ public class GameOperation : CusScriptableObject
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
     public bool TurnTimeoutControlPlayerByAI = true;
+
+    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
+    public bool EnableTutorialGuide = true;
 
     [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/FX")]
     public bool EnableVfx = true;

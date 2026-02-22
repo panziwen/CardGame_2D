@@ -27,6 +27,7 @@ public class GameManager : CustomSingleton<GameManager>
     private SceneFlowController   _sceneFlowController;
     private TableSystem           _tableSystem;
     private TurnFlow              _turnFlow;
+    private TutorialFlow          _tutorialFlow;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoBootstrapOnPlay()
@@ -148,6 +149,7 @@ public class GameManager : CustomSingleton<GameManager>
         _gameRule              = new GameRule();
         _cardSystem            = new CardSystem();
         _turnFlow              = new TurnFlow();
+        _tutorialFlow          = new TutorialFlow();
         Game                   = new GameFlow();
     }
 
@@ -204,6 +206,7 @@ public class GameManager : CustomSingleton<GameManager>
         _cardSystem.Init(gameOperation, allGameUseDataSet);
         _turnFlow.Init(gameOperation);
         Game.Init(gameOperation);
+        _tutorialFlow.Init(gameOperation);
         AudioSystem.Instance.Init();
         Input2DRaycastController.I.Init();
     }

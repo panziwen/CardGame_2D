@@ -1,0 +1,224 @@
+using System;
+using UnityEngine;
+
+public class TutorialFlow : BaseSystem
+{
+    private const int StageNone        = 0;
+    private const int StageIntro       = 1;
+    private const int StageBettingDone = 2;
+    private const int StageDiceDone    = 3;
+    private const int StageCompleted   = 4;
+
+    private GameOperation _gameOperation;
+    private bool          _active;
+    private int           _stage;
+    private string        _lastHint = string.Empty;
+
+    public void Init(GameOperation gameOperation)
+    {
+        _gameOperation = gameOperation;
+        EventListener();
+    }
+
+    protected override void EventListener()
+    {
+        GlobalEventCenter.GameStart.RemoveListener(OnGameStart);
+        GlobalEventCenter.GameStart.AddListener(OnGameStart);
+        GlobalEventCenter.GameResume.RemoveListener(OnGameResume);
+        GlobalEventCenter.GameResume.AddListener(OnGameResume);
+        GlobalEventCenter.TurnStart.RemoveListener(OnTurnStart);
+        GlobalEventCenter.TurnStart.AddListener(OnTurnStart);
+        GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
+        GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
+        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        GlobalEventCenter.DS_BackToWorld.RemoveListener(OnBackToWorld);
+        GlobalEventCenter.DS_BackToWorld.AddListener(OnBackToWorld);
+    }
+
+    private void OnGameStart()
+    {
+        TryActivate("GameStart");
+    }
+
+    private void OnGameResume()
+    {
+        TryActivate("GameResume");
+    }
+
+    private void OnTurnStart(TurnPhaseExternal _)
+    {
+        if (!_active) return;
+        RefreshHint(showToast: false);
+    }
+
+    private void OnTurnActionCompleted(CharacterAttribute actor)
+    {
+        if (!_active || !IsPlayerActor(actor)) return;
+        var ds = DataStream.I;
+        if (ds == null) return;
+
+        var phase = ds.CurrentTurnPhase;
+        if (_stage <= StageIntro && phase == TurnPhaseExternal.Betting)
+        {
+            AdvanceStage(StageBettingDone, "completed-betting-action");
+            return;
+        }
+
+        if (_stage <= StageBettingDone && phase == TurnPhaseExternal.Dice)
+        {
+            AdvanceStage(StageDiceDone, "completed-dice-action");
+        }
+    }
+
+    private void OnGameFlowEndRound()
+    {
+        if (!_active) return;
+        CompleteTutorial("round-end");
+    }
+
+    private void OnBackToWorld()
+    {
+        _active = false;
+        ClearHint();
+    }
+
+    private void TryActivate(string source)
+    {
+        var ds = DataStream.I;
+        if (ds == null) return;
+
+        if (!IsTutorialEnabled())
+        {
+            _active = false;
+            ClearHint();
+            return;
+        }
+
+        if (ds.IsTutorialCompleted())
+        {
+            _active = false;
+            ClearHint();
+            return;
+        }
+
+        _active = true;
+        _stage = Mathf.Clamp(ds.GetTutorialStage(), StageNone, StageCompleted);
+        if (_stage <= StageNone)
+        {
+            _stage = StageIntro;
+            ds.SetTutorialProgress(_stage, completed: false, forceSave: false);
+        }
+
+        if (_stage >= StageCompleted)
+        {
+            ds.SetTutorialProgress(StageCompleted, completed: true, forceSave: false);
+            _active = false;
+            ClearHint();
+            return;
+        }
+
+        RefreshHint(showToast: true);
+    }
+
+    private void AdvanceStage(int nextStage, string reason)
+    {
+        if (!_active) return;
+        if (nextStage <= _stage) return;
+
+        _stage = Mathf.Clamp(nextStage, StageNone, StageCompleted);
+        DataStream.I?.SetTutorialProgress(_stage, completed: false, forceSave: false);
+        RefreshHint(showToast: true);
+    }
+
+    private void CompleteTutorial(string reason)
+    {
+        var ds = DataStream.I;
+        if (ds == null) return;
+
+        _stage = StageCompleted;
+        ds.SetTutorialProgress(StageCompleted, completed: true, forceSave: true);
+        _active = false;
+        ClearHint();
+
+        var gameUi = GlobalUIManager?.gamePanel_InGame;
+        if (gameUi?.BetDis != null)
+            gameUi.BetDis.PushExternalToast($"教程完成 ({reason})：后续对局不再自动引导。");
+    }
+
+    private void RefreshHint(bool showToast)
+    {
+        if (!_active) return;
+
+        var hint = BuildCurrentHint();
+        if (string.IsNullOrWhiteSpace(hint))
+            return;
+
+        if (string.Equals(hint, _lastHint, StringComparison.Ordinal))
+            return;
+
+        _lastHint = hint;
+        var gameUi = GlobalUIManager?.gamePanel_InGame;
+        if (gameUi == null) return;
+
+        gameUi.SetExternalTurnHint(hint);
+        if (gameUi.BetDis != null)
+        {
+            gameUi.BetDis.AppendExternalTrace($"TUT: {hint}");
+            if (showToast)
+                gameUi.BetDis.PushExternalToast($"教程提示：{hint}");
+        }
+    }
+
+    private void ClearHint()
+    {
+        _lastHint = string.Empty;
+        var gameUi = GlobalUIManager?.gamePanel_InGame;
+        gameUi?.ClearExternalTurnHint();
+    }
+
+    private string BuildCurrentHint()
+    {
+        return _stage switch
+        {
+            StageIntro => IsPlayerBettingTurn()
+                ? "教程 1/3：轮到你下注。点右下 Betting，先用 Check 或 Call。"
+                : "教程 1/3：先观察流程，等待轮到你下注。",
+            StageBettingDone => IsPlayerDiceTurn()
+                ? "教程 2/3：现在点 Dice，选一个骰子后点击“使用”或“放弃”。"
+                : "教程 2/3：下注已完成，等待骰子阶段。",
+            StageDiceDone => "教程 3/3：本回合将结算。看到 Continue 可进入下一回合。",
+            _ => string.Empty
+        };
+    }
+
+    private bool IsTutorialEnabled()
+    {
+        return _gameOperation == null || _gameOperation.EnableTutorialGuide;
+    }
+
+    private static bool IsPlayerActor(CharacterAttribute actor)
+    {
+        if (actor == null) return false;
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        if (player != null && actor == player) return true;
+        return actor.Self != null && actor.Self.IsPlayer;
+    }
+
+    private static bool IsPlayerBettingTurn()
+    {
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        if (ds == null || player == null) return false;
+        return ds.CurrentTurnPhase == TurnPhaseExternal.Betting && ds.IsCurrentTurnActor(player);
+    }
+
+    private static bool IsPlayerDiceTurn()
+    {
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        if (ds == null || player == null) return false;
+        return ds.CurrentTurnPhase == TurnPhaseExternal.Dice && ds.IsCurrentTurnActor(player);
+    }
+}

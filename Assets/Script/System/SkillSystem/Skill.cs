@@ -4,11 +4,13 @@
     protected Character   Owner;
     private   SkillData   SkillData;
     public    EventCenter EventCenter { get; } = new();
+    public    SkillData SkillDataEntity => SkillData;
 
     protected string        SkillName     => SkillData.f_SkillName;
     public    TriggerTiming TriggerTiming { get; protected set; }
     public    TriggerTiming UnloadTiming  { get; protected set; }
     public    Character     SkillOwner    => Owner;
+    protected SkillTriggerContext CurrentContext { get; private set; }
 
     private bool IsInitialized { get; set; }
 
@@ -66,15 +68,23 @@
 
     public void Trigger(SkillTriggerContext context = null)
     {
-        if (context != null && GlobalEventCenter != null)
-            GlobalEventCenter.BeforeSkillEffect.Invoke(context);
-
-        EventCenter.SkillEff.Invoke();
-
-        if (context != null && GlobalEventCenter != null)
+        CurrentContext = context;
+        try
         {
-            GlobalEventCenter.OnSkillEffect.Invoke(context);
-            GlobalEventCenter.AfterSkillEffect.Invoke(context);
+            if (context != null && GlobalEventCenter != null)
+                GlobalEventCenter.BeforeSkillEffect.Invoke(context);
+
+            EventCenter.SkillEff.Invoke();
+
+            if (context != null && GlobalEventCenter != null)
+            {
+                GlobalEventCenter.OnSkillEffect.Invoke(context);
+                GlobalEventCenter.AfterSkillEffect.Invoke(context);
+            }
+        }
+        finally
+        {
+            CurrentContext = null;
         }
     }
 

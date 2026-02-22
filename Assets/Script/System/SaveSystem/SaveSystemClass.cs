@@ -184,7 +184,7 @@ public partial class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public const int             CurrentVersion = 8;
+        public const int             CurrentVersion = 11;
         public int                   Version = CurrentVersion;
         public string                SavedAt;
         public CurGameSaveData       CurGameSaveData = new();
@@ -216,6 +216,8 @@ public partial class SaveSystemClass
             CurGameSaveData.PublicDicePool               ??= new List<DiceInHand>();
             PlayerSaveData.DiceInHand                    ??= new List<DiceInHand>();
             NpcSaveData.DiceInHand                       ??= new List<DiceInHand>();
+            PlayerSaveData.EnsureValid();
+            NpcSaveData.EnsureValid();
             EnsureDiceListValid(CurGameSaveData.PublicDicePool);
             EnsureDiceListValid(PlayerSaveData.DiceInHand);
             EnsureDiceListValid(NpcSaveData.DiceInHand);
@@ -468,6 +470,10 @@ public partial class SaveSystemClass
         public int              CurrentBet;
         public int              RoundContribution;
         public int              LastBetAmount;
+        public int              BigJokerBoostUsedThisBattleCount;
+        public int              Momentum;
+        public int              RoundMomentumGain;
+        public List<LinkageTagType> LinkageTags = new();
 
         public void SetData(CharacterData characterData)
         {
@@ -481,6 +487,10 @@ public partial class SaveSystemClass
             CurrentBet        = 0;
             RoundContribution = 0;
             LastBetAmount     = 0;
+            BigJokerBoostUsedThisBattleCount = 0;
+            Momentum          = 0;
+            RoundMomentumGain = 0;
+            LinkageTags.Clear();
             MarkDirty();
         }
 
@@ -500,7 +510,8 @@ public partial class SaveSystemClass
 
         public void SetRoundRuntimeState(ActionType actionType, bool hasActed, bool hasUsedDice, int currentBet,
                                          int        roundContribution,
-                                         int        lastBetAmount)
+                                         int        lastBetAmount,
+                                         int        bigJokerBoostUsedThisBattleCount = 0)
         {
             ActionType        = actionType;
             HasActed          = hasActed;
@@ -508,7 +519,64 @@ public partial class SaveSystemClass
             CurrentBet        = Math.Max(0, currentBet);
             RoundContribution = Math.Max(0, roundContribution);
             LastBetAmount     = Math.Max(0, lastBetAmount);
+            BigJokerBoostUsedThisBattleCount = Math.Max(0, bigJokerBoostUsedThisBattleCount);
             MarkDirty();
+        }
+
+        public void SetLinkageState(int momentum, int roundMomentumGain, List<LinkageTagType> linkageTags = null)
+        {
+            var tagsSnapshot = linkageTags != null ? new List<LinkageTagType>(linkageTags) : null;
+            Momentum          = Mathf.Clamp(momentum, 0, 5);
+            RoundMomentumGain = Mathf.Max(0, roundMomentumGain);
+            LinkageTags ??= new List<LinkageTagType>();
+            LinkageTags.Clear();
+            if (tagsSnapshot != null)
+            {
+                foreach (var tag in tagsSnapshot)
+                {
+                    if (tag == LinkageTagType.None) continue;
+                    if (LinkageTags.Contains(tag)) continue;
+                    LinkageTags.Add(tag);
+                }
+            }
+
+            MarkDirty();
+        }
+
+        public void EnsureValid()
+        {
+            History    ??= new List<string>();
+            CardInHand ??= new List<CardInHand>();
+            DiceInHand ??= new List<DiceInHand>();
+            LinkageTags ??= new List<LinkageTagType>();
+
+            Chips             = Mathf.Max(0, Chips);
+            Score             = Mathf.Max(0, Score);
+            CurrentBet        = Mathf.Max(0, CurrentBet);
+            RoundContribution = Mathf.Max(0, RoundContribution);
+            LastBetAmount     = Mathf.Max(0, LastBetAmount);
+            BigJokerBoostUsedThisBattleCount = Mathf.Max(0, BigJokerBoostUsedThisBattleCount);
+            Momentum          = Mathf.Clamp(Momentum, 0, 5);
+            RoundMomentumGain = Mathf.Max(0, RoundMomentumGain);
+
+            NormalizeLinkageTags();
+        }
+
+        private void NormalizeLinkageTags()
+        {
+            if (LinkageTags == null)
+            {
+                LinkageTags = new List<LinkageTagType>();
+                return;
+            }
+
+            var unique = new HashSet<LinkageTagType>();
+            for (var i = LinkageTags.Count - 1; i >= 0; i--)
+            {
+                var tag = LinkageTags[i];
+                if (tag == LinkageTagType.None || !unique.Add(tag))
+                    LinkageTags.RemoveAt(i);
+            }
         }
     }
 
@@ -616,6 +684,8 @@ public partial class SaveSystemClass
     {
         public int  RP                           = 0;
         public int  BossToken                    = 0;
+        public bool TutorialCompleted            = false;
+        public int  TutorialStage                = 0;
         public int  TotalUnlockCount             = 0;
         public int  AutoUnlockCount              = 0;
         public int  TotalTableSelected           = 0;
@@ -652,6 +722,9 @@ public partial class SaveSystemClass
         {
             RP                           = Mathf.Max(0, RP);
             BossToken                    = Mathf.Max(0, BossToken);
+            TutorialStage                = Mathf.Max(0, TutorialStage);
+            if (TutorialCompleted)
+                TutorialStage = Mathf.Max(4, TutorialStage);
             TotalUnlockCount             = Mathf.Max(0, TotalUnlockCount);
             AutoUnlockCount              = Mathf.Max(0, AutoUnlockCount);
             TotalTableSelected           = Mathf.Max(0, TotalTableSelected);

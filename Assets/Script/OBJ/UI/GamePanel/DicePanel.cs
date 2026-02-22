@@ -13,6 +13,8 @@ public class DicePanel : BaseUI
     [FormerlySerializedAs("\u4F7F\u7528Btn")]
     public TitleBtn UseBtn;
 
+    public TitleBtn RerollBtn;
+
     [FormerlySerializedAs("\u53D6\u6D88Btn")]
     public TitleBtn CancelBtn;
 
@@ -26,6 +28,7 @@ public class DicePanel : BaseUI
     [SerializeField] private float    diceDetailMaxSize          = 26f;
     [SerializeField] private float    diceDetailMinSize          = 14f;
     [SerializeField] private int      diceFacePreviewCount       = 3;
+    [SerializeField] private int      rerollMomentumCost         = 1;
     private bool _loggedMissingDiceSummaryBinding;
 
     private DiceAttribute curDice;
@@ -68,7 +71,11 @@ public class DicePanel : BaseUI
         base.Init();
         CancelBtn.self.onClick.RemoveAllListeners();
         UseBtn.self.onClick.RemoveAllListeners();
+        if (RerollBtn?.self != null)
+            RerollBtn.self.onClick.RemoveAllListeners();
         UseBtn.self.onClick.AddListener(UseDice);
+        if (RerollBtn?.self != null)
+            RerollBtn.self.onClick.AddListener(RerollDice);
         CancelBtn.self.onClick.AddListener(() =>
         {
             var player = DataStream.I.PlayerAtt;
@@ -103,15 +110,18 @@ public class DicePanel : BaseUI
     private void RefreshDiceDetailAndState()
     {
         ConfigureDetailPresentation();
-        var blockedReason = GetBlockedReason();
+        var blockedReason = GetUseBlockedReason();
+        var rerollBlockedReason = GetRerollBlockedReason();
         if (diceBlockedReasonText != null)
         {
-            diceBlockedReasonText.text = blockedReason;
+            diceBlockedReasonText.text = BuildActionHint(blockedReason, rerollBlockedReason);
             diceBlockedReasonText.raycastTarget = false;
         }
 
         if (UseBtn?.self != null)
             UseBtn.self.interactable = string.IsNullOrWhiteSpace(blockedReason) && curDice != null;
+        if (RerollBtn?.self != null)
+            RerollBtn.self.interactable = string.IsNullOrWhiteSpace(rerollBlockedReason);
 
         var detail = BuildDiceDetail(curDice);
         if (diceDetailText != null)
@@ -137,7 +147,37 @@ public class DicePanel : BaseUI
         }
     }
 
-    private string GetBlockedReason()
+    private void RerollDice()
+    {
+        var player = DataStream.I?.PlayerAtt;
+        if (player == null || curDice == null)
+        {
+            RefreshDiceDetailAndState();
+            return;
+        }
+
+        var blockedReason = GetRerollBlockedReason();
+        if (!string.IsNullOrWhiteSpace(blockedReason))
+        {
+            RefreshDiceDetailAndState();
+            return;
+        }
+
+        var cost = Mathf.Max(1, rerollMomentumCost);
+        if (!player.TrySpendMomentum(cost, "DiceReroll"))
+        {
+            RefreshDiceDetailAndState();
+            return;
+        }
+
+        DataStream.I?.RemoveCharacterDice(player.IsPlayer, curDice);
+        curDice.InitDice(player.Self);
+        DataStream.I?.AddCharacterDice(player.IsPlayer, curDice);
+        GlobalUIManager.I?.gamePanel_InGame?.RequestRefresh();
+        RefreshDiceDetailAndState();
+    }
+
+    private string GetUseBlockedReason()
     {
         var ds = DataStream.I;
         var player = ds?.PlayerAtt;
@@ -148,6 +188,33 @@ public class DicePanel : BaseUI
         if (player.dicePackger == null || player.dicePackger.Count == 0) return "Unavailable: no dice left.";
         if (curDice == null) return "Select a dice first.";
         return string.Empty;
+    }
+
+    private string GetRerollBlockedReason()
+    {
+        var ds = DataStream.I;
+        var player = ds?.PlayerAtt;
+        if (player == null) return "player runtime missing.";
+        if (ds.CurrentTurnPhase != TurnPhaseExternal.Dice) return "not in dice phase.";
+        if (!ds.IsCurrentTurnActor(player)) return "not your turn.";
+        if (player.HasUsedDice) return "dice already used this round.";
+        if (player.dicePackger == null || player.dicePackger.Count == 0) return "no dice left.";
+        if (curDice == null) return "select a dice first.";
+
+        var cost = Mathf.Max(1, rerollMomentumCost);
+        if (player.Momentum < cost) return $"need {cost} Momentum.";
+        return string.Empty;
+    }
+
+    private string BuildActionHint(string useBlockedReason, string rerollBlockedReason)
+    {
+        if (!string.IsNullOrWhiteSpace(useBlockedReason))
+            return useBlockedReason;
+
+        if (string.IsNullOrWhiteSpace(rerollBlockedReason))
+            return $"Action: reroll selected dice (-{Mathf.Max(1, rerollMomentumCost)} Momentum), then Use.";
+
+        return $"Reroll unavailable: {rerollBlockedReason}";
     }
 
     private string BuildDiceDetail(DiceAttribute dice)

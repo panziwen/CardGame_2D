@@ -22,6 +22,43 @@ public class SkillTriggerContext
     public JokerKind       JokerKind       { get; set; } = JokerKind.None;
     public ActionType      BettingAction   { get; set; } = ActionType.None;
     public GameState       GameState       { get; set; } = GameState.NotStarted;
+    public bool            LinkageTriggered { get; set; }
+    public LinkageTagType  ProducedLinkageTag { get; set; } = LinkageTagType.None;
+    public LinkageTagType  ConsumedLinkageTag { get; set; } = LinkageTagType.None;
+    public int             MomentumDelta { get; set; }
+    public string          LinkageNote { get; set; } = string.Empty;
+
+    private CharacterAttribute ResolveLinkageOwner(Character preferred = null)
+    {
+        if (preferred?.Attribute != null) return preferred.Attribute;
+        if (SourceCharacter?.Attribute != null) return SourceCharacter.Attribute;
+        return TargetCharacter?.Attribute;
+    }
+
+    public bool HasLinkageTag(LinkageTagType tag, Character preferred = null)
+    {
+        return ResolveLinkageOwner(preferred)?.HasLinkageTag(tag) ?? false;
+    }
+
+    public bool AddLinkageTag(LinkageTagType tag, Character preferred = null)
+    {
+        return ResolveLinkageOwner(preferred)?.TryAddLinkageTag(tag) ?? false;
+    }
+
+    public bool ConsumeLinkageTag(LinkageTagType tag, Character preferred = null)
+    {
+        return ResolveLinkageOwner(preferred)?.TryConsumeLinkageTag(tag) ?? false;
+    }
+
+    public bool TryGainMomentum(int amount, string reason = "", Character preferred = null, bool ignoreRoundCap = false)
+    {
+        return ResolveLinkageOwner(preferred)?.TryGainMomentum(amount, reason, ignoreRoundCap) ?? false;
+    }
+
+    public bool TrySpendMomentum(int amount, string reason = "", Character preferred = null)
+    {
+        return ResolveLinkageOwner(preferred)?.TrySpendMomentum(amount, reason) ?? false;
+    }
 
     public static SkillTriggerContext Create(TriggerTiming timing, SkillSourceType sourceType = SkillSourceType.None,
                                              Character sourceCharacter = null)
@@ -49,7 +86,12 @@ public class SkillTriggerContext
             DiceSkill       = DiceSkill,
             JokerKind       = JokerKind,
             BettingAction   = BettingAction,
-            GameState       = GameState
+            GameState       = GameState,
+            LinkageTriggered = LinkageTriggered,
+            ProducedLinkageTag = ProducedLinkageTag,
+            ConsumedLinkageTag = ConsumedLinkageTag,
+            MomentumDelta = MomentumDelta,
+            LinkageNote = LinkageNote
         };
     }
 }

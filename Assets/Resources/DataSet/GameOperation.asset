@@ -49,6 +49,7 @@ MonoBehaviour:
   TurnTimeoutSeconds: 15
   PauseTurnTimeoutWhileSettingsOpen: 1
   TurnTimeoutControlPlayerByAI: 1
+  EnableTutorialGuide: 1
   MaxChapterCount: 1
   ReturnToStartOnChapterTerminal: 1
   EnableAutoUnlockByCurrency: 1

@@ -53,6 +53,7 @@ public class GameSceneInterfaceInGame : BaseUI
     private string      _lastTurnIndicatorPayload = string.Empty;
     private int         _lastTurnTimeoutSecond = -1;
     private GameState   _lastStreetStampState = GameState.NotStarted;
+    private string      _externalTurnHint = string.Empty;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -109,6 +110,7 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         StopTextFeedbackTweens();
         StopTurnIndicatorTweens();
+        _externalTurnHint = string.Empty;
         base.OnSceneExit();
         if (GlobalUIManager?.magicJokerPanel != null && GlobalUIManager.magicJokerPanel.IsOpen)
             GlobalUIManager.Close(SceneInterfacePanel.MagicJokerPanel);
@@ -171,6 +173,19 @@ public class GameSceneInterfaceInGame : BaseUI
 
         _refreshQueued = true;
         StartCoroutine(RefreshNextFrame());
+    }
+
+    public void SetExternalTurnHint(string hint)
+    {
+        _externalTurnHint = hint ?? string.Empty;
+        RefreshTurnIndicator();
+    }
+
+    public void ClearExternalTurnHint()
+    {
+        if (string.IsNullOrEmpty(_externalTurnHint)) return;
+        _externalTurnHint = string.Empty;
+        RefreshTurnIndicator();
     }
 
     private IEnumerator RefreshNextFrame()
@@ -349,17 +364,23 @@ public class GameSceneInterfaceInGame : BaseUI
         var state = ds?.CurrentState ?? GameState.NotStarted;
         var phase = ds?.CurrentTurnPhase ?? TurnPhaseExternal.None;
         var actor = ds?.CurrentTurnActor?.CharacterName;
+        var actorAtt = ds?.CurrentTurnActor;
         if (string.IsNullOrWhiteSpace(actor))
             actor = "None";
 
         var street = BuildStreetLabel(state);
         var phaseLabel = BuildPhaseLabel(phase);
         var stateLabel = BuildStateLabel(state);
+        var hasExternalHint = !string.IsNullOrWhiteSpace(_externalTurnHint);
         var changed = false;
 
         if (compactTurnIndicator)
         {
             var payload = $"{street} | {phaseLabel} | {actor}";
+            var compactLinkage = BuildCompactLinkageSummary(actorAtt);
+            if (!string.IsNullOrWhiteSpace(compactLinkage))
+                payload += $" | {compactLinkage}";
+            var compactHint = hasExternalHint ? _externalTurnHint : BuildCompactActionHint(ds, phase, actorAtt);
             changed = !string.Equals(_lastTurnIndicatorPayload, payload, System.StringComparison.Ordinal);
             _lastTurnIndicatorPayload = payload;
             if (turnPhaseText != null)
@@ -368,9 +389,35 @@ public class GameSceneInterfaceInGame : BaseUI
                 turnPhaseText.raycastTarget = false;
             }
             if (turnActorText != null)
+            {
                 turnActorText.gameObject.SetActive(false);
+            }
             if (turnHintSummaryText != null)
-                turnHintSummaryText.gameObject.SetActive(false);
+            {
+                if (!string.IsNullOrWhiteSpace(compactHint))
+                {
+                    turnHintSummaryText.gameObject.SetActive(true);
+                    turnHintSummaryText.text = compactHint;
+                    turnHintSummaryText.raycastTarget = false;
+                }
+                else
+                {
+                    turnHintSummaryText.gameObject.SetActive(false);
+                }
+            }
+            else if (turnActorText != null)
+            {
+                if (!string.IsNullOrWhiteSpace(compactHint))
+                {
+                    turnActorText.gameObject.SetActive(true);
+                    turnActorText.text = compactHint;
+                    turnActorText.raycastTarget = false;
+                }
+                else
+                {
+                    turnActorText.gameObject.SetActive(false);
+                }
+            }
         }
         else
         {
@@ -384,13 +431,20 @@ public class GameSceneInterfaceInGame : BaseUI
             }
             if (turnActorText != null)
             {
-                turnActorText.text = $"Actor: {actor} | State: {stateLabel}";
+                var detailLinkage = BuildDetailLinkageSummary(actorAtt);
+                turnActorText.text = $"Actor: {actor} | State: {stateLabel}{detailLinkage}";
                 turnActorText.raycastTarget = false;
                 turnActorText.gameObject.SetActive(true);
             }
 
             var hasSplitHints = turnPhaseText != null && turnActorText != null;
-            if (hasSplitHints)
+            if (hasExternalHint && turnHintSummaryText != null)
+            {
+                turnHintSummaryText.gameObject.SetActive(true);
+                turnHintSummaryText.text = _externalTurnHint;
+                turnHintSummaryText.raycastTarget = false;
+            }
+            else if (hasSplitHints)
             {
                 if (turnHintSummaryText != null)
                     turnHintSummaryText.gameObject.SetActive(false);
@@ -496,8 +550,27 @@ public class GameSceneInterfaceInGame : BaseUI
             player.SmallJokerCharges <= 0 && player.BigJokerCharges <= 0)
             return "Unavailable: no magic card or joker charge.";
 
+        var smallNeedMomentum = player.HasJokerResourceReady(JokerKind.Small) && !player.HasEnoughMomentumForJoker(JokerKind.Small);
+        var bigNeedMomentum = player.HasJokerResourceReady(JokerKind.Big) && !player.HasEnoughMomentumForJoker(JokerKind.Big);
+        if (smallNeedMomentum || bigNeedMomentum)
+        {
+            var reasons = new System.Collections.Generic.List<string>(2);
+            if (smallNeedMomentum)
+                reasons.Add($"Small Joker need {player.GetJokerMomentumCost(JokerKind.Small)} Momentum");
+            if (bigNeedMomentum)
+                reasons.Add($"Big Joker need {player.GetJokerMomentumCost(JokerKind.Big)} Momentum");
+            return "Unavailable: " + string.Join(", ", reasons) + ".";
+        }
+
         if (player.MagicUsedThisBettingTurn >= player.MagicCardUsePerBettingTurn)
             return "Unavailable: magic use cap reached this betting turn.";
+
+        if (player.MagicCardCount > 0 && !player.CanUseMagicCardNow())
+        {
+            var minNeed = player.GetCheapestMagicMomentumCost();
+            if (minNeed > player.Momentum)
+                return $"Unavailable: magic needs at least {minNeed} Momentum (now {player.Momentum}).";
+        }
 
         return "Unavailable.";
     }
@@ -636,6 +709,53 @@ public class GameSceneInterfaceInGame : BaseUI
             GameState.EndRound => false,
             _ => true
         };
+    }
+
+    private string BuildCompactActionHint(DataStream ds, TurnPhaseExternal phase, CharacterAttribute actorAtt)
+    {
+        if (ds == null)
+            return string.Empty;
+        if (ds.CurrentState is GameState.Showdown or GameState.EndRound)
+            return "Waiting: settlement in progress.";
+
+        var player = ds.PlayerAtt;
+        if (player == null)
+            return string.Empty;
+
+        if (!ds.IsCurrentTurnActor(player))
+        {
+            if (actorAtt != null && actorAtt != player && !string.IsNullOrWhiteSpace(actorAtt.CharacterName))
+                return $"Waiting: {actorAtt.CharacterName} action.";
+            return "Waiting: opponent action.";
+        }
+
+        if (phase == TurnPhaseExternal.Betting)
+        {
+            if (player.ActionType is ActionType.Fold or ActionType.AllIn)
+                return "Action locked: fold/all-in.";
+            if (player.HasActed)
+                return "Action done. Waiting phase end.";
+
+            var npc = ds.NpcAtt;
+            var toCall = Mathf.Max(0, (npc?.CurrentBet ?? 0) - player.CurrentBet);
+            var canRaise = !player.OnlyCall && player.Chips > toCall;
+            if (toCall > 0)
+                return canRaise
+                           ? $"Allowed: Call / Raise / Fold (to call {toCall})"
+                           : $"Allowed: Call / Fold (to call {toCall})";
+            return canRaise ? "Allowed: Check / Raise / Fold" : "Allowed: Check / Fold";
+        }
+
+        if (phase == TurnPhaseExternal.Dice)
+        {
+            if (player.HasUsedDice)
+                return "Action done: dice already used.";
+            if (player.dicePackger == null || player.dicePackger.Count == 0)
+                return "No dice available.";
+            return "Allowed: Use / Reroll / Cancel";
+        }
+
+        return "Waiting: next phase.";
     }
 
     private void EnsureTurnIndicatorCanvasGroup(RectTransform panelRoot)
@@ -817,6 +937,53 @@ public class GameSceneInterfaceInGame : BaseUI
             GameState.EndRound => "EndRound",
             GameState.SomeOneAllIn => "AllInFlow",
             _ => state.ToString()
+        };
+    }
+
+    private static string BuildCompactLinkageSummary(CharacterAttribute actorAtt)
+    {
+        if (actorAtt == null) return string.Empty;
+        var tags = BuildTagList(actorAtt, 2);
+        return string.IsNullOrWhiteSpace(tags) ? $"M{actorAtt.Momentum}" : $"M{actorAtt.Momentum} {tags}";
+    }
+
+    private static string BuildDetailLinkageSummary(CharacterAttribute actorAtt)
+    {
+        if (actorAtt == null) return string.Empty;
+        var tags = BuildTagList(actorAtt, 2);
+        return string.IsNullOrWhiteSpace(tags)
+                   ? $" | Momentum: {actorAtt.Momentum} | Tags: -"
+                   : $" | Momentum: {actorAtt.Momentum} | Tags: {tags}";
+    }
+
+    private static string BuildTagList(CharacterAttribute actorAtt, int maxCount)
+    {
+        if (actorAtt == null || actorAtt.LinkageTags == null || actorAtt.LinkageTags.Count == 0 || maxCount <= 0)
+            return string.Empty;
+
+        var builder = new System.Text.StringBuilder();
+        var added = 0;
+        for (var i = 0; i < actorAtt.LinkageTags.Count && added < maxCount; i++)
+        {
+            var tag = actorAtt.LinkageTags[i];
+            if (tag == LinkageTagType.None) continue;
+            if (added > 0) builder.Append("/");
+            builder.Append(FormatLinkageTag(tag));
+            added++;
+        }
+
+        return added > 0 ? builder.ToString() : string.Empty;
+    }
+
+    private static string FormatLinkageTag(LinkageTagType tag)
+    {
+        return tag switch
+        {
+            LinkageTagType.Insight => "INS",
+            LinkageTagType.Pressure => "PRS",
+            LinkageTagType.Chaos => "CHS",
+            LinkageTagType.Guard => "GRD",
+            _ => "-"
         };
     }
 }

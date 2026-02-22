@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Text;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -24,7 +25,6 @@ public class ContinuePanel : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
-        EnsureRuntimeLayout();
 
         if (continueButton != null)
         {
@@ -40,12 +40,6 @@ public class ContinuePanel : BaseUI
 
         BindRoundEndListener();
         Hide();
-    }
-
-    private void OnEnable()
-    {
-        if (!Application.isPlaying) return;
-        EnsureRuntimeLayout();
     }
 
     public override void OnSceneExit()
@@ -91,7 +85,6 @@ public class ContinuePanel : BaseUI
     private void OnGameFlowEndRound()
     {
         if (!this) return;
-        EnsureRuntimeLayout();
         StopAutoContinueFailSafe();
         RefreshRoundResult();
         PlayRoundResultFeedback();
@@ -110,12 +103,6 @@ public class ContinuePanel : BaseUI
         }
 
         Show();
-    }
-
-    private void EnsureRuntimeLayout()
-    {
-        if (roundResultSummary != null && (roundResultTitle != null || roundResultBody != null || roundResultMeta != null))
-            roundResultSummary.gameObject.SetActive(false);
     }
 
     private void OnContinueClicked()
@@ -196,6 +183,7 @@ public class ContinuePanel : BaseUI
         var meta =
             $"{(wp.LastBattleWasBoss ? "Boss" : "Normal")}  Stake {wp.LastBattleStake}  Power {wp.LastBattlePower}  BossPoint {pointDelta}";
         SetRoundResultTexts(title, body, meta);
+        RefreshLinkageRecap();
     }
 
     private void SetRoundResultTexts(string title, string body, string meta)
@@ -209,8 +197,27 @@ public class ContinuePanel : BaseUI
         if (roundResultMeta != null) roundResultMeta.raycastTarget = false;
 
         EnsureSummaryTextIfNeeded();
-        if (roundResultSummary != null)
-            roundResultSummary.text = $"{title}\n{body}\n{meta}";
+    }
+
+    private void RefreshLinkageRecap()
+    {
+        if (roundResultSummary == null) return;
+
+        var top = BattleAnalyticsSystem.I?.GetLastRoundKeyLinkages(3);
+        var sb = new StringBuilder();
+        sb.Append("Key Linkage x3");
+        for (var i = 0; i < 3; i++)
+        {
+            sb.Append('\n').Append(i + 1).Append(". ");
+            if (top != null && i < top.Count && !string.IsNullOrWhiteSpace(top[i]))
+                sb.Append(top[i]);
+            else
+                sb.Append("-");
+        }
+
+        roundResultSummary.gameObject.SetActive(true);
+        roundResultSummary.text = sb.ToString();
+        roundResultSummary.raycastTarget = false;
     }
 
     private void EnsureSummaryTextIfNeeded()

@@ -198,6 +198,8 @@ public class BettingSystem : BaseSystem
         EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
         character.HasActed = true;
         character.ActionType = ActionType.Check;
+        character.Attribute.TryGainMomentum(1, "Check");
+        character.Attribute.TryAddLinkageTag(LinkageTagType.Guard);
         LogAction(character, ActionType.Check, $"toCall={toCall}");
         CompleteBettingAction(character);
     }
@@ -248,6 +250,8 @@ public class BettingSystem : BaseSystem
 
         character.HasActed   = true;
         character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Call;
+        character.Attribute.TryGainMomentum(1, "Call");
+        character.Attribute.TryAddLinkageTag(LinkageTagType.Guard);
         if (character.ActionType == ActionType.AllIn)
         {
             GlobalEventCenter.AllIn.Invoke();
@@ -324,6 +328,11 @@ public class BettingSystem : BaseSystem
                       $"result chips={character.Chips}, currentBet={character.CurrentBet}, contributed={contributed}");
             character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Raise;
             character.HasActed   = true;
+            if (increasedRoundBet)
+            {
+                character.Attribute.TryGainMomentum(1, "Raise");
+                character.Attribute.TryAddLinkageTag(LinkageTagType.Pressure);
+            }
 
             // 仅在本轮最高下注被抬高时，才要求对手重新行动
             if (increasedRoundBet)

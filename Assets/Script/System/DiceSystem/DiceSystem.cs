@@ -344,6 +344,18 @@ public class DiceSystem : BaseSystem
     private void DiceSkillEffect(DiceSkill skill)
     {
         var actor = skill?.SkillOwner?.Attribute ?? _pendingDiceActor;
+        var producedTag = LinkageTagType.None;
+        if (actor != null && IsNegativeDiceSkill(skill))
+        {
+            actor.TryGainMomentum(1, "NegativeDiceFace");
+            if (actor.TryAddLinkageTag(LinkageTagType.Chaos))
+                producedTag = LinkageTagType.Chaos;
+        }
+        else if (actor != null && IsPositiveDiceSkill(skill))
+        {
+            if (actor.TryAddLinkageTag(LinkageTagType.Insight))
+                producedTag = LinkageTagType.Insight;
+        }
 
         if (skill != null)
         {
@@ -354,6 +366,13 @@ public class DiceSystem : BaseSystem
 
             var onContext = SkillFlow.EmitSkillTiming(TriggerTiming.OnDiceSkill, SkillSourceType.Dice, sourceCharacter,
                                                       sourceCharacter?.Enemy, diceSkill: skill);
+            if (onContext != null)
+            {
+                onContext.ProducedLinkageTag = producedTag;
+                onContext.LinkageTriggered = producedTag != LinkageTagType.None;
+                if (producedTag != LinkageTagType.None)
+                    onContext.LinkageNote = $"Dice produces {producedTag}";
+            }
             skill.Trigger(onContext);
             GlobalEventCenter.OnDiceSkillEff.Invoke();
 
@@ -374,6 +393,20 @@ public class DiceSystem : BaseSystem
             // Fallback for unexpected missing actor data.
             GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
         }
+    }
+
+    private static bool IsNegativeDiceSkill(DiceSkill skill)
+    {
+        var data = skill?.SkillDataEntity;
+        return data != null &&
+               string.Equals(data.f_EventType, "Negative", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsPositiveDiceSkill(DiceSkill skill)
+    {
+        var data = skill?.SkillDataEntity;
+        return data != null &&
+               string.Equals(data.f_EventType, "Positive", StringComparison.OrdinalIgnoreCase);
     }
 
     #endregion

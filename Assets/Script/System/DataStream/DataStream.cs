@@ -115,6 +115,56 @@ public class DataStream : CustomSingleton<DataStream>
         IsResumingGame = false;
     }
 
+    public bool IsTutorialCompleted()
+    {
+        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        return MetaProgress != null && MetaProgress.TutorialCompleted;
+    }
+
+    public int GetTutorialStage()
+    {
+        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        return Mathf.Max(0, MetaProgress?.TutorialStage ?? 0);
+    }
+
+    public bool SetTutorialProgress(int stage, bool completed, bool forceSave = false)
+    {
+        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        if (MetaProgress == null) return false;
+
+        var safeStage = Mathf.Max(0, stage);
+        var safeCompleted = completed || MetaProgress.TutorialCompleted || safeStage >= 4;
+        if (safeCompleted)
+            safeStage = Mathf.Max(4, safeStage);
+
+        var changed = false;
+        if (MetaProgress.TutorialStage != safeStage)
+        {
+            MetaProgress.TutorialStage = safeStage;
+            changed = true;
+        }
+
+        if (MetaProgress.TutorialCompleted != safeCompleted)
+        {
+            MetaProgress.TutorialCompleted = safeCompleted;
+            changed = true;
+        }
+
+        if (!changed) return false;
+
+        MarkSaveDirty();
+        if (forceSave && SaveSystemSever.I != null)
+            SaveSystemSever.I.Save(force: true);
+        return true;
+    }
+
+    public void ResetTutorialProgress(bool forceSave = false)
+    {
+        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        if (MetaProgress == null) return;
+        SetTutorialProgress(0, completed: false, forceSave: forceSave);
+    }
+
     public void CreateCharacterSaveData(bool isPlayer)
     {
         if (isPlayer)

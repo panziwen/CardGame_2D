@@ -57,6 +57,7 @@ public class CharacterAttribute : BaseSystem
     private int  _bigJokerCharges;
     private int  _smallJokerUsedThisRoundCount;
     private int  _bigJokerUsedThisRoundCount;
+    private int  _bigJokerBoostUsedThisBattleCount;
     private int  _magicUsedThisBettingTurn;
     private bool _jokerConsumedFromExtra;
     private bool _listenerBound;
@@ -73,8 +74,25 @@ public class CharacterAttribute : BaseSystem
     public int MagicCardUsePerBettingTurn { get; private set; } = 1;
     public int SmallJokerUsePerRoundLimit { get; private set; } = 1;
     public int BigJokerUsePerRoundLimit { get; private set; } = 1;
+    public int BigJokerBoostPerBattleLimit { get; private set; } = 1;
     public int SmallJokerEffectTriggerCount { get; private set; } = 1;
     public int BigJokerEffectTriggerCount { get; private set; } = 2;
+    public int SmallJokerMomentumCost { get; private set; } = 2;
+    public int BigJokerMomentumCost { get; private set; } = 4;
+    public const int MaxMomentum = 5;
+    public const int MomentumGainCapPerStreet = 2;
+    private static readonly Dictionary<string, int> MagicMomentumCostBySkill =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            { "LuckyBlessing", 1 },
+            { "DivineProtection", 1 },
+            { "Clairvoyance", 1 },
+            { "MindLock", 2 },
+            { "CursedTouch", 1 },
+            { "MisfortuneStrikes", 2 },
+            { "ComebackMoment", 1 },
+            { "SpatialDisplacement", 2 }
+        };
 
     private static void MarkSaveDirty()
     {
@@ -100,6 +118,141 @@ public class CharacterAttribute : BaseSystem
     public int MagicUsedThisBettingTurn => _magicUsedThisBettingTurn;
     public int SmallJokerUsedThisRoundCount => _smallJokerUsedThisRoundCount;
     public int BigJokerUsedThisRoundCount => _bigJokerUsedThisRoundCount;
+    public int BigJokerBoostUsedThisBattleCount => _bigJokerBoostUsedThisBattleCount;
+    public int Momentum => Mathf.Clamp(SelfSaveData.Momentum, 0, MaxMomentum);
+    public int RoundMomentumGain => Mathf.Max(0, SelfSaveData.RoundMomentumGain);
+    public IReadOnlyList<LinkageTagType> LinkageTags => GetOrCreateLinkageTags();
+
+    private List<LinkageTagType> GetOrCreateLinkageTags()
+    {
+        SelfSaveData.LinkageTags ??= new List<LinkageTagType>();
+        return SelfSaveData.LinkageTags;
+    }
+
+    public int SetMomentum(int value)
+    {
+        var clamped = Mathf.Clamp(value, 0, MaxMomentum);
+        if (SelfSaveData.Momentum == clamped) return clamped;
+        SelfSaveData.Momentum = clamped;
+        MarkSaveDirty();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        return clamped;
+    }
+
+    public void ResetRoundMomentumGain()
+    {
+        if (SelfSaveData.RoundMomentumGain == 0) return;
+        SelfSaveData.RoundMomentumGain = 0;
+        MarkSaveDirty();
+    }
+
+    public bool TryGainMomentum(int amount, string reason = "", bool ignoreRoundCap = false)
+    {
+        if (amount <= 0) return false;
+        var current = Momentum;
+        if (current >= MaxMomentum) return false;
+
+        var capLeft = ignoreRoundCap ? amount : Mathf.Max(0, MomentumGainCapPerStreet - RoundMomentumGain);
+        var delta = Mathf.Min(amount, capLeft);
+        if (delta <= 0) return false;
+
+        var safeDelta = Mathf.Min(delta, MaxMomentum - current);
+        if (safeDelta <= 0) return false;
+
+        SelfSaveData.Momentum = current + safeDelta;
+        if (!ignoreRoundCap)
+            SelfSaveData.RoundMomentumGain = RoundMomentumGain + safeDelta;
+        MarkSaveDirty();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        if (!string.IsNullOrWhiteSpace(reason))
+            Debug.Log($"[Linkage] {CharacterName} momentum +{safeDelta} ({reason}) => {SelfSaveData.Momentum}");
+        return true;
+    }
+
+    public bool TrySpendMomentum(int amount, string reason = "")
+    {
+        if (amount <= 0) return true;
+        var current = Momentum;
+        if (current < amount) return false;
+
+        SelfSaveData.Momentum = current - amount;
+        MarkSaveDirty();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        if (!string.IsNullOrWhiteSpace(reason))
+            Debug.Log($"[Linkage] {CharacterName} momentum -{amount} ({reason}) => {SelfSaveData.Momentum}");
+        return true;
+    }
+
+    public bool HasLinkageTag(LinkageTagType tag)
+    {
+        if (tag == LinkageTagType.None) return false;
+        return GetOrCreateLinkageTags().Contains(tag);
+    }
+
+    public bool TryAddLinkageTag(LinkageTagType tag)
+    {
+        if (tag == LinkageTagType.None) return false;
+        var tags = GetOrCreateLinkageTags();
+        if (tags.Contains(tag)) return false;
+        tags.Add(tag);
+        MarkSaveDirty();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        Debug.Log($"[Linkage] {CharacterName} gains tag: {tag}");
+        return true;
+    }
+
+    public bool TryConsumeLinkageTag(LinkageTagType tag)
+    {
+        if (tag == LinkageTagType.None) return false;
+        var tags = GetOrCreateLinkageTags();
+        if (!tags.Remove(tag)) return false;
+        MarkSaveDirty();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+        Debug.Log($"[Linkage] {CharacterName} consumes tag: {tag}");
+        return true;
+    }
+
+    public bool TryConsumeAnyLinkageTag(out LinkageTagType consumedTag)
+    {
+        var priority = new[]
+        {
+            LinkageTagType.Insight,
+            LinkageTagType.Pressure,
+            LinkageTagType.Chaos,
+            LinkageTagType.Guard
+        };
+
+        foreach (var tag in priority)
+        {
+            if (!TryConsumeLinkageTag(tag)) continue;
+            consumedTag = tag;
+            return true;
+        }
+
+        consumedTag = LinkageTagType.None;
+        return false;
+    }
+
+    public void ClearLinkageTags()
+    {
+        var tags = GetOrCreateLinkageTags();
+        if (tags.Count == 0) return;
+        tags.Clear();
+        MarkSaveDirty();
+        GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
+    }
+
+    public void ResetLinkageForNewStreet()
+    {
+        ResetRoundMomentumGain();
+        ClearLinkageTags();
+    }
+
+    public void ResetLinkageForNewRound()
+    {
+        SetMomentum(0);
+        ResetLinkageForNewStreet();
+    }
 
     // 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self, GameOperation gameOperation = null)
@@ -111,7 +264,11 @@ public class CharacterAttribute : BaseSystem
         CharacterName  = _characterData.f_CharacterName;
         HandCards.Clear();
         MagicCards.Clear();
+        SelfSaveData.EnsureValid();
         SelfSaveData.Score = 0;
+        SelfSaveData.SetLinkageState(0, 0);
+        _bigJokerBoostUsedThisBattleCount = 0;
+        SelfSaveData.BigJokerBoostUsedThisBattleCount = 0;
         MarkSaveDirty();
         SyncRuleConfig();
         EventListener();
@@ -127,12 +284,16 @@ public class CharacterAttribute : BaseSystem
             _gameOperation = gameOperation;
         if (characterSaveData != null)
         {
+            characterSaveData.EnsureValid();
             ActionType    = characterSaveData.ActionType;
             HasActed      = characterSaveData.HasActed;
             HasUsedDice   = characterSaveData.HasUsedDice;
             CurrentBet    = Mathf.Max(0, characterSaveData.CurrentBet);
             RoundContribution = Mathf.Max(0, characterSaveData.RoundContribution);
             LastBetAmount = Mathf.Max(0, characterSaveData.LastBetAmount);
+            _bigJokerBoostUsedThisBattleCount = Mathf.Max(0, characterSaveData.BigJokerBoostUsedThisBattleCount);
+            SelfSaveData.SetLinkageState(characterSaveData.Momentum, characterSaveData.RoundMomentumGain,
+                                         characterSaveData.LinkageTags);
         }
 
         SyncRuleConfig();
@@ -259,6 +420,21 @@ public class CharacterAttribute : BaseSystem
         if (index < 0 || index >= MagicCards.Count)
             index = 0;
 
+        if (!CanUseMagicCardNow(index))
+        {
+            var fallback = -1;
+            for (var i = 0; i < MagicCards.Count; i++)
+            {
+                if (!CanUseMagicCardNow(i)) continue;
+                fallback = i;
+                break;
+            }
+
+            if (fallback < 0)
+                return false;
+            index = fallback;
+        }
+
         var skillData = MagicCards[index];
         MagicCards.RemoveAt(index);
 
@@ -273,7 +449,7 @@ public class CharacterAttribute : BaseSystem
         return true;
     }
 
-    public bool CanUseMagicCardNow()
+    public bool CanUseMagicCardNow(int index = -1)
     {
         if (Self == null) return false;
         if (ActionType is ActionType.Fold or ActionType.AllIn) return false;
@@ -281,7 +457,73 @@ public class CharacterAttribute : BaseSystem
         if (MagicCards.Count == 0) return false;
         if (_magicUsedThisBettingTurn >= MagicCardUsePerBettingTurn) return false;
         if (IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted) == false) return false;
-        return DataStream.I != null && DataStream.I.IsCurrentTurnActor(this);
+        if (DataStream.I == null || !DataStream.I.IsCurrentTurnActor(this)) return false;
+
+        if (index >= 0 && index < MagicCards.Count)
+            return HasEnoughMomentumForMagicCard(MagicCards[index]);
+
+        for (var i = 0; i < MagicCards.Count; i++)
+        {
+            if (HasEnoughMomentumForMagicCard(MagicCards[i]))
+                return true;
+        }
+
+        return false;
+    }
+
+    public int GetMagicMomentumCost(int index = 0)
+    {
+        if (MagicCards == null || MagicCards.Count == 0)
+            return 0;
+        if (index < 0 || index >= MagicCards.Count)
+            index = 0;
+        return GetMagicMomentumCost(MagicCards[index]);
+    }
+
+    public int GetMagicMomentumCost(SkillData skillData)
+    {
+        if (skillData == null) return 0;
+        var name = skillData.f_SkillName;
+        if (string.IsNullOrWhiteSpace(name)) return 0;
+        return MagicMomentumCostBySkill.TryGetValue(name, out var cost)
+                   ? Mathf.Max(0, cost)
+                   : 0;
+    }
+
+    public bool HasEnoughMomentumForMagicCard(int index = 0)
+    {
+        if (MagicCards == null || MagicCards.Count == 0) return false;
+        if (index < 0 || index >= MagicCards.Count)
+            index = 0;
+        return HasEnoughMomentumForMagicCard(MagicCards[index]);
+    }
+
+    public int GetMissingMagicMomentum(int index = 0)
+    {
+        if (MagicCards == null || MagicCards.Count == 0) return 0;
+        if (index < 0 || index >= MagicCards.Count)
+            index = 0;
+        return Mathf.Max(0, GetMagicMomentumCost(MagicCards[index]) - Momentum);
+    }
+
+    public int GetCheapestMagicMomentumCost()
+    {
+        if (MagicCards == null || MagicCards.Count == 0) return 0;
+        var min = int.MaxValue;
+        for (var i = 0; i < MagicCards.Count; i++)
+        {
+            var cost = GetMagicMomentumCost(MagicCards[i]);
+            if (cost < min)
+                min = cost;
+        }
+
+        return min == int.MaxValue ? 0 : min;
+    }
+
+    private bool HasEnoughMomentumForMagicCard(SkillData skillData)
+    {
+        if (skillData == null) return false;
+        return Momentum >= GetMagicMomentumCost(skillData);
     }
 
     public void OnTurnStart(TurnPhaseExternal phase)
@@ -297,14 +539,8 @@ public class CharacterAttribute : BaseSystem
         if (ActionType is ActionType.Fold or ActionType.AllIn) return false;
         if (IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted) == false) return false;
         if (DataStream.I == null || DataStream.I.IsCurrentTurnActor(this) == false) return false;
-
-        var hasExtra = ExtraJokerCount > 0;
-        return kind switch
-        {
-            JokerKind.Small => (_smallJokerCharges > 0 && _smallJokerUsedThisRoundCount < SmallJokerUsePerRoundLimit) || hasExtra,
-            JokerKind.Big   => (_bigJokerCharges > 0 && _bigJokerUsedThisRoundCount < BigJokerUsePerRoundLimit) || hasExtra,
-            _               => false
-        };
+        if (!HasJokerResourceReady(kind)) return false;
+        return HasEnoughMomentumForJoker(kind);
     }
 
     public bool CanUseAnyJoker()
@@ -336,13 +572,24 @@ public class CharacterAttribute : BaseSystem
 
         var kindToUse = ResolveJokerToUse(preferred);
         if (kindToUse == JokerKind.None) return false;
-        if (ConsumeJokerCharge(kindToUse) == false) return false;
+        var momentumCost = GetJokerMomentumCost(kindToUse);
+        if (momentumCost > 0 && !TrySpendMomentum(momentumCost, $"{kindToUse}Joker"))
+            return false;
+        if (ConsumeJokerCharge(kindToUse) == false)
+        {
+            RefundJokerMomentum(momentumCost);
+            return false;
+        }
 
         if (ExecuteJokerCard(kindToUse) == false)
         {
             RestoreJokerAfterFailedUse(kindToUse);
+            RefundJokerMomentum(momentumCost);
             return false;
         }
+
+        if (kindToUse == JokerKind.Big)
+            SetBigJokerBoostUsedThisBattleCount(_bigJokerBoostUsedThisBattleCount + 1);
 
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
         return true;
@@ -359,6 +606,60 @@ public class CharacterAttribute : BaseSystem
             return JokerKind.Big;
 
         return JokerKind.None;
+    }
+
+    public int GetJokerMomentumCost(JokerKind kind)
+    {
+        return kind switch
+        {
+            JokerKind.Small => Mathf.Max(0, SmallJokerMomentumCost),
+            JokerKind.Big   => Mathf.Max(0, BigJokerMomentumCost),
+            _               => 0
+        };
+    }
+
+    public bool HasEnoughMomentumForJoker(JokerKind kind)
+    {
+        var cost = GetJokerMomentumCost(kind);
+        return Momentum >= cost;
+    }
+
+    public bool HasJokerResourceReady(JokerKind kind)
+    {
+        var hasExtra = ExtraJokerCount > 0;
+        return kind switch
+        {
+            JokerKind.Small => (_smallJokerCharges > 0 && _smallJokerUsedThisRoundCount < SmallJokerUsePerRoundLimit) || hasExtra,
+            JokerKind.Big   => _bigJokerBoostUsedThisBattleCount < BigJokerBoostPerBattleLimit &&
+                               ((_bigJokerCharges > 0 && _bigJokerUsedThisRoundCount < BigJokerUsePerRoundLimit) || hasExtra),
+            _               => false
+        };
+    }
+
+    public int GetMissingJokerMomentum(JokerKind kind)
+    {
+        var cost = GetJokerMomentumCost(kind);
+        return Mathf.Max(0, cost - Momentum);
+    }
+
+    private void RefundJokerMomentum(int amount)
+    {
+        if (amount <= 0) return;
+        SetMomentum(Momentum + amount);
+    }
+
+    private void SetBigJokerBoostUsedThisBattleCount(int value)
+    {
+        var safe = Mathf.Max(0, value);
+        if (_bigJokerBoostUsedThisBattleCount == safe)
+            return;
+
+        _bigJokerBoostUsedThisBattleCount = safe;
+        if (SelfSaveData.BigJokerBoostUsedThisBattleCount == safe)
+            return;
+
+        SelfSaveData.BigJokerBoostUsedThisBattleCount = safe;
+        MarkSaveDirty();
     }
 
     private bool ConsumeJokerCharge(JokerKind kind)
@@ -474,8 +775,11 @@ public class CharacterAttribute : BaseSystem
             MagicCardUsePerBettingTurn = Math.Max(1, MagicCardUsePerBettingTurn);
             SmallJokerUsePerRoundLimit = Math.Max(1, SmallJokerUsePerRoundLimit);
             BigJokerUsePerRoundLimit   = Math.Max(1, BigJokerUsePerRoundLimit);
+            BigJokerBoostPerBattleLimit = 1;
             SmallJokerEffectTriggerCount = Math.Max(1, SmallJokerEffectTriggerCount);
             BigJokerEffectTriggerCount   = Math.Max(1, BigJokerEffectTriggerCount);
+            SmallJokerMomentumCost = Math.Max(0, SmallJokerMomentumCost);
+            BigJokerMomentumCost   = Math.Max(0, BigJokerMomentumCost);
             return;
         }
 
@@ -483,8 +787,11 @@ public class CharacterAttribute : BaseSystem
         MagicCardUsePerBettingTurn = Math.Max(1, op.MagicCardUsePerBettingTurn);
         SmallJokerUsePerRoundLimit = Math.Max(1, op.SmallJokerUsePerRoundLimit);
         BigJokerUsePerRoundLimit   = Math.Max(1, op.BigJokerUsePerRoundLimit);
+        BigJokerBoostPerBattleLimit = 1;
         SmallJokerEffectTriggerCount = Math.Max(1, op.SmallJokerEffectTriggerCount);
         BigJokerEffectTriggerCount   = Math.Max(1, op.BigJokerEffectTriggerCount);
+        SmallJokerMomentumCost = Math.Max(0, op.SmallJokerMomentumCost);
+        BigJokerMomentumCost   = Math.Max(0, op.BigJokerMomentumCost);
     }
 
     public void ApplySilenceNextRound(int rounds = 1)
@@ -555,12 +862,38 @@ public class CharacterAttribute : BaseSystem
 
         skill.Setup(skillData, Self, GlobalEventCenter);
 
+        var linkageTriggered = TryConsumeAnyLinkageTag(out var consumedTag);
+        var momentumDelta = 0;
+        if (linkageTriggered && TryGainMomentum(1, $"MagicLinkage({consumedTag})", ignoreRoundCap: true))
+            momentumDelta += 1;
+
         SkillFlow.EmitCardPlayStart(CardType.Magic, Self, targetCharacter: Self.Enemy);
         var magicContext = SkillFlow.EmitCardSpecificTiming(CardType.Magic, Self, targetCharacter: Self.Enemy);
-        skill.Trigger(magicContext);
-        SkillFlow.EmitCardPlayEnd(CardType.Magic, Self, targetCharacter: Self.Enemy);
-        skill.TriggerEnd();
-        return true;
+        if (magicContext != null)
+        {
+            magicContext.LinkageTriggered = linkageTriggered;
+            magicContext.ConsumedLinkageTag = linkageTriggered ? consumedTag : LinkageTagType.None;
+            magicContext.MomentumDelta = momentumDelta;
+            magicContext.LinkageNote = linkageTriggered
+                                           ? $"Magic consumes {consumedTag}"
+                                           : "Linkage miss: no tag to consume";
+        }
+
+        if (!linkageTriggered)
+            GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast("Linkage miss: no tag to consume.");
+
+        try
+        {
+            skill.Trigger(magicContext);
+            SkillFlow.EmitCardPlayEnd(CardType.Magic, Self, targetCharacter: Self.Enemy);
+            skill.TriggerEnd();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"{CharacterName} 使用魔法卡异常: {e.Message}");
+            return false;
+        }
     }
 
     // 修改筹码数（下注、结算等增减筹码时使用）
@@ -774,7 +1107,9 @@ public class CharacterAttribute : BaseSystem
         _bigJokerCharges = 0;
         _smallJokerUsedThisRoundCount = 0;
         _bigJokerUsedThisRoundCount = 0;
+        SetBigJokerBoostUsedThisBattleCount(0);
         _magicUsedThisBettingTurn = 0;
+        ResetLinkageForNewRound();
         SyncRuleConfig();
 
         GlobalEventCenter.CharacterAfterNewTurnReset.Invoke();

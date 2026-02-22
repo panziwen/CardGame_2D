@@ -72,13 +72,13 @@ public class MagicJokerPanel : BaseUI
         else
             _selectedMagicIndex = Mathf.Clamp(_selectedMagicIndex, 0, cardCount - 1);
 
-        var selectedTitle = BuildSelectedMagicTitle(cards, _selectedMagicIndex);
+        var selectedTitle = BuildSelectedMagicTitle(player, cards, _selectedMagicIndex);
         var selectedDesc = BuildSelectedMagicDesc(cards, _selectedMagicIndex);
         var listText = BuildMagicList(cards, _selectedMagicIndex);
-        var reason = BuildAvailabilityReason(player);
+        var reason = BuildAvailabilityReason(player, _selectedMagicIndex);
         SetTexts(selectedTitle, selectedDesc, listText, reason);
 
-        var canMagic = player.CanUseMagicCardNow() && cardCount > 0;
+        var canMagic = cardCount > 0 && player.CanUseMagicCardNow(_selectedMagicIndex);
         var canSmall = player.CanUseJoker(JokerKind.Small);
         var canBig = player.CanUseJoker(JokerKind.Big);
         var canSwitch = cardCount > 1;
@@ -179,7 +179,7 @@ public class MagicJokerPanel : BaseUI
         btn.self.enabled = true;
     }
 
-    private static string BuildSelectedMagicTitle(List<SkillData> cards, int selectedIndex)
+    private static string BuildSelectedMagicTitle(CharacterAttribute player, List<SkillData> cards, int selectedIndex)
     {
         var count = cards?.Count ?? 0;
         if (count <= 0) return "Selected: none";
@@ -187,7 +187,10 @@ public class MagicJokerPanel : BaseUI
         var index = Mathf.Clamp(selectedIndex, 0, count - 1);
         var card = cards[index];
         var cardName = string.IsNullOrWhiteSpace(card?.f_SkillName) ? $"Card {index + 1}" : card.f_SkillName;
-        return $"Selected [{index + 1}/{count}]: {cardName}";
+        var cost = player != null ? player.GetMagicMomentumCost(index) : 0;
+        return cost > 0
+                   ? $"Selected [{index + 1}/{count}]: {cardName} (M-{cost})"
+                   : $"Selected [{index + 1}/{count}]: {cardName}";
     }
 
     private static string BuildSelectedMagicDesc(List<SkillData> cards, int selectedIndex)
@@ -222,7 +225,7 @@ public class MagicJokerPanel : BaseUI
         return sb.ToString();
     }
 
-    private static string BuildAvailabilityReason(CharacterAttribute player)
+    private static string BuildAvailabilityReason(CharacterAttribute player, int selectedIndex)
     {
         var ds = DataStream.I;
         if (player == null || ds == null) return "Unavailable: runtime missing.";
@@ -230,7 +233,7 @@ public class MagicJokerPanel : BaseUI
         if (!ds.IsCurrentTurnActor(player)) return "Unavailable: not your turn.";
         if (player.ActionType is ActionType.Fold or ActionType.AllIn) return "Unavailable: already fold/all-in.";
 
-        var canMagic = player.CanUseMagicCardNow();
+        var canMagic = player.CanUseMagicCardNow(selectedIndex);
         var canSmall = player.CanUseJoker(JokerKind.Small);
         var canBig = player.CanUseJoker(JokerKind.Big);
         if (canMagic || canSmall || canBig)
@@ -248,8 +251,27 @@ public class MagicJokerPanel : BaseUI
         if (player.MagicCardCount <= 0 && player.SmallJokerCharges <= 0 && player.BigJokerCharges <= 0 && player.ExtraJokerCount <= 0)
             return "Unavailable: no magic card or joker charge.";
 
+        var smallNeedMomentum = player.HasJokerResourceReady(JokerKind.Small) && !player.HasEnoughMomentumForJoker(JokerKind.Small);
+        var bigNeedMomentum = player.HasJokerResourceReady(JokerKind.Big) && !player.HasEnoughMomentumForJoker(JokerKind.Big);
+        if (smallNeedMomentum || bigNeedMomentum)
+        {
+            var reasons = new List<string>(2);
+            if (smallNeedMomentum)
+                reasons.Add($"Small Joker need {player.GetJokerMomentumCost(JokerKind.Small)} Momentum");
+            if (bigNeedMomentum)
+                reasons.Add($"Big Joker need {player.GetJokerMomentumCost(JokerKind.Big)} Momentum");
+            return "Unavailable: " + string.Join(", ", reasons) + ".";
+        }
+
         if (player.MagicUsedThisBettingTurn >= player.MagicCardUsePerBettingTurn)
             return "Unavailable: magic cap reached this betting turn.";
+
+        if (player.MagicCardCount > 0 && !player.CanUseMagicCardNow(selectedIndex))
+        {
+            var need = player.GetMagicMomentumCost(selectedIndex);
+            if (need > 0)
+                return $"Unavailable: selected magic needs {need} Momentum (now {player.Momentum}).";
+        }
 
         return "Unavailable.";
     }
