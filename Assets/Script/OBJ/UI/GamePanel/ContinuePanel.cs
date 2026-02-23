@@ -179,7 +179,7 @@ public class ContinuePanel : BaseUI
         var playerChips = ds?.PlayerAtt?.Chips ?? ds?.PlayerSaveData?.Chips ?? 0;
         var npcChips = ds?.NpcAtt?.Chips ?? ds?.NpcSaveData?.Chips ?? 0;
         var body =
-            $"Round {roundIndex}  Chips Δ P/N: {playerDelta}/{npcDelta}  Total {playerChips}/{npcChips}";
+            $"Round {roundIndex}  Chips Delta P/N: {playerDelta}/{npcDelta}\nTotal Chips P/N: {playerChips}/{npcChips}";
         var meta =
             $"{(wp.LastBattleWasBoss ? "Boss" : "Normal")}  Stake {wp.LastBattleStake}  Power {wp.LastBattlePower}  BossPoint {pointDelta}";
         SetRoundResultTexts(title, body, meta);
@@ -205,7 +205,7 @@ public class ContinuePanel : BaseUI
 
         var top = BattleAnalyticsSystem.I?.GetLastRoundKeyLinkages(3);
         var sb = new StringBuilder();
-        sb.Append("Key Linkage x3");
+        sb.Append("Key Linkages (Top 3)");
         for (var i = 0; i < 3; i++)
         {
             sb.Append('\n').Append(i + 1).Append(". ");

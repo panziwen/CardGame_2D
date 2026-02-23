@@ -32,6 +32,8 @@ MonoBehaviour:
   BigJokerUsePerRoundLimit: 1
   SmallJokerEffectTriggerCount: 1
   BigJokerEffectTriggerCount: 2
+  SmallJokerMomentumCost: 2
+  BigJokerMomentumCost: 4
   PublicSmallJokerPerRoundLimit: 1
   PublicBigJokerPerRoundLimit: 1
   DiceInitCount: 3
@@ -40,16 +42,22 @@ MonoBehaviour:
   PublicPoolDiceMinCount: 3
   DealStartPos: {x: 910, y: 490}
   AutoSaveTime: 60
-  EnableAutoPlayForPlayer: 0
-  AutoContinueNextRound: 0
-  AutoContinueMaxRounds: 100
-  AutoContinueDelay: 0.15
+  EnableAutoPlayForPlayer: 1
+  AutoContinueNextRound: 1
+  AutoContinueMaxRounds: 300
+  AutoContinueDelay: 0.05
   EnableRoundMetricsLog: 1
+  EnableMetricsCsvExport: 1
+  MetricsCsvAppend: 1
+  MetricsCsvDirectoryName: BattleMetrics
+  MetricsCsvFilePrefix: regression_300_20260223_140612
   EnableTurnTimeoutAutoAction: 1
   TurnTimeoutSeconds: 15
   PauseTurnTimeoutWhileSettingsOpen: 1
   TurnTimeoutControlPlayerByAI: 1
   EnableTutorialGuide: 1
+  EnableVfx: 1
+  EnableTextFx: 1
   MaxChapterCount: 1
   ReturnToStartOnChapterTerminal: 1
   EnableAutoUnlockByCurrency: 1

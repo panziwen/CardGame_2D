@@ -567,7 +567,18 @@ public class GameFlow : BaseSystem
         var gapRatio = (leaderChips - Mathf.Max(0, lagger.Chips)) / (float)leaderChips;
         if (gapRatio <= 0.30f) return;
 
-        if (!lagger.TryAddLinkageTag(LinkageTagType.Guard)) return;
+        var ctx = SkillFlow.EmitSkillTiming(TriggerTiming.OnRoundStart, SkillSourceType.System, lagger?.Self, lagger?.Self?.Enemy);
+        if (ctx != null)
+        {
+            if (!ctx.AddLinkageTag(LinkageTagType.Guard)) return;
+            ctx.LinkageTriggered = true;
+            ctx.ProducedLinkageTag = LinkageTagType.Guard;
+        }
+        else
+        {
+            if (!lagger.TryAddLinkageTag(LinkageTagType.Guard)) return;
+        }
+
         Debug.Log($"[Linkage] AntiSnowball guard -> {lagger.CharacterName} (gap={gapRatio:P0})");
     }
 
@@ -692,18 +703,24 @@ public class BattleAnalyticsSystem : BaseSystem
     private int  _sumRoundSkillTriggers;
     private int  _sumRoundLinkageCount;
     private int  _sumRoundMainPot;
+    private int  _sessionLongRoundCount;
     private int  _currentRoundPlayerDelta;
     private int  _currentRoundNpcDelta;
     private bool _autoContinueQueued;
     private readonly Dictionary<string, int> _currentRoundLinkageSourceCount = new();
     private readonly Dictionary<string, int> _sessionLinkageSourceCount = new();
+    private readonly Dictionary<string, string> _currentRoundLinkageNoteBySource = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _currentRoundFailureReasonCount = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _lastRoundKeyLinkages = new();
+    private readonly List<string> _lastRoundRecapLines = new();
+    private readonly List<string> _lastRoundFailureReasons = new();
     private string _roundMetricsCsvPath = string.Empty;
     private string _sessionMetricsCsvPath = string.Empty;
     private bool _csvReady;
 
     private const int TriggerTopCount = 8;
     private const int ActionTopCount  = 8;
+    private const int LongRoundTurnActionThreshold = 24;
 
     public void Init(GameOperation gameOperation)
     {
@@ -722,6 +739,30 @@ public class BattleAnalyticsSystem : BaseSystem
         var copy = new string[count];
         for (var i = 0; i < count; i++)
             copy[i] = _lastRoundKeyLinkages[i];
+        return copy;
+    }
+
+    public IReadOnlyList<string> GetLastRoundRecapLines(int take = 3)
+    {
+        if (take <= 0 || _lastRoundRecapLines.Count == 0)
+            return Array.Empty<string>();
+
+        var count = Mathf.Min(take, _lastRoundRecapLines.Count);
+        var copy = new string[count];
+        for (var i = 0; i < count; i++)
+            copy[i] = _lastRoundRecapLines[i];
+        return copy;
+    }
+
+    public IReadOnlyList<string> GetLastRoundFailureReasons(int take = 2)
+    {
+        if (take <= 0 || _lastRoundFailureReasons.Count == 0)
+            return Array.Empty<string>();
+
+        var count = Mathf.Min(take, _lastRoundFailureReasons.Count);
+        var copy = new string[count];
+        for (var i = 0; i < count; i++)
+            copy[i] = _lastRoundFailureReasons[i];
         return copy;
     }
 
@@ -766,6 +807,8 @@ public class BattleAnalyticsSystem : BaseSystem
             _currentRoundTriggerCount.Clear();
             _currentRoundActionCount.Clear();
             _currentRoundLinkageSourceCount.Clear();
+            _currentRoundLinkageNoteBySource.Clear();
+            _currentRoundFailureReasonCount.Clear();
             IncrementCounter(_currentRoundTriggerCount, TriggerTiming.OnRoundStart);
         }
     }
@@ -777,7 +820,11 @@ public class BattleAnalyticsSystem : BaseSystem
         var linkageObserved = context.LinkageTriggered ||
                               context.ProducedLinkageTag != LinkageTagType.None ||
                               context.ConsumedLinkageTag != LinkageTagType.None;
-        if (!linkageObserved) return;
+        if (!linkageObserved)
+        {
+            TrackLinkageFailureReason(context);
+            return;
+        }
 
         if (context.LinkageTriggered)
             _currentRoundLinkageCount++;
@@ -786,26 +833,33 @@ public class BattleAnalyticsSystem : BaseSystem
         if (string.IsNullOrWhiteSpace(source)) return;
         IncrementCounter(_currentRoundLinkageSourceCount, source);
         IncrementCounter(_sessionLinkageSourceCount, source);
+        if (!_currentRoundLinkageNoteBySource.ContainsKey(source))
+        {
+            var note = NormalizeRecapNote(context.LinkageNote);
+            if (!string.IsNullOrWhiteSpace(note))
+                _currentRoundLinkageNoteBySource[source] = note;
+        }
     }
 
     private static string BuildLinkageSourceKey(SkillTriggerContext context)
     {
         if (context == null) return string.Empty;
 
-        var produced = context.ProducedLinkageTag != LinkageTagType.None
-                           ? $"+{context.ProducedLinkageTag}"
-                           : string.Empty;
-        var consumed = context.ConsumedLinkageTag != LinkageTagType.None
-                           ? $"-{context.ConsumedLinkageTag}"
-                           : string.Empty;
+        var segments = new List<string>(3);
+        if (context.ProducedLinkageTag != LinkageTagType.None)
+            segments.Add($"+{ShortTag(context.ProducedLinkageTag)}");
+        if (context.ConsumedLinkageTag != LinkageTagType.None)
+            segments.Add($"-{ShortTag(context.ConsumedLinkageTag)}");
+        if (context.MomentumDelta != 0)
+        {
+            var sign = context.MomentumDelta > 0 ? "+" : string.Empty;
+            segments.Add($"M{sign}{context.MomentumDelta}");
+        }
 
-        if (string.IsNullOrWhiteSpace(produced) && string.IsNullOrWhiteSpace(consumed))
+        if (segments.Count == 0)
             return context.SourceType.ToString();
 
-        if (!string.IsNullOrWhiteSpace(produced) && !string.IsNullOrWhiteSpace(consumed))
-            return $"{context.SourceType}:{produced}/{consumed}";
-
-        return $"{context.SourceType}:{produced}{consumed}";
+        return $"{context.SourceType}:{string.Join("/", segments)}";
     }
 
     private void OnTurnActionCompleted(CharacterAttribute actor)
@@ -841,6 +895,7 @@ public class BattleAnalyticsSystem : BaseSystem
     private static void IncrementCounter<T>(Dictionary<T, int> map, T key)
     {
         if (map == null) return;
+        if (key is null) return;
 
         if (map.TryGetValue(key, out var current))
             map[key] = current + 1;
@@ -853,7 +908,7 @@ public class BattleAnalyticsSystem : BaseSystem
         if (map == null || map.Count == 0 || take <= 0)
             return string.Empty;
 
-        var top = map.Where(p => p.Value > 0)
+        var top = map.Where(p => p.Value > 0 && p.Key is not null)
                      .OrderByDescending(p => p.Value)
                      .ThenBy(p => p.Key.ToString())
                      .Take(take)
@@ -898,8 +953,10 @@ public class BattleAnalyticsSystem : BaseSystem
         if (_currentRoundPlayerDelta > _currentRoundNpcDelta) winner = "player";
         else if (_currentRoundNpcDelta > _currentRoundPlayerDelta) winner = "npc";
 
+        var isLongRound = _currentRoundTurnActions > LongRoundTurnActionThreshold ? 1 : 0;
+
         const string header =
-            "time,round,winner,chapter,stake,power,is_boss,ai_level,player_chips,npc_chips,player_delta,npc_delta,pot,turn_actions,skill_triggers,linkage_count,linkage_sources";
+            "time,round,winner,chapter,stake,power,is_boss,ai_level,player_chips,npc_chips,player_delta,npc_delta,pot,turn_actions,skill_triggers,linkage_count,is_long_round,linkage_sources";
         var line = string.Join(",",
                                Csv(DateTime.Now.ToString("O")),
                                _sessionRoundCount.ToString(),
@@ -917,6 +974,7 @@ public class BattleAnalyticsSystem : BaseSystem
                                Mathf.Max(0, _currentRoundTurnActions).ToString(),
                                Mathf.Max(0, _currentRoundSkillTriggers).ToString(),
                                Mathf.Max(0, _currentRoundLinkageCount).ToString(),
+                               isLongRound.ToString(),
                                Csv(BuildTopCounterSummary(_currentRoundLinkageSourceCount, 3)));
 
         AppendCsvLine(_roundMetricsCsvPath, header, line, append: _gameOperation?.MetricsCsvAppend ?? true);
@@ -934,10 +992,11 @@ public class BattleAnalyticsSystem : BaseSystem
         var avgTriggers = _sumRoundSkillTriggers / (float)rounds;
         var avgLinkage = _sumRoundLinkageCount / (float)rounds;
         var avgPot = _sumRoundMainPot / (float)rounds;
+        var longRoundRate = _sessionLongRoundCount * 100f / rounds;
 
         var mp = DataStream.I?.MetaProgress;
         const string header =
-            "time,reason,rounds,player_win,npc_win,draw,player_win_rate,npc_win_rate,draw_rate,avg_actions,avg_triggers,avg_linkage,avg_pot,linkage_sources,meta_selected,meta_settled,meta_win,meta_lose,meta_draw";
+            "time,reason,rounds,player_win,npc_win,draw,player_win_rate,npc_win_rate,draw_rate,avg_actions,avg_triggers,avg_linkage,avg_pot,long_round_count,long_round_rate,linkage_sources,meta_selected,meta_settled,meta_win,meta_lose,meta_draw";
         var line = string.Join(",",
                                Csv(DateTime.Now.ToString("O")),
                                Csv(reason),
@@ -952,6 +1011,8 @@ public class BattleAnalyticsSystem : BaseSystem
                                avgTriggers.ToString("F3"),
                                avgLinkage.ToString("F3"),
                                avgPot.ToString("F3"),
+                               _sessionLongRoundCount.ToString(),
+                               longRoundRate.ToString("F2"),
                                Csv(BuildTopCounterSummary(_sessionLinkageSourceCount, 6)),
                                Mathf.Max(0, mp?.TotalTableSelected ?? 0).ToString(),
                                Mathf.Max(0, mp?.TotalTableSettled ?? 0).ToString(),
@@ -994,6 +1055,7 @@ public class BattleAnalyticsSystem : BaseSystem
     private void OnGameFlowEndRound()
     {
         ResolveRoundWinner();
+        TrackLongRoundRisk();
         CacheRoundKeyLinkages();
         _sumRoundTurnActions   += _currentRoundTurnActions;
         _sumRoundSkillTriggers += _currentRoundSkillTriggers;
@@ -1010,15 +1072,39 @@ public class BattleAnalyticsSystem : BaseSystem
     private void CacheRoundKeyLinkages()
     {
         _lastRoundKeyLinkages.Clear();
-        if (_currentRoundLinkageSourceCount.Count <= 0)
-            return;
+        _lastRoundRecapLines.Clear();
+        _lastRoundFailureReasons.Clear();
 
-        var top = _currentRoundLinkageSourceCount.Where(p => p.Value > 0)
-                                                 .OrderByDescending(p => p.Value)
-                                                 .ThenBy(p => p.Key)
-                                                 .Take(3);
-        foreach (var pair in top)
-            _lastRoundKeyLinkages.Add($"{FormatLinkageSourceForUi(pair.Key)} x{pair.Value}");
+        if (_currentRoundLinkageSourceCount.Count <= 0)
+        {
+            CacheRoundFailureReasons();
+            return;
+        }
+
+        var topLinkages = _currentRoundLinkageSourceCount.Where(p => p.Value > 0)
+                                                         .OrderByDescending(p => p.Value)
+                                                         .ThenBy(p => p.Key)
+                                                         .Take(3)
+                                                         .ToList();
+        foreach (var pair in topLinkages)
+        {
+            var source = FormatLinkageSourceForUi(pair.Key);
+            _lastRoundKeyLinkages.Add($"{source} x{pair.Value}");
+
+            _currentRoundLinkageNoteBySource.TryGetValue(pair.Key, out var note);
+            var recap = string.IsNullOrWhiteSpace(note)
+                            ? $"{source} x{pair.Value} | gain: none"
+                            : $"{source} x{pair.Value} | gain: {note}";
+            _lastRoundRecapLines.Add(recap);
+        }
+
+        CacheRoundFailureReasons();
+        if (_lastRoundFailureReasons.Count > 0)
+        {
+            var failHint = _lastRoundFailureReasons[0];
+            for (var i = 0; i < _lastRoundRecapLines.Count; i++)
+                _lastRoundRecapLines[i] += $" | fail: {failHint}";
+        }
     }
 
     private static string FormatLinkageSourceForUi(string raw)
@@ -1029,6 +1115,70 @@ public class BattleAnalyticsSystem : BaseSystem
         return raw.Replace("MagicCard", "Magic")
                   .Replace("DiceSkill", "Dice")
                   .Replace("CharacterAbility", "Character");
+    }
+
+    private static string ShortTag(LinkageTagType tag)
+    {
+        return tag switch
+        {
+            LinkageTagType.Insight => "INS",
+            LinkageTagType.Pressure => "PRS",
+            LinkageTagType.Chaos => "CHS",
+            LinkageTagType.Guard => "GRD",
+            _ => "UNK"
+        };
+    }
+
+    private static string NormalizeRecapNote(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+        var compact = raw.Replace('\n', ' ').Replace('\r', ' ').Trim();
+        if (compact.Length <= 52)
+            return compact;
+        return compact.Substring(0, 49) + "...";
+    }
+
+    private void TrackLinkageFailureReason(SkillTriggerContext context)
+    {
+        var reason = BuildLinkageFailureReason(context);
+        if (string.IsNullOrWhiteSpace(reason))
+            return;
+        IncrementCounter(_currentRoundFailureReasonCount, reason);
+    }
+
+    private static string BuildLinkageFailureReason(SkillTriggerContext context)
+    {
+        if (context == null) return string.Empty;
+
+        var note = NormalizeRecapNote(context.LinkageNote);
+        if (!string.IsNullOrWhiteSpace(note) &&
+            (note.IndexOf("miss", StringComparison.OrdinalIgnoreCase) >= 0 ||
+             note.IndexOf("need", StringComparison.OrdinalIgnoreCase) >= 0 ||
+             note.IndexOf("fail", StringComparison.OrdinalIgnoreCase) >= 0 ||
+             note.IndexOf("不足", StringComparison.OrdinalIgnoreCase) >= 0))
+            return $"{context.SourceType}:{note}";
+
+        if (context.SourceType == SkillSourceType.MagicCard &&
+            context.ConsumedLinkageTag == LinkageTagType.None &&
+            context.ProducedLinkageTag == LinkageTagType.None)
+            return "MagicCard:no matching linkage tag.";
+
+        return string.Empty;
+    }
+
+    private void CacheRoundFailureReasons()
+    {
+        _lastRoundFailureReasons.Clear();
+        if (_currentRoundFailureReasonCount.Count <= 0)
+            return;
+
+        var topFailure = _currentRoundFailureReasonCount.Where(p => p.Value > 0)
+                                                        .OrderByDescending(p => p.Value)
+                                                        .ThenBy(p => p.Key)
+                                                        .Take(2);
+        foreach (var pair in topFailure)
+            _lastRoundFailureReasons.Add($"{pair.Key} x{pair.Value}");
     }
 
     private void ResolveRoundWinner()
@@ -1067,8 +1217,22 @@ public class BattleAnalyticsSystem : BaseSystem
         sb.Append($"turnActions={_currentRoundTurnActions}, ");
         sb.Append($"skillTriggers={_currentRoundSkillTriggers}, ");
         sb.Append($"linkage={_currentRoundLinkageCount}, ");
+        sb.Append($"longRound={(IsCurrentRoundLong() ? "Y" : "N")}, ");
         sb.Append($"impact={BuildRoundImpactSummary()}");
         return sb.ToString();
+    }
+
+    private bool IsCurrentRoundLong()
+    {
+        return _currentRoundTurnActions > LongRoundTurnActionThreshold;
+    }
+
+    private void TrackLongRoundRisk()
+    {
+        if (!IsCurrentRoundLong()) return;
+        _sessionLongRoundCount++;
+        Debug.LogWarning(
+            $"[RoundMetrics] Long round risk detected: turnActions={_currentRoundTurnActions}, threshold={LongRoundTurnActionThreshold}");
     }
 
     private string BuildRoundImpactSummary()
@@ -1157,6 +1321,7 @@ public class BattleAnalyticsSystem : BaseSystem
         var avgTriggers   = _sumRoundSkillTriggers / (float)rounds;
         var avgLinkage    = _sumRoundLinkageCount  / (float)rounds;
         var avgPot        = _sumRoundMainPot       / (float)rounds;
+        var longRoundRate = _sessionLongRoundCount * 100f / rounds;
 
         var sb = new StringBuilder();
         sb.Append("[SessionMetrics] ");
@@ -1166,7 +1331,8 @@ public class BattleAnalyticsSystem : BaseSystem
         sb.Append($"avgTurnActions={avgActions:F2}, ");
         sb.Append($"avgSkillTriggers={avgTriggers:F2}, ");
         sb.Append($"avgLinkage={avgLinkage:F2}, ");
-        sb.Append($"avgMainPot={avgPot:F1}");
+        sb.Append($"avgMainPot={avgPot:F1}, ");
+        sb.Append($"longRound={_sessionLongRoundCount}/{_sessionRoundCount}({longRoundRate:F1}%)");
 
         if (_triggerCount.Count > 0)
         {
@@ -1220,4 +1386,3 @@ public class BattleAnalyticsSystem : BaseSystem
         return sb.ToString();
     }
 }
-

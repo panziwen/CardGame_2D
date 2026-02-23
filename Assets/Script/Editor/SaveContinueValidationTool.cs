@@ -13,6 +13,10 @@ public static class SaveContinueValidationTool
         var valid = BuildBaselineSnapshot();
         AssertCase("valid_baseline", valid, shouldPass: true, failures: failures);
 
+        var oldVersion = BuildLegacyStyleSnapshot();
+        AssertCase("valid_legacy_snapshot_migrates", oldVersion, shouldPass: true, failures: failures);
+        AssertPostValidationShape("legacy_snapshot_shape", oldVersion, failures);
+
         var noChallenge = BuildBaselineSnapshot();
         noChallenge.WorldProgress.HasActiveChallenge = false;
         AssertCase("invalid_no_challenge", noChallenge, shouldPass: false, failures: failures);
@@ -31,9 +35,13 @@ public static class SaveContinueValidationTool
         missingNpcTarget.WorldProgress.CurrentNpcName = string.Empty;
         AssertCase("invalid_missing_npc_target", missingNpcTarget, shouldPass: false, failures: failures);
 
+        var missingFields = BuildSnapshotWithMissingFields();
+        AssertNoThrow("missing_fields_should_not_throw", missingFields, failures);
+        AssertCase("invalid_missing_fields", missingFields, shouldPass: false, failures: failures);
+
         if (failures.Count == 0)
         {
-            Debug.Log("[SaveValidation] continue snapshot rule check passed (5/5).");
+            Debug.Log("[SaveValidation] continue snapshot rule check passed (8/8).");
             return;
         }
 
@@ -83,6 +91,95 @@ public static class SaveContinueValidationTool
         if (passed == shouldPass) return;
 
         failures.Add($"{caseName}: expected={shouldPass}, actual={passed}, reason={reason}");
+    }
+
+    private static SaveSystemClass.SaveSnapshot BuildLegacyStyleSnapshot()
+    {
+        var snapshot = BuildBaselineSnapshot();
+
+        // Simulate an old save that predates linkage and robust round fields.
+        snapshot.Version = 1;
+        snapshot.PlayerSaveData.Momentum = -3;
+        snapshot.PlayerSaveData.RoundMomentumGain = -1;
+        snapshot.PlayerSaveData.LinkageTags = null;
+
+        snapshot.NpcSaveData.Momentum = 999;
+        snapshot.NpcSaveData.RoundMomentumGain = -9;
+        snapshot.NpcSaveData.LinkageTags = new List<LinkageTagType> { LinkageTagType.None, LinkageTagType.Chaos, LinkageTagType.Chaos };
+
+        snapshot.CurGameSaveData.LastRaiseSize = 0;
+        snapshot.CurGameSaveData.LastBet = 100;
+        snapshot.CurGameSaveData.CurrentBet = 40;
+        snapshot.CurGameSaveData.SidePot = null;
+        snapshot.CurGameSaveData.SavedGameState = GameState.DealFlop;
+        snapshot.CurGameSaveData.SavedTurnPhase = TurnPhaseExternal.None;
+        snapshot.CurGameSaveData.SavedTurnActorRole = null;
+
+        return snapshot;
+    }
+
+    private static SaveSystemClass.SaveSnapshot BuildSnapshotWithMissingFields()
+    {
+        var snapshot = new SaveSystemClass.SaveSnapshot
+        {
+            Version = SaveSystemClass.SaveSnapshot.CurrentVersion,
+            CurGameSaveData = null,
+            PlayerSaveData = null,
+            NpcSaveData = null,
+            WorldProgress = new SaveSystemClass.WorldProgressSaveData
+            {
+                HasActiveChallenge = true,
+                CurrentNpcCID = "npc_case",
+                CurrentNpcName = "NpcCase"
+            },
+            MetaProgress = null,
+            GameSetting = null
+        };
+        return snapshot;
+    }
+
+    private static void AssertNoThrow(string caseName, SaveSystemClass.SaveSnapshot snapshot, List<string> failures)
+    {
+        try
+        {
+            SaveSystemSever.ValidateContinueSnapshot(snapshot, out _);
+        }
+        catch (System.Exception e)
+        {
+            failures.Add($"{caseName}: threw exception={e.GetType().Name}, message={e.Message}");
+        }
+    }
+
+    private static void AssertPostValidationShape(string caseName, SaveSystemClass.SaveSnapshot snapshot, List<string> failures)
+    {
+        if (!SaveSystemSever.ValidateContinueSnapshot(snapshot, out var reason))
+        {
+            failures.Add($"{caseName}: validate failed before shape check, reason={reason}");
+            return;
+        }
+
+        if (snapshot.Version != SaveSystemClass.SaveSnapshot.CurrentVersion)
+            failures.Add($"{caseName}: version not migrated to current ({snapshot.Version}).");
+
+        if (snapshot.PlayerSaveData == null || snapshot.NpcSaveData == null || snapshot.CurGameSaveData == null)
+        {
+            failures.Add($"{caseName}: key runtime fields are null after migration.");
+            return;
+        }
+
+        if (snapshot.PlayerSaveData.Momentum < 0 || snapshot.PlayerSaveData.Momentum > CharacterAttribute.MaxMomentum)
+            failures.Add($"{caseName}: player momentum out of range after migration.");
+        if (snapshot.NpcSaveData.Momentum < 0 || snapshot.NpcSaveData.Momentum > CharacterAttribute.MaxMomentum)
+            failures.Add($"{caseName}: npc momentum out of range after migration.");
+        if (snapshot.PlayerSaveData.RoundMomentumGain < 0 || snapshot.NpcSaveData.RoundMomentumGain < 0)
+            failures.Add($"{caseName}: round momentum gain negative after migration.");
+
+        if (snapshot.PlayerSaveData.LinkageTags == null)
+            failures.Add($"{caseName}: player linkage tags still null.");
+        if (snapshot.NpcSaveData.LinkageTags == null)
+            failures.Add($"{caseName}: npc linkage tags still null.");
+        if (snapshot.CurGameSaveData.SidePot == null)
+            failures.Add($"{caseName}: sidepot still null.");
     }
 }
 #endif

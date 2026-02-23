@@ -31,15 +31,16 @@ powershell -ExecutionPolicy Bypass -File Tools/CheckBuildWarnings.ps1 -UpdateBas
 ## 3) Static Regression Entry
 - One-click menu:
   - `Tools/CardGame/Regression/Run Static Suite (1-Click)`
+  - `Tools/CardGame/Regression/Run Static Suite + Metrics Strict Gate`
 - Script: `Assets/Script/Editor/RegressionSuiteRunner.cs`
 - Included checks:
   - Critical UI prefab binding auto-fix/validate
   - Character table prefab binding rebuild
   - Settlement edge-case self-check
-  - Continue-save snapshot rule validation
+  - Continue-save snapshot rule validation (legacy/missing-field coverage: 8 cases)
 
 ## 4) Save Version/Migration Hardening
-- Current snapshot version: `8`
+- Current snapshot version: `12`
 - Files:
   - `Assets/Script/System/SaveSystem/SaveSystemClass.cs`
   - `Assets/Script/System/SaveSystem/SaveSystemSever.cs`
@@ -56,3 +57,26 @@ powershell -ExecutionPolicy Bypass -File Tools/CheckBuildWarnings.ps1 -UpdateBas
   - compact labels to reduce overflow
   - TMP auto-size + ellipsis/wrap strategy
   - dice detail preview formatting changed to multi-line
+
+## 6) Battle Regression Gate
+- Preset menus:
+  - `Tools/CardGame/Regression/Prepare 100 Rounds`
+  - `Tools/CardGame/Regression/Prepare 300 Rounds`
+  - `Tools/CardGame/Regression/Prepare 1000 Rounds`
+- CSV analyzer menus:
+  - `Tools/CardGame/Regression/Analyze Latest CSV`
+  - `Tools/CardGame/Regression/Analyze Latest CSV (Strict Gate)`
+- Editor script:
+  - `Assets/Script/Editor/BattleRegressionReportTool.cs`
+- Preset script:
+  - `Assets/Script/Editor/BattleRegressionPresetTool.cs`
+- Optional command-line analyzer (outside Unity):
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -MetricsDir "<BattleMetricsFolder>" -Strict
+```
+- Strict gate default thresholds:
+  - rounds `>= 100`
+  - avg linkage `>= 3.0`
+  - long round rate (`is_long_round`) `<= 10%`
+  - dominant linkage source share `<= 70%`
+

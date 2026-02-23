@@ -9,7 +9,7 @@
 1. Enter `Game` scene and trigger tutorial when `MetaProgress.TutorialCompleted == false`.
 2. Stage 1: wait for player betting action and show hint near turn indicator.
 3. Stage 2: after betting action, wait for player dice action and show hint.
-4. Stage 3: after dice action, wait round end and提示 continue behavior.
+4. Stage 3: after dice action, wait round end and show continue behavior.
 5. On round end, mark completed and stop auto tutorial in later battles.
 
 ## Data Fields

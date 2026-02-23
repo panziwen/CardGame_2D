@@ -49,6 +49,18 @@ public class AISystem : BaseSystem
         EventListener();
     }
 
+    private static LinkageArchetypeType GetArchetype(Character character)
+    {
+        return character?.Attribute != null
+                   ? character.Attribute.LinkageArchetype
+                   : LinkageArchetypeType.None;
+    }
+
+    private static bool IsBehind(Character character, float ratio = 0.3f)
+    {
+        return character?.Attribute != null && character.Attribute.IsBehindByRatio(ratio);
+    }
+
     private void AIBet(Character self)
     {
         if (!TryBuildBettingContext(self, out var context))
@@ -262,6 +274,22 @@ public class AISystem : BaseSystem
         if (context.Spr > 2.0f) score += 0.08f;
         if (context.Spr < 1.0f) score -= 0.1f;
         if (context.PublicCount >= 4) score += 0.04f;
+
+        var archetype = GetArchetype(context.Self);
+        switch (archetype)
+        {
+            case LinkageArchetypeType.Burst:
+                score += 0.1f;
+                break;
+            case LinkageArchetypeType.Control:
+                score -= 0.06f;
+                break;
+            case LinkageArchetypeType.Comeback:
+                if (IsBehind(context.Self, 0.3f))
+                    score += 0.05f;
+                break;
+        }
+
         return score;
     }
 
@@ -315,6 +343,7 @@ public class AISystem : BaseSystem
         if (self?.Attribute == null || !self.Attribute.CanUseAnyJoker())
             return false;
 
+        var archetype = GetArchetype(self);
         var weakNeed     = Mathf.Clamp01((0.58f - context.HandStrength) / 0.58f);
         var pressureNeed = Mathf.Clamp01(context.ChipPressure + context.PotOdds * 0.6f);
         var lateStreet   = context.PublicCount >= 4 ? 0.1f : (context.PublicCount >= 3 ? 0.05f : 0f);
@@ -322,6 +351,12 @@ public class AISystem : BaseSystem
         var useChance = profile.JokerUseBaseChance + weakNeed * 0.35f + pressureNeed * 0.22f + lateStreet;
         if (context.HandStrength > StrongHandThreshold && context.ToCall == 0)
             useChance -= 0.15f;
+        if (archetype == LinkageArchetypeType.Burst)
+            useChance += 0.12f;
+        else if (archetype == LinkageArchetypeType.Control && self.Attribute.HasLinkageTag(LinkageTagType.Insight))
+            useChance += 0.08f;
+        else if (archetype == LinkageArchetypeType.Comeback && IsBehind(self, 0.3f))
+            useChance += 0.15f;
         useChance = Mathf.Clamp01(useChance);
 
         if (UnityEngine.Random.value > useChance)
@@ -342,7 +377,22 @@ public class AISystem : BaseSystem
         if (self?.Attribute == null) return JokerKind.None;
 
         var attr         = self.Attribute;
+        var archetype    = GetArchetype(self);
         var highPressure = context.EnemyAllIn || context.ToCall > Mathf.RoundToInt(self.Chips * 0.35f);
+
+        if (archetype == LinkageArchetypeType.Control && attr.CanUseJoker(JokerKind.Small))
+            return JokerKind.Small;
+
+        if (archetype == LinkageArchetypeType.Burst && attr.CanUseJoker(JokerKind.Big))
+            return JokerKind.Big;
+
+        if (archetype == LinkageArchetypeType.Comeback)
+        {
+            if (IsBehind(self, 0.3f) && attr.CanUseJoker(JokerKind.Big))
+                return JokerKind.Big;
+            if (attr.CanUseJoker(JokerKind.Small))
+                return JokerKind.Small;
+        }
 
         if ((context.HandStrength < WeakHandThreshold || highPressure) && attr.CanUseJoker(JokerKind.Big))
             return JokerKind.Big;
@@ -362,6 +412,7 @@ public class AISystem : BaseSystem
         if (self?.Attribute == null || !self.Attribute.CanUseMagicCardNow())
             return false;
 
+        var archetype = GetArchetype(self);
         var weakNeed   = Mathf.Clamp01((0.62f - context.HandStrength) / 0.62f);
         var callStress = Mathf.Clamp01(context.ToCall / (float)Mathf.Max(1, self.Chips));
         var lateStreet = context.PublicCount >= 3 ? 0.06f : 0f;
@@ -369,12 +420,21 @@ public class AISystem : BaseSystem
         var useChance = profile.MagicUseBaseChance + weakNeed * 0.45f + callStress * 0.25f + lateStreet;
         if (context.HandStrength > 0.82f && context.ToCall == 0)
             useChance -= 0.2f;
+        if (archetype == LinkageArchetypeType.Control && self.Attribute.HasLinkageTag(LinkageTagType.Insight))
+            useChance += 0.12f;
+        else if (archetype == LinkageArchetypeType.Burst && self.Attribute.HasLinkageTag(LinkageTagType.Pressure))
+            useChance += 0.11f;
+        else if (archetype == LinkageArchetypeType.Comeback &&
+                 (self.Attribute.HasLinkageTag(LinkageTagType.Guard) || self.Attribute.HasLinkageTag(LinkageTagType.Chaos)))
+            useChance += 0.1f;
+        if (archetype == LinkageArchetypeType.Comeback && IsBehind(self, 0.3f))
+            useChance += 0.08f;
         useChance = Mathf.Clamp01(useChance);
 
         if (UnityEngine.Random.value > useChance)
             return false;
 
-        if (self.Attribute.TryUseMagicCard())
+        if (self.Attribute.TryUseMagicCardByArchetype())
         {
             Debug.Log($"{self.CharacterName} AI({self.AILevel}) used a magic card before betting.");
             return true;
@@ -424,6 +484,7 @@ public class AISystem : BaseSystem
             return false;
 
         var attr        = self.Attribute;
+        var archetype   = GetArchetype(self);
         var publicCount = DataStream.I?.CurGameSaveData?.PublicCard?.Count ?? 0;
         var stageBonus = publicCount switch
         {
@@ -448,6 +509,19 @@ public class AISystem : BaseSystem
         if (handStrength > 0.78f)
             useScore -= 0.35f * (1f - profile.DiceRiskTolerance);
 
+        switch (archetype)
+        {
+            case LinkageArchetypeType.Control:
+                if (attr.HasLinkageTag(LinkageTagType.Insight)) useScore += 0.08f;
+                break;
+            case LinkageArchetypeType.Burst:
+                useScore += 0.07f;
+                break;
+            case LinkageArchetypeType.Comeback:
+                if (IsBehind(self, 0.3f)) useScore += 0.12f;
+                break;
+        }
+
         useScore = Mathf.Clamp01(useScore);
         return UnityEngine.Random.value < useScore;
     }
@@ -458,6 +532,7 @@ public class AISystem : BaseSystem
             return null;
 
         var attr        = self.Attribute;
+        var archetype   = GetArchetype(self);
         var chipDeficit = Mathf.Clamp01((self.Enemy.Chips - self.Chips) / (float)Mathf.Max(1, self.Enemy.Chips));
         var targetSides = Mathf.Lerp(6f, 14f, Mathf.Clamp01((1f - handStrength) * 0.65f + chipDeficit * 0.35f));
 
@@ -469,6 +544,20 @@ public class AISystem : BaseSystem
 
         if (handStrength > StrongHandThreshold)
             targetSides = Mathf.Lerp(targetSides, 6f, 0.8f);
+
+        switch (archetype)
+        {
+            case LinkageArchetypeType.Control:
+                targetSides = Mathf.Lerp(targetSides, 8f, 0.45f);
+                break;
+            case LinkageArchetypeType.Burst:
+                targetSides = Mathf.Lerp(targetSides, 14f, 0.45f);
+                break;
+            case LinkageArchetypeType.Comeback:
+                if (IsBehind(self, 0.3f))
+                    targetSides = Mathf.Lerp(targetSides, 12f, 0.35f);
+                break;
+        }
 
         targetSides = Mathf.Clamp(targetSides, 4f, 20f);
 

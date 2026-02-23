@@ -34,20 +34,30 @@ public static class BattleRegressionPresetTool
         var op = LoadGameOperation();
         if (op == null) return;
 
+        var expectedPrefixHead = $"regression_{rounds}_";
+        var reuseExistingPrefix = !string.IsNullOrWhiteSpace(op.MetricsCsvFilePrefix) &&
+                                  op.MetricsCsvFilePrefix.StartsWith(expectedPrefixHead,
+                                                                     StringComparison.OrdinalIgnoreCase);
         var runId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var prefix = reuseExistingPrefix
+                         ? op.MetricsCsvFilePrefix
+                         : $"regression_{rounds}_{runId}";
+
         op.EnableAutoPlayForPlayer = true;
         op.AutoContinueNextRound = true;
         op.AutoContinueMaxRounds = Mathf.Max(1, rounds);
         op.AutoContinueDelay = 0.05f;
         op.EnableRoundMetricsLog = true;
         op.EnableMetricsCsvExport = true;
-        op.MetricsCsvAppend = false;
+        // Regression needs full-round samples; append must stay on.
+        op.MetricsCsvAppend = true;
         op.MetricsCsvDirectoryName = "BattleMetrics";
-        op.MetricsCsvFilePrefix = $"regression_{rounds}_{runId}";
+        op.MetricsCsvFilePrefix = prefix;
 
         EditorUtility.SetDirty(op);
         AssetDatabase.SaveAssets();
-        Debug.Log($"[RegressionPreset] Prepared {rounds} rounds. Start PlayMode to run. CSV prefix={op.MetricsCsvFilePrefix}");
+        Debug.Log(
+            $"[RegressionPreset] Prepared {rounds} rounds. Start PlayMode to run. CSV prefix={op.MetricsCsvFilePrefix}{(reuseExistingPrefix ? " (resume append)" : string.Empty)}");
     }
 
     private static GameOperation LoadGameOperation()

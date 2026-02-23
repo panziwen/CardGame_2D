@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 public class TutorialFlow : BaseSystem
@@ -66,9 +66,7 @@ public class TutorialFlow : BaseSystem
         }
 
         if (_stage <= StageBettingDone && phase == TurnPhaseExternal.Dice)
-        {
             AdvanceStage(StageDiceDone, "completed-dice-action");
-        }
     }
 
     private void OnGameFlowEndRound()
@@ -83,7 +81,7 @@ public class TutorialFlow : BaseSystem
         ClearHint();
     }
 
-    private void TryActivate(string source)
+    private void TryActivate(string _)
     {
         var ds = DataStream.I;
         if (ds == null) return;
@@ -121,7 +119,7 @@ public class TutorialFlow : BaseSystem
         RefreshHint(showToast: true);
     }
 
-    private void AdvanceStage(int nextStage, string reason)
+    private void AdvanceStage(int nextStage, string _)
     {
         if (!_active) return;
         if (nextStage <= _stage) return;
@@ -143,7 +141,7 @@ public class TutorialFlow : BaseSystem
 
         var gameUi = GlobalUIManager?.gamePanel_InGame;
         if (gameUi?.BetDis != null)
-            gameUi.BetDis.PushExternalToast($"教程完成 ({reason})：后续对局不再自动引导。");
+            gameUi.BetDis.PushExternalToast($"Tutorial completed ({reason}).");
     }
 
     private void RefreshHint(bool showToast)
@@ -166,7 +164,7 @@ public class TutorialFlow : BaseSystem
         {
             gameUi.BetDis.AppendExternalTrace($"TUT: {hint}");
             if (showToast)
-                gameUi.BetDis.PushExternalToast($"教程提示：{hint}");
+                gameUi.BetDis.PushExternalToast($"Tutorial: {hint}");
         }
     }
 
@@ -182,12 +180,12 @@ public class TutorialFlow : BaseSystem
         return _stage switch
         {
             StageIntro => IsPlayerBettingTurn()
-                ? "教程 1/3：轮到你下注。点右下 Betting，先用 Check 或 Call。"
-                : "教程 1/3：先观察流程，等待轮到你下注。",
+                ? "T1/3: Open Betting, then choose Check or Call."
+                : "T1/3: Wait until betting turn comes to you.",
             StageBettingDone => IsPlayerDiceTurn()
-                ? "教程 2/3：现在点 Dice，选一个骰子后点击“使用”或“放弃”。"
-                : "教程 2/3：下注已完成，等待骰子阶段。",
-            StageDiceDone => "教程 3/3：本回合将结算。看到 Continue 可进入下一回合。",
+                ? "T2/3: Open Dice, pick one, then press Use or Cancel."
+                : "T2/3: Betting done. Wait for your dice phase.",
+            StageDiceDone => "T3/3: Round ending soon. Press Continue after result.",
             _ => string.Empty
         };
     }

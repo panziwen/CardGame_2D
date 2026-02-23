@@ -47,17 +47,28 @@ public class SkillTriggerContext
 
     public bool ConsumeLinkageTag(LinkageTagType tag, Character preferred = null)
     {
-        return ResolveLinkageOwner(preferred)?.TryConsumeLinkageTag(tag) ?? false;
+        var owner = ResolveLinkageOwner(preferred);
+        if (owner == null) return false;
+        var ok = owner.TryConsumeLinkageTag(tag);
+        if (ok)
+            ConsumedLinkageTag = tag;
+        return ok;
     }
 
     public bool TryGainMomentum(int amount, string reason = "", Character preferred = null, bool ignoreRoundCap = false)
     {
-        return ResolveLinkageOwner(preferred)?.TryGainMomentum(amount, reason, ignoreRoundCap) ?? false;
+        var ok = ResolveLinkageOwner(preferred)?.TryGainMomentum(amount, reason, ignoreRoundCap) ?? false;
+        if (ok)
+            MomentumDelta += amount;
+        return ok;
     }
 
     public bool TrySpendMomentum(int amount, string reason = "", Character preferred = null)
     {
-        return ResolveLinkageOwner(preferred)?.TrySpendMomentum(amount, reason) ?? false;
+        var ok = ResolveLinkageOwner(preferred)?.TrySpendMomentum(amount, reason) ?? false;
+        if (ok)
+            MomentumDelta -= amount;
+        return ok;
     }
 
     public static SkillTriggerContext Create(TriggerTiming timing, SkillSourceType sourceType = SkillSourceType.None,

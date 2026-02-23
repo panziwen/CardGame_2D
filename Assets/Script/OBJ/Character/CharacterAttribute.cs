@@ -18,6 +18,7 @@ public class CharacterAttribute : BaseSystem
     public  ActionType                     ActionType;
     public  Character                      Self;
     public  AILevel                        AILevel = AILevel.Junior;
+    public  LinkageArchetypeType           LinkageArchetype { get; private set; } = LinkageArchetypeType.None;
     public  CharacterData                  Data => Self?.Data;
     public  List<(Suits suit, int number)> allCardsState = new();
     public  int                            WantToBet;
@@ -93,6 +94,35 @@ public class CharacterAttribute : BaseSystem
             { "ComebackMoment", 1 },
             { "SpatialDisplacement", 2 }
         };
+    private static readonly string[] ControlArchetypeKeywords =
+    {
+        "control", "controller", "fieldcontroller", "telepathy", "limitedtelepathy", "behaviormanipulation",
+        "advancedtactics", "strategicdice", "insight", "洞察", "控场", "节奏", "读取", "预判"
+    };
+
+    private static readonly string[] BurstArchetypeKeywords =
+    {
+        "burst", "tyrant", "jokertyrant", "dicesuppression", "riskmastery", "extremegamble", "doublegain",
+        "pressure", "压制", "爆发", "高风险", "终结", "重注", "强攻"
+    };
+
+    private static readonly string[] ComebackArchetypeKeywords =
+    {
+        "comeback", "victoryrecovery", "randomevent", "chaos", "chaosredistribution", "fortuneaura",
+        "guard", "守势", "逆转", "反打", "止损", "混沌", "恢复"
+    };
+    private static readonly string[] ControlMagicPriority =
+    {
+        "Clairvoyance", "LuckyBlessing", "DivineProtection", "SpatialDisplacement"
+    };
+    private static readonly string[] BurstMagicPriority =
+    {
+        "MindLock", "MisfortuneStrikes", "CursedTouch", "SpatialDisplacement"
+    };
+    private static readonly string[] ComebackMagicPriority =
+    {
+        "ComebackMoment", "DivineProtection", "LuckyBlessing", "SpatialDisplacement"
+    };
 
     private static void MarkSaveDirty()
     {
@@ -254,6 +284,14 @@ public class CharacterAttribute : BaseSystem
         ResetLinkageForNewStreet();
     }
 
+    public bool IsBehindByRatio(float ratio = 0.3f)
+    {
+        if (Enemy == null) return false;
+        var safeRatio = Mathf.Clamp01(ratio);
+        var enemyChips = Mathf.Max(1, Enemy.Chips);
+        return Chips < enemyChips * (1f - safeRatio);
+    }
+
     // 初始化角色属性（创建角色或新游戏开始时调用）
     public void Init(CharacterData characterData, Character self, GameOperation gameOperation = null)
     {
@@ -262,6 +300,7 @@ public class CharacterAttribute : BaseSystem
         Self           = self;
         _characterData = characterData;
         CharacterName  = _characterData.f_CharacterName;
+        LinkageArchetype = ResolveLinkageArchetype(_characterData);
         HandCards.Clear();
         MagicCards.Clear();
         SelfSaveData.EnsureValid();
@@ -272,6 +311,7 @@ public class CharacterAttribute : BaseSystem
         MarkSaveDirty();
         SyncRuleConfig();
         EventListener();
+        Debug.Log($"[Linkage] {CharacterName} archetype => {LinkageArchetype}");
         Debug.Log($"{Self.CType.ToString()},角色属性初始化完毕");
         Debug.Log($"角色名字:{characterData.f_CharacterName}");
         Debug.Log($"角色资产:{characterData.f_Chips}");
@@ -285,6 +325,7 @@ public class CharacterAttribute : BaseSystem
         if (characterSaveData != null)
         {
             characterSaveData.EnsureValid();
+            LinkageArchetype = ResolveLinkageArchetype(Self?.Data);
             ActionType    = characterSaveData.ActionType;
             HasActed      = characterSaveData.HasActed;
             HasUsedDice   = characterSaveData.HasUsedDice;
@@ -449,6 +490,13 @@ public class CharacterAttribute : BaseSystem
         return true;
     }
 
+    public bool TryUseMagicCardByArchetype()
+    {
+        var index = SelectBestMagicCardIndexByArchetype();
+        if (index < 0) return false;
+        return TryUseMagicCard(index);
+    }
+
     public bool CanUseMagicCardNow(int index = -1)
     {
         if (Self == null) return false;
@@ -520,6 +568,66 @@ public class CharacterAttribute : BaseSystem
         return min == int.MaxValue ? 0 : min;
     }
 
+    public int SelectBestMagicCardIndexByArchetype()
+    {
+        if (!CanUseMagicCardNow()) return -1;
+        if (MagicCards == null || MagicCards.Count == 0) return -1;
+
+        var hasInsight  = HasLinkageTag(LinkageTagType.Insight);
+        var hasPressure = HasLinkageTag(LinkageTagType.Pressure);
+        var hasChaos    = HasLinkageTag(LinkageTagType.Chaos);
+        var hasGuard    = HasLinkageTag(LinkageTagType.Guard);
+        var behind      = IsBehindByRatio(0.3f);
+        var currentMomentum = Momentum;
+
+        var bestIndex = -1;
+        var bestScore = float.NegativeInfinity;
+
+        for (var i = 0; i < MagicCards.Count; i++)
+        {
+            if (!CanUseMagicCardNow(i)) continue;
+            var skill = MagicCards[i];
+            if (skill == null) continue;
+
+            var skillName = skill.f_SkillName ?? string.Empty;
+            var cost = GetMagicMomentumCost(skill);
+            var score = 1f;
+
+            if (IsPreferredMagicForArchetype(skillName, LinkageArchetype))
+                score += 2.2f;
+
+            score += ScoreMagicTagSynergy(skillName, hasInsight, hasPressure, hasChaos, hasGuard);
+
+            if (LinkageArchetype == LinkageArchetypeType.Comeback && behind)
+            {
+                if (ContainsAnyKeyword(skillName, ComebackMagicPriority))
+                    score += 1.2f;
+                if (hasGuard && string.Equals(skillName, "ComebackMoment", StringComparison.OrdinalIgnoreCase))
+                    score += 0.8f;
+            }
+
+            if (currentMomentum <= 2)
+                score += Mathf.Clamp(2 - cost, -1f, 1f) * 0.35f;
+            else
+                score += Mathf.Clamp(4 - cost, -2f, 2f) * 0.12f;
+
+            // Deterministic tiebreaker: avoid random card picks between equal-score cards.
+            score += (MagicCards.Count - i) * 0.001f;
+
+            if (score <= bestScore) continue;
+            bestScore = score;
+            bestIndex = i;
+        }
+
+        if (bestIndex >= 0) return bestIndex;
+
+        for (var i = 0; i < MagicCards.Count; i++)
+            if (CanUseMagicCardNow(i))
+                return i;
+
+        return -1;
+    }
+
     private bool HasEnoughMomentumForMagicCard(SkillData skillData)
     {
         if (skillData == null) return false;
@@ -581,7 +689,7 @@ public class CharacterAttribute : BaseSystem
             return false;
         }
 
-        if (ExecuteJokerCard(kindToUse) == false)
+        if (ExecuteJokerCard(kindToUse, momentumCost) == false)
         {
             RestoreJokerAfterFailedUse(kindToUse);
             RefundJokerMomentum(momentumCost);
@@ -718,7 +826,7 @@ public class CharacterAttribute : BaseSystem
         }
     }
 
-    private bool ExecuteJokerCard(JokerKind kind)
+    private bool ExecuteJokerCard(JokerKind kind, int spentMomentum = 0)
     {
         if (Self == null) return false;
         var magicPool = DataStream.I?.GetUnlockedMagicSkillPool();
@@ -730,6 +838,11 @@ public class CharacterAttribute : BaseSystem
         SkillFlow.EmitCardPlayStart(CardType.Joker, Self, targetCharacter: Self.Enemy, jokerKind: kind);
         var jokerContext = SkillFlow.EmitCardSpecificTiming(CardType.Joker, Self, targetCharacter: Self.Enemy,
                                                             jokerKind: kind);
+
+        if (jokerContext != null && spentMomentum > 0)
+            jokerContext.MomentumDelta -= spentMomentum;
+
+        ApplyArchetypeJokerBonus(kind, ref triggerCount, jokerContext);
 
         var executedCount = 0;
         for (var i = 0; i < triggerCount; i++)
@@ -758,12 +871,178 @@ public class CharacterAttribute : BaseSystem
         return true;
     }
 
+    private void ApplyArchetypeJokerBonus(JokerKind kind, ref int triggerCount, SkillTriggerContext context)
+    {
+        if (kind == JokerKind.None) return;
+
+        switch (LinkageArchetype)
+        {
+            case LinkageArchetypeType.Control when kind == JokerKind.Small:
+                if (!TryConsumeLinkageTag(LinkageTagType.Insight)) return;
+                MarkContextConsumedTag(context, LinkageTagType.Insight);
+                if (TryAddLinkageTag(LinkageTagType.Guard))
+                    MarkContextProducedTag(context, LinkageTagType.Guard);
+                if (TryGainMomentum(1, "ControlSmallJoker", ignoreRoundCap: true))
+                    MarkContextMomentumDelta(context, 1);
+                AppendContextLinkageNote(context, "Control Joker: INS -> GRD (+1M).");
+                return;
+            case LinkageArchetypeType.Burst when kind == JokerKind.Big:
+                if (!TryConsumeLinkageTag(LinkageTagType.Pressure)) return;
+                MarkContextConsumedTag(context, LinkageTagType.Pressure);
+                triggerCount = Mathf.Min(triggerCount + 1, BigJokerEffectTriggerCount + 1);
+                AppendContextLinkageNote(context, "Burst Joker: PRS boosts +1 trigger.");
+                return;
+            case LinkageArchetypeType.Comeback:
+                if (!IsBehindByRatio(0.3f)) return;
+                var consumed = LinkageTagType.None;
+                if (TryConsumeLinkageTag(LinkageTagType.Guard))
+                    consumed = LinkageTagType.Guard;
+                else if (TryConsumeLinkageTag(LinkageTagType.Chaos))
+                    consumed = LinkageTagType.Chaos;
+
+                if (consumed == LinkageTagType.None) return;
+                MarkContextConsumedTag(context, consumed);
+                if (TryGainMomentum(1, "ComebackJoker", ignoreRoundCap: true))
+                    MarkContextMomentumDelta(context, 1);
+                if (TryAddLinkageTag(LinkageTagType.Guard))
+                    MarkContextProducedTag(context, LinkageTagType.Guard);
+                AppendContextLinkageNote(context, $"Comeback Joker: {consumed} stabilizes (+1M, GRD).");
+                return;
+            default:
+                return;
+        }
+    }
+
+    private static void MarkContextConsumedTag(SkillTriggerContext context, LinkageTagType tag)
+    {
+        if (context == null || tag == LinkageTagType.None) return;
+        context.LinkageTriggered = true;
+        if (context.ConsumedLinkageTag == LinkageTagType.None)
+            context.ConsumedLinkageTag = tag;
+    }
+
+    private static void MarkContextProducedTag(SkillTriggerContext context, LinkageTagType tag)
+    {
+        if (context == null || tag == LinkageTagType.None) return;
+        context.LinkageTriggered = true;
+        if (context.ProducedLinkageTag == LinkageTagType.None)
+            context.ProducedLinkageTag = tag;
+    }
+
+    private static void MarkContextMomentumDelta(SkillTriggerContext context, int delta)
+    {
+        if (context == null || delta == 0) return;
+        context.LinkageTriggered = true;
+        context.MomentumDelta += delta;
+    }
+
+    private static void AppendContextLinkageNote(SkillTriggerContext context, string note)
+    {
+        if (context == null || string.IsNullOrWhiteSpace(note)) return;
+        context.LinkageTriggered = true;
+        if (string.IsNullOrWhiteSpace(context.LinkageNote))
+        {
+            context.LinkageNote = note.Trim();
+            return;
+        }
+
+        context.LinkageNote += $" | {note.Trim()}";
+    }
+
     private static bool IsInBettingState(GameState state)
     {
         return state is GameState.PreFlopBetting
             or GameState.FlopBetting
             or GameState.TurnBetting
             or GameState.RiverBetting;
+    }
+
+    private static LinkageArchetypeType ResolveLinkageArchetype(CharacterData data)
+    {
+        if (data == null) return LinkageArchetypeType.None;
+
+        var source = $"{data.f_PositiveEffect} {data.f_CharacterName} {data.f_Dis} {data.f_CID}";
+        source = source.ToLowerInvariant();
+
+        if (ContainsAnyKeyword(source, ControlArchetypeKeywords))
+            return LinkageArchetypeType.Control;
+        if (ContainsAnyKeyword(source, BurstArchetypeKeywords))
+            return LinkageArchetypeType.Burst;
+        if (ContainsAnyKeyword(source, ComebackArchetypeKeywords))
+            return LinkageArchetypeType.Comeback;
+
+        var seed = string.IsNullOrWhiteSpace(data.f_CID) ? data.f_CharacterName : data.f_CID;
+        var hash = StableHash(seed);
+        var bucket = Mathf.Abs(hash % 3);
+        return bucket switch
+        {
+            0 => LinkageArchetypeType.Control,
+            1 => LinkageArchetypeType.Burst,
+            _ => LinkageArchetypeType.Comeback
+        };
+    }
+
+    private static bool ContainsAnyKeyword(string source, IEnumerable<string> keys)
+    {
+        if (string.IsNullOrWhiteSpace(source) || keys == null) return false;
+        foreach (var key in keys)
+        {
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            if (source.Contains(key.ToLowerInvariant()))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsPreferredMagicForArchetype(string skillName, LinkageArchetypeType archetype)
+    {
+        if (string.IsNullOrWhiteSpace(skillName)) return false;
+        return archetype switch
+        {
+            LinkageArchetypeType.Control => ContainsAnyKeyword(skillName, ControlMagicPriority),
+            LinkageArchetypeType.Burst => ContainsAnyKeyword(skillName, BurstMagicPriority),
+            LinkageArchetypeType.Comeback => ContainsAnyKeyword(skillName, ComebackMagicPriority),
+            _ => false
+        };
+    }
+
+    private static float ScoreMagicTagSynergy(string skillName, bool hasInsight, bool hasPressure, bool hasChaos,
+                                              bool hasGuard)
+    {
+        if (string.IsNullOrWhiteSpace(skillName)) return 0f;
+
+        var score = 0f;
+        if (hasInsight && (string.Equals(skillName, "Clairvoyance", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(skillName, "LuckyBlessing", StringComparison.OrdinalIgnoreCase)))
+            score += 1.25f;
+
+        if (hasPressure && (string.Equals(skillName, "MindLock", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(skillName, "SpatialDisplacement", StringComparison.OrdinalIgnoreCase)))
+            score += 1.15f;
+
+        if (hasChaos && (string.Equals(skillName, "CursedTouch", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(skillName, "MisfortuneStrikes", StringComparison.OrdinalIgnoreCase)))
+            score += 1.15f;
+
+        if (hasGuard && (string.Equals(skillName, "DivineProtection", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(skillName, "ComebackMoment", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(skillName, "SpatialDisplacement", StringComparison.OrdinalIgnoreCase)))
+            score += 1.2f;
+
+        return score;
+    }
+
+    private static int StableHash(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return 0;
+        unchecked
+        {
+            var hash = 17;
+            for (var i = 0; i < text.Length; i++)
+                hash = hash * 31 + text[i];
+            return hash;
+        }
     }
 
     private void SyncRuleConfig()
@@ -879,6 +1158,8 @@ public class CharacterAttribute : BaseSystem
                                            : "Linkage miss: no tag to consume";
         }
 
+        ApplyArchetypeMagicBonus(linkageTriggered, consumedTag, magicContext);
+
         if (!linkageTriggered)
             GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast("Linkage miss: no tag to consume.");
 
@@ -893,6 +1174,38 @@ public class CharacterAttribute : BaseSystem
         {
             Debug.LogWarning($"{CharacterName} 使用魔法卡异常: {e.Message}");
             return false;
+        }
+    }
+
+    private void ApplyArchetypeMagicBonus(bool linkageTriggered, LinkageTagType consumedTag, SkillTriggerContext context)
+    {
+        if (!linkageTriggered) return;
+
+        switch (LinkageArchetype)
+        {
+            case LinkageArchetypeType.Control when consumedTag == LinkageTagType.Insight:
+                if (TryAddLinkageTag(LinkageTagType.Insight))
+                    MarkContextProducedTag(context, LinkageTagType.Insight);
+                if (TryGainMomentum(1, "ControlMagic", ignoreRoundCap: true))
+                    MarkContextMomentumDelta(context, 1);
+                AppendContextLinkageNote(context, "Control chain: INS retained (+1M).");
+                return;
+            case LinkageArchetypeType.Burst when consumedTag == LinkageTagType.Pressure:
+                if (TryAddLinkageTag(LinkageTagType.Pressure))
+                    MarkContextProducedTag(context, LinkageTagType.Pressure);
+                NextDiceBonus += 1;
+                AppendContextLinkageNote(context, "Burst chain: PRS retained, next dice +1.");
+                return;
+            case LinkageArchetypeType.Comeback when (consumedTag == LinkageTagType.Guard || consumedTag == LinkageTagType.Chaos):
+                if (!IsBehindByRatio(0.3f)) return;
+                if (TryGainMomentum(1, "ComebackMagic", ignoreRoundCap: true))
+                    MarkContextMomentumDelta(context, 1);
+                if (TryAddLinkageTag(LinkageTagType.Guard))
+                    MarkContextProducedTag(context, LinkageTagType.Guard);
+                AppendContextLinkageNote(context, "Comeback chain: stabilize with GRD (+1M).");
+                return;
+            default:
+                return;
         }
     }
 

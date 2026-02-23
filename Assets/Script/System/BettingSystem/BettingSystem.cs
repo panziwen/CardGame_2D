@@ -195,11 +195,13 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
+        var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
         character.HasActed = true;
         character.ActionType = ActionType.Check;
-        character.Attribute.TryGainMomentum(1, "Check");
-        character.Attribute.TryAddLinkageTag(LinkageTagType.Guard);
+        ctx?.TryGainMomentum(1, "Check");
+        ctx?.AddLinkageTag(LinkageTagType.Guard);
+        if (character.Attribute.LinkageArchetype == LinkageArchetypeType.Control)
+            ctx?.AddLinkageTag(LinkageTagType.Insight);
         LogAction(character, ActionType.Check, $"toCall={toCall}");
         CompleteBettingAction(character);
     }
@@ -233,7 +235,7 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
+        var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
         var intended  = diff;
         var actualBet = Math.Min(intended, character.Chips);
 
@@ -250,8 +252,13 @@ public class BettingSystem : BaseSystem
 
         character.HasActed   = true;
         character.ActionType = character.Chips == 0 ? ActionType.AllIn : ActionType.Call;
-        character.Attribute.TryGainMomentum(1, "Call");
-        character.Attribute.TryAddLinkageTag(LinkageTagType.Guard);
+        ctx?.TryGainMomentum(1, "Call");
+        ctx?.AddLinkageTag(LinkageTagType.Guard);
+        if (character.Attribute.LinkageArchetype == LinkageArchetypeType.Control)
+            ctx?.AddLinkageTag(LinkageTagType.Insight);
+        if (character.Attribute.LinkageArchetype == LinkageArchetypeType.Comeback &&
+            character.Attribute.IsBehindByRatio(0.3f))
+            ctx?.TryGainMomentum(1, "ComebackCall", ignoreRoundCap: true);
         if (character.ActionType == ActionType.AllIn)
         {
             GlobalEventCenter.AllIn.Invoke();
@@ -303,7 +310,7 @@ public class BettingSystem : BaseSystem
 
         if (totalToBet > 0)
         {
-            EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
+            var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
             var actualBet = Math.Min(totalToBet, character.Chips);
             LogAction(character, ActionType.Raise,
                       $"attempt totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
@@ -330,8 +337,20 @@ public class BettingSystem : BaseSystem
             character.HasActed   = true;
             if (increasedRoundBet)
             {
-                character.Attribute.TryGainMomentum(1, "Raise");
-                character.Attribute.TryAddLinkageTag(LinkageTagType.Pressure);
+                ctx?.TryGainMomentum(1, "Raise");
+                ctx?.AddLinkageTag(LinkageTagType.Pressure);
+                switch (character.Attribute.LinkageArchetype)
+                {
+                    case LinkageArchetypeType.Burst:
+                        ctx?.TryGainMomentum(1, "BurstRaise", ignoreRoundCap: true);
+                        break;
+                    case LinkageArchetypeType.Control:
+                        ctx?.AddLinkageTag(LinkageTagType.Insight);
+                        break;
+                    case LinkageArchetypeType.Comeback when character.Attribute.IsBehindByRatio(0.3f):
+                        ctx?.AddLinkageTag(LinkageTagType.Guard);
+                        break;
+                }
             }
 
             // 仅在本轮最高下注被抬高时，才要求对手重新行动
@@ -560,9 +579,9 @@ public class BettingSystem : BaseSystem
         GlobalEventCenter.BettingSystemAllIn.AddListener(AllIn);
     }
 
-    private void EmitBettingSkillTiming(Character character, TriggerTiming timing, ActionType actionType)
+    private SkillTriggerContext EmitBettingSkillTiming(Character character, TriggerTiming timing, ActionType actionType)
     {
-        if (character == null) return;
-        SkillFlow.EmitSkillTiming(timing, SkillSourceType.Betting, character, character.Enemy, bettingAction: actionType);
+        if (character == null) return null;
+        return SkillFlow.EmitSkillTiming(timing, SkillSourceType.Betting, character, character.Enemy, bettingAction: actionType);
     }
 }

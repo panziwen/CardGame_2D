@@ -18,6 +18,7 @@ public class GameSceneInterfaceInGame : BaseUI
     [SerializeField] private TMP_Text turnPhaseText;
     [SerializeField] private TMP_Text turnActorText;
     [SerializeField] private TMP_Text turnHintSummaryText;
+    [SerializeField] private TMP_Text tutorialHintText;
     [SerializeField] private TMP_Text turnTimeoutText;
     [SerializeField] private Vector2  turnIndicatorAnchoredPosition = new(-300f, -2f);
     [SerializeField] private Vector2  turnIndicatorSize             = new(420f, 52f);
@@ -376,11 +377,11 @@ public class GameSceneInterfaceInGame : BaseUI
 
         if (compactTurnIndicator)
         {
-            var payload = $"{street} | {phaseLabel} | {actor}";
-            var compactLinkage = BuildCompactLinkageSummary(actorAtt);
-            if (!string.IsNullOrWhiteSpace(compactLinkage))
-                payload += $" | {compactLinkage}";
-            var compactHint = hasExternalHint ? _externalTurnHint : BuildCompactActionHint(ds, phase, actorAtt);
+            var payload = BuildCompactPhasePayload(street, phaseLabel, actor, actorAtt);
+            var compactHint = BuildCompactActionHint(ds, phase, actorAtt);
+            var inlineTutorialHint = hasExternalHint && tutorialHintText == null;
+            if (inlineTutorialHint)
+                compactHint = _externalTurnHint;
             changed = !string.Equals(_lastTurnIndicatorPayload, payload, System.StringComparison.Ordinal);
             _lastTurnIndicatorPayload = payload;
             if (turnPhaseText != null)
@@ -394,7 +395,8 @@ public class GameSceneInterfaceInGame : BaseUI
             }
             if (turnHintSummaryText != null)
             {
-                if (!string.IsNullOrWhiteSpace(compactHint))
+                var showCompactHint = !string.IsNullOrWhiteSpace(compactHint) && (!hasExternalHint || inlineTutorialHint);
+                if (showCompactHint)
                 {
                     turnHintSummaryText.gameObject.SetActive(true);
                     turnHintSummaryText.text = compactHint;
@@ -421,7 +423,7 @@ public class GameSceneInterfaceInGame : BaseUI
         }
         else
         {
-            var payload = $"Street: {street} | Phase: {phaseLabel} | Actor: {actor} | State: {stateLabel}";
+            var payload = ClampSingleLine($"Street: {street} | Phase: {phaseLabel} | Actor: {actor} | State: {stateLabel}", 80);
             changed = !string.Equals(_lastTurnIndicatorPayload, payload, System.StringComparison.Ordinal);
             _lastTurnIndicatorPayload = payload;
             if (turnPhaseText != null)
@@ -438,7 +440,7 @@ public class GameSceneInterfaceInGame : BaseUI
             }
 
             var hasSplitHints = turnPhaseText != null && turnActorText != null;
-            if (hasExternalHint && turnHintSummaryText != null)
+            if (hasExternalHint && tutorialHintText == null && turnHintSummaryText != null)
             {
                 turnHintSummaryText.gameObject.SetActive(true);
                 turnHintSummaryText.text = _externalTurnHint;
@@ -460,6 +462,8 @@ public class GameSceneInterfaceInGame : BaseUI
             }
         }
 
+        RefreshTutorialHint(hasExternalHint);
+
         if (changed)
         {
             PlayTurnPhaseTextFeedback();
@@ -470,6 +474,23 @@ public class GameSceneInterfaceInGame : BaseUI
 
         UpdateTurnIndicatorVisibility(state, phase);
         BetDis?.ApplyPhaseVisibility(state, phase);
+    }
+
+    private void RefreshTutorialHint(bool hasExternalHint)
+    {
+        if (tutorialHintText == null)
+            return;
+
+        if (hasExternalHint)
+        {
+            tutorialHintText.gameObject.SetActive(true);
+            tutorialHintText.text = _externalTurnHint;
+            tutorialHintText.raycastTarget = false;
+        }
+        else if (tutorialHintText.gameObject.activeSelf)
+        {
+            tutorialHintText.gameObject.SetActive(false);
+        }
     }
 
     private void RefreshTurnTimeoutIndicator()
@@ -644,6 +665,8 @@ public class GameSceneInterfaceInGame : BaseUI
 
         if (turnTimeoutText != null)
             turnTimeoutText.raycastTarget = false;
+        if (tutorialHintText != null)
+            tutorialHintText.raycastTarget = false;
 
         if (magicRuleText == null && magicReasonText == null && magicSummaryText == null)
         {
@@ -940,6 +963,16 @@ public class GameSceneInterfaceInGame : BaseUI
         };
     }
 
+    private static string BuildCompactPhasePayload(string street, string phaseLabel, string actor, CharacterAttribute actorAtt)
+    {
+        var safeActor = ClampSingleLine(actor, 14);
+        var payload = $"{street} | {phaseLabel} | {safeActor}";
+        var compactLinkage = BuildCompactLinkageSummary(actorAtt);
+        if (!string.IsNullOrWhiteSpace(compactLinkage))
+            payload += $" | {compactLinkage}";
+        return ClampSingleLine(payload, 56);
+    }
+
     private static string BuildCompactLinkageSummary(CharacterAttribute actorAtt)
     {
         if (actorAtt == null) return string.Empty;
@@ -985,5 +1018,17 @@ public class GameSceneInterfaceInGame : BaseUI
             LinkageTagType.Guard => "GRD",
             _ => "-"
         };
+    }
+
+    private static string ClampSingleLine(string value, int maxChars)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var normalized = value.Replace('\n', ' ').Replace('\r', ' ').Trim();
+        var safeMax = Mathf.Max(8, maxChars);
+        if (normalized.Length <= safeMax)
+            return normalized;
+        return normalized.Substring(0, safeMax - 3) + "...";
     }
 }

@@ -287,6 +287,21 @@ public class BetDis : BaseUI
         var line =
             $"END:{player.CharacterName}/{npc.CharacterName} chips={player.Chips}/{npc.Chips} contrib={player.RoundContribution}/{npc.RoundContribution} pot={pot}";
         AppendTraceLine(line);
+
+        var analytics = BattleAnalyticsSystem.I;
+        if (analytics == null) return;
+
+        var recap = analytics.GetLastRoundRecapLines(3);
+        if (recap.Count > 0)
+        {
+            AppendTraceLine("RECAP: Top 3 linkages");
+            for (var i = 0; i < recap.Count; i++)
+                AppendTraceLine($"RECAP#{i + 1}: {recap[i]}");
+        }
+
+        var failures = analytics.GetLastRoundFailureReasons(2);
+        for (var i = 0; i < failures.Count; i++)
+            AppendTraceLine($"RECAP_FAIL#{i + 1}: {failures[i]}");
     }
 
     private void AppendSkillTrace(string stage, SkillTriggerContext context)
@@ -436,7 +451,7 @@ public class BetDis : BaseUI
             parts.Add($"M:{sign}{context.MomentumDelta}");
         }
 
-        if (!context.LinkageTriggered && !string.IsNullOrWhiteSpace(context.LinkageNote))
+        if (!string.IsNullOrWhiteSpace(context.LinkageNote))
             parts.Add(context.LinkageNote);
 
         return parts.Count == 0 ? string.Empty : string.Join(" ", parts);
@@ -694,4 +709,3 @@ public class BetDis : BaseUI
         }
     }
 }
-

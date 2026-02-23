@@ -1,0 +1,849 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+public static class BattleRegressionReportTool
+{
+    private const string GameOperationAssetPath = "Assets/Resources/DataSet/GameOperation.asset";
+    private const string DefaultMetricsDirectoryName = "BattleMetrics";
+    private const string MatrixReportDirectory = "Docs/Regression";
+    private const string MatrixPattern100 = "regression_100_*_round.csv";
+    private const string MatrixPattern300 = "regression_300_*_round.csv";
+    private const int    MinRoundsForStrictGate = 100;
+    private const float  MinAvgLinkageCount = 3f;
+    private const float  MaxLongRoundRatePercent = 10f;
+    private const float  MaxLinkageDominanceRatePercent = 70f;
+
+    [MenuItem("Tools/CardGame/Regression/Analyze Latest CSV")]
+    public static void AnalyzeLatest()
+    {
+        AnalyzeLatestInternal(strictGate: false);
+    }
+
+    [MenuItem("Tools/CardGame/Regression/Analyze Latest CSV (Strict Gate)")]
+    public static void AnalyzeLatestStrict()
+    {
+        AnalyzeLatestInternal(strictGate: true);
+    }
+
+    // Batchmode entry point.
+    public static void AnalyzeLatestBatch()
+    {
+        if (!AnalyzeLatestInternal(strictGate: true))
+            throw new Exception("[RegressionReport] Strict gate failed.");
+    }
+
+    [MenuItem("Tools/CardGame/Regression/Analyze Matrix 100+300")]
+    public static void AnalyzeMatrix()
+    {
+        AnalyzeMatrixInternal(strictGate: false);
+    }
+
+    [MenuItem("Tools/CardGame/Regression/Analyze Matrix 100+300 (Strict Gate)")]
+    public static void AnalyzeMatrixStrict()
+    {
+        AnalyzeMatrixInternal(strictGate: true);
+    }
+
+    [MenuItem("Tools/CardGame/Regression/Apply First-Pass AI Tuning (Dry Run)")]
+    public static void ApplyFirstPassAiTuningDryRun()
+    {
+        ApplyFirstPassAiTuning(applyChanges: false);
+    }
+
+    [MenuItem("Tools/CardGame/Regression/Apply First-Pass AI Tuning")]
+    public static void ApplyFirstPassAiTuningMenu()
+    {
+        ApplyFirstPassAiTuning(applyChanges: true);
+    }
+
+    // Batchmode entry point.
+    public static void AnalyzeMatrixBatch()
+    {
+        if (!AnalyzeMatrixInternal(strictGate: true))
+            throw new Exception("[RegressionReport] Matrix strict gate failed.");
+    }
+
+    // Batchmode entry point.
+    public static void ApplyFirstPassAiTuningBatch()
+    {
+        if (!ApplyFirstPassAiTuning(applyChanges: true))
+            throw new Exception("[RegressionReport] Apply first-pass AI tuning failed.");
+    }
+
+    private static bool AnalyzeLatestInternal(bool strictGate)
+    {
+        if (!TryFindLatestRoundCsv(out var roundCsvPath, out var sessionCsvPath))
+        {
+            Debug.LogError("[RegressionReport] No *_round.csv found under persistent metrics folder.");
+            return false;
+        }
+
+        if (!TryBuildSummary(roundCsvPath, sessionCsvPath, out var summary))
+            return false;
+        LogSummary(summary);
+
+        if (!strictGate) return true;
+
+        if (EvaluateStrictGate(summary, out var failReasons))
+        {
+            Debug.Log("[RegressionReport] Strict gate passed.");
+            return true;
+        }
+
+        Debug.LogError("[RegressionReport] Strict gate failed:\n- " + string.Join("\n- ", failReasons));
+        return false;
+    }
+
+    private static bool AnalyzeMatrixInternal(bool strictGate)
+    {
+        var metricsDirectory = ResolveMetricsDirectory();
+        if (!Directory.Exists(metricsDirectory))
+        {
+            Debug.LogError($"[RegressionReport] Metrics directory not found: {metricsDirectory}");
+            return false;
+        }
+
+        var entries = new List<RegressionMatrixEntry>();
+        if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern100, out var round100, out var session100) &&
+            TryBuildSummary(round100, session100, out var summary100))
+        {
+            entries.Add(BuildMatrixEntry("R100", summary100));
+        }
+
+        if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern300, out var round300, out var session300) &&
+            TryBuildSummary(round300, session300, out var summary300))
+        {
+            entries.Add(BuildMatrixEntry("R300", summary300));
+        }
+
+        if (entries.Count == 0)
+        {
+            Debug.LogError(
+                $"[RegressionReport] Matrix analyze failed: no '{MatrixPattern100}' or '{MatrixPattern300}' found in {metricsDirectory}");
+            return false;
+        }
+
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            LogSummary(entry.Summary);
+            if (entry.StrictPassed)
+                Debug.Log($"[RegressionReport] {entry.Label} strict gate passed.");
+            else
+                Debug.LogWarning($"[RegressionReport] {entry.Label} strict gate failed: {string.Join("; ", entry.FailReasons)}");
+        }
+
+        var reportPath = WriteMatrixReport(metricsDirectory, entries, strictGate);
+        if (!string.IsNullOrWhiteSpace(reportPath))
+            Debug.Log($"[RegressionReport] Matrix report written: {reportPath}");
+
+        if (!strictGate) return true;
+
+        var failed = entries.Where(e => !e.StrictPassed).ToList();
+        if (failed.Count <= 0) return true;
+
+        var reasons = failed.Select(e => $"{e.Label}: {string.Join(" | ", e.FailReasons)}");
+        Debug.LogError("[RegressionReport] Matrix strict gate failed:\n- " + string.Join("\n- ", reasons));
+        return false;
+    }
+
+    private static bool ApplyFirstPassAiTuning(bool applyChanges)
+    {
+        if (!TryCollectMatrixSummaries(out var summaries, out var metricsDirectory))
+            return false;
+
+        var avgLinkage = summaries.Average(s => s.AvgLinkageCount);
+        var avgLongRoundRate = summaries.Average(s => s.LongRoundRatePercent);
+        var avgDominanceRate = summaries.Average(s => s.DominantLinkageRatePercent);
+
+        var magicDelta = 0f;
+        var diceDelta = 0f;
+        var aggressionDelta = 0f;
+        var allInThresholdDelta = 0f;
+        var jitterDelta = 0f;
+
+        if (avgLinkage < MinAvgLinkageCount)
+        {
+            var deficit = MinAvgLinkageCount - avgLinkage;
+            magicDelta = Mathf.Clamp(0.02f + deficit * 0.03f, 0f, 0.08f);
+            diceDelta = Mathf.Clamp(0.02f + deficit * 0.02f, 0f, 0.06f);
+        }
+
+        if (avgLongRoundRate > MaxLongRoundRatePercent)
+        {
+            var overflow = avgLongRoundRate - MaxLongRoundRatePercent;
+            aggressionDelta = Mathf.Clamp(0.02f + overflow * 0.002f, 0f, 0.10f);
+            allInThresholdDelta = -Mathf.Clamp(0.02f + overflow * 0.002f, 0f, 0.10f);
+        }
+
+        if (avgDominanceRate > MaxLinkageDominanceRatePercent)
+        {
+            var overflow = avgDominanceRate - MaxLinkageDominanceRatePercent;
+            jitterDelta = Mathf.Clamp(0.01f + overflow * 0.002f, 0f, 0.08f);
+        }
+
+        if (Mathf.Abs(magicDelta) <= Mathf.Epsilon &&
+            Mathf.Abs(diceDelta) <= Mathf.Epsilon &&
+            Mathf.Abs(aggressionDelta) <= Mathf.Epsilon &&
+            Mathf.Abs(allInThresholdDelta) <= Mathf.Epsilon &&
+            Mathf.Abs(jitterDelta) <= Mathf.Epsilon)
+        {
+            Debug.Log("[RegressionReport] First-pass AI tuning: no update required by current matrix stats.");
+            return true;
+        }
+
+        var op = AssetDatabase.LoadAssetAtPath<GameOperation>(GameOperationAssetPath);
+        if (op == null)
+        {
+            Debug.LogError($"[RegressionReport] Missing GameOperation asset: {GameOperationAssetPath}");
+            return false;
+        }
+
+        var plan = new[]
+        {
+            new AiTuningTarget("Junior", op.JuniorAI, 0.75f),
+            new AiTuningTarget("Intermediate", op.IntermediateAI, 0.90f),
+            new AiTuningTarget("Senior", op.SeniorAI, 1.0f),
+            new AiTuningTarget("Boss", op.BossAI, 1.0f)
+        };
+
+        var sb = new System.Text.StringBuilder(512);
+        sb.Append("[RegressionReport] First-pass AI tuning")
+          .Append(applyChanges ? " [APPLY]" : " [DRY-RUN]")
+          .Append(" metricsDir=").Append(metricsDirectory)
+          .Append(", avgLinkage=").Append(avgLinkage.ToString("F2"))
+          .Append(", avgLongRoundRate=").Append(avgLongRoundRate.ToString("F2")).Append("%")
+          .Append(", avgDominanceRate=").Append(avgDominanceRate.ToString("F2")).Append("%");
+
+        for (var i = 0; i < plan.Length; i++)
+        {
+            var target = plan[i];
+            if (target.Profile == null) continue;
+
+            var scale = target.Scale;
+            var localMagicDelta = magicDelta * scale;
+            var localDiceDelta = diceDelta * scale;
+            var localAggressionDelta = aggressionDelta * scale;
+            var localAllInDelta = allInThresholdDelta * scale;
+            var localJitterDelta = jitterDelta * scale;
+
+            sb.Append($"\n- {target.Label}: ")
+              .Append($"MagicUseBaseChance {(target.Profile.MagicUseBaseChance):F3}->{Mathf.Clamp01(target.Profile.MagicUseBaseChance + localMagicDelta):F3}, ")
+              .Append($"DiceUseBase {(target.Profile.DiceUseBase):F3}->{Mathf.Clamp01(target.Profile.DiceUseBase + localDiceDelta):F3}, ")
+              .Append($"Aggression {(target.Profile.Aggression):F3}->{Mathf.Clamp01(target.Profile.Aggression + localAggressionDelta):F3}, ")
+              .Append($"AllInThreshold {(target.Profile.AllInThreshold):F3}->{Mathf.Clamp01(target.Profile.AllInThreshold + localAllInDelta):F3}, ")
+              .Append($"RandomJitter {(target.Profile.RandomJitter):F3}->{Mathf.Clamp(target.Profile.RandomJitter + localJitterDelta, 0f, 0.5f):F3}");
+
+            if (!applyChanges) continue;
+
+            target.Profile.MagicUseBaseChance = Mathf.Clamp01(target.Profile.MagicUseBaseChance + localMagicDelta);
+            target.Profile.DiceUseBase = Mathf.Clamp01(target.Profile.DiceUseBase + localDiceDelta);
+            target.Profile.Aggression = Mathf.Clamp01(target.Profile.Aggression + localAggressionDelta);
+            target.Profile.AllInThreshold = Mathf.Clamp01(target.Profile.AllInThreshold + localAllInDelta);
+            target.Profile.RandomJitter = Mathf.Clamp(target.Profile.RandomJitter + localJitterDelta, 0f, 0.5f);
+        }
+
+        if (applyChanges)
+        {
+            EditorUtility.SetDirty(op);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        Debug.Log(sb.ToString());
+        return true;
+    }
+
+    private static bool TryCollectMatrixSummaries(out List<RegressionSummary> summaries, out string metricsDirectory)
+    {
+        summaries = new List<RegressionSummary>();
+        metricsDirectory = ResolveMetricsDirectory();
+        if (!Directory.Exists(metricsDirectory))
+        {
+            Debug.LogError($"[RegressionReport] Metrics directory not found: {metricsDirectory}");
+            return false;
+        }
+
+        if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern100, out var round100, out var session100) &&
+            TryBuildSummary(round100, session100, out var summary100))
+        {
+            summaries.Add(summary100);
+        }
+
+        if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern300, out var round300, out var session300) &&
+            TryBuildSummary(round300, session300, out var summary300))
+        {
+            summaries.Add(summary300);
+        }
+
+        if (summaries.Count > 0)
+            return true;
+
+        if (TryFindLatestRoundCsv(out var latestRound, out var latestSession) &&
+            TryBuildSummary(latestRound, latestSession, out var latestSummary))
+        {
+            summaries.Add(latestSummary);
+            return true;
+        }
+
+        Debug.LogError(
+            $"[RegressionReport] Cannot collect matrix summaries: no '{MatrixPattern100}'/'{MatrixPattern300}' or latest round csv found.");
+        return false;
+    }
+
+    private static bool TryFindLatestRoundCsv(out string roundCsvPath, out string sessionCsvPath)
+    {
+        roundCsvPath = string.Empty;
+        sessionCsvPath = string.Empty;
+
+        var metricsDirectory = ResolveMetricsDirectory();
+        if (Directory.Exists(metricsDirectory) == false)
+            return false;
+
+        var candidates = Directory.GetFiles(metricsDirectory, "*_round.csv", SearchOption.TopDirectoryOnly)
+                                  .Select(path => new FileInfo(path))
+                                  .OrderByDescending(info => info.LastWriteTimeUtc)
+                                  .ToList();
+        if (candidates.Count == 0)
+            return false;
+
+        roundCsvPath = candidates[0].FullName;
+        var roundFileName = Path.GetFileName(roundCsvPath);
+        var prefix = roundFileName.EndsWith("_round.csv", StringComparison.OrdinalIgnoreCase)
+                         ? roundFileName[..^"_round.csv".Length]
+                         : Path.GetFileNameWithoutExtension(roundFileName);
+        var sessionCandidate = Path.Combine(metricsDirectory, $"{prefix}_session.csv");
+        sessionCsvPath = File.Exists(sessionCandidate) ? sessionCandidate : string.Empty;
+        return true;
+    }
+
+    private static bool TryFindLatestRoundCsvByPattern(string metricsDirectory,
+                                                       string pattern,
+                                                       out string roundCsvPath,
+                                                       out string sessionCsvPath)
+    {
+        roundCsvPath = string.Empty;
+        sessionCsvPath = string.Empty;
+
+        if (Directory.Exists(metricsDirectory) == false)
+            return false;
+
+        var candidates = Directory.GetFiles(metricsDirectory, pattern, SearchOption.TopDirectoryOnly)
+                                  .Select(path => new FileInfo(path))
+                                  .OrderByDescending(info => info.LastWriteTimeUtc)
+                                  .ToList();
+        if (candidates.Count <= 0)
+            return false;
+
+        roundCsvPath = candidates[0].FullName;
+        var roundFileName = Path.GetFileName(roundCsvPath);
+        var prefix = roundFileName.EndsWith("_round.csv", StringComparison.OrdinalIgnoreCase)
+                         ? roundFileName[..^"_round.csv".Length]
+                         : Path.GetFileNameWithoutExtension(roundFileName);
+        var sessionCandidate = Path.Combine(metricsDirectory, $"{prefix}_session.csv");
+        sessionCsvPath = File.Exists(sessionCandidate) ? sessionCandidate : string.Empty;
+        return true;
+    }
+
+    private static string ResolveMetricsDirectory()
+    {
+        var op = AssetDatabase.LoadAssetAtPath<GameOperation>(GameOperationAssetPath);
+        var directoryName = op == null || string.IsNullOrWhiteSpace(op.MetricsCsvDirectoryName)
+                                ? DefaultMetricsDirectoryName
+                                : op.MetricsCsvDirectoryName.Trim();
+        return Path.Combine(Application.persistentDataPath, directoryName);
+    }
+
+    private static List<Dictionary<string, string>> ReadCsvRows(string csvPath)
+    {
+        var result = new List<Dictionary<string, string>>();
+        if (File.Exists(csvPath) == false)
+            return result;
+
+        var lines = File.ReadAllLines(csvPath);
+        if (lines.Length <= 1)
+            return result;
+
+        var headers = ParseCsvLine(lines[0]);
+        if (headers.Count == 0)
+            return result;
+
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (string.IsNullOrWhiteSpace(line)) continue;
+
+            var values = ParseCsvLine(line);
+            var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (var c = 0; c < headers.Count; c++)
+            {
+                var key = headers[c]?.Trim() ?? string.Empty;
+                if (string.IsNullOrEmpty(key)) continue;
+                row[key] = c < values.Count ? values[c]?.Trim() ?? string.Empty : string.Empty;
+            }
+
+            if (values.Count > headers.Count)
+                ApplyLegacyRoundTailMapping(row, values, headers.Count);
+
+            if (row.Count > 0)
+                result.Add(row);
+        }
+
+        return result;
+    }
+
+    private static List<string> ParseCsvLine(string line)
+    {
+        var values = new List<string>();
+        if (line == null)
+        {
+            values.Add(string.Empty);
+            return values;
+        }
+
+        var current = new System.Text.StringBuilder();
+        var inQuotes = false;
+
+        for (var i = 0; i < line.Length; i++)
+        {
+            var ch = line[i];
+            if (ch == '"')
+            {
+                if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
+                {
+                    current.Append('"');
+                    i++;
+                    continue;
+                }
+
+                inQuotes = !inQuotes;
+                continue;
+            }
+
+            if (ch == ',' && !inQuotes)
+            {
+                values.Add(current.ToString());
+                current.Clear();
+                continue;
+            }
+
+            current.Append(ch);
+        }
+
+        values.Add(current.ToString());
+        return values;
+    }
+
+    private static void ApplyLegacyRoundTailMapping(IDictionary<string, string> row, IReadOnlyList<string> values, int extraStart)
+    {
+        if (row == null || values == null || extraStart >= values.Count)
+            return;
+
+        var extras = new List<string>();
+        for (var i = extraStart; i < values.Count; i++)
+            extras.Add(values[i]?.Trim() ?? string.Empty);
+        if (extras.Count <= 0)
+            return;
+
+        if (!row.ContainsKey("linkage_count") && TryParseStrictInt(extras[0], out _))
+        {
+            row["linkage_count"] = extras[0];
+            extras.RemoveAt(0);
+        }
+
+        var extraIndex = 1;
+        for (var i = 0; i < extras.Count; i++)
+        {
+            var value = extras[i];
+            if (string.IsNullOrWhiteSpace(value))
+                continue;
+
+            if (!row.ContainsKey("linkage_sources") && (value.Contains(":") || value.Contains("|")))
+            {
+                row["linkage_sources"] = value;
+                continue;
+            }
+
+            if (!row.ContainsKey("is_long_round") && IsLikelyBooleanInt(value))
+            {
+                row["is_long_round"] = value;
+                continue;
+            }
+
+            if (!row.ContainsKey("linkage_count") && TryParseStrictInt(value, out _))
+            {
+                row["linkage_count"] = value;
+                continue;
+            }
+
+            if (!row.ContainsKey("linkage_sources"))
+            {
+                row["linkage_sources"] = value;
+                continue;
+            }
+
+            row[$"extra_col_{extraIndex}"] = value;
+            extraIndex++;
+        }
+    }
+
+    private static bool IsLikelyBooleanInt(string raw)
+    {
+        if (!TryParseStrictInt(raw, out var value))
+            return false;
+        return value is 0 or 1;
+    }
+
+    private static bool TryParseStrictInt(string raw, out int value)
+    {
+        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+    }
+
+    private static RegressionSummary BuildSummary(List<Dictionary<string, string>> roundRows, string roundCsvPath,
+                                                  string sessionCsvPath)
+    {
+        var summary = new RegressionSummary
+        {
+            RoundCsvPath = roundCsvPath,
+            SessionCsvPath = sessionCsvPath,
+            RoundCount = roundRows.Count
+        };
+
+        var totalLinkageCount = 0;
+        var totalTurnActions = 0;
+        var longRoundCount = 0;
+        var aiLevelCounter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var linkageSourceCounter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var totalLinkageSourceWeight = 0;
+
+        foreach (var row in roundRows)
+        {
+            var linkageCount = ParseInt(row, "linkage_count");
+            totalLinkageCount += linkageCount;
+
+            var turnActions = ParseInt(row, "turn_actions");
+            totalTurnActions += turnActions;
+
+            var isLongRound = ParseInt(row, "is_long_round");
+            if (isLongRound > 0) longRoundCount++;
+
+            var aiLevel = GetValue(row, "ai_level");
+            if (!string.IsNullOrWhiteSpace(aiLevel))
+            {
+                if (aiLevelCounter.TryGetValue(aiLevel, out var current))
+                    aiLevelCounter[aiLevel] = current + 1;
+                else
+                    aiLevelCounter[aiLevel] = 1;
+            }
+
+            var linkageSources = GetValue(row, "linkage_sources");
+            if (!string.IsNullOrWhiteSpace(linkageSources))
+                ParseAndAccumulateLinkageSources(linkageSources, linkageSourceCounter, ref totalLinkageSourceWeight);
+        }
+
+        var safeRoundCount = Math.Max(1, summary.RoundCount);
+        summary.AvgLinkageCount = totalLinkageCount / (float)safeRoundCount;
+        summary.AvgTurnActions = totalTurnActions / (float)safeRoundCount;
+        summary.LongRoundCount = longRoundCount;
+        summary.LongRoundRatePercent = longRoundCount * 100f / safeRoundCount;
+        summary.AiLevelCounter = aiLevelCounter;
+        summary.LinkageSourceCounter = linkageSourceCounter;
+
+        if (totalLinkageSourceWeight > 0 && linkageSourceCounter.Count > 0)
+        {
+            var dominant = linkageSourceCounter.OrderByDescending(p => p.Value).First();
+            summary.DominantLinkageSource = dominant.Key;
+            summary.DominantLinkageWeight = dominant.Value;
+            summary.DominantLinkageRatePercent = dominant.Value * 100f / totalLinkageSourceWeight;
+            summary.TotalLinkageSourceWeight = totalLinkageSourceWeight;
+        }
+
+        return summary;
+    }
+
+    private static void ParseAndAccumulateLinkageSources(string raw,
+                                                         Dictionary<string, int> counter,
+                                                         ref int totalWeight)
+    {
+        var segments = raw.Split('|');
+        for (var i = 0; i < segments.Length; i++)
+        {
+            var segment = segments[i]?.Trim();
+            if (string.IsNullOrWhiteSpace(segment)) continue;
+
+            var splitIndex = segment.LastIndexOf(':');
+            if (splitIndex <= 0 || splitIndex >= segment.Length - 1) continue;
+
+            var source = segment[..splitIndex].Trim();
+            if (string.IsNullOrWhiteSpace(source)) continue;
+
+            if (!int.TryParse(segment[(splitIndex + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture,
+                              out var weight))
+                continue;
+            if (weight <= 0) continue;
+
+            totalWeight += weight;
+            if (counter.TryGetValue(source, out var current))
+                counter[source] = current + weight;
+            else
+                counter[source] = weight;
+        }
+    }
+
+    private static bool EvaluateStrictGate(RegressionSummary summary, out List<string> failReasons)
+    {
+        failReasons = new List<string>();
+
+        if (summary.RoundCount < MinRoundsForStrictGate)
+            failReasons.Add($"round_count={summary.RoundCount} < {MinRoundsForStrictGate}");
+
+        if (summary.AvgLinkageCount < MinAvgLinkageCount)
+            failReasons.Add($"avg_linkage={summary.AvgLinkageCount:F3} < {MinAvgLinkageCount:F1}");
+
+        if (summary.LongRoundRatePercent > MaxLongRoundRatePercent)
+            failReasons.Add(
+                $"long_round_rate={summary.LongRoundRatePercent:F2}% > {MaxLongRoundRatePercent:F1}%");
+
+        if (summary.TotalLinkageSourceWeight <= 0)
+        {
+            failReasons.Add("no linkage source data (total_linkage_source_weight=0)");
+        }
+        else if (summary.DominantLinkageRatePercent > MaxLinkageDominanceRatePercent)
+        {
+            failReasons.Add(
+                $"dominant_linkage_rate={summary.DominantLinkageRatePercent:F2}% > {MaxLinkageDominanceRatePercent:F1}% ({summary.DominantLinkageSource})");
+        }
+
+        return failReasons.Count == 0;
+    }
+
+    private static bool TryBuildSummary(string roundCsvPath, string sessionCsvPath, out RegressionSummary summary)
+    {
+        summary = null;
+        var roundRows = ReadCsvRows(roundCsvPath);
+        if (roundRows.Count == 0)
+        {
+            Debug.LogError($"[RegressionReport] Round CSV is empty: {roundCsvPath}");
+            return false;
+        }
+
+        summary = BuildSummary(roundRows, roundCsvPath, sessionCsvPath);
+        return true;
+    }
+
+    private static RegressionMatrixEntry BuildMatrixEntry(string label, RegressionSummary summary)
+    {
+        if (EvaluateStrictGate(summary, out var failReasons))
+        {
+            return new RegressionMatrixEntry
+            {
+                Label = label,
+                Summary = summary,
+                StrictPassed = true,
+                FailReasons = new List<string>()
+            };
+        }
+
+        return new RegressionMatrixEntry
+        {
+            Label = label,
+            Summary = summary,
+            StrictPassed = false,
+            FailReasons = failReasons
+        };
+    }
+
+    private static string WriteMatrixReport(string metricsDirectory, List<RegressionMatrixEntry> entries, bool strictGate)
+    {
+        if (entries == null || entries.Count == 0)
+            return string.Empty;
+
+        var projectRoot = Directory.GetParent(Application.dataPath)?.FullName ?? Application.dataPath;
+        var reportDir = Path.Combine(projectRoot, MatrixReportDirectory);
+        Directory.CreateDirectory(reportDir);
+
+        var fileName = $"RegressionMatrix_{DateTime.Now:yyyyMMdd_HHmmss}.md";
+        var outputPath = Path.Combine(reportDir, fileName);
+        var generatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+        var sb = new System.Text.StringBuilder(2048);
+        sb.AppendLine("# Regression Matrix Report");
+        sb.AppendLine();
+        sb.AppendLine($"Generated: `{generatedAt}`");
+        sb.AppendLine($"MetricsDir: `{metricsDirectory}`");
+        sb.AppendLine($"StrictMode: `{(strictGate ? "ON" : "OFF")}`");
+        sb.AppendLine();
+        sb.AppendLine("| Run | Rounds | AvgLinkage | AvgTurnActions | LongRoundRate | DominantLinkage | DominanceRate | Strict |");
+        sb.AppendLine("|---|---:|---:|---:|---:|---|---:|---|");
+
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            var summary = entry.Summary;
+            var dominant = string.IsNullOrWhiteSpace(summary.DominantLinkageSource)
+                               ? "n/a"
+                               : summary.DominantLinkageSource;
+            sb.AppendLine(
+                $"| {entry.Label} | {summary.RoundCount} | {summary.AvgLinkageCount:F2} | {summary.AvgTurnActions:F2} | {summary.LongRoundRatePercent:F2}% | {EscapeMdCell(dominant)} | {summary.DominantLinkageRatePercent:F2}% | {(entry.StrictPassed ? "PASS" : "FAIL")} |");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("## Gate Details");
+        sb.AppendLine();
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            sb.AppendLine($"### {entry.Label}");
+            sb.AppendLine($"- RoundCsv: `{entry.Summary.RoundCsvPath}`");
+            sb.AppendLine($"- SessionCsv: `{(string.IsNullOrWhiteSpace(entry.Summary.SessionCsvPath) ? "n/a" : entry.Summary.SessionCsvPath)}`");
+            sb.AppendLine($"- Strict: `{(entry.StrictPassed ? "PASS" : "FAIL")}`");
+            if (!entry.StrictPassed && entry.FailReasons.Count > 0)
+            {
+                for (var r = 0; r < entry.FailReasons.Count; r++)
+                    sb.AppendLine($"- FailReason: {entry.FailReasons[r]}");
+            }
+
+            sb.AppendLine();
+        }
+
+        sb.AppendLine("## First-Pass Tuning Hints");
+        var hints = BuildTuningHints(entries);
+        if (hints.Count == 0)
+        {
+            sb.AppendLine("- No immediate retune suggestion from current matrix.");
+        }
+        else
+        {
+            for (var i = 0; i < hints.Count; i++)
+                sb.AppendLine($"- {hints[i]}");
+        }
+
+        File.WriteAllText(outputPath, sb.ToString());
+        return outputPath;
+    }
+
+    private static List<string> BuildTuningHints(List<RegressionMatrixEntry> entries)
+    {
+        var result = new List<string>();
+        if (entries == null || entries.Count == 0)
+            return result;
+
+        var avgLinkage = entries.Average(e => e.Summary.AvgLinkageCount);
+        var avgLongRoundRate = entries.Average(e => e.Summary.LongRoundRatePercent);
+        var avgDominanceRate = entries.Average(e => e.Summary.DominantLinkageRatePercent);
+
+        if (avgLinkage < MinAvgLinkageCount)
+        {
+            result.Add(
+                $"avgLinkage={avgLinkage:F2} < {MinAvgLinkageCount:F1}: increase AI `MagicUseBaseChance` and `DiceUseBase` by +0.03~+0.06 (Junior/Intermediate first).");
+        }
+
+        if (avgLongRoundRate > MaxLongRoundRatePercent)
+        {
+            result.Add(
+                $"longRoundRate={avgLongRoundRate:F2}% > {MaxLongRoundRatePercent:F1}%: raise AI `Aggression` (+0.03) and lower `AllInThreshold` (-0.03) to shorten stalled rounds.");
+        }
+
+        if (avgDominanceRate > MaxLinkageDominanceRatePercent)
+        {
+            result.Add(
+                $"dominanceRate={avgDominanceRate:F2}% > {MaxLinkageDominanceRatePercent:F1}%: increase `RandomJitter` (+0.02~+0.04) and reduce top-chain dependency.");
+        }
+
+        return result;
+    }
+
+    private static string EscapeMdCell(string value)
+    {
+        return string.IsNullOrEmpty(value) ? string.Empty : value.Replace("|", "\\|");
+    }
+
+    private static void LogSummary(RegressionSummary summary)
+    {
+        var aiSummary = summary.AiLevelCounter.Count == 0
+                            ? "n/a"
+                            : string.Join(" | ",
+                                          summary.AiLevelCounter.OrderByDescending(p => p.Value)
+                                                 .Select(p => $"{p.Key}:{p.Value}"));
+
+        var topLinkageSummary = summary.LinkageSourceCounter.Count == 0
+                                    ? "n/a"
+                                    : string.Join(" | ",
+                                                  summary.LinkageSourceCounter.OrderByDescending(p => p.Value)
+                                                         .Take(5)
+                                                         .Select(p => $"{p.Key}:{p.Value}"));
+
+        var dominantSource = string.IsNullOrWhiteSpace(summary.DominantLinkageSource)
+                                 ? "n/a"
+                                 : summary.DominantLinkageSource;
+
+        Debug.Log(
+            $"[RegressionReport] roundCsv={summary.RoundCsvPath}\n" +
+            $"[RegressionReport] sessionCsv={(string.IsNullOrWhiteSpace(summary.SessionCsvPath) ? "n/a" : summary.SessionCsvPath)}\n" +
+            $"[RegressionReport] rounds={summary.RoundCount}, avgTurnActions={summary.AvgTurnActions:F2}, avgLinkage={summary.AvgLinkageCount:F2}, longRound={summary.LongRoundCount}({summary.LongRoundRatePercent:F2}%)\n" +
+            $"[RegressionReport] dominantLinkage={dominantSource}:{summary.DominantLinkageWeight} ({summary.DominantLinkageRatePercent:F2}%), totalLinkageWeight={summary.TotalLinkageSourceWeight}\n" +
+            $"[RegressionReport] aiLevels={aiSummary}\n" +
+            $"[RegressionReport] topLinkageSources={topLinkageSummary}");
+    }
+
+    private static string GetValue(IReadOnlyDictionary<string, string> row, string key)
+    {
+        return row != null && row.TryGetValue(key, out var value)
+                   ? value ?? string.Empty
+                   : string.Empty;
+    }
+
+    private static int ParseInt(IReadOnlyDictionary<string, string> row, string key)
+    {
+        if (row == null || !row.TryGetValue(key, out var raw))
+            return 0;
+
+        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : 0;
+    }
+
+    private sealed class RegressionSummary
+    {
+        public string RoundCsvPath { get; set; }
+        public string SessionCsvPath { get; set; }
+        public int RoundCount { get; set; }
+        public float AvgLinkageCount { get; set; }
+        public float AvgTurnActions { get; set; }
+        public int LongRoundCount { get; set; }
+        public float LongRoundRatePercent { get; set; }
+        public string DominantLinkageSource { get; set; }
+        public int DominantLinkageWeight { get; set; }
+        public float DominantLinkageRatePercent { get; set; }
+        public int TotalLinkageSourceWeight { get; set; }
+        public Dictionary<string, int> AiLevelCounter { get; set; }
+        public Dictionary<string, int> LinkageSourceCounter { get; set; }
+    }
+
+    private sealed class RegressionMatrixEntry
+    {
+        public string Label { get; set; }
+        public RegressionSummary Summary { get; set; }
+        public bool StrictPassed { get; set; }
+        public List<string> FailReasons { get; set; }
+    }
+
+    private sealed class AiTuningTarget
+    {
+        public string Label { get; }
+        public GameOperation.AIProfileTuning Profile { get; }
+        public float Scale { get; }
+
+        public AiTuningTarget(string label, GameOperation.AIProfileTuning profile, float scale)
+        {
+            Label = label;
+            Profile = profile;
+            Scale = scale;
+        }
+    }
+}
+#endif

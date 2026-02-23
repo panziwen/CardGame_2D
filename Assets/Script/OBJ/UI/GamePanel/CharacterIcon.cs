@@ -182,11 +182,28 @@ public class CharacterIcon : BaseUI
 
     private static string BuildStatusBadgeComposite(CharacterAttribute attr)
     {
-        var momentumSummary = BuildMomentumSummary(attr, 2);
-        var statusSummary = UIStatusTokenBuilder.BuildBadge(attr);
+        var momentumSummary = BuildMomentumSummary(attr, 1);
+        var statusSummary = BuildCompactStatusSummary(attr, 1);
         if (string.IsNullOrWhiteSpace(statusSummary) || statusSummary == "-")
             return momentumSummary;
         return $"{momentumSummary}\n{statusSummary}";
+    }
+
+    private static string BuildCompactStatusSummary(CharacterAttribute attr, int maxTokens)
+    {
+        var tokens = UIStatusTokenBuilder.BuildTokens(attr);
+        if (tokens == null || tokens.Count == 0 || maxTokens <= 0)
+            return "-";
+
+        var count = Mathf.Min(maxTokens, tokens.Count);
+        var summary = new StringBuilder();
+        for (var i = 0; i < count; i++)
+        {
+            if (i > 0) summary.Append(' ');
+            summary.Append(tokens[i].BuildBadgeText(richText: false));
+        }
+
+        return summary.Length > 0 ? summary.ToString() : "-";
     }
 
     private static string BuildMomentumSummary(CharacterAttribute attr, int maxTagCount)

@@ -27,14 +27,15 @@ public class TableView : OBJ
 
     private void OnTableShow()
     {
-        publicCardBoxParent.Show();
-        playerCardBoxParent.Show();
-        npcCardBoxParent.Show();
+        SafeCardParentShow(publicCardBoxParent);
+        SafeCardParentShow(playerCardBoxParent);
+        SafeCardParentShow(npcCardBoxParent);
     }
 
     private IEnumerator InitRoutine(Action onInitComplete)
     {
         yield return new WaitForSeconds(0.2f); // 模拟异步任务
+        if (this == null || gameObject == null) yield break;
 
         if (playerCardBoxParent != null)
         {
@@ -72,23 +73,23 @@ public class TableView : OBJ
 
     public void HideAll()
     {
-        publicCardBoxParent.Hide();
-        playerCardBoxParent.Hide();
-        npcCardBoxParent.Hide();
-        playerCardBoxParent.CloseAllCell();
-        npcCardBoxParent.CloseAllCell();
-        publicCardBoxParent.CloseAllCell();
+        SafeCardParentHide(publicCardBoxParent);
+        SafeCardParentHide(playerCardBoxParent);
+        SafeCardParentHide(npcCardBoxParent);
+        SafeCardParentCloseAllCells(playerCardBoxParent);
+        SafeCardParentCloseAllCells(npcCardBoxParent);
+        SafeCardParentCloseAllCells(publicCardBoxParent);
         RecycleAllDice();
     }
 
     public void DestroyAllCard()
     {
-        publicCardBoxParent.Hide();
-        playerCardBoxParent.Hide();
-        npcCardBoxParent.Hide();
-        playerCardBoxParent.DestroyAllCard();
-        npcCardBoxParent.DestroyAllCard();
-        publicCardBoxParent.DestroyAllCard();
+        SafeCardParentHide(publicCardBoxParent);
+        SafeCardParentHide(playerCardBoxParent);
+        SafeCardParentHide(npcCardBoxParent);
+        SafeCardParentDestroyAllCard(playerCardBoxParent);
+        SafeCardParentDestroyAllCard(npcCardBoxParent);
+        SafeCardParentDestroyAllCard(publicCardBoxParent);
         RecycleAllDice();
     }
 
@@ -141,6 +142,7 @@ public class TableView : OBJ
 
     private void OnDestroy()
     {
+        GlobalEventCenter.TableShow.RemoveListener(OnTableShow);
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
         ds.EventCenter.TableShow.RemoveListener(OnTableShow);
     }
@@ -183,6 +185,30 @@ public class TableView : OBJ
         var op = _gameOperation;
         if (op == null) return 0.18f;
         return Mathf.Max(0f, op.DiceVisualRecycleDelay);
+    }
+
+    private static void SafeCardParentShow(CardParent cardParent)
+    {
+        if (cardParent == null) return;
+        cardParent.Show();
+    }
+
+    private static void SafeCardParentHide(CardParent cardParent)
+    {
+        if (cardParent == null) return;
+        cardParent.Hide();
+    }
+
+    private static void SafeCardParentCloseAllCells(CardParent cardParent)
+    {
+        if (cardParent == null) return;
+        cardParent.CloseAllCell();
+    }
+
+    private static void SafeCardParentDestroyAllCard(CardParent cardParent)
+    {
+        if (cardParent == null) return;
+        cardParent.DestroyAllCard();
     }
 }
 

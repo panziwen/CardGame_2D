@@ -345,9 +345,11 @@ public class DiceSystem : BaseSystem
     {
         var actor = skill?.SkillOwner?.Attribute ?? _pendingDiceActor;
         var producedTag = LinkageTagType.None;
+        var gainedMomentumFromFace = 0;
         if (actor != null && IsNegativeDiceSkill(skill))
         {
-            actor.TryGainMomentum(1, "NegativeDiceFace");
+            if (actor.TryGainMomentum(1, "NegativeDiceFace"))
+                gainedMomentumFromFace = 1;
             if (actor.TryAddLinkageTag(LinkageTagType.Chaos))
                 producedTag = LinkageTagType.Chaos;
         }
@@ -372,6 +374,8 @@ public class DiceSystem : BaseSystem
                 onContext.LinkageTriggered = producedTag != LinkageTagType.None;
                 if (producedTag != LinkageTagType.None)
                     onContext.LinkageNote = $"Dice produces {producedTag}";
+                if (gainedMomentumFromFace > 0)
+                    onContext.MomentumDelta += gainedMomentumFromFace;
             }
             skill.Trigger(onContext);
             GlobalEventCenter.OnDiceSkillEff.Invoke();

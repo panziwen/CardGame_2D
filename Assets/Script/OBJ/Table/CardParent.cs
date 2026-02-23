@@ -26,6 +26,8 @@ public class CardParent : OBJ
 
     protected override void FirstInit()
     {
+        if (this == null) return;
+
         allBoxes.Clear();
         allBoxes.Add(Cell1);
         allBoxes.Add(Cell2);
@@ -37,6 +39,7 @@ public class CardParent : OBJ
 
         foreach (var o in allBoxes)
         {
+            if (o == null) continue;
             o.PosInit();
         }
     }
@@ -70,6 +73,7 @@ public class CardParent : OBJ
 
             // Adjust position relative to the pivot/center + offset
             RectTransform rect = allBoxes[i].GetComponent<RectTransform>();
+            if (rect == null) continue;
             rect.anchoredPosition = pos + fanOffset;
 
             // Rotation to face outwards or inwards
@@ -81,42 +85,49 @@ public class CardParent : OBJ
     public void DestroyAllCard()
     {
         foreach (var o in allBoxes)
+        {
+            if (o == null) continue;
             if (o.cell != null)
             {
                 PoolManager.Recycle(o.cell);
-                if (o != null) o.cell = null;
+                o.cell = null;
             }
+        }
 
         CloseAllCell();
     }
 
     public void Show()
     {
-        gameObject.SetActive(true);
+        if (this == null || gameObject == null) return;
+        if (!gameObject.activeSelf)
+            gameObject.SetActive(true);
         FirstInit();
     }
 
     public void Hide()
     {
-        gameObject.SetActive(false);
+        if (this == null || gameObject == null) return;
+        if (gameObject.activeSelf)
+            gameObject.SetActive(false);
     }
 
     public void CloseAllCell()
     {
-        Cell1.Hide();
-        Cell2.Hide();
-        Cell3.Hide();
-        Cell4.Hide();
-        Cell5.Hide();
+        if (Cell1 != null) Cell1.Hide();
+        if (Cell2 != null) Cell2.Hide();
+        if (Cell3 != null) Cell3.Hide();
+        if (Cell4 != null) Cell4.Hide();
+        if (Cell5 != null) Cell5.Hide();
     }
 
     public void ShowAllCell()
     {
-        Cell1.Show();
-        Cell2.Show();
-        Cell3.Show();
-        Cell4.Show();
-        Cell5.Show();
+        if (Cell1 != null) Cell1.Show();
+        if (Cell2 != null) Cell2.Show();
+        if (Cell3 != null) Cell3.Show();
+        if (Cell4 != null) Cell4.Show();
+        if (Cell5 != null) Cell5.Show();
     }
 
     public void SetCell(CardCell __cell)

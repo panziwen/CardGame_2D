@@ -862,6 +862,46 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
                     Mathf.Max(0, snapshot.NpcSaveData.BigJokerBoostUsedThisBattleCount);
             snapshot.Version = 11;
         }
+
+        if (snapshot.Version < 12)
+        {
+            // Ensure momentum and round momentum are sane and clamp to allowed range.
+            if (snapshot.PlayerSaveData != null)
+            {
+                snapshot.PlayerSaveData.Momentum = Mathf.Clamp(snapshot.PlayerSaveData.Momentum, 0, CharacterAttribute.MaxMomentum);
+                snapshot.PlayerSaveData.RoundMomentumGain = Mathf.Max(0, snapshot.PlayerSaveData.RoundMomentumGain);
+                if (snapshot.PlayerSaveData.LinkageTags == null)
+                    snapshot.PlayerSaveData.LinkageTags = new List<LinkageTagType>();
+                var usedP = new HashSet<LinkageTagType>();
+                var cleanedP = new List<LinkageTagType>();
+                for (var i = 0; i < snapshot.PlayerSaveData.LinkageTags.Count; i++)
+                {
+                    var t = snapshot.PlayerSaveData.LinkageTags[i];
+                    if (t == LinkageTagType.None) continue;
+                    if (usedP.Add(t)) cleanedP.Add(t);
+                }
+                snapshot.PlayerSaveData.LinkageTags = cleanedP;
+            }
+
+            if (snapshot.NpcSaveData != null)
+            {
+                snapshot.NpcSaveData.Momentum = Mathf.Clamp(snapshot.NpcSaveData.Momentum, 0, CharacterAttribute.MaxMomentum);
+                snapshot.NpcSaveData.RoundMomentumGain = Mathf.Max(0, snapshot.NpcSaveData.RoundMomentumGain);
+                if (snapshot.NpcSaveData.LinkageTags == null)
+                    snapshot.NpcSaveData.LinkageTags = new List<LinkageTagType>();
+                var usedN = new HashSet<LinkageTagType>();
+                var cleanedN = new List<LinkageTagType>();
+                for (var i = 0; i < snapshot.NpcSaveData.LinkageTags.Count; i++)
+                {
+                    var t = snapshot.NpcSaveData.LinkageTags[i];
+                    if (t == LinkageTagType.None) continue;
+                    if (usedN.Add(t)) cleanedN.Add(t);
+                }
+                snapshot.NpcSaveData.LinkageTags = cleanedN;
+            }
+
+            snapshot.Version = 12;
+        }
     }
 
     private static void NormalizeSidePot(SaveSystemClass.SaveSnapshot snapshot)
