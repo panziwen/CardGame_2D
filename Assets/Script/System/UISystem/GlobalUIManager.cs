@@ -374,15 +374,15 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         metaCurrencyHudRoot.SetAsLastSibling();
         SetMetaCurrencyHudActive(true);
 
-        var rp = Mathf.Max(0, DataStream.I?.MetaProgress?.RP ?? 0);
-        var token = Mathf.Max(0, DataStream.I?.MetaProgress?.BossToken ?? 0);
-        if (!force && rp == _lastMetaHudRp && token == _lastMetaHudToken && scene == _lastMetaHudScene)
+        var obsession = Mathf.Max(0, DataStream.I?.MetaProgress?.TotalObsession ?? 0);
+        var trophy = Mathf.Max(0, DataStream.I?.MetaProgress?.Trophies?.Count ?? 0);
+        if (!force && obsession == _lastMetaHudRp && trophy == _lastMetaHudToken && scene == _lastMetaHudScene)
             return;
 
-        _lastMetaHudRp = rp;
-        _lastMetaHudToken = token;
+        _lastMetaHudRp = obsession;
+        _lastMetaHudToken = trophy;
         _lastMetaHudScene = scene;
-        metaCurrencyHudText.text = $"RP {rp} | BossToken {token}";
+        metaCurrencyHudText.text = $"执念 {obsession} | 战利品 {trophy}";
     }
 
     private static bool ShouldShowMetaCurrencyHud(AppScene scene)

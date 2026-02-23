@@ -176,7 +176,7 @@ public class StartSceneInterface : BaseUI
         if (ds == null) return;
         Debug.Log(ds.BuildMetaStatsSummary());
         Debug.Log(
-                  $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, RP={Mathf.Max(0, ds.MetaProgress?.RP ?? 0)}, Token={Mathf.Max(0, ds.MetaProgress?.BossToken ?? 0)}");
+                  $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, obsession={Mathf.Max(0, ds.MetaProgress?.TotalObsession ?? 0)}, trophy={Mathf.Max(0, ds.MetaProgress?.Trophies?.Count ?? 0)}");
         RefreshDebugEntryUi();
     }
 
@@ -310,12 +310,12 @@ public class StartSceneInterface : BaseUI
 
         if (debugStatusText != null)
         {
-            var ds      = DataStream.I;
-            var chapter = Mathf.Max(1, ds?.WorldProgress?.Chapter  ?? 1);
-            var rp      = Mathf.Max(0, ds?.MetaProgress?.RP        ?? 0);
-            var token   = Mathf.Max(0, ds?.MetaProgress?.BossToken ?? 0);
+            var ds = DataStream.I;
+            var chapter = Mathf.Max(1, ds?.WorldProgress?.Chapter ?? 1);
+            var obsession = Mathf.Max(0, ds?.MetaProgress?.TotalObsession ?? 0);
+            var trophy = Mathf.Max(0, ds?.MetaProgress?.Trophies?.Count ?? 0);
             debugStatusText.text =
-                $"Debug Entry | AutoPlay={autoPlay} | AutoRound={autoContinue}\nChapter={chapter} | RP={rp} | Token={token} | Delay={roundDelay:F2}s";
+                $"Debug Entry | AutoPlay={autoPlay} | AutoRound={autoContinue}\nChapter={chapter} | Obsession={obsession} | Trophy={trophy} | Delay={roundDelay:F2}s";
         }
     }
 

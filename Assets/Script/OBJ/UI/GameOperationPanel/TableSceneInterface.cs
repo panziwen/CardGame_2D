@@ -67,6 +67,8 @@ public class TableSceneInterface : BaseUI
         if (enableBossTable)
             TryAppendBossOffer(offers, progress, playerChips);
 
+        TryAppendDestinyOffer(offers, allNpc, playerChips);
+
         if (offers.Count == 0)
         {
             Debug.LogWarning("[Table] No table offer generated.");
@@ -92,7 +94,7 @@ public class TableSceneInterface : BaseUI
 
         var offerText = string.Join(" | ",
                                     offers.Select(o =>
-                                                      $"{o.NpcData.f_CharacterName}:{o.StakeRequirement}/P{o.PowerLevel}{(o.IsBossTable ? "-BOSS" : string.Empty)}"));
+                                                      $"{o.NpcData.f_CharacterName}:{o.StakeRequirement}/P{o.PowerLevel}{(o.IsBossTable ? "-BOSS" : string.Empty)}{(o.IsDestinyTable ? $"-{o.DestinyTag}" : string.Empty)}"));
         Debug.Log(
             $"[Table] Refreshed tables={offers.Count}, chips={playerChips}, boss={progress.BossPoint}/{progress.BossPointThreshold}, bossPause={progress.BossUnlockPauseMatches}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, offers={offerText}");
     }
@@ -523,7 +525,47 @@ public class TableSceneInterface : BaseUI
             RewardMultiplier     = 2.2f,
             NpcBuyIn             = CalculateNpcBuyIn(Mathf.Max(1000, baseStake), 5),
             IsBossTable          = true,
-            BossPointRequirement = Mathf.Max(1, progress.BossPointThreshold)
+            BossPointRequirement = Mathf.Max(1, progress.BossPointThreshold),
+            IsDestinyTable       = false,
+            DestinyTag           = string.Empty
+        };
+
+        offers.Add(info);
+    }
+
+    private static void TryAppendDestinyOffer(List<TableChallengeInfo> offers, List<CharacterData> allNpc, int playerChips)
+    {
+        if (offers == null || allNpc == null || allNpc.Count == 0) return;
+        var meta = DataStream.I?.MetaProgress;
+        if (meta == null) return;
+
+        var availableTags = new List<string>(4);
+        if (meta.DestinyMadTableUnlocked) availableTags.Add("疯子赌局");
+        if (meta.DestinyCheaterDuelUnlocked) availableTags.Add("老千对决");
+        if (meta.DestinyDebtTableUnlocked) availableTags.Add("借债赌局");
+        if (meta.DestinyFateTableUnlocked) availableTags.Add("宿命赌局");
+        if (availableTags.Count <= 0) return;
+
+        // Keep world readability: at most one destiny table per refresh.
+        if (offers.Any(o => o != null && o.IsDestinyTable)) return;
+
+        var chosenTag = availableTags[UnityEngine.Random.Range(0, availableTags.Count)];
+        var npc = allNpc[UnityEngine.Random.Range(0, allNpc.Count)];
+        if (npc == null) return;
+
+        var stake = GetClosestStake(Mathf.RoundToInt(Mathf.Max(600, playerChips * 1.15f)), false);
+        var info = new TableChallengeInfo
+        {
+            NpcData = npc,
+            StakeRequirement = Mathf.Max(300, stake),
+            PowerLevel = 4,
+            AiLevel = AILevel.Senior,
+            RewardMultiplier = 1.9f,
+            NpcBuyIn = CalculateNpcBuyIn(Mathf.Max(300, stake), 4),
+            IsBossTable = false,
+            BossPointRequirement = 0,
+            IsDestinyTable = true,
+            DestinyTag = chosenTag
         };
 
         offers.Add(info);
@@ -557,7 +599,9 @@ public class TableSceneInterface : BaseUI
             RewardMultiplier  = rewardMultiplier,
             NpcBuyIn          = CalculateNpcBuyIn(stake, power),
             IsBossTable       = false,
-            BossPointRequirement = 0
+            BossPointRequirement = 0,
+            IsDestinyTable = false,
+            DestinyTag = string.Empty
         };
 
         offers.Add(info);
@@ -571,6 +615,15 @@ public class TableSceneInterface : BaseUI
     {
         var weights = new List<(int stake, float weight)>();
         var refValue = Mathf.Max(StakeLadder[0], playerRefChips);
+        var meta = DataStream.I?.MetaProgress;
+        if (meta != null)
+        {
+            var madness = meta.GetObsession(ObsessionType.Madness);
+            var rationality = meta.GetObsession(ObsessionType.Rationality);
+            var broken = meta.GetObsession(ObsessionType.Broken);
+            var bias = 1f + madness * 0.012f + broken * 0.008f - rationality * 0.012f;
+            refValue = Mathf.RoundToInt(refValue * Mathf.Clamp(bias, 0.7f, 1.55f));
+        }
 
         foreach (var stake in StakeLadder)
         {
@@ -640,6 +693,25 @@ public class TableSceneInterface : BaseUI
 
         if (powerFiveCount >= MaxPowerFiveCount)
             weights = weights.Where(w => w.power != 5).ToList();
+
+        var meta = DataStream.I?.MetaProgress;
+        if (meta != null && weights.Count > 0)
+        {
+            var madness = meta.GetObsession(ObsessionType.Madness);
+            var rationality = meta.GetObsession(ObsessionType.Rationality);
+            var deceit = meta.GetObsession(ObsessionType.Deceit);
+            var unyielding = meta.GetObsession(ObsessionType.Unyielding);
+
+            for (var i = 0; i < weights.Count; i++)
+            {
+                var item = weights[i];
+                var w = item.weight;
+                if (item.power >= 4) w *= 1f + madness * 0.015f + unyielding * 0.010f;
+                if (item.power <= 2) w *= 1f + rationality * 0.015f;
+                if (item.power is 3 or 4) w *= 1f + deceit * 0.010f;
+                weights[i] = (item.power, Mathf.Clamp(w, 0.01f, 8f));
+            }
+        }
 
         if (weights.Count == 0) return 3;
         return WeightedPickPower(weights);

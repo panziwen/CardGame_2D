@@ -524,6 +524,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private void TryShowChapterRewardPopup()
     {
         var wp = DataStream.I?.WorldProgress;
+        var meta = DataStream.I?.MetaProgress;
         if (wp == null)
         {
             StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
@@ -531,9 +532,11 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        var hasBossReward = wp.LastBossUnlockRewardRp > 0 || wp.LastBossUnlockRewardBossToken > 0;
-        var hasChapterReward = wp.LastChapterRewardRp > 0 || wp.LastChapterRewardBossToken > 0;
-        if (!hasBossReward && !hasChapterReward)
+        var hasObsessionGain = meta != null && meta.LastBattleObsessionGain > 0 &&
+                               string.IsNullOrWhiteSpace(meta.LastBattleObsessionSummary) == false;
+        var hasTrophyGain = meta != null && string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary) == false;
+        var hasChapterReward = wp.LastChapterTo > wp.LastChapterFrom;
+        if (!hasObsessionGain && !hasTrophyGain && !hasChapterReward)
         {
             StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
             if (chapterRewardPopupRoot != null) chapterRewardPopupRoot.SetActive(false);
@@ -543,7 +546,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         EnsureChapterRewardPopup();
         if (chapterRewardPopupRoot == null || chapterRewardPopupText == null) return;
 
-        chapterRewardPopupText.text = BuildChapterRewardMessage(wp, hasBossReward, hasChapterReward);
+        chapterRewardPopupText.text = BuildChapterRewardMessage(wp, meta, hasObsessionGain, hasTrophyGain, hasChapterReward);
         chapterRewardPopupRoot.SetActive(true);
         PlayPopupReveal(chapterRewardPopupText, rewardStyle: true);
         TryPlayPopupVfx(chapterRewardPopupText.transform, rewardStyle: true);
@@ -551,22 +554,26 @@ public class GameSceneInterfaceNotInGame : BaseUI
         StopChapterRewardPopupRoutine();
         _chapterRewardPopupRoutine = StartCoroutine(HideChapterRewardPopupLater());
 
-        wp.LastBossUnlockRewardRp = 0;
-        wp.LastBossUnlockRewardBossToken = 0;
-        wp.LastChapterRewardRp = 0;
-        wp.LastChapterRewardBossToken = 0;
+        if (meta != null)
+        {
+            meta.LastBattleObsessionGain = 0;
+            meta.LastBattleObsessionSummary = string.Empty;
+            meta.LastBattleTrophySummary = string.Empty;
+        }
+
         SaveSystemSever.I?.MarkDirty();
     }
 
-    private static string BuildChapterRewardMessage(SaveSystemClass.WorldProgressSaveData wp, bool hasBossReward, bool hasChapterReward)
+    private static string BuildChapterRewardMessage(SaveSystemClass.WorldProgressSaveData wp, SaveSystemClass.MetaProgressSaveData meta, bool hasObsessionGain, bool hasTrophyGain, bool hasChapterReward)
     {
-        var lines = new List<string>(3);
-        lines.Add("Meta Rewards");
-        if (hasBossReward)
-            lines.Add($"Boss Unlock Reward  +RP {Mathf.Max(0, wp.LastBossUnlockRewardRp)}  +Token {Mathf.Max(0, wp.LastBossUnlockRewardBossToken)}");
+        var lines = new List<string>(4);
+        lines.Add("Meta Progress");
+        if (hasObsessionGain && meta != null)
+            lines.Add(meta.LastBattleObsessionSummary);
+        if (hasTrophyGain && meta != null)
+            lines.Add(meta.LastBattleTrophySummary);
         if (hasChapterReward)
-            lines.Add(
-                $"Chapter {Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}  +RP {Mathf.Max(0, wp.LastChapterRewardRp)}  +Token {Mathf.Max(0, wp.LastChapterRewardBossToken)}");
+            lines.Add($"Chapter {Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
         return string.Join("\n", lines);
     }
 
@@ -735,9 +742,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var ds = DataStream.I;
         var meta = ds?.MetaProgress;
         var op = ResolveGameOperation();
-        if (ds == null || meta == null || op == null)
+        if (ds == null || meta == null)
         {
-            ApplyMetaTexts("RP - | BossToken -", "Unlock -", "No unlock data.", "Recent reward: -");
+            ApplyMetaTexts("执念 - | 战利品 -", "Unlock -", "No unlock data.", "Recent reward: -");
             SetTitleButtonState(unlockPlayerBtn, false, "Unlock Player");
             SetTitleButtonState(unlockNpcBtn, false, "Unlock NPC");
             SetTitleButtonState(unlockMagicBtn, false, "Unlock Magic");
@@ -749,34 +756,26 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
 
         ResolveNextUnlockTargets(meta);
-        var rp = Mathf.Max(0, meta.RP);
-        var token = Mathf.Max(0, meta.BossToken);
-
-        var currency = $"RP {rp} | BossToken {token}";
+        var trophyCount = Mathf.Max(0, meta.Trophies?.Count ?? 0);
+        var currency = $"执念 {Mathf.Max(0, meta.TotalObsession)} | 战利品 {trophyCount}";
         var stats =
-            $"Unlock {Mathf.Max(0, meta.TotalUnlockCount)} (Auto {Mathf.Max(0, meta.AutoUnlockCount)}) | W/L/D {Mathf.Max(0, meta.TotalTableWin)}/{Mathf.Max(0, meta.TotalTableLose)}/{Mathf.Max(0, meta.TotalTableDraw)}";
-        var next = BuildNextUnlockHint(meta, op, rp, token);
-        var reward = BuildRewardSummary(ds.WorldProgress);
+            $"Unlock {Mathf.Max(0, meta.TotalUnlockCount)} (Auto {Mathf.Max(0, meta.AutoUnlockCount)}) | W/L/D {Mathf.Max(0, meta.TotalTableWin)}/{Mathf.Max(0, meta.TotalTableLose)}/{Mathf.Max(0, meta.TotalTableDraw)}\n{ds.BuildObsessionSummary()}";
+        var next = BuildNextUnlockHint(meta, ds, op);
+        var reward = BuildRewardSummary(ds.WorldProgress, meta);
         if (string.IsNullOrWhiteSpace(_lastMetaActionMessage) == false)
             reward = $"{_lastMetaActionMessage}\n{reward}";
         ApplyMetaTexts(currency, stats, next, reward);
 
-        var playerCost = Mathf.Max(0, op.PlayerCharacterUnlockCostRp);
-        var npcCost = Mathf.Max(0, op.NpcCharacterUnlockCostRp);
-        var magicCost = Mathf.Max(0, op.MagicUnlockCostRp);
-        var diceCostRp = Mathf.Max(0, op.DiceUnlockCostRp);
-        var diceCostToken = Mathf.Max(0, op.DiceUnlockCostBossToken);
-
-        var canUnlockPlayer = _nextPlayerUnlock != null && rp >= playerCost;
-        var canUnlockNpc = _nextNpcUnlock != null && rp >= npcCost;
-        var canUnlockMagic = _nextMagicUnlock != null && rp >= magicCost;
-        var canUnlockDice = _hasNextDiceUnlock && rp >= diceCostRp && token >= diceCostToken;
+        var canUnlockPlayer = _nextPlayerUnlock != null && ds.CanUnlockCharacter(_nextPlayerUnlock.f_CID, out _);
+        var canUnlockNpc = _nextNpcUnlock != null && ds.CanUnlockCharacter(_nextNpcUnlock.f_CID, out _);
+        var canUnlockMagic = _nextMagicUnlock != null && ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out _);
+        var canUnlockDice = _hasNextDiceUnlock && ds.CanUnlockDiceType(_nextDiceUnlock, out _);
 
         SetTitleButtonState(unlockPlayerBtn, canUnlockPlayer, _nextPlayerUnlock != null ? "Unlock Player" : "Player Done");
         SetTitleButtonState(unlockNpcBtn, canUnlockNpc, _nextNpcUnlock != null ? "Unlock NPC" : "NPC Done");
         SetTitleButtonState(unlockMagicBtn, canUnlockMagic, _nextMagicUnlock != null ? "Unlock Magic" : "Magic Done");
         SetTitleButtonState(unlockDiceBtn, canUnlockDice, _hasNextDiceUnlock ? "Unlock Dice" : "Dice Done");
-        SetTitleButtonState(autoUnlockBtn, op.EnableAutoUnlockByCurrency, "Auto Unlock");
+        SetTitleButtonState(autoUnlockBtn, op != null && op.EnableAutoUnlockByCurrency, "Auto Unlock");
         SetTitleButtonState(refreshMetaBtn, true, "Refresh");
         SetTitleButtonState(backFromMetaBtn, true, "Back");
     }
@@ -841,29 +840,26 @@ public class GameSceneInterfaceNotInGame : BaseUI
         return false;
     }
 
-    private string BuildNextUnlockHint(SaveSystemClass.MetaProgressSaveData meta, GameOperation op, int rp, int token)
+    private string BuildNextUnlockHint(SaveSystemClass.MetaProgressSaveData meta, DataStream ds, GameOperation op)
     {
-        if (meta == null || op == null) return "No unlock config.";
+        if (meta == null || ds == null) return "No unlock config.";
 
-        var playerCost = Mathf.Max(0, op.PlayerCharacterUnlockCostRp);
-        var npcCost = Mathf.Max(0, op.NpcCharacterUnlockCostRp);
-        var magicCost = Mathf.Max(0, op.MagicUnlockCostRp);
-        var diceCostRp = Mathf.Max(0, op.DiceUnlockCostRp);
-        var diceCostToken = Mathf.Max(0, op.DiceUnlockCostBossToken);
-
-        var playerNeed = Mathf.Max(0, playerCost - rp);
-        var npcNeed = Mathf.Max(0, npcCost - rp);
-        var magicNeed = Mathf.Max(0, magicCost - rp);
-        var diceNeedRp = Mathf.Max(0, diceCostRp - rp);
-        var diceNeedToken = Mathf.Max(0, diceCostToken - token);
         var modeLine = BuildUnlockModeLine(op);
+        var playerNeedText = string.Empty;
+        var npcNeedText = string.Empty;
+        var magicNeedText = string.Empty;
+        var diceNeedText = string.Empty;
+        var playerOk = _nextPlayerUnlock != null && ds.CanUnlockCharacter(_nextPlayerUnlock.f_CID, out playerNeedText);
+        var npcOk = _nextNpcUnlock != null && ds.CanUnlockCharacter(_nextNpcUnlock.f_CID, out npcNeedText);
+        var magicOk = _nextMagicUnlock != null && ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out magicNeedText);
+        var diceOk = _hasNextDiceUnlock && ds.CanUnlockDiceType(_nextDiceUnlock, out diceNeedText);
 
         var playerLine = _nextPlayerUnlock == null
                              ? "Player: all unlocked"
-                             : $"Player: {_nextPlayerUnlock.f_CharacterName} ({playerCost} RP) {(playerNeed == 0 ? "[OK]" : $"[Need {playerNeed}]")}";
+                             : $"Player: {_nextPlayerUnlock.f_CharacterName} {(playerOk ? "[OK]" : $"[{playerNeedText}]")}";
         var npcLine = _nextNpcUnlock == null
                           ? "NPC: all unlocked"
-                          : $"NPC: {_nextNpcUnlock.f_CharacterName} ({npcCost} RP) {(npcNeed == 0 ? "[OK]" : $"[Need {npcNeed}]")}";
+                          : $"NPC: {_nextNpcUnlock.f_CharacterName} {(npcOk ? "[OK]" : $"[{npcNeedText}]")}";
         var magicName = _nextMagicUnlock == null
                             ? "all unlocked"
                             : string.IsNullOrWhiteSpace(_nextMagicUnlock.f_SkillName)
@@ -871,22 +867,22 @@ public class GameSceneInterfaceNotInGame : BaseUI
                                 : _nextMagicUnlock.f_SkillName;
         var magicLine = _nextMagicUnlock == null
                             ? "Magic: all unlocked"
-                            : $"Magic: {magicName} ({magicCost} RP) {(magicNeed == 0 ? "[OK]" : $"[Need {magicNeed}]")}";
+                            : $"Magic: {magicName} {(magicOk ? "[OK]" : $"[{magicNeedText}]")}";
         var diceLine = !_hasNextDiceUnlock
                            ? "Dice: all unlocked"
-                           : $"Dice: {_nextDiceUnlock} ({diceCostRp} RP / {diceCostToken} T) {(diceNeedRp == 0 && diceNeedToken == 0 ? "[OK]" : $"[Need RP {diceNeedRp}, T {diceNeedToken}]")}";
+                           : $"Dice: {_nextDiceUnlock} {(diceOk ? "[OK]" : $"[{diceNeedText}]")}";
         var ownedLine = BuildOwnedStatusLine(meta);
         var previewCharacters = BuildCharacterPreviewLine(meta);
         var previewResources = BuildResourcePreviewLine(meta);
-        var orderLine = "Unlock order: Player/NPC by CID, Magic by ID, Dice D8>D10>D12>D20";
+        var orderLine = "Unlock order: 行为触发执念 -> 达成条件解锁";
 
         return $"{modeLine}\n{ownedLine}\n{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}\n{previewCharacters}\n{previewResources}\n{orderLine}";
     }
 
     private static string BuildUnlockModeLine(GameOperation op)
     {
-        if (op == null) return "Mode: -";
-        return $"Mode: MagicLock {(op.RestrictMagicByUnlock ? "ON" : "OFF")} | DiceLock {(op.RestrictDiceByUnlock ? "ON" : "OFF")} | AutoUnlock {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
+        if (op == null) return "Mode: Persona Unlock";
+        return $"Mode: Persona Unlock | MagicLock {(op.RestrictMagicByUnlock ? "ON" : "OFF")} | DiceLock {(op.RestrictDiceByUnlock ? "ON" : "OFF")} | AutoUnlock {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
     }
 
     private static string BuildCharacterPreviewLine(SaveSystemClass.MetaProgressSaveData meta)
@@ -1083,15 +1079,19 @@ public class GameSceneInterfaceNotInGame : BaseUI
         return count;
     }
 
-    private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp)
+    private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp, SaveSystemClass.MetaProgressSaveData meta)
     {
-        if (wp == null) return "Recent reward: -";
-        var lines = new List<string>(2);
-        if (wp.LastBossUnlockRewardRp > 0 || wp.LastBossUnlockRewardBossToken > 0)
-            lines.Add($"Boss Unlock Reward +RP {wp.LastBossUnlockRewardRp}, +Token {wp.LastBossUnlockRewardBossToken}");
-        if (wp.LastChapterRewardRp > 0 || wp.LastChapterRewardBossToken > 0)
-            lines.Add(
-                $"Chapter Reward {Mathf.Max(1, wp.LastChapterFrom)}->{Mathf.Max(1, wp.LastChapterTo)} +RP {wp.LastChapterRewardRp}, +Token {wp.LastChapterRewardBossToken}");
+        var lines = new List<string>(3);
+        if (meta != null)
+        {
+            if (meta.LastBattleObsessionGain > 0 && string.IsNullOrWhiteSpace(meta.LastBattleObsessionSummary) == false)
+                lines.Add(meta.LastBattleObsessionSummary);
+            if (string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary) == false)
+                lines.Add(meta.LastBattleTrophySummary);
+        }
+
+        if (wp != null && wp.LastChapterTo > wp.LastChapterFrom)
+            lines.Add($"章节推进 {Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
 
         if (lines.Count == 0) return "Recent reward: -";
         return string.Join("\n", lines);
@@ -1205,8 +1205,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         var ds = DataStream.I;
         var meta = ds?.MetaProgress;
-        var op = ResolveGameOperation();
-        if (ds == null || meta == null || op == null) return;
+        if (ds == null || meta == null) return;
 
         ResolveNextUnlockTargets(meta);
         if (_nextPlayerUnlock == null)
@@ -1216,11 +1215,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        var cost = Mathf.Max(0, op.PlayerCharacterUnlockCostRp);
-        if (!ds.TryUnlockCharacter(_nextPlayerUnlock.f_CID, cost, autoUnlock: false))
-            _lastMetaActionMessage = $"Player unlock failed: need {cost} RP.";
+        if (!ds.TryUnlockCharacter(_nextPlayerUnlock.f_CID, 0, autoUnlock: false))
+        {
+            ds.CanUnlockCharacter(_nextPlayerUnlock.f_CID, out var needText);
+            _lastMetaActionMessage = $"Player unlock failed: {needText}";
+        }
         else
-            _lastMetaActionMessage = $"Unlocked Player: {_nextPlayerUnlock.f_CharacterName} (-{cost} RP)";
+            _lastMetaActionMessage = $"Unlocked Player: {_nextPlayerUnlock.f_CharacterName}";
 
         SaveSystemSever.I?.Save(force: true);
         RefreshMetaUnlockUi();
@@ -1230,8 +1231,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         var ds = DataStream.I;
         var meta = ds?.MetaProgress;
-        var op = ResolveGameOperation();
-        if (ds == null || meta == null || op == null) return;
+        if (ds == null || meta == null) return;
 
         ResolveNextUnlockTargets(meta);
         if (_nextNpcUnlock == null)
@@ -1241,11 +1241,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        var cost = Mathf.Max(0, op.NpcCharacterUnlockCostRp);
-        if (!ds.TryUnlockCharacter(_nextNpcUnlock.f_CID, cost, autoUnlock: false))
-            _lastMetaActionMessage = $"NPC unlock failed: need {cost} RP.";
+        if (!ds.TryUnlockCharacter(_nextNpcUnlock.f_CID, 0, autoUnlock: false))
+        {
+            ds.CanUnlockCharacter(_nextNpcUnlock.f_CID, out var needText);
+            _lastMetaActionMessage = $"NPC unlock failed: {needText}";
+        }
         else
-            _lastMetaActionMessage = $"Unlocked NPC: {_nextNpcUnlock.f_CharacterName} (-{cost} RP)";
+            _lastMetaActionMessage = $"Unlocked NPC: {_nextNpcUnlock.f_CharacterName}";
 
         SaveSystemSever.I?.Save(force: true);
         RefreshMetaUnlockUi();
@@ -1255,8 +1257,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         var ds = DataStream.I;
         var meta = ds?.MetaProgress;
-        var op = ResolveGameOperation();
-        if (ds == null || meta == null || op == null) return;
+        if (ds == null || meta == null) return;
 
         ResolveNextUnlockTargets(meta);
         if (_nextMagicUnlock == null)
@@ -1266,12 +1267,14 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        var cost = Mathf.Max(0, op.MagicUnlockCostRp);
-        if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID, cost, autoUnlock: false))
-            _lastMetaActionMessage = $"Magic unlock failed: need {cost} RP.";
+        if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID, 0, autoUnlock: false))
+        {
+            ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out var needText);
+            _lastMetaActionMessage = $"Magic unlock failed: {needText}";
+        }
         else
             _lastMetaActionMessage =
-                $"Unlocked Magic: {(_nextMagicUnlock.f_SkillName ?? _nextMagicUnlock.f_ID)} (-{cost} RP)";
+                $"Unlocked Magic: {(_nextMagicUnlock.f_SkillName ?? _nextMagicUnlock.f_ID)}";
 
         SaveSystemSever.I?.Save(force: true);
         RefreshMetaUnlockUi();
@@ -1281,8 +1284,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         var ds = DataStream.I;
         var meta = ds?.MetaProgress;
-        var op = ResolveGameOperation();
-        if (ds == null || meta == null || op == null) return;
+        if (ds == null || meta == null) return;
 
         ResolveNextUnlockTargets(meta);
         if (!_hasNextDiceUnlock)
@@ -1292,12 +1294,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        var costRp = Mathf.Max(0, op.DiceUnlockCostRp);
-        var costToken = Mathf.Max(0, op.DiceUnlockCostBossToken);
-        if (!ds.TryUnlockDiceType(_nextDiceUnlock, costRp, costToken, autoUnlock: false))
-            _lastMetaActionMessage = $"Dice unlock failed: need {costRp} RP / {costToken} Token.";
+        if (!ds.TryUnlockDiceType(_nextDiceUnlock, 0, 0, autoUnlock: false))
+        {
+            ds.CanUnlockDiceType(_nextDiceUnlock, out var needText);
+            _lastMetaActionMessage = $"Dice unlock failed: {needText}";
+        }
         else
-            _lastMetaActionMessage = $"Unlocked Dice: {_nextDiceUnlock} (-{costRp} RP, -{costToken} Token)";
+            _lastMetaActionMessage = $"Unlocked Dice: {_nextDiceUnlock}";
 
         SaveSystemSever.I?.Save(force: true);
         RefreshMetaUnlockUi();
@@ -1318,18 +1321,14 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
 
         var beforeCount = meta.TotalUnlockCount;
-        var beforeRp = meta.RP;
-        var beforeToken = meta.BossToken;
         ds.TryAutoUnlockByCurrency();
         var afterCount = ds.MetaProgress?.TotalUnlockCount ?? beforeCount;
-        var afterRp = ds.MetaProgress?.RP ?? beforeRp;
-        var afterToken = ds.MetaProgress?.BossToken ?? beforeToken;
 
         if (afterCount > beforeCount)
             _lastMetaActionMessage =
-                $"Auto unlock +{afterCount - beforeCount} (RP {beforeRp}->{afterRp}, Token {beforeToken}->{afterToken})";
+                $"Auto unlock +{afterCount - beforeCount}";
         else
-            _lastMetaActionMessage = "Auto unlock: no eligible unlock with current resources.";
+            _lastMetaActionMessage = "Auto unlock: no eligible unlock with current persona progress.";
 
         SaveSystemSever.I?.Save(force: true);
         RefreshMetaUnlockUi();

@@ -11,6 +11,8 @@ public class TableChallengeInfo
     public int           NpcBuyIn;
     public bool          IsBossTable;
     public int           BossPointRequirement;
+    public bool          IsDestinyTable;
+    public string        DestinyTag = string.Empty;
 
     public bool CanChallenge(int playerChips)
     {
@@ -69,7 +71,9 @@ public class CharacterTableParent : OBJ
             RewardMultiplier = 1f,
             NpcBuyIn = 1000,
             IsBossTable = false,
-            BossPointRequirement = 0
+            BossPointRequirement = 0,
+            IsDestinyTable = false,
+            DestinyTag = string.Empty
         };
         Connect(fallback, gameFlow, allGameUseDataSet);
     }

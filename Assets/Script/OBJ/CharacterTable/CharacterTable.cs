@@ -194,7 +194,12 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         if (CharacterImage != null)
             CharacterImage.sprite = ToolBag.GetCharacterImage(_challengeInfo.NpcData.f_CID);
         if (CharacterNameText != null)
-            CharacterNameText.text = _challengeInfo.NpcData.f_CharacterName;
+        {
+            var name = _challengeInfo.NpcData.f_CharacterName;
+            if (_challengeInfo.IsDestinyTable && string.IsNullOrWhiteSpace(_challengeInfo.DestinyTag) == false)
+                name = $"{name} [{_challengeInfo.DestinyTag}]";
+            CharacterNameText.text = name;
+        }
 
         StakeText.text = $"Stake {_challengeInfo.StakeRequirement}";
         PowerText.text = $"Pow P{_challengeInfo.PowerLevel} AI{_challengeInfo.AiLevel}";
