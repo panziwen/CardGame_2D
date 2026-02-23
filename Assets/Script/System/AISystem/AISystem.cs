@@ -74,8 +74,14 @@ public class AISystem : BaseSystem
 
         var profile = GetProfile(self.AILevel);
 
-        if (!TryUseJokerCard(self, context, profile))
-            TryUseMagicCard(self, context, profile);
+        // Encourage cross-system chaining: betting AI may use both joker and magic in one betting window.
+        var usedJoker = TryUseJokerCard(self, context, profile);
+        var usedMagic = TryUseMagicCard(self, context, profile);
+        if (EnableDecisionLog && (usedJoker || usedMagic))
+        {
+            Debug.Log(
+                $"[AI-Linkage] {self.CharacterName}/{self.AILevel} pre-bet used: joker={(usedJoker ? "Y" : "N")}, magic={(usedMagic ? "Y" : "N")}");
+        }
 
         if (!TryBuildBettingContext(self, out context))
             return;
@@ -347,16 +353,24 @@ public class AISystem : BaseSystem
         var weakNeed     = Mathf.Clamp01((0.58f - context.HandStrength) / 0.58f);
         var pressureNeed = Mathf.Clamp01(context.ChipPressure + context.PotOdds * 0.6f);
         var lateStreet   = context.PublicCount >= 4 ? 0.1f : (context.PublicCount >= 3 ? 0.05f : 0f);
+        var hasAnyTag    = self.Attribute.HasLinkageTag(LinkageTagType.Insight) ||
+                           self.Attribute.HasLinkageTag(LinkageTagType.Pressure) ||
+                           self.Attribute.HasLinkageTag(LinkageTagType.Chaos) ||
+                           self.Attribute.HasLinkageTag(LinkageTagType.Guard);
 
-        var useChance = profile.JokerUseBaseChance + weakNeed * 0.35f + pressureNeed * 0.22f + lateStreet;
+        var useChance = profile.JokerUseBaseChance + weakNeed * 0.45f + pressureNeed * 0.32f + lateStreet;
+        useChance += (1f - context.HandStrength) * 0.1f;
+        if (context.ToCall > 0) useChance += 0.06f;
         if (context.HandStrength > StrongHandThreshold && context.ToCall == 0)
-            useChance -= 0.15f;
+            useChance -= 0.12f;
         if (archetype == LinkageArchetypeType.Burst)
             useChance += 0.12f;
         else if (archetype == LinkageArchetypeType.Control && self.Attribute.HasLinkageTag(LinkageTagType.Insight))
             useChance += 0.08f;
         else if (archetype == LinkageArchetypeType.Comeback && IsBehind(self, 0.3f))
             useChance += 0.15f;
+        if (hasAnyTag)
+            useChance = Mathf.Max(useChance, profile.JokerUseBaseChance + 0.18f);
         useChance = Mathf.Clamp01(useChance);
 
         if (UnityEngine.Random.value > useChance)
@@ -416,8 +430,14 @@ public class AISystem : BaseSystem
         var weakNeed   = Mathf.Clamp01((0.62f - context.HandStrength) / 0.62f);
         var callStress = Mathf.Clamp01(context.ToCall / (float)Mathf.Max(1, self.Chips));
         var lateStreet = context.PublicCount >= 3 ? 0.06f : 0f;
+        var hasAnyTag  = self.Attribute.HasLinkageTag(LinkageTagType.Insight) ||
+                         self.Attribute.HasLinkageTag(LinkageTagType.Pressure) ||
+                         self.Attribute.HasLinkageTag(LinkageTagType.Chaos) ||
+                         self.Attribute.HasLinkageTag(LinkageTagType.Guard);
 
-        var useChance = profile.MagicUseBaseChance + weakNeed * 0.45f + callStress * 0.25f + lateStreet;
+        var useChance = profile.MagicUseBaseChance + weakNeed * 0.55f + callStress * 0.3f + lateStreet;
+        useChance += (1f - context.HandStrength) * 0.08f;
+        if (context.ToCall > 0) useChance += 0.05f;
         if (context.HandStrength > 0.82f && context.ToCall == 0)
             useChance -= 0.2f;
         if (archetype == LinkageArchetypeType.Control && self.Attribute.HasLinkageTag(LinkageTagType.Insight))
@@ -429,6 +449,8 @@ public class AISystem : BaseSystem
             useChance += 0.1f;
         if (archetype == LinkageArchetypeType.Comeback && IsBehind(self, 0.3f))
             useChance += 0.08f;
+        if (hasAnyTag)
+            useChance = Mathf.Max(useChance, profile.MagicUseBaseChance + 0.2f);
         useChance = Mathf.Clamp01(useChance);
 
         if (UnityEngine.Random.value > useChance)
@@ -506,6 +528,7 @@ public class AISystem : BaseSystem
         if (attr.ForceNextDiceBad || attr.ForceNextDiceBadPending) riskPenalty += 0.35f;
 
         var useScore = profile.DiceUseBase + needSwing * 0.8f + chipDeficit * 0.5f + stageBonus + buffBonus - riskPenalty;
+        useScore += 0.08f;
         if (handStrength > 0.78f)
             useScore -= 0.35f * (1f - profile.DiceRiskTolerance);
 

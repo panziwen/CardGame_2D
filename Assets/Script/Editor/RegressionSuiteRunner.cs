@@ -8,22 +8,34 @@ public static class RegressionSuiteRunner
     [MenuItem("Tools/CardGame/Regression/Run Static Suite (1-Click)")]
     public static void RunStaticSuite()
     {
-        RunAll(includeMetricsStrictGate: false);
+        RunAll(includeMetricsGate: false);
+    }
+
+    [MenuItem("Tools/CardGame/Regression/Run Static Suite + Metrics Core Gate")]
+    public static void RunStaticSuiteWithMetricsCoreGate()
+    {
+        RunAll(includeMetricsGate: true, metricsGateMethodName: "AnalyzeLatestBatch", gateLabel: "core");
     }
 
     [MenuItem("Tools/CardGame/Regression/Run Static Suite + Metrics Strict Gate")]
-    public static void RunStaticSuiteWithMetricsGate()
+    public static void RunStaticSuiteWithMetricsStrictGate()
     {
-        RunAll(includeMetricsStrictGate: true);
+        RunAll(includeMetricsGate: true, metricsGateMethodName: "AnalyzeLatestStrictBatch", gateLabel: "strict");
     }
 
     // Batchmode entry point.
     public static void RunStaticSuiteBatch()
     {
-        RunAll(includeMetricsStrictGate: true);
+        RunAll(includeMetricsGate: true, metricsGateMethodName: "AnalyzeLatestBatch", gateLabel: "core");
     }
 
-    private static void RunAll(bool includeMetricsStrictGate)
+    // Batchmode entry point.
+    public static void RunStaticSuiteStrictBatch()
+    {
+        RunAll(includeMetricsGate: true, metricsGateMethodName: "AnalyzeLatestStrictBatch", gateLabel: "strict");
+    }
+
+    private static void RunAll(bool includeMetricsGate, string metricsGateMethodName = null, string gateLabel = null)
     {
         Debug.Log("[RegressionSuite] Start static suite.");
 
@@ -31,20 +43,23 @@ public static class RegressionSuiteRunner
         CharacterTablePrefabAutoWire.RebuildCharacterTableBaseBindingsBatch();
         SettlementEdgeCaseValidator.Validate();
         SaveContinueValidationTool.ValidateRules();
-        if (includeMetricsStrictGate)
-            RunMetricsStrictGateIfAvailable();
+        if (includeMetricsGate)
+            RunMetricsGateIfAvailable(metricsGateMethodName, gateLabel);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log("[RegressionSuite] Done static suite. Check console for [Error] entries.");
     }
 
-    private static void RunMetricsStrictGateIfAvailable()
+    private static void RunMetricsGateIfAvailable(string methodName, string gateLabel)
     {
-        var method = ResolveStaticMethod("BattleRegressionReportTool", "AnalyzeLatestBatch");
+        var resolvedMethodName = string.IsNullOrWhiteSpace(methodName) ? "AnalyzeLatestBatch" : methodName;
+        var resolvedGateLabel = string.IsNullOrWhiteSpace(gateLabel) ? "core" : gateLabel;
+        var method = ResolveStaticMethod("BattleRegressionReportTool", resolvedMethodName);
         if (method == null)
         {
-            Debug.LogWarning("[RegressionSuite] Metrics strict gate skipped: BattleRegressionReportTool.AnalyzeLatestBatch not found.");
+            Debug.LogWarning(
+                $"[RegressionSuite] Metrics {resolvedGateLabel} gate skipped: BattleRegressionReportTool.{resolvedMethodName} not found.");
             return;
         }
 

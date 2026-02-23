@@ -70,13 +70,6 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     [SerializeField] private Color hoverTableTint = new Color(0.78f, 0.92f, 1f, 1f);
     [SerializeField] private Color hoverLockTextColor = new Color(1f, 0.92f, 0.70f, 1f);
     [SerializeField] private float bossAmbientInterval = 2.2f;
-    [Header("Text Readability")]
-    [SerializeField] private float nameTextMaxSize = 38f;
-    [SerializeField] private float nameTextMinSize = 20f;
-    [SerializeField] private float valueTextMaxSize = 24f;
-    [SerializeField] private float valueTextMinSize = 14f;
-    [SerializeField] private float lockTextMaxSize = 20f;
-    [SerializeField] private float lockTextMinSize = 12f;
 
     private bool _baseStyleCached;
     private Color _baseTableColor = Color.white;
@@ -219,57 +212,29 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         if (CharacterNameText != null)
         {
             CharacterNameText.raycastTarget = false;
-            CharacterNameText.enableWordWrapping = false;
-            CharacterNameText.overflowMode = TextOverflowModes.Ellipsis;
-            CharacterNameText.enableAutoSizing = true;
-            CharacterNameText.fontSizeMin = Mathf.Min(nameTextMinSize, nameTextMaxSize);
-            CharacterNameText.fontSizeMax = Mathf.Max(nameTextMinSize, nameTextMaxSize);
         }
         if (StakeText != null)
         {
-            StakeText.enableWordWrapping = false;
-            StakeText.overflowMode = TextOverflowModes.Ellipsis;
-            StakeText.enableAutoSizing = true;
-            StakeText.fontSizeMin = Mathf.Min(valueTextMinSize, valueTextMaxSize);
-            StakeText.fontSizeMax = Mathf.Max(valueTextMinSize, valueTextMaxSize);
             StakeText.raycastTarget = false;
         }
 
         if (PowerText != null)
         {
-            PowerText.enableWordWrapping = false;
-            PowerText.overflowMode = TextOverflowModes.Ellipsis;
-            PowerText.enableAutoSizing = true;
-            PowerText.fontSizeMin = Mathf.Min(valueTextMinSize, valueTextMaxSize);
-            PowerText.fontSizeMax = Mathf.Max(valueTextMinSize, valueTextMaxSize);
             PowerText.raycastTarget = false;
         }
 
         if (RewardText != null)
         {
-            RewardText.enableWordWrapping = false;
-            RewardText.overflowMode = TextOverflowModes.Ellipsis;
-            RewardText.enableAutoSizing = true;
-            RewardText.fontSizeMin = Mathf.Min(valueTextMinSize, valueTextMaxSize);
-            RewardText.fontSizeMax = Mathf.Max(valueTextMinSize, valueTextMaxSize);
             RewardText.raycastTarget = false;
         }
 
         if (LockText != null)
         {
-            LockText.enableWordWrapping = true;
-            LockText.overflowMode = TextOverflowModes.Ellipsis;
-            LockText.alignment = TextAlignmentOptions.Center;
-            LockText.enableAutoSizing = true;
-            LockText.fontSizeMin = Mathf.Min(lockTextMinSize, lockTextMaxSize);
-            LockText.fontSizeMax = Mathf.Max(lockTextMinSize, lockTextMaxSize);
             LockText.raycastTarget = false;
         }
 
         if (BossBadgeText != null)
         {
-            BossBadgeText.enableWordWrapping = false;
-            BossBadgeText.alignment = TextAlignmentOptions.Center;
             BossBadgeText.raycastTarget = false;
         }
     }

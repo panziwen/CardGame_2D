@@ -2,6 +2,7 @@ param(
     [string]$RoundCsv = "",
     [string]$SessionCsv = "",
     [string]$MetricsDir = "",
+    [switch]$Core,
     [switch]$Strict,
     [int]$MinRounds = 100,
     [double]$MinAvgLinkage = 3.0,
@@ -10,6 +11,19 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($Core -and $Strict) {
+    throw "Use either -Core or -Strict, not both."
+}
+
+$gateMode = if ($Strict) {
+    "Strict"
+}
+elseif ($Core) {
+    "Core"
+}
+else {
+    "None"
+}
 
 function Parse-CsvLine {
     param([string]$Line)
@@ -219,7 +233,7 @@ function Resolve-SessionCsv {
     return ""
 }
 
-function Parse-LinkageSources {
+function Parse-NameWeightPairs {
     param([string]$Raw)
 
     $map = @{}
@@ -263,6 +277,11 @@ function Parse-LinkageSources {
     }
 }
 
+function Parse-LinkageSources {
+    param([string]$Raw)
+    return Parse-NameWeightPairs -Raw $Raw
+}
+
 $resolvedRoundCsv = Resolve-RoundCsv -RoundCsvParam $RoundCsv -MetricsDirParam $MetricsDir
 $resolvedSessionCsv = Resolve-SessionCsv -RoundCsvPath $resolvedRoundCsv -SessionCsvParam $SessionCsv
 
@@ -275,8 +294,12 @@ $roundCount = [int]$roundRows.Count
 $totalLinkage = 0
 $totalTurnActions = 0
 $longRoundCount = 0
+$bigJokerUseTotal = 0
+$bigJokerOverLimitRoundCount = 0
+$streetResetViolationTotal = 0
 $aiLevelMap = @{}
 $linkageSourceMap = @{}
+$failureReasonMap = @{}
 $totalLinkageSourceWeight = 0
 
 foreach ($row in $roundRows) {
@@ -291,6 +314,21 @@ foreach ($row in $roundRows) {
     $isLong = 0
     [void](Try-ParseInt -Raw ([string]$row["is_long_round"]) -Value ([ref]$isLong))
     if ($isLong -gt 0) { $longRoundCount++ }
+
+    $bigJokerCount = 0
+    [void](Try-ParseInt -Raw ([string]$row["big_joker_count"]) -Value ([ref]$bigJokerCount))
+    if ($bigJokerCount -gt 0) {
+        $bigJokerUseTotal += $bigJokerCount
+        if ($bigJokerCount -gt 1) {
+            $bigJokerOverLimitRoundCount++
+        }
+    }
+
+    $streetResetViolation = 0
+    [void](Try-ParseInt -Raw ([string]$row["street_reset_violation"]) -Value ([ref]$streetResetViolation))
+    if ($streetResetViolation -gt 0) {
+        $streetResetViolationTotal += $streetResetViolation
+    }
 
     $aiLevel = [string]$row["ai_level"]
     if (-not [string]::IsNullOrWhiteSpace($aiLevel)) {
@@ -312,6 +350,16 @@ foreach ($row in $roundRows) {
         }
     }
     $totalLinkageSourceWeight += [int]$parsed.total
+
+    $parsedFailures = Parse-NameWeightPairs -Raw ([string]$row["failure_reasons"])
+    foreach ($key in $parsedFailures.map.Keys) {
+        if ($failureReasonMap.ContainsKey($key)) {
+            $failureReasonMap[$key] += $parsedFailures.map[$key]
+        }
+        else {
+            $failureReasonMap[$key] = $parsedFailures.map[$key]
+        }
+    }
 }
 
 $avgLinkage = if ($roundCount -gt 0) { [double]$totalLinkage / $roundCount } else { 0.0 }
@@ -342,23 +390,40 @@ else {
         ForEach-Object { "$($_.Key):$($_.Value)" }) -join " | "
 }
 
+$failureSummary = if ($failureReasonMap.Count -eq 0) {
+    "n/a"
+}
+else {
+    (($failureReasonMap.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 5) |
+        ForEach-Object { "$($_.Key):$($_.Value)" }) -join " | "
+}
+
 Write-Host "[BattleMetrics] roundCsv=$resolvedRoundCsv"
 Write-Host "[BattleMetrics] sessionCsv=$(if ([string]::IsNullOrWhiteSpace($resolvedSessionCsv)) { 'n/a' } else { $resolvedSessionCsv })"
 Write-Host ("[BattleMetrics] rounds={0}, avgTurnActions={1:F2}, avgLinkage={2:F2}, longRound={3}({4:F2}%)" -f $roundCount, $avgTurnActions, $avgLinkage, $longRoundCount, $longRoundRate)
+Write-Host ("[BattleMetrics] bigJokerTotal={0}, bigJokerOverLimitRounds={1}, streetResetViolation={2}" -f $bigJokerUseTotal, $bigJokerOverLimitRoundCount, $streetResetViolationTotal)
 Write-Host ("[BattleMetrics] dominantLinkage={0}:{1} ({2:F2}%), totalLinkageWeight={3}" -f $(if ([string]::IsNullOrWhiteSpace($dominantSource)) { 'n/a' } else { $dominantSource }), $dominantWeight, $dominanceRate, $totalLinkageSourceWeight)
 Write-Host "[BattleMetrics] aiLevels=$aiSummary"
 Write-Host "[BattleMetrics] topLinkageSources=$linkageSummary"
+Write-Host "[BattleMetrics] topFailures=$failureSummary"
+Write-Host "[BattleMetrics] gateMode=$gateMode"
 
-if ($Strict) {
+if ($gateMode -ne "None") {
     $fails = @()
     if ($roundCount -lt $MinRounds) {
         $fails += "round_count=$roundCount < $MinRounds"
     }
-    if ($avgLinkage -lt $MinAvgLinkage) {
+    if ($gateMode -eq "Strict" -and $avgLinkage -lt $MinAvgLinkage) {
         $fails += ("avg_linkage={0:F3} < {1:F1}" -f $avgLinkage, $MinAvgLinkage)
     }
     if ($longRoundRate -gt $MaxLongRoundRate) {
         $fails += ("long_round_rate={0:F2}% > {1:F1}%" -f $longRoundRate, $MaxLongRoundRate)
+    }
+    if ($bigJokerOverLimitRoundCount -gt 0) {
+        $fails += ("big_joker_over_limit_rounds={0} > 0" -f $bigJokerOverLimitRoundCount)
+    }
+    if ($streetResetViolationTotal -gt 0) {
+        $fails += ("street_reset_violation_total={0} > 0" -f $streetResetViolationTotal)
     }
     if ($totalLinkageSourceWeight -le 0) {
         $fails += "no linkage source data (total_linkage_source_weight=0)"
@@ -368,9 +433,9 @@ if ($Strict) {
     }
 
     if ($fails.Count -gt 0) {
-        Write-Error ("[BattleMetrics] Strict gate failed:`n- " + ($fails -join "`n- "))
+        Write-Error ("[BattleMetrics] $gateMode gate failed:`n- " + ($fails -join "`n- "))
     }
     else {
-        Write-Host "[BattleMetrics] Strict gate passed."
+        Write-Host "[BattleMetrics] $gateMode gate passed."
     }
 }

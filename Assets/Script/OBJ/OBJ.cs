@@ -1,7 +1,15 @@
 public class OBJ : MonoBase
 {
-    protected EventCenter GlobalEventCenter => DataStream.I.EventCenter;
-    public    EventCenter Event = new();
+    public EventCenter Event = new();
+    protected EventCenter GlobalEventCenter
+    {
+        get
+        {
+            if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
+                return ds.EventCenter;
+            return Event;
+        }
+    }
 
 
     protected virtual void EventListener()

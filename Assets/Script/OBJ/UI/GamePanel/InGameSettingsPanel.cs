@@ -29,7 +29,7 @@ public class InGameSettingsPanel : BaseUI
     private bool   _showingSystemPage;
     [SerializeField] private bool showSummaryInGamePage;
     private bool   _windowStyleCached;
-    private Color  _windowColor;
+    private bool   _windowImageEnabled;
     private bool   _windowRaycastTarget;
     private string _lastAction = "Ready.";
 
@@ -253,19 +253,19 @@ public class InGameSettingsPanel : BaseUI
 
         if (!_windowStyleCached)
         {
-            _windowStyleCached  = true;
-            _windowColor        = windowImage.color;
+            _windowStyleCached   = true;
+            _windowImageEnabled  = windowImage.enabled;
             _windowRaycastTarget = windowImage.raycastTarget;
         }
 
         if (!systemPageMode)
         {
-            windowImage.color         = _windowColor;
+            windowImage.enabled       = _windowImageEnabled;
             windowImage.raycastTarget = _windowRaycastTarget;
             return;
         }
 
-        windowImage.color         = new Color(_windowColor.r, _windowColor.g, _windowColor.b, 0f);
+        windowImage.enabled       = false;
         windowImage.raycastTarget = false;
     }
 

@@ -99,17 +99,35 @@ public class CardParent : OBJ
 
     public void Show()
     {
-        if (this == null || gameObject == null) return;
-        if (!gameObject.activeSelf)
-            gameObject.SetActive(true);
-        FirstInit();
+        if (!this) return;
+        try
+        {
+            var go = gameObject;
+            if (!go) return;
+            if (!go.activeSelf)
+                go.SetActive(true);
+            FirstInit();
+        }
+        catch (MissingReferenceException)
+        {
+            // Scene/object teardown may race with delayed hide/show callbacks.
+        }
     }
 
     public void Hide()
     {
-        if (this == null || gameObject == null) return;
-        if (gameObject.activeSelf)
-            gameObject.SetActive(false);
+        if (!this) return;
+        try
+        {
+            var go = gameObject;
+            if (!go) return;
+            if (go.activeSelf)
+                go.SetActive(false);
+        }
+        catch (MissingReferenceException)
+        {
+            // Scene/object teardown may race with delayed hide/show callbacks.
+        }
     }
 
     public void CloseAllCell()

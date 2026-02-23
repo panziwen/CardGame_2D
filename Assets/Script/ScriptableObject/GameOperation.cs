@@ -350,4 +350,35 @@ public class GameOperation : CusScriptableObject
             _                    => IntermediateAI ?? AIProfileTuning.CreateIntermediate()
         };
     }
+
+    public void ApplyManualFlowMode()
+    {
+        EnableAutoPlayForPlayer = false;
+        AutoContinueNextRound = false;
+        // Manual flow should only disable regression automation, not core turn countdown.
+        EnableTurnTimeoutAutoAction = true;
+        TurnTimeoutControlPlayerByAI = false;
+        EnableRoundMetricsLog = false;
+        EnableMetricsCsvExport = false;
+        MetricsCsvFilePrefix = "battle_metrics";
+    }
+
+    public void ApplyRegressionFlowMode(int rounds, string csvPrefix)
+    {
+        EnableAutoPlayForPlayer = true;
+        AutoContinueNextRound = true;
+        AutoContinueMaxRounds = Mathf.Max(1, rounds);
+        AutoContinueDelay = 0.05f;
+        EnableRoundMetricsLog = true;
+        EnableMetricsCsvExport = true;
+        EnableTurnTimeoutAutoAction = true;
+        TurnTimeoutControlPlayerByAI = true;
+
+        // Regression samples should append into the same csv for a run prefix.
+        MetricsCsvAppend = true;
+        MetricsCsvDirectoryName = "BattleMetrics";
+
+        if (!string.IsNullOrWhiteSpace(csvPrefix))
+            MetricsCsvFilePrefix = csvPrefix.Trim();
+    }
 }

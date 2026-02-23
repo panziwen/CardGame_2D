@@ -204,15 +204,35 @@ public class ContinuePanel : BaseUI
         if (roundResultSummary == null) return;
 
         var top = BattleAnalyticsSystem.I?.GetLastRoundKeyLinkages(3);
+        var hasAny = false;
+        if (top != null)
+        {
+            for (var i = 0; i < top.Count; i++)
+            {
+                if (!string.IsNullOrWhiteSpace(top[i]))
+                {
+                    hasAny = true;
+                    break;
+                }
+            }
+        }
+
+        if (!hasAny)
+        {
+            roundResultSummary.text = string.Empty;
+            roundResultSummary.gameObject.SetActive(false);
+            return;
+        }
+
         var sb = new StringBuilder();
         sb.Append("Key Linkages (Top 3)");
+        var lineNo = 1;
         for (var i = 0; i < 3; i++)
         {
-            sb.Append('\n').Append(i + 1).Append(". ");
-            if (top != null && i < top.Count && !string.IsNullOrWhiteSpace(top[i]))
-                sb.Append(top[i]);
-            else
-                sb.Append("-");
+            if (top == null || i >= top.Count || string.IsNullOrWhiteSpace(top[i]))
+                continue;
+            sb.Append('\n').Append(lineNo).Append(". ").Append(top[i]);
+            lineNo++;
         }
 
         roundResultSummary.gameObject.SetActive(true);

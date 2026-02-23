@@ -22,12 +22,7 @@ public class DicePanel : BaseUI
     [SerializeField] private TMP_Text diceDetailText;
     [SerializeField] private TMP_Text diceBlockedReasonText;
     [SerializeField] private TMP_Text diceSummaryText;
-    [SerializeField] private Color    diceDetailTextColor        = new(0.92f, 0.96f, 1f, 1f);
-    [SerializeField] private Color    diceBlockedReasonTextColor = new(0.97f, 0.84f, 0.55f, 1f);
-    [SerializeField] private Color    diceDetailPanelColor       = new(0.07f, 0.11f, 0.17f, 0.86f);
-    [SerializeField] private float    diceDetailMaxSize          = 26f;
-    [SerializeField] private float    diceDetailMinSize          = 14f;
-    [SerializeField] private int      diceFacePreviewCount       = 3;
+    [SerializeField] private int      diceFacePreviewCount       = 2;
     [SerializeField] private int      rerollMomentumCost         = 1;
     private bool _loggedMissingDiceSummaryBinding;
 
@@ -109,7 +104,6 @@ public class DicePanel : BaseUI
 
     private void RefreshDiceDetailAndState()
     {
-        ConfigureDetailPresentation();
         var blockedReason = GetUseBlockedReason();
         var rerollBlockedReason = GetRerollBlockedReason();
         if (diceBlockedReasonText != null)
@@ -212,9 +206,9 @@ public class DicePanel : BaseUI
             return useBlockedReason;
 
         if (string.IsNullOrWhiteSpace(rerollBlockedReason))
-            return $"Action: reroll selected dice (-{Mathf.Max(1, rerollMomentumCost)} Momentum), then Use.";
+            return $"Action: Reroll(-{Mathf.Max(1, rerollMomentumCost)}) then Use.";
 
-        return $"Reroll unavailable: {rerollBlockedReason}";
+        return $"Reroll: {rerollBlockedReason}";
     }
 
     private string BuildDiceDetail(DiceAttribute dice)
@@ -222,13 +216,12 @@ public class DicePanel : BaseUI
         if (dice == null) return "Dice: <none>";
 
         var sb = new StringBuilder();
-        sb.AppendLine($"Dice: {dice.DiceType}");
-        sb.AppendLine($"Sides: {Mathf.Max(0, dice.Sides)}");
+        sb.Append($"Dice:{dice.DiceType}  Sides:{Mathf.Max(0, dice.Sides)}");
 
         var faces = dice.DiceFaces;
         if (faces == null || faces.Count == 0)
         {
-            sb.Append("No face data.");
+            sb.Append("  Preview:-");
             return sb.ToString();
         }
 
@@ -239,38 +232,12 @@ public class DicePanel : BaseUI
                               {
                                   var skill = face.SkillData;
                                   if (skill == null || string.IsNullOrWhiteSpace(skill.f_SkillName))
-                                      return $"{face.FaceValue}: Neutral";
-                                  return $"{face.FaceValue}: {ClampSkillName(skill.f_SkillName)}";
+                                      return $"{face.FaceValue}:Neutral";
+                                  return $"{face.FaceValue}:{ClampSkillName(skill.f_SkillName)}";
                               });
 
-        sb.Append("Preview: ").Append(string.Join("\n", preview));
+        sb.Append("  Preview:").Append(string.Join(" | ", preview));
         return sb.ToString();
-    }
-
-    private void ConfigureDetailPresentation()
-    {
-        ConfigureDetailText(diceDetailText, diceDetailTextColor, TextAlignmentOptions.TopLeft);
-        ConfigureDetailText(diceBlockedReasonText, diceBlockedReasonTextColor, TextAlignmentOptions.TopLeft);
-        ConfigureDetailText(diceSummaryText, diceDetailTextColor, TextAlignmentOptions.TopLeft);
-
-        var panelRoot = diceSummaryText != null ? diceSummaryText.transform.parent : diceDetailText?.transform.parent;
-        if (panelRoot == null) return;
-        var image = panelRoot.GetComponent<UnityEngine.UI.Image>();
-        if (image != null)
-            image.color = diceDetailPanelColor;
-    }
-
-    private void ConfigureDetailText(TMP_Text text, Color color, TextAlignmentOptions alignment)
-    {
-        if (text == null) return;
-        text.color = color;
-        text.alignment = alignment;
-        text.enableWordWrapping = true;
-        text.overflowMode = TextOverflowModes.Ellipsis;
-        text.enableAutoSizing = true;
-        text.fontSizeMin = Mathf.Min(diceDetailMinSize, diceDetailMaxSize);
-        text.fontSizeMax = Mathf.Max(diceDetailMinSize, diceDetailMaxSize);
-        text.raycastTarget = false;
     }
 
     private static string ClampSkillName(string raw)
@@ -278,9 +245,9 @@ public class DicePanel : BaseUI
         if (string.IsNullOrWhiteSpace(raw))
             return "Neutral";
         var normalized = raw.Trim();
-        if (normalized.Length <= 22)
+        if (normalized.Length <= 12)
             return normalized;
-        return normalized.Substring(0, 19) + "...";
+        return normalized.Substring(0, 9) + "...";
     }
 
     private void EnsureSummaryTextIfNeeded()

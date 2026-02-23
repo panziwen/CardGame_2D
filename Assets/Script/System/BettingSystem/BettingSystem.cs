@@ -105,6 +105,7 @@ public class BettingSystem : BaseSystem
     private static void LogReject(Character character, ActionType actionType, BettingRejectReason reason, string extra = "")
     {
         Debug.LogWarning(BettingTerminology.BuildRejectMessage(character, actionType, reason, extra));
+        BattleAnalyticsSystem.I?.ReportActionReject("Betting", BettingTerminology.RejectReasonToCode(reason));
     }
 
     private static void LogAction(Character character, ActionType actionType, string detail = "")

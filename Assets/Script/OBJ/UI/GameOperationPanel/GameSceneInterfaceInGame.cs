@@ -20,23 +20,13 @@ public class GameSceneInterfaceInGame : BaseUI
     [SerializeField] private TMP_Text turnHintSummaryText;
     [SerializeField] private TMP_Text tutorialHintText;
     [SerializeField] private TMP_Text turnTimeoutText;
-    [SerializeField] private Vector2  turnIndicatorAnchoredPosition = new(-300f, -2f);
-    [SerializeField] private Vector2  turnIndicatorSize             = new(420f, 52f);
-    [SerializeField] private Color    turnIndicatorBackgroundColor   = new(0.08f, 0.11f, 0.16f, 0.72f);
     [SerializeField] private bool     compactTurnIndicator           = true;
     [SerializeField] private bool     hideTurnIndicatorDuringResultPhases = true;
-    [SerializeField] private float    turnIndicatorFadeDuration      = 0.2f;
-    [SerializeField] private float    turnIndicatorHiddenYOffset     = 14f;
     [SerializeField] private Color    turnTimeoutNormalColor         = new(0.86f, 0.9f, 0.95f, 1f);
     [SerializeField] private Color    turnTimeoutWarningColor        = new(1f, 0.78f, 0.38f, 1f);
     [SerializeField] private Color    turnTimeoutDangerColor         = new(1f, 0.42f, 0.42f, 1f);
     [SerializeField] private Vector3  turnPhaseVfxLocalOffset        = new(0f, -6f, 0f);
     [SerializeField] private Vector3  streetStampVfxLocalOffset      = new(0f, 8f, 0f);
-
-    [Header("BetDis Layout")]
-    [SerializeField] private Vector2  betDisAnchoredPosition = new(148f, 36f);
-    [SerializeField] private Vector2  betDisSize             = new(296f, 380f);
-    [SerializeField] private bool     keepCharacterIconsAboveBetDis = true;
 
     [Header("Magic/Joker Detail")]
     [SerializeField] private TMP_Text magicRuleText;
@@ -44,13 +34,11 @@ public class GameSceneInterfaceInGame : BaseUI
     [SerializeField] private TMP_Text magicSummaryText;
 
     private CanvasGroup _turnIndicatorCanvasGroup;
-    private Tween       _turnIndicatorAlphaTween;
-    private Tween       _turnIndicatorMoveTween;
     private Tween       _turnPhasePulseTween;
     private Tween       _turnTimeoutPulseTween;
     private bool        _loggedMissingTurnIndicatorBindings;
     private bool        _loggedMissingMagicDetailBindings;
-    private bool        _loggedMissingTurnIndicatorCanvasGroup;
+    private bool        _loggedMissingTurnTimeoutBinding;
     private string      _lastTurnIndicatorPayload = string.Empty;
     private int         _lastTurnTimeoutSecond = -1;
     private GameState   _lastStreetStampState = GameState.NotStarted;
@@ -61,6 +49,8 @@ public class GameSceneInterfaceInGame : BaseUI
         base.OnSceneEnter(sceneFlowController);
         if (!EnsureBattleParticipantsReady())
             return;
+
+        SaveSystemSever.I?.SetContinueEntryFlag(true, saveImmediately: true);
 
         InitBtn();
         CharacterIconInit();
@@ -82,7 +72,6 @@ public class GameSceneInterfaceInGame : BaseUI
         _lastTurnTimeoutSecond = -1;
         _lastStreetStampState = GameState.NotStarted;
         RefreshData();
-        UIRuntimeTheme.ApplyPanelTheme(transform);
     }
 
     private bool EnsureBattleParticipantsReady()
@@ -377,7 +366,12 @@ public class GameSceneInterfaceInGame : BaseUI
 
         if (compactTurnIndicator)
         {
-            var payload = BuildCompactPhasePayload(street, phaseLabel, actor, actorAtt);
+            var timeoutSuffix = string.Empty;
+            if (turnTimeoutText == null &&
+                TurnFlow.TryGetTurnTimeoutUiState(out var remain, out _, out var paused))
+                timeoutSuffix = BuildInlineTimeoutSuffix(remain, paused);
+
+            var payload = BuildCompactPhasePayload(street, phaseLabel, actor, actorAtt, timeoutSuffix);
             var compactHint = BuildCompactActionHint(ds, phase, actorAtt);
             var inlineTutorialHint = hasExternalHint && tutorialHintText == null;
             if (inlineTutorialHint)
@@ -495,7 +489,28 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void RefreshTurnTimeoutIndicator()
     {
-        if (turnTimeoutText == null) return;
+        if (turnTimeoutText == null)
+        {
+            if (!compactTurnIndicator) return;
+            if (!TurnFlow.TryGetTurnTimeoutUiState(out var inlineRemain, out _, out _))
+            {
+                if (_lastTurnTimeoutSecond != -1)
+                {
+                    _lastTurnTimeoutSecond = -1;
+                    RefreshTurnIndicator();
+                }
+                return;
+            }
+
+            var inlineSeconds = Mathf.CeilToInt(Mathf.Max(0f, inlineRemain));
+            if (inlineSeconds != _lastTurnTimeoutSecond)
+            {
+                _lastTurnTimeoutSecond = inlineSeconds;
+                RefreshTurnIndicator();
+            }
+            return;
+        }
+
         if (!TurnFlow.TryGetTurnTimeoutUiState(out var remain, out var total, out var paused))
         {
             if (turnTimeoutText.gameObject.activeSelf)
@@ -642,14 +657,6 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void EnsureUiBindings()
     {
-        if (keepCharacterIconsAboveBetDis)
-        {
-            if (PlayerIcon != null && PlayerIcon.transform is RectTransform playerRect)
-                playerRect.SetAsLastSibling();
-            if (NpcIcon != null && NpcIcon.transform is RectTransform npcRect)
-                npcRect.SetAsLastSibling();
-        }
-
         if (turnPhaseText == null && turnActorText == null && turnHintSummaryText == null)
         {
             if (!_loggedMissingTurnIndicatorBindings)
@@ -663,8 +670,19 @@ public class GameSceneInterfaceInGame : BaseUI
             _loggedMissingTurnIndicatorBindings = false;
         }
 
+        if (turnTimeoutText == null)
+            turnTimeoutText = ResolveTextByName("TurnTimeoutText");
+
         if (turnTimeoutText != null)
+        {
+            _loggedMissingTurnTimeoutBinding = false;
             turnTimeoutText.raycastTarget = false;
+        }
+        else if (!_loggedMissingTurnTimeoutBinding)
+        {
+            _loggedMissingTurnTimeoutBinding = true;
+            Debug.LogWarning("[GameUI] TurnTimeoutText binding missing. Fallback to inline timeout in header.");
+        }
         if (tutorialHintText != null)
             tutorialHintText.raycastTarget = false;
 
@@ -687,38 +705,14 @@ public class GameSceneInterfaceInGame : BaseUI
         var panelRoot = ResolvePanelRoot(turnPhaseText, turnActorText, turnHintSummaryText);
         if (panelRoot == null) return;
         EnsureTurnIndicatorCanvasGroup(panelRoot);
-        var hasCanvasGroup = _turnIndicatorCanvasGroup != null;
-
         var show = ShouldShowTurnIndicator(state, phase);
-        var targetAlpha = show ? 1f : 0f;
-        var shownY = turnIndicatorAnchoredPosition.y;
-        var hiddenY = turnIndicatorAnchoredPosition.y + Mathf.Abs(turnIndicatorHiddenYOffset);
-        var targetY = show ? shownY : hiddenY;
-        var duration = Mathf.Max(0f, turnIndicatorFadeDuration);
-        if (!hasCanvasGroup && show && !panelRoot.gameObject.activeSelf)
-            panelRoot.gameObject.SetActive(true);
 
         StopTurnIndicatorTweens();
+        if (_turnIndicatorCanvasGroup != null)
+            _turnIndicatorCanvasGroup.alpha = 1f;
 
-        if (duration <= 0f)
-        {
-            if (hasCanvasGroup)
-                _turnIndicatorCanvasGroup.alpha = targetAlpha;
-            panelRoot.anchoredPosition = new Vector2(panelRoot.anchoredPosition.x, targetY);
-            if (!hasCanvasGroup && !show)
-                panelRoot.gameObject.SetActive(false);
-            return;
-        }
-
-        if (hasCanvasGroup)
-            _turnIndicatorAlphaTween = _turnIndicatorCanvasGroup.DOFade(targetAlpha, duration).SetEase(Ease.OutQuad);
-        _turnIndicatorMoveTween = panelRoot.DOAnchorPosY(targetY, duration).SetEase(Ease.OutQuad);
-        if (!hasCanvasGroup && !show && _turnIndicatorMoveTween != null)
-            _turnIndicatorMoveTween.OnComplete(() =>
-            {
-                if (panelRoot != null)
-                    panelRoot.gameObject.SetActive(false);
-            });
+        if (panelRoot.gameObject.activeSelf != show)
+            panelRoot.gameObject.SetActive(show);
     }
 
     private bool ShouldShowTurnIndicator(GameState state, TurnPhaseExternal _)
@@ -785,31 +779,15 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         if (panelRoot == null) return;
         _turnIndicatorCanvasGroup = panelRoot.GetComponent<CanvasGroup>();
-        if (_turnIndicatorCanvasGroup == null)
-        {
-            if (_loggedMissingTurnIndicatorCanvasGroup) return;
-            _loggedMissingTurnIndicatorCanvasGroup = true;
-            Debug.LogWarning("[GameUI] Missing CanvasGroup on turn indicator root. Fade will be disabled for this panel.");
-            return;
-        }
-        _loggedMissingTurnIndicatorCanvasGroup = false;
+        if (_turnIndicatorCanvasGroup == null) return;
+
         _turnIndicatorCanvasGroup.interactable = false;
         _turnIndicatorCanvasGroup.blocksRaycasts = false;
     }
 
     private void StopTurnIndicatorTweens()
     {
-        if (_turnIndicatorAlphaTween != null)
-        {
-            _turnIndicatorAlphaTween.Kill();
-            _turnIndicatorAlphaTween = null;
-        }
-
-        if (_turnIndicatorMoveTween != null)
-        {
-            _turnIndicatorMoveTween.Kill();
-            _turnIndicatorMoveTween = null;
-        }
+        // Turn-indicator transitions are prefab-authored only.
     }
 
     private void StopTextFeedbackTweens()
@@ -963,14 +941,39 @@ public class GameSceneInterfaceInGame : BaseUI
         };
     }
 
-    private static string BuildCompactPhasePayload(string street, string phaseLabel, string actor, CharacterAttribute actorAtt)
+    private static string BuildCompactPhasePayload(string street, string phaseLabel, string actor, CharacterAttribute actorAtt, string timeoutSuffix)
     {
         var safeActor = ClampSingleLine(actor, 14);
         var payload = $"{street} | {phaseLabel} | {safeActor}";
         var compactLinkage = BuildCompactLinkageSummary(actorAtt);
         if (!string.IsNullOrWhiteSpace(compactLinkage))
             payload += $" | {compactLinkage}";
+        if (!string.IsNullOrWhiteSpace(timeoutSuffix))
+            payload += $" {timeoutSuffix}";
         return ClampSingleLine(payload, 56);
+    }
+
+    private static string BuildInlineTimeoutSuffix(float remain, bool paused)
+    {
+        var seconds = Mathf.CeilToInt(Mathf.Max(0f, remain));
+        return paused ? $"| Pause {seconds}s" : $"| {seconds}s";
+    }
+
+    private TMP_Text ResolveTextByName(string targetName)
+    {
+        if (string.IsNullOrWhiteSpace(targetName))
+            return null;
+
+        var texts = GetComponentsInChildren<TMP_Text>(true);
+        for (var i = 0; i < texts.Length; i++)
+        {
+            var text = texts[i];
+            if (text == null) continue;
+            if (string.Equals(text.name, targetName, System.StringComparison.Ordinal))
+                return text;
+        }
+
+        return null;
     }
 
     private static string BuildCompactLinkageSummary(CharacterAttribute actorAtt)

@@ -120,13 +120,33 @@ public class TableView : OBJ
     public void Hide()
     {
         isShow = false;
-        gameObject.SetActive(false);
+        if (!this) return;
+        try
+        {
+            var go = gameObject;
+            if (!go) return;
+            go.SetActive(false);
+        }
+        catch (MissingReferenceException)
+        {
+            // Scene teardown can invalidate object before delayed callbacks complete.
+        }
     }
 
     public void Show()
     {
         isShow = true;
-        gameObject.SetActive(true);
+        if (!this) return;
+        try
+        {
+            var go = gameObject;
+            if (!go) return;
+            go.SetActive(true);
+        }
+        catch (MissingReferenceException)
+        {
+            // Scene teardown can invalidate object before delayed callbacks complete.
+        }
     }
 
     public void RecycleAllDice()
@@ -190,25 +210,53 @@ public class TableView : OBJ
     private static void SafeCardParentShow(CardParent cardParent)
     {
         if (cardParent == null) return;
-        cardParent.Show();
+        try
+        {
+            cardParent.Show();
+        }
+        catch (MissingReferenceException)
+        {
+            // The card parent was destroyed between queued callback and execution.
+        }
     }
 
     private static void SafeCardParentHide(CardParent cardParent)
     {
         if (cardParent == null) return;
-        cardParent.Hide();
+        try
+        {
+            cardParent.Hide();
+        }
+        catch (MissingReferenceException)
+        {
+            // The card parent was destroyed between queued callback and execution.
+        }
     }
 
     private static void SafeCardParentCloseAllCells(CardParent cardParent)
     {
         if (cardParent == null) return;
-        cardParent.CloseAllCell();
+        try
+        {
+            cardParent.CloseAllCell();
+        }
+        catch (MissingReferenceException)
+        {
+            // The card parent was destroyed between queued callback and execution.
+        }
     }
 
     private static void SafeCardParentDestroyAllCard(CardParent cardParent)
     {
         if (cardParent == null) return;
-        cardParent.DestroyAllCard();
+        try
+        {
+            cardParent.DestroyAllCard();
+        }
+        catch (MissingReferenceException)
+        {
+            // The card parent was destroyed between queued callback and execution.
+        }
     }
 }
 

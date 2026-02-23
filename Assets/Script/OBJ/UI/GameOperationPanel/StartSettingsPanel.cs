@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
 using PixelCrushers;
 using PixelCrushers.DialogueSystem;
 using TMPro;
@@ -40,28 +39,11 @@ public class StartSettingsPanel : BaseUI
     [SerializeField] private TitleBtn autoSaveBtn;
     [SerializeField] private TitleBtn closeBtn;
     [SerializeField] private TitleBtn metaUnlockBtn;
-    [Header("Transition")]
-    [SerializeField] private bool  enablePanelTween = true;
-    [SerializeField] private float panelTweenDuration = 0.18f;
-    [SerializeField] private float panelTweenOffsetY = 18f;
-    [SerializeField] private float panelTweenStartScale = 0.94f;
-    [SerializeField] private float backdropOpenAlpha = 0.72f;
 
     private const float VolumeStep = 0.1f;
     private static readonly string[] LanguageOptions = { "zh", "en" };
 
     private readonly List<Vector2Int> _resolutionOptions = new();
-    private CanvasGroup _windowCanvasGroup;
-    private Color _backdropBaseColor = Color.white;
-    private bool _backdropBaseColorCached;
-    private Vector2 _windowBaseAnchoredPos;
-    private bool _windowBasePosCached;
-    private Tween _backdropTween;
-    private Tween _windowMoveTween;
-    private Tween _windowScaleTween;
-    private Tween _windowAlphaTween;
-    private Tween _closeDelayTween;
-    private bool _isClosingWithTween;
     private bool _bound;
     private bool _loggedMissingBindings;
     private int  _resolutionIndex;
@@ -86,7 +68,6 @@ public class StartSettingsPanel : BaseUI
     public override void Show()
     {
         if (!EnsureBindings()) return;
-        _isClosingWithTween = false;
         base.Show();
         BindButtons();
         ApplySavedSettingsToRuntime();
@@ -96,15 +77,11 @@ public class StartSettingsPanel : BaseUI
 
     public override void Hide()
     {
-        _isClosingWithTween = false;
-        StopTransitionTweens();
-        RestoreTransitionState();
         base.Hide();
     }
 
     private void OnDestroy()
     {
-        StopTransitionTweens();
         UnbindButtons();
     }
 
@@ -526,132 +503,12 @@ public class StartSettingsPanel : BaseUI
 
     private void PlayOpenTransition()
     {
-        PrepareTransitionState();
-        StopTransitionTweens();
-        RestoreTransitionState();
-
-        if (!enablePanelTween || !FxSwitch.AllowTextFx())
-            return;
-
-        var duration = Mathf.Max(0.08f, panelTweenDuration);
-        var offset = Mathf.Max(0f, panelTweenOffsetY);
-        var startScale = Mathf.Clamp(panelTweenStartScale, 0.72f, 1f);
-
-        if (backdrop != null)
-        {
-            var color = _backdropBaseColor;
-            var targetAlpha = Mathf.Clamp01(backdropOpenAlpha);
-            backdrop.color = new Color(color.r, color.g, color.b, 0f);
-            _backdropTween = backdrop.DOColor(new Color(color.r, color.g, color.b, targetAlpha), duration).SetEase(Ease.OutQuad);
-        }
-
-        if (windowRoot != null)
-        {
-            windowRoot.anchoredPosition = _windowBaseAnchoredPos + new Vector2(0f, offset);
-            windowRoot.localScale = Vector3.one * startScale;
-            _windowMoveTween = windowRoot.DOAnchorPos(_windowBaseAnchoredPos, duration).SetEase(Ease.OutCubic);
-            _windowScaleTween = windowRoot.DOScale(Vector3.one, duration).SetEase(Ease.OutBack);
-        }
-
-        if (_windowCanvasGroup != null)
-        {
-            _windowCanvasGroup.alpha = 0f;
-            _windowAlphaTween = _windowCanvasGroup.DOFade(1f, duration).SetEase(Ease.OutQuad);
-        }
+        // Transition visuals are prefab-authored only.
     }
 
     private void PlayCloseTransition()
     {
-        if (_isClosingWithTween) return;
-        if (!enablePanelTween || !FxSwitch.AllowTextFx())
-        {
-            Hide();
-            return;
-        }
-
-        PrepareTransitionState();
-        StopTransitionTweens();
-        _isClosingWithTween = true;
-
-        var duration = Mathf.Max(0.08f, panelTweenDuration);
-        var offset = Mathf.Max(0f, panelTweenOffsetY) * 0.8f;
-        var targetScale = Mathf.Clamp(panelTweenStartScale, 0.72f, 1f);
-
-        if (backdrop != null)
-        {
-            var color = backdrop.color;
-            _backdropTween = backdrop.DOColor(new Color(color.r, color.g, color.b, 0f), duration * 0.9f).SetEase(Ease.InQuad);
-        }
-
-        if (windowRoot != null)
-        {
-            _windowMoveTween = windowRoot.DOAnchorPos(_windowBaseAnchoredPos + new Vector2(0f, offset), duration)
-                .SetEase(Ease.InQuad);
-            _windowScaleTween = windowRoot.DOScale(Vector3.one * targetScale, duration).SetEase(Ease.InQuad);
-        }
-
-        if (_windowCanvasGroup != null)
-            _windowAlphaTween = _windowCanvasGroup.DOFade(0f, duration * 0.9f).SetEase(Ease.InQuad);
-
-        _closeDelayTween = DOVirtual.DelayedCall(duration, () =>
-        {
-            _isClosingWithTween = false;
-            Hide();
-        }, ignoreTimeScale: true);
-    }
-
-    private void PrepareTransitionState()
-    {
-        if (backdrop != null && !_backdropBaseColorCached)
-        {
-            _backdropBaseColor = backdrop.color;
-            _backdropBaseColorCached = true;
-        }
-
-        if (windowRoot != null && !_windowBasePosCached)
-        {
-            _windowBaseAnchoredPos = windowRoot.anchoredPosition;
-            _windowBasePosCached = true;
-        }
-
-        if (_windowCanvasGroup == null && windowRoot != null)
-            _windowCanvasGroup = windowRoot.GetComponent<CanvasGroup>();
-    }
-
-    private void RestoreTransitionState()
-    {
-        if (backdrop != null)
-        {
-            var color = _backdropBaseColorCached ? _backdropBaseColor : backdrop.color;
-            var targetAlpha = Mathf.Clamp01(backdropOpenAlpha);
-            backdrop.color = new Color(color.r, color.g, color.b, targetAlpha);
-        }
-
-        if (windowRoot != null)
-        {
-            if (_windowBasePosCached)
-                windowRoot.anchoredPosition = _windowBaseAnchoredPos;
-            windowRoot.localScale = Vector3.one;
-        }
-
-        if (_windowCanvasGroup != null)
-            _windowCanvasGroup.alpha = 1f;
-    }
-
-    private void StopTransitionTweens()
-    {
-        KillTween(ref _backdropTween);
-        KillTween(ref _windowMoveTween);
-        KillTween(ref _windowScaleTween);
-        KillTween(ref _windowAlphaTween);
-        KillTween(ref _closeDelayTween);
-    }
-
-    private static void KillTween(ref Tween tween)
-    {
-        if (tween == null) return;
-        tween.Kill();
-        tween = null;
+        Hide();
     }
 
     private void BindButtons()

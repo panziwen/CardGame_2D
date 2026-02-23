@@ -177,7 +177,6 @@ public class GameSceneInterfaceNotInGame : BaseUI
             TryShowChapterRewardPopup();
         }
 
-        UIRuntimeTheme.ApplyPanelTheme(transform);
     }
 
     public override void OnSceneExit()

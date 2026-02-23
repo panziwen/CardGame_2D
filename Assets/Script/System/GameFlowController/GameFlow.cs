@@ -549,7 +549,31 @@ public class GameFlow : BaseSystem
         var npc = ds?.NpcAtt;
         player?.ResetLinkageForNewStreet();
         npc?.ResetLinkageForNewStreet();
+        ValidateStreetLinkageReset(player);
+        ValidateStreetLinkageReset(npc);
         TryGrantAntiSnowballGuard(player, npc);
+    }
+
+    private static void ValidateStreetLinkageReset(CharacterAttribute actor)
+    {
+        if (actor == null) return;
+
+        var momentumResetOk = actor.RoundMomentumGain == 0;
+        var tagsCleared = actor.LinkageTags == null || actor.LinkageTags.Count == 0;
+        BattleAnalyticsSystem.I?.ReportStreetResetValidation(actor, momentumResetOk, tagsCleared);
+
+        if (momentumResetOk && tagsCleared) return;
+
+        var issue = new StringBuilder(64);
+        if (!momentumResetOk)
+            issue.Append("RoundMomentumGain not reset");
+        if (!tagsCleared)
+        {
+            if (issue.Length > 0) issue.Append("; ");
+            issue.Append("LinkageTags not cleared");
+        }
+
+        Debug.LogWarning($"[Linkage] Street reset violation for {actor.CharacterName}: {issue}");
     }
 
     private static void TryGrantAntiSnowballGuard(CharacterAttribute player, CharacterAttribute npc)
@@ -704,11 +728,18 @@ public class BattleAnalyticsSystem : BaseSystem
     private int  _sumRoundLinkageCount;
     private int  _sumRoundMainPot;
     private int  _sessionLongRoundCount;
+    private int  _sessionBigJokerUseCount;
+    private int  _sessionBigJokerOverLimitRoundCount;
+    private int  _sessionStreetResetViolationCount;
     private int  _currentRoundPlayerDelta;
     private int  _currentRoundNpcDelta;
+    private int  _currentRoundBigJokerCount;
+    private int  _currentRoundStreetResetViolationCount;
     private bool _autoContinueQueued;
+    private bool _currentRoundBigJokerOverLimitMarked;
     private readonly Dictionary<string, int> _currentRoundLinkageSourceCount = new();
     private readonly Dictionary<string, int> _sessionLinkageSourceCount = new();
+    private readonly Dictionary<string, int> _sessionFailureReasonCount = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _currentRoundLinkageNoteBySource = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _currentRoundFailureReasonCount = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _lastRoundKeyLinkages = new();
@@ -766,6 +797,16 @@ public class BattleAnalyticsSystem : BaseSystem
         return copy;
     }
 
+    public void ReportActionReject(string source, string reasonCode)
+    {
+        if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(reasonCode))
+            return;
+        if (_sessionRoundCount <= 0)
+            return;
+
+        IncrementCounter(_currentRoundFailureReasonCount, $"{source}:{reasonCode}");
+    }
+
     protected override void EventListener()
     {
         GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
@@ -804,6 +845,9 @@ public class BattleAnalyticsSystem : BaseSystem
             _currentRoundLinkageCount  = 0;
             _currentRoundPlayerDelta   = 0;
             _currentRoundNpcDelta      = 0;
+            _currentRoundBigJokerCount = 0;
+            _currentRoundStreetResetViolationCount = 0;
+            _currentRoundBigJokerOverLimitMarked = false;
             _currentRoundTriggerCount.Clear();
             _currentRoundActionCount.Clear();
             _currentRoundLinkageSourceCount.Clear();
@@ -811,6 +855,8 @@ public class BattleAnalyticsSystem : BaseSystem
             _currentRoundFailureReasonCount.Clear();
             IncrementCounter(_currentRoundTriggerCount, TriggerTiming.OnRoundStart);
         }
+
+        TrackBigJokerUsage(context);
     }
 
     private void OnSkillEffect(SkillTriggerContext context)
@@ -892,6 +938,33 @@ public class BattleAnalyticsSystem : BaseSystem
         }
     }
 
+    public void ReportStreetResetValidation(CharacterAttribute actor, bool momentumResetOk, bool tagsCleared)
+    {
+        if (actor == null) return;
+        if (momentumResetOk && tagsCleared) return;
+
+        _currentRoundStreetResetViolationCount++;
+        _sessionStreetResetViolationCount++;
+    }
+
+    private void TrackBigJokerUsage(SkillTriggerContext context)
+    {
+        if (context == null) return;
+        if (context.SourceType != SkillSourceType.Joker) return;
+        if (context.JokerKind != JokerKind.Big) return;
+        if (context.Timing != TriggerTiming.OnJokerCardPlayed) return;
+
+        _currentRoundBigJokerCount++;
+        _sessionBigJokerUseCount++;
+
+        if (_currentRoundBigJokerCount <= 1 || _currentRoundBigJokerOverLimitMarked) return;
+
+        _currentRoundBigJokerOverLimitMarked = true;
+        _sessionBigJokerOverLimitRoundCount++;
+        Debug.LogWarning(
+            $"[RoundMetrics] Big joker over-limit detected: count={_currentRoundBigJokerCount}, round={_sessionRoundCount}");
+    }
+
     private static void IncrementCounter<T>(Dictionary<T, int> map, T key)
     {
         if (map == null) return;
@@ -901,6 +974,23 @@ public class BattleAnalyticsSystem : BaseSystem
             map[key] = current + 1;
         else
             map[key] = 1;
+    }
+
+    private static void MergeCounter(Dictionary<string, int> source, Dictionary<string, int> target)
+    {
+        if (source == null || target == null || source.Count <= 0)
+            return;
+
+        foreach (var pair in source)
+        {
+            if (pair.Value <= 0 || string.IsNullOrWhiteSpace(pair.Key))
+                continue;
+
+            if (target.TryGetValue(pair.Key, out var current))
+                target[pair.Key] = current + pair.Value;
+            else
+                target[pair.Key] = pair.Value;
+        }
     }
 
     private static string BuildTopCounterSummary<T>(Dictionary<T, int> map, int take)
@@ -956,7 +1046,7 @@ public class BattleAnalyticsSystem : BaseSystem
         var isLongRound = _currentRoundTurnActions > LongRoundTurnActionThreshold ? 1 : 0;
 
         const string header =
-            "time,round,winner,chapter,stake,power,is_boss,ai_level,player_chips,npc_chips,player_delta,npc_delta,pot,turn_actions,skill_triggers,linkage_count,is_long_round,linkage_sources";
+            "time,round,winner,chapter,stake,power,is_boss,ai_level,player_chips,npc_chips,player_delta,npc_delta,pot,turn_actions,skill_triggers,linkage_count,is_long_round,big_joker_count,street_reset_violation,linkage_sources,failure_reasons";
         var line = string.Join(",",
                                Csv(DateTime.Now.ToString("O")),
                                _sessionRoundCount.ToString(),
@@ -975,7 +1065,10 @@ public class BattleAnalyticsSystem : BaseSystem
                                Mathf.Max(0, _currentRoundSkillTriggers).ToString(),
                                Mathf.Max(0, _currentRoundLinkageCount).ToString(),
                                isLongRound.ToString(),
-                               Csv(BuildTopCounterSummary(_currentRoundLinkageSourceCount, 3)));
+                               Mathf.Max(0, _currentRoundBigJokerCount).ToString(),
+                               Mathf.Max(0, _currentRoundStreetResetViolationCount).ToString(),
+                               Csv(BuildTopCounterSummary(_currentRoundLinkageSourceCount, 3)),
+                               Csv(BuildTopCounterSummary(_currentRoundFailureReasonCount, 2)));
 
         AppendCsvLine(_roundMetricsCsvPath, header, line, append: _gameOperation?.MetricsCsvAppend ?? true);
     }
@@ -996,7 +1089,7 @@ public class BattleAnalyticsSystem : BaseSystem
 
         var mp = DataStream.I?.MetaProgress;
         const string header =
-            "time,reason,rounds,player_win,npc_win,draw,player_win_rate,npc_win_rate,draw_rate,avg_actions,avg_triggers,avg_linkage,avg_pot,long_round_count,long_round_rate,linkage_sources,meta_selected,meta_settled,meta_win,meta_lose,meta_draw";
+            "time,reason,rounds,player_win,npc_win,draw,player_win_rate,npc_win_rate,draw_rate,avg_actions,avg_triggers,avg_linkage,avg_pot,long_round_count,long_round_rate,big_joker_total,big_joker_over_limit_rounds,street_reset_violation_total,linkage_sources,failure_reasons,meta_selected,meta_settled,meta_win,meta_lose,meta_draw";
         var line = string.Join(",",
                                Csv(DateTime.Now.ToString("O")),
                                Csv(reason),
@@ -1013,7 +1106,11 @@ public class BattleAnalyticsSystem : BaseSystem
                                avgPot.ToString("F3"),
                                _sessionLongRoundCount.ToString(),
                                longRoundRate.ToString("F2"),
+                               _sessionBigJokerUseCount.ToString(),
+                               _sessionBigJokerOverLimitRoundCount.ToString(),
+                               _sessionStreetResetViolationCount.ToString(),
                                Csv(BuildTopCounterSummary(_sessionLinkageSourceCount, 6)),
+                               Csv(BuildTopCounterSummary(_sessionFailureReasonCount, 6)),
                                Mathf.Max(0, mp?.TotalTableSelected ?? 0).ToString(),
                                Mathf.Max(0, mp?.TotalTableSettled ?? 0).ToString(),
                                Mathf.Max(0, mp?.TotalTableWin ?? 0).ToString(),
@@ -1057,6 +1154,7 @@ public class BattleAnalyticsSystem : BaseSystem
         ResolveRoundWinner();
         TrackLongRoundRisk();
         CacheRoundKeyLinkages();
+        MergeCounter(_currentRoundFailureReasonCount, _sessionFailureReasonCount);
         _sumRoundTurnActions   += _currentRoundTurnActions;
         _sumRoundSkillTriggers += _currentRoundSkillTriggers;
         _sumRoundLinkageCount  += _currentRoundLinkageCount;
@@ -1218,6 +1316,12 @@ public class BattleAnalyticsSystem : BaseSystem
         sb.Append($"skillTriggers={_currentRoundSkillTriggers}, ");
         sb.Append($"linkage={_currentRoundLinkageCount}, ");
         sb.Append($"longRound={(IsCurrentRoundLong() ? "Y" : "N")}, ");
+        sb.Append($"bigJoker={_currentRoundBigJokerCount}, ");
+        sb.Append($"streetResetViolation={_currentRoundStreetResetViolationCount}");
+        var roundFailureTop = BuildTopCounterSummary(_currentRoundFailureReasonCount, 2);
+        if (!string.IsNullOrWhiteSpace(roundFailureTop))
+            sb.Append($", failureTop={roundFailureTop}");
+        sb.Append(", ");
         sb.Append($"impact={BuildRoundImpactSummary()}");
         return sb.ToString();
     }
@@ -1332,7 +1436,10 @@ public class BattleAnalyticsSystem : BaseSystem
         sb.Append($"avgSkillTriggers={avgTriggers:F2}, ");
         sb.Append($"avgLinkage={avgLinkage:F2}, ");
         sb.Append($"avgMainPot={avgPot:F1}, ");
-        sb.Append($"longRound={_sessionLongRoundCount}/{_sessionRoundCount}({longRoundRate:F1}%)");
+        sb.Append($"longRound={_sessionLongRoundCount}/{_sessionRoundCount}({longRoundRate:F1}%), ");
+        sb.Append($"bigJoker={_sessionBigJokerUseCount}, ");
+        sb.Append($"bigJokerOverLimitRounds={_sessionBigJokerOverLimitRoundCount}, ");
+        sb.Append($"streetResetViolation={_sessionStreetResetViolationCount}");
 
         if (_triggerCount.Count > 0)
         {
@@ -1378,6 +1485,10 @@ public class BattleAnalyticsSystem : BaseSystem
         var linkageTop = BuildTopCounterSummary(_sessionLinkageSourceCount, TriggerTopCount);
         if (!string.IsNullOrWhiteSpace(linkageTop))
             sb.Append(", linkageTop=").Append(linkageTop);
+
+        var failureTop = BuildTopCounterSummary(_sessionFailureReasonCount, 6);
+        if (!string.IsNullOrWhiteSpace(failureTop))
+            sb.Append(", failureTop=").Append(failureTop);
 
         var metaSummary = DataStream.I?.BuildMetaStatsSummary();
         if (!string.IsNullOrWhiteSpace(metaSummary))

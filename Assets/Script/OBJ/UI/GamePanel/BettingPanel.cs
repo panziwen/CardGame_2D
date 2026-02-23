@@ -46,7 +46,7 @@ public class BettingPanel : BaseUI
             Raise.gameObject.SetActive(false);
             Fold.gameObject.SetActive(false);
             AllIn.gameObject.SetActive(false);
-            SetHintTexts("ToCall: -", "MinRaise: -", BuildCannotActReason());
+            SetHintTexts("Call:-", "Min:-", BuildCannotActReason());
             return;
         }
 
@@ -62,8 +62,8 @@ public class BettingPanel : BaseUI
         AllIn.gameObject.SetActive(self.Chips > 0 && !self.Attribute.OnlyCall);
 
         SetHintTexts(
-            $"ToCall: {toCall}",
-            $"MinRaise: {minRaise}",
+            $"Call:{toCall}",
+            $"Min:{minRaise}",
             BuildActionHintReason(toCall)
         );
     }

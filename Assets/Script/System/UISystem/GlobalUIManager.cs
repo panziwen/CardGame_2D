@@ -6,8 +6,6 @@ using UnityEngine.UI;
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 {
     [SerializeField]  private Image                       BG;
-    [SerializeField]  private bool                        unifyUiToSettingsStyle = true;
-    [SerializeField]  private bool                        removeLegacyBackgroundSprites = true;
     [SerializeField]  public  TitleSceneInterface         titlePanel;
     [SerializeField]  public  StartSceneInterface         startPanel;
     [SerializeField]  public  CharacterSelectInterface    characterSelectPanel;
@@ -26,9 +24,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  private bool                        enableMetaCurrencyHud = true;
     [SerializeField]  private RectTransform               metaCurrencyHudRoot;
     [SerializeField]  private TMP_Text                    metaCurrencyHudText;
-    [SerializeField]  private Vector2                     metaCurrencyHudAnchoredPosition = new(-16f, -16f);
-    [SerializeField]  private Vector2                     metaCurrencyHudSize = new(280f, 52f);
-    [SerializeField]  private Color                       metaCurrencyHudBackgroundColor = new(0.08f, 0.11f, 0.16f, 0.86f);
     [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
     [HideInInspector] public  GameOperation               gameOperation;
     public                    SceneFlowController         SceneFlow;
@@ -45,7 +40,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         allGameUseDataSet = _allGameUseDataSet;
         gameOperation     = _gameOperation;
         EnsureBindings();
-        ApplyUnifiedUiTheme();
         RefreshMetaCurrencyHud(force: true);
     }
 
@@ -74,14 +68,12 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     public void HideBG()
     {
         EnsureBindings();
-        ApplyGlobalBackgroundTheme();
         if (BG != null) BG.gameObject.SetActive(false);
     }
 
     public void ShowBG()
     {
         EnsureBindings();
-        ApplyGlobalBackgroundTheme();
         if (BG != null) BG.gameObject.SetActive(true);
     }
 
@@ -111,7 +103,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 break;
         }
 
-        ApplyUnifiedUiTheme();
         RefreshMetaCurrencyHud(force: true);
 
         // 隐藏过渡面板
@@ -127,13 +118,11 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             case SceneInterfacePanel.BettingPanel:
                 Close(SceneInterfacePanel.MagicJokerPanel);
                 bettingPanel?.Show();
-                ApplyThemeToPanel(bettingPanel);
                 break;
             case SceneInterfacePanel.BettingRaise:
                 Close(SceneInterfacePanel.MagicJokerPanel);
                 bettingRaise?.Show();
                 bettingRaise?.SetBet();
-                ApplyThemeToPanel(bettingRaise);
                 break;
             case SceneInterfacePanel.DicePanel:
                 Close(SceneInterfacePanel.BettingPanel);
@@ -141,7 +130,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 var player = DataStream.I?.PlayerAtt;
                 dicePanel?.SetDice(player?.dicePackger);
                 dicePanel?.Show();
-                ApplyThemeToPanel(dicePanel);
                 break;
             case SceneInterfacePanel.MagicJokerPanel:
                 Close(SceneInterfacePanel.BettingPanel);
@@ -149,7 +137,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 Close(SceneInterfacePanel.DicePanel);
                 EnsureMagicJokerPanelRuntime()?.Show();
                 magicJokerPanel?.RefreshView();
-                ApplyThemeToPanel(magicJokerPanel);
                 break;
             case SceneInterfacePanel.SettingsPanel:
                 Close(SceneInterfacePanel.BettingPanel);
@@ -160,7 +147,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 var openSystemPageByDefault = scene != AppScene.Game;
                 EnsureSettingsPanelRuntime()?.ShowWithDefaultPage(openSystemPageByDefault);
                 settingsPanel?.RefreshView();
-                ApplyThemeToPanel(settingsPanel);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panel), panel, null);
@@ -358,38 +344,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     private static bool IsPanelActuallyOpen(BaseUI panel)
     {
         return panel != null && panel.IsOpen && panel.gameObject.activeInHierarchy;
-    }
-
-    private void ApplyUnifiedUiTheme()
-    {
-        if (!unifyUiToSettingsStyle) return;
-
-        ApplyGlobalBackgroundTheme();
-        // Keep title scene panel in original authored style.
-        ApplyThemeToPanel(startPanel);
-        ApplyThemeToPanel(characterSelectPanel);
-        ApplyThemeToPanel(npcTablePanel);
-        ApplyThemeToPanel(gamePanel_InGame);
-        ApplyThemeToPanel(gamePanel_NotInGame);
-        ApplyThemeToPanel(continuePanel);
-        ApplyThemeToPanel(bettingPanel);
-        ApplyThemeToPanel(bettingRaise);
-        ApplyThemeToPanel(dicePanel);
-        ApplyThemeToPanel(magicJokerPanel);
-        ApplyThemeToPanel(settingsPanel);
-        ApplyThemeToPanel(startSettingsPanel);
-    }
-
-    private void ApplyGlobalBackgroundTheme()
-    {
-        if (!unifyUiToSettingsStyle) return;
-        UIRuntimeTheme.ApplyGlobalBackground(BG, removeLegacyBackgroundSprites);
-    }
-
-    private void ApplyThemeToPanel(BaseUI panel)
-    {
-        if (!unifyUiToSettingsStyle || panel == null) return;
-        UIRuntimeTheme.ApplyPanelTheme(panel.transform, removeLegacyBackgroundSprites);
     }
 
     private void RefreshMetaCurrencyHud(bool force = false)

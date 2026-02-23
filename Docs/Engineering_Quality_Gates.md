@@ -31,6 +31,7 @@ powershell -ExecutionPolicy Bypass -File Tools/CheckBuildWarnings.ps1 -UpdateBas
 ## 3) Static Regression Entry
 - One-click menu:
   - `Tools/CardGame/Regression/Run Static Suite (1-Click)`
+  - `Tools/CardGame/Regression/Run Static Suite + Metrics Core Gate`
   - `Tools/CardGame/Regression/Run Static Suite + Metrics Strict Gate`
 - Script: `Assets/Script/Editor/RegressionSuiteRunner.cs`
 - Included checks:
@@ -63,20 +64,32 @@ powershell -ExecutionPolicy Bypass -File Tools/CheckBuildWarnings.ps1 -UpdateBas
   - `Tools/CardGame/Regression/Prepare 100 Rounds`
   - `Tools/CardGame/Regression/Prepare 300 Rounds`
   - `Tools/CardGame/Regression/Prepare 1000 Rounds`
+  - `Tools/CardGame/Regression/Disable Auto Regression (Manual Flow)`
 - CSV analyzer menus:
   - `Tools/CardGame/Regression/Analyze Latest CSV`
+  - `Tools/CardGame/Regression/Analyze Latest CSV (Core Gate)`
   - `Tools/CardGame/Regression/Analyze Latest CSV (Strict Gate)`
+  - `Tools/CardGame/Regression/Analyze Matrix 100+300 (Core Gate)`
+  - `Tools/CardGame/Regression/Analyze Matrix 100+300 (Strict Gate)`
 - Editor script:
   - `Assets/Script/Editor/BattleRegressionReportTool.cs`
 - Preset script:
   - `Assets/Script/Editor/BattleRegressionPresetTool.cs`
 - Optional command-line analyzer (outside Unity):
 ```powershell
+powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -MetricsDir "<BattleMetricsFolder>" -Core
 powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -MetricsDir "<BattleMetricsFolder>" -Strict
 ```
-- Strict gate default thresholds:
+- Core gate thresholds:
   - rounds `>= 100`
-  - avg linkage `>= 3.0`
   - long round rate (`is_long_round`) `<= 10%`
+  - big joker over-limit rounds (`big_joker_count > 1`) `== 0`
+  - street reset violation total `== 0`
   - dominant linkage source share `<= 70%`
+- Strict gate adds:
+  - avg linkage `>= 3.0`
+- New observability fields (for failure-branch coverage tracking):
+  - round CSV: `failure_reasons` (top2 per round)
+  - session CSV: `failure_reasons` (top6 per session)
+  - matrix report: `TopFailure` column
 

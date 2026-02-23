@@ -6,8 +6,17 @@ public class BaseUI : MonoBase, ISceneInterface
     protected Coroutine           _coroutine;
     protected SceneFlowController _flow;
     public    GameFlow            GameFlow          { get; set; }
+    private readonly EventCenter _localEventCenter = new();
     protected GlobalUIManager     GlobalUIManager   => GlobalUIManager.I;
-    protected EventCenter         GlobalEventCenter => DataStream.I.EventCenter;
+    protected EventCenter         GlobalEventCenter
+    {
+        get
+        {
+            if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
+                return ds.EventCenter;
+            return _localEventCenter;
+        }
+    }
 
 
     public virtual void OnSceneEnter(SceneFlowController sceneFlowController)

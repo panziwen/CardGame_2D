@@ -148,6 +148,33 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         return IsValidContinueSnapshot(snapshot);
     }
 
+    public bool HasContinueEntryFlag()
+    {
+        if (TryGetDataStream(out var ds) && ds != null && ds.WorldProgress != null)
+            return ds.WorldProgress.ContinueEntryEnabled;
+
+        if (!TryLoadBestAvailable(out var snapshot, out _))
+            return false;
+
+        snapshot.EnsureValid();
+        return snapshot.WorldProgress != null && snapshot.WorldProgress.ContinueEntryEnabled;
+    }
+
+    public void SetContinueEntryFlag(bool enabled, bool saveImmediately = true)
+    {
+        if (!TryGetDataStream(out var ds) || ds == null)
+            return;
+
+        ds.WorldProgress ??= new SaveSystemClass.WorldProgressSaveData();
+        if (ds.WorldProgress.ContinueEntryEnabled == enabled)
+            return;
+
+        ds.WorldProgress.ContinueEntryEnabled = enabled;
+        MarkDirty();
+        if (saveImmediately)
+            Save(force: true);
+    }
+
     public bool AbandonActiveChallenge(string reason = "", bool saveImmediately = true)
     {
         if (!TryGetDataStream(out var ds) || ds == null)
@@ -167,6 +194,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         ds.PlayerSaveData ??= new SaveSystemClass.CharacterSaveData();
         ds.NpcSaveData ??= new SaveSystemClass.CharacterSaveData();
         ds.WorldProgress ??= new SaveSystemClass.WorldProgressSaveData();
+        ds.WorldProgress.ContinueEntryEnabled = false;
 
         ds.CurGameSaveData.Init();
         ds.CurGameSaveData.SetSavedGameState(GameState.NotStarted);
@@ -628,6 +656,10 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             MetaProgress    = ds.MetaProgress
         };
 
+        // Once entering battle runtime with valid participants, enable Continue entry on Start scene.
+        if (snapshot.WorldProgress != null && ds.PlayerAtt != null && ds.NpcAtt != null)
+            snapshot.WorldProgress.ContinueEntryEnabled = true;
+
         snapshot.EnsureValid();
         return snapshot;
     }
@@ -901,6 +933,20 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             }
 
             snapshot.Version = 12;
+        }
+
+        if (snapshot.Version < 13)
+        {
+            if (snapshot.WorldProgress != null)
+            {
+                var legacyCanContinue = snapshot.WorldProgress.HasActiveChallenge &&
+                                        IsValidCharacterSave(snapshot.PlayerSaveData) &&
+                                        IsValidCharacterSave(snapshot.NpcSaveData);
+                if (legacyCanContinue)
+                    snapshot.WorldProgress.ContinueEntryEnabled = true;
+            }
+
+            snapshot.Version = 13;
         }
     }
 

@@ -456,7 +456,11 @@ public class CharacterAttribute : BaseSystem
 
     public bool TryUseMagicCard(int index = 0)
     {
-        if (CanUseMagicCardNow() == false) return false;
+        if (CanUseMagicCardNow() == false)
+        {
+            BattleAnalyticsSystem.I?.ReportActionReject("Magic", BuildMagicRejectCode(index));
+            return false;
+        }
 
         if (index < 0 || index >= MagicCards.Count)
             index = 0;
@@ -472,7 +476,10 @@ public class CharacterAttribute : BaseSystem
             }
 
             if (fallback < 0)
+            {
+                BattleAnalyticsSystem.I?.ReportActionReject("Magic", BuildMagicRejectCode(index));
                 return false;
+            }
             index = fallback;
         }
 
@@ -481,6 +488,7 @@ public class CharacterAttribute : BaseSystem
 
         if (ExecuteMagicCard(skillData) == false)
         {
+            BattleAnalyticsSystem.I?.ReportActionReject("Magic", "execute_failed");
             MagicCards.Insert(index, skillData);
             return false;
         }
@@ -676,21 +684,34 @@ public class CharacterAttribute : BaseSystem
 
     public bool TryUseJokerCard(JokerKind preferred = JokerKind.None)
     {
-        if (Self == null) return false;
+        if (Self == null)
+        {
+            BattleAnalyticsSystem.I?.ReportActionReject("Joker", "invalid_actor");
+            return false;
+        }
 
         var kindToUse = ResolveJokerToUse(preferred);
-        if (kindToUse == JokerKind.None) return false;
+        if (kindToUse == JokerKind.None)
+        {
+            BattleAnalyticsSystem.I?.ReportActionReject("Joker", BuildJokerRejectCode(preferred));
+            return false;
+        }
         var momentumCost = GetJokerMomentumCost(kindToUse);
         if (momentumCost > 0 && !TrySpendMomentum(momentumCost, $"{kindToUse}Joker"))
+        {
+            BattleAnalyticsSystem.I?.ReportActionReject("Joker", "momentum_insufficient");
             return false;
+        }
         if (ConsumeJokerCharge(kindToUse) == false)
         {
+            BattleAnalyticsSystem.I?.ReportActionReject("Joker", "charge_unavailable");
             RefundJokerMomentum(momentumCost);
             return false;
         }
 
         if (ExecuteJokerCard(kindToUse, momentumCost) == false)
         {
+            BattleAnalyticsSystem.I?.ReportActionReject("Joker", "execute_failed");
             RestoreJokerAfterFailedUse(kindToUse);
             RefundJokerMomentum(momentumCost);
             return false;
@@ -768,6 +789,54 @@ public class CharacterAttribute : BaseSystem
 
         SelfSaveData.BigJokerBoostUsedThisBattleCount = safe;
         MarkSaveDirty();
+    }
+
+    private string BuildMagicRejectCode(int index = -1)
+    {
+        if (Self == null) return "invalid_actor";
+        if (ActionType is ActionType.Fold or ActionType.AllIn) return "inactive_actor_state";
+        if (IsSilenced) return "silenced";
+        if (MagicCards == null || MagicCards.Count == 0) return "no_magic_card";
+        if (_magicUsedThisBettingTurn >= MagicCardUsePerBettingTurn) return "magic_cap_reached";
+        if (IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted) == false) return "outside_betting_phase";
+        if (DataStream.I == null || !DataStream.I.IsCurrentTurnActor(this)) return "not_current_actor";
+
+        if (index >= 0 && index < MagicCards.Count && !HasEnoughMomentumForMagicCard(index))
+            return "momentum_insufficient";
+
+        for (var i = 0; i < MagicCards.Count; i++)
+        {
+            if (HasEnoughMomentumForMagicCard(i))
+                return "unavailable";
+        }
+
+        return "momentum_insufficient";
+    }
+
+    private string BuildJokerRejectCode(JokerKind preferred)
+    {
+        if (Self == null) return "invalid_actor";
+        if (ActionType is ActionType.Fold or ActionType.AllIn) return "inactive_actor_state";
+        if (IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted) == false) return "outside_betting_phase";
+        if (DataStream.I == null || DataStream.I.IsCurrentTurnActor(this) == false) return "not_current_actor";
+
+        var hasSmallReady = HasJokerResourceReady(JokerKind.Small);
+        var hasBigReady = HasJokerResourceReady(JokerKind.Big);
+        if (!hasSmallReady && !hasBigReady)
+            return "no_joker_charge";
+
+        if (preferred != JokerKind.None)
+        {
+            if (!HasJokerResourceReady(preferred))
+                return "preferred_joker_unavailable";
+            if (!HasEnoughMomentumForJoker(preferred))
+                return "momentum_insufficient";
+        }
+
+        if (!CanUseJoker(JokerKind.Small) && !CanUseJoker(JokerKind.Big))
+            return "momentum_insufficient";
+
+        return "unavailable";
     }
 
     private bool ConsumeJokerCharge(JokerKind kind)

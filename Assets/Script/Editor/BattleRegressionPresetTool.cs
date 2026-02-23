@@ -22,11 +22,10 @@ public static class BattleRegressionPresetTool
         var op = LoadGameOperation();
         if (op == null) return;
 
-        op.AutoContinueNextRound = false;
-        op.EnableAutoPlayForPlayer = false;
+        op.ApplyManualFlowMode();
         EditorUtility.SetDirty(op);
         AssetDatabase.SaveAssets();
-        Debug.Log("[RegressionPreset] Auto regression disabled.");
+        Debug.Log("[RegressionPreset] Manual flow mode enabled (auto regression + auto timeout takeover disabled).");
     }
 
     private static void ApplyPreset(int rounds)
@@ -43,16 +42,7 @@ public static class BattleRegressionPresetTool
                          ? op.MetricsCsvFilePrefix
                          : $"regression_{rounds}_{runId}";
 
-        op.EnableAutoPlayForPlayer = true;
-        op.AutoContinueNextRound = true;
-        op.AutoContinueMaxRounds = Mathf.Max(1, rounds);
-        op.AutoContinueDelay = 0.05f;
-        op.EnableRoundMetricsLog = true;
-        op.EnableMetricsCsvExport = true;
-        // Regression needs full-round samples; append must stay on.
-        op.MetricsCsvAppend = true;
-        op.MetricsCsvDirectoryName = "BattleMetrics";
-        op.MetricsCsvFilePrefix = prefix;
+        op.ApplyRegressionFlowMode(rounds, prefix);
 
         EditorUtility.SetDirty(op);
         AssetDatabase.SaveAssets();

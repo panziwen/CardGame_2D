@@ -42,7 +42,15 @@ public class SkillTriggerContext
 
     public bool AddLinkageTag(LinkageTagType tag, Character preferred = null)
     {
-        return ResolveLinkageOwner(preferred)?.TryAddLinkageTag(tag) ?? false;
+        var owner = ResolveLinkageOwner(preferred);
+        if (owner == null) return false;
+        var ok = owner.TryAddLinkageTag(tag);
+        if (!ok) return false;
+
+        LinkageTriggered = true;
+        if (ProducedLinkageTag == LinkageTagType.None)
+            ProducedLinkageTag = tag;
+        return true;
     }
 
     public bool ConsumeLinkageTag(LinkageTagType tag, Character preferred = null)
@@ -51,7 +59,10 @@ public class SkillTriggerContext
         if (owner == null) return false;
         var ok = owner.TryConsumeLinkageTag(tag);
         if (ok)
+        {
+            LinkageTriggered = true;
             ConsumedLinkageTag = tag;
+        }
         return ok;
     }
 
@@ -59,7 +70,10 @@ public class SkillTriggerContext
     {
         var ok = ResolveLinkageOwner(preferred)?.TryGainMomentum(amount, reason, ignoreRoundCap) ?? false;
         if (ok)
+        {
+            LinkageTriggered = true;
             MomentumDelta += amount;
+        }
         return ok;
     }
 
@@ -67,7 +81,10 @@ public class SkillTriggerContext
     {
         var ok = ResolveLinkageOwner(preferred)?.TrySpendMomentum(amount, reason) ?? false;
         if (ok)
+        {
+            LinkageTriggered = true;
             MomentumDelta -= amount;
+        }
         return ok;
     }
 

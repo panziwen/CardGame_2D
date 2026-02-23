@@ -35,9 +35,6 @@ public class BetDis : BaseUI
     [Header("Phase Visibility")]
     [SerializeField] private bool          onlyShowInBettingPhase = true;
     [SerializeField] private bool          hideInShowdownAndEndRound = true;
-    [SerializeField] private float         panelFadeDuration = 0.22f;
-    [SerializeField] private float         panelHiddenOffsetX = -24f;
-    [SerializeField] private float         bettingPhaseScale = 0.92f;
     public int      skillTraceMaxLines = 6;
     [Header("Skill Trace Readability")]
     [SerializeField] private int   skillTraceMaxCharsPerLine = 88;
@@ -58,11 +55,9 @@ public class BetDis : BaseUI
     private Tween _panelMoveTween;
     private Tween _panelScaleTween;
     private Tween _skillTraceFlashTween;
-    private Vector2 _shownAnchoredPosition;
     private bool _visibilityInitialized;
     private bool _loggedMissingSkillToastBindings;
     private bool _loggedMissingStatusStripBindings;
-    private bool _loggedMissingPanelCanvasGroup;
 
     private void OnEnable()
     {
@@ -138,49 +133,16 @@ public class BetDis : BaseUI
         if (_panelRect == null) return;
 
         var shouldShow = ShouldShowPanel(state, phase);
-        var targetAlpha = shouldShow ? 1f : 0f;
-        var targetPos = shouldShow ? _shownAnchoredPosition : _shownAnchoredPosition + new Vector2(panelHiddenOffsetX, 0f);
-        var targetScale = shouldShow ? Mathf.Max(0.6f, bettingPhaseScale) : 0.84f;
-        var duration = instant ? 0f : Mathf.Max(0f, panelFadeDuration);
-        if (!FxSwitch.AllowTextFx())
-            duration = 0f;
-        if (_panelCanvasGroup == null && shouldShow && !_panelRect.gameObject.activeSelf)
-            _panelRect.gameObject.SetActive(true);
 
         StopPanelVisibilityTweens();
-
-        if (duration <= 0f)
-        {
-            if (_panelCanvasGroup != null)
-                _panelCanvasGroup.alpha = targetAlpha;
-            else if (_panelRect.gameObject.activeSelf != shouldShow)
-                _panelRect.gameObject.SetActive(shouldShow);
-            _panelRect.anchoredPosition = targetPos;
-            _panelRect.localScale = new Vector3(targetScale, targetScale, 1f);
-            return;
-        }
-
         if (_panelCanvasGroup != null)
-            _panelAlphaTween = _panelCanvasGroup.DOFade(targetAlpha, duration).SetEase(Ease.OutQuad);
-        _panelMoveTween = _panelRect.DOAnchorPos(targetPos, duration).SetEase(Ease.OutQuad);
-        _panelScaleTween = _panelRect.DOScale(targetScale, duration).SetEase(Ease.OutQuad);
-        if (_panelCanvasGroup == null && !shouldShow)
-        {
-            if (_panelScaleTween != null)
-                _panelScaleTween.OnComplete(() =>
-                {
-                    if (_panelRect != null)
-                        _panelRect.gameObject.SetActive(false);
-                });
-            else if (_panelMoveTween != null)
-                _panelMoveTween.OnComplete(() =>
-                {
-                    if (_panelRect != null)
-                        _panelRect.gameObject.SetActive(false);
-                });
-            else
-                _panelRect.gameObject.SetActive(false);
-        }
+            _panelCanvasGroup.alpha = shouldShow ? 1f : 0f;
+
+        if (_panelRect.gameObject.activeSelf != shouldShow)
+            _panelRect.gameObject.SetActive(shouldShow);
+
+        if (shouldShow)
+            _panelRect.localScale = Vector3.one;
     }
 
     public void Refresh()
@@ -648,8 +610,7 @@ public class BetDis : BaseUI
     private static string BuildDisplayName(CharacterAttribute attr)
     {
         if (attr == null) return "-";
-        return
-            $"{attr.CharacterName} [M{attr.MagicCardCount} J(S{attr.SmallJokerCharges}/B{attr.BigJokerCharges}/+{attr.ExtraJokerCount})]";
+        return attr.CharacterName;
     }
 
     private bool ShouldShowPanel(GameState state, TurnPhaseExternal phase)
@@ -671,19 +632,8 @@ public class BetDis : BaseUI
         _panelRect = transform as RectTransform;
         if (_panelRect == null) return;
 
-        _shownAnchoredPosition = _panelRect.anchoredPosition;
-
         _panelCanvasGroup = GetComponent<CanvasGroup>();
-        if (_panelCanvasGroup == null)
-        {
-            if (!_loggedMissingPanelCanvasGroup)
-            {
-                _loggedMissingPanelCanvasGroup = true;
-                Debug.LogWarning("[BetDis] Missing CanvasGroup on panel root. Fade animation disabled for this panel.");
-            }
-            return;
-        }
-        _loggedMissingPanelCanvasGroup = false;
+        if (_panelCanvasGroup == null) return;
         _panelCanvasGroup.interactable = false;
         _panelCanvasGroup.blocksRaycasts = false;
     }

@@ -111,15 +111,15 @@ public class CharacterIcon : BaseUI
         if (status != null)
             status.text = UIStatusTokenBuilder.BuildDetail(attr);
 
-        if (statusBadge != null)
-            statusBadge.text = BuildStatusBadgeComposite(attr);
-
         EnsureStatusIconStripIfNeeded();
-        if (statusIconStrip == null) return;
+        if (statusIconStrip != null)
+            statusIconStrip.SetTokens(UIStatusTokenBuilder.BuildTokens(attr));
 
-        statusIconStrip.SetTokens(UIStatusTokenBuilder.BuildTokens(attr));
-        if (statusBadge != null)
-            statusBadge.gameObject.SetActive(!hideStatusBadgeTextWhenStripReady);
+        if (statusBadge == null) return;
+        var showBadge = !hideStatusBadgeTextWhenStripReady || statusIconStrip == null;
+        statusBadge.gameObject.SetActive(showBadge);
+        if (showBadge)
+            statusBadge.text = BuildStatusBadgeComposite(attr);
     }
 
     private void EnsureStatusIconStripIfNeeded()
@@ -209,17 +209,10 @@ public class CharacterIcon : BaseUI
     private static string BuildMomentumSummary(CharacterAttribute attr, int maxTagCount)
     {
         var momentum = Mathf.Clamp(attr?.Momentum ?? 0, 0, MomentumMax);
-        var bar = BuildMomentumBar(momentum);
         var tags = BuildLinkageTagList(attr, maxTagCount);
         return string.IsNullOrWhiteSpace(tags)
-            ? $"M{momentum} {bar}"
-            : $"M{momentum} {bar} {tags}";
-    }
-
-    private static string BuildMomentumBar(int momentum)
-    {
-        var safe = Mathf.Clamp(momentum, 0, MomentumMax);
-        return $"[{new string('#', safe)}{new string('.', MomentumMax - safe)}]";
+            ? $"M{momentum}"
+            : $"M{momentum} {tags}";
     }
 
     private static string BuildLinkageTagList(CharacterAttribute attr, int maxTagCount)

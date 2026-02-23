@@ -16,15 +16,15 @@ MonoBehaviour:
   PlayerPokerCount: 2
   NpcPokerCount: 2
   MaxMagicCardCount: 3
-  MagicCardUsePerBettingTurn: 1
+  MagicCardUsePerBettingTurn: 2
   DealFlopPublicPokerLimit: 3
   OtherPublicPokerLimit: 1
   maxAngle: 60
   CardDuration: 0.3
-  JokerDrawChance: 0.12
+  JokerDrawChance: 0.16
   UseSeparatePublicJokerChance: 0
-  PublicJokerDrawChance: 0.12
-  BigJokerRate: 0.45
+  PublicJokerDrawChance: 0.16
+  BigJokerRate: 0.5
   JokerPityDraws: 8
   UseSeparatePublicJokerPity: 0
   PublicJokerPityDraws: 8
@@ -32,8 +32,8 @@ MonoBehaviour:
   BigJokerUsePerRoundLimit: 1
   SmallJokerEffectTriggerCount: 1
   BigJokerEffectTriggerCount: 2
-  SmallJokerMomentumCost: 2
-  BigJokerMomentumCost: 4
+  SmallJokerMomentumCost: 1
+  BigJokerMomentumCost: 3
   PublicSmallJokerPerRoundLimit: 1
   PublicBigJokerPerRoundLimit: 1
   DiceInitCount: 3
@@ -42,19 +42,19 @@ MonoBehaviour:
   PublicPoolDiceMinCount: 3
   DealStartPos: {x: 910, y: 490}
   AutoSaveTime: 60
-  EnableAutoPlayForPlayer: 1
-  AutoContinueNextRound: 1
+  EnableAutoPlayForPlayer: 0
+  AutoContinueNextRound: 0
   AutoContinueMaxRounds: 300
   AutoContinueDelay: 0.05
-  EnableRoundMetricsLog: 1
-  EnableMetricsCsvExport: 1
+  EnableRoundMetricsLog: 0
+  EnableMetricsCsvExport: 0
   MetricsCsvAppend: 1
   MetricsCsvDirectoryName: BattleMetrics
-  MetricsCsvFilePrefix: regression_300_20260223_140612
+  MetricsCsvFilePrefix: battle_metrics
   EnableTurnTimeoutAutoAction: 1
   TurnTimeoutSeconds: 15
   PauseTurnTimeoutWhileSettingsOpen: 1
-  TurnTimeoutControlPlayerByAI: 1
+  TurnTimeoutControlPlayerByAI: 0
   EnableTutorialGuide: 1
   EnableVfx: 1
   EnableTextFx: 1
@@ -91,43 +91,43 @@ MonoBehaviour:
     Aggression: 0.24
     BluffRate: 0.03
     RandomJitter: 0.26
-    DiceUseBase: 0.36
+    DiceUseBase: 0.5
     DiceRiskTolerance: 0.3
     AllInThreshold: 0.9
     RaisePotFactorMin: 0.45
     RaisePotFactorMax: 0.8
-    MagicUseBaseChance: 0.2
-    JokerUseBaseChance: 0.14
+    MagicUseBaseChance: 0.34
+    JokerUseBaseChance: 0.24
   IntermediateAI:
     Aggression: 0.45
     BluffRate: 0.08
     RandomJitter: 0.17
-    DiceUseBase: 0.48
+    DiceUseBase: 0.58
     DiceRiskTolerance: 0.48
     AllInThreshold: 0.82
     RaisePotFactorMin: 0.5
     RaisePotFactorMax: 1
-    MagicUseBaseChance: 0.28
-    JokerUseBaseChance: 0.22
+    MagicUseBaseChance: 0.42
+    JokerUseBaseChance: 0.32
   SeniorAI:
     Aggression: 0.62
     BluffRate: 0.16
     RandomJitter: 0.1
-    DiceUseBase: 0.56
+    DiceUseBase: 0.66
     DiceRiskTolerance: 0.63
     AllInThreshold: 0.74
     RaisePotFactorMin: 0.58
     RaisePotFactorMax: 1.25
-    MagicUseBaseChance: 0.36
-    JokerUseBaseChance: 0.31
+    MagicUseBaseChance: 0.5
+    JokerUseBaseChance: 0.4
   BossAI:
     Aggression: 0.78
     BluffRate: 0.24
     RandomJitter: 0.06
-    DiceUseBase: 0.64
+    DiceUseBase: 0.72
     DiceRiskTolerance: 0.8
     AllInThreshold: 0.68
     RaisePotFactorMin: 0.65
     RaisePotFactorMax: 1.45
-    MagicUseBaseChance: 0.44
-    JokerUseBaseChance: 0.4
+    MagicUseBaseChance: 0.58
+    JokerUseBaseChance: 0.48

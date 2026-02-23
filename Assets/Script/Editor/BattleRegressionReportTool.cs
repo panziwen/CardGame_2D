@@ -19,35 +19,61 @@ public static class BattleRegressionReportTool
     private const float  MaxLongRoundRatePercent = 10f;
     private const float  MaxLinkageDominanceRatePercent = 70f;
 
+    private enum RegressionGateMode
+    {
+        None,
+        Core,
+        Strict
+    }
+
     [MenuItem("Tools/CardGame/Regression/Analyze Latest CSV")]
     public static void AnalyzeLatest()
     {
-        AnalyzeLatestInternal(strictGate: false);
+        AnalyzeLatestInternal(RegressionGateMode.None);
+    }
+
+    [MenuItem("Tools/CardGame/Regression/Analyze Latest CSV (Core Gate)")]
+    public static void AnalyzeLatestCore()
+    {
+        AnalyzeLatestInternal(RegressionGateMode.Core);
     }
 
     [MenuItem("Tools/CardGame/Regression/Analyze Latest CSV (Strict Gate)")]
     public static void AnalyzeLatestStrict()
     {
-        AnalyzeLatestInternal(strictGate: true);
+        AnalyzeLatestInternal(RegressionGateMode.Strict);
     }
 
     // Batchmode entry point.
     public static void AnalyzeLatestBatch()
     {
-        if (!AnalyzeLatestInternal(strictGate: true))
+        if (!AnalyzeLatestInternal(RegressionGateMode.Core))
+            throw new Exception("[RegressionReport] Core gate failed.");
+    }
+
+    // Batchmode entry point.
+    public static void AnalyzeLatestStrictBatch()
+    {
+        if (!AnalyzeLatestInternal(RegressionGateMode.Strict))
             throw new Exception("[RegressionReport] Strict gate failed.");
     }
 
     [MenuItem("Tools/CardGame/Regression/Analyze Matrix 100+300")]
     public static void AnalyzeMatrix()
     {
-        AnalyzeMatrixInternal(strictGate: false);
+        AnalyzeMatrixInternal(RegressionGateMode.None);
+    }
+
+    [MenuItem("Tools/CardGame/Regression/Analyze Matrix 100+300 (Core Gate)")]
+    public static void AnalyzeMatrixCore()
+    {
+        AnalyzeMatrixInternal(RegressionGateMode.Core);
     }
 
     [MenuItem("Tools/CardGame/Regression/Analyze Matrix 100+300 (Strict Gate)")]
     public static void AnalyzeMatrixStrict()
     {
-        AnalyzeMatrixInternal(strictGate: true);
+        AnalyzeMatrixInternal(RegressionGateMode.Strict);
     }
 
     [MenuItem("Tools/CardGame/Regression/Apply First-Pass AI Tuning (Dry Run)")]
@@ -65,7 +91,14 @@ public static class BattleRegressionReportTool
     // Batchmode entry point.
     public static void AnalyzeMatrixBatch()
     {
-        if (!AnalyzeMatrixInternal(strictGate: true))
+        if (!AnalyzeMatrixInternal(RegressionGateMode.Core))
+            throw new Exception("[RegressionReport] Matrix core gate failed.");
+    }
+
+    // Batchmode entry point.
+    public static void AnalyzeMatrixStrictBatch()
+    {
+        if (!AnalyzeMatrixInternal(RegressionGateMode.Strict))
             throw new Exception("[RegressionReport] Matrix strict gate failed.");
     }
 
@@ -76,7 +109,7 @@ public static class BattleRegressionReportTool
             throw new Exception("[RegressionReport] Apply first-pass AI tuning failed.");
     }
 
-    private static bool AnalyzeLatestInternal(bool strictGate)
+    private static bool AnalyzeLatestInternal(RegressionGateMode gateMode)
     {
         if (!TryFindLatestRoundCsv(out var roundCsvPath, out var sessionCsvPath))
         {
@@ -88,19 +121,20 @@ public static class BattleRegressionReportTool
             return false;
         LogSummary(summary);
 
-        if (!strictGate) return true;
+        if (gateMode == RegressionGateMode.None) return true;
+        var gateLabel = GetGateDisplayName(gateMode);
 
-        if (EvaluateStrictGate(summary, out var failReasons))
+        if (EvaluateGate(summary, gateMode, out var failReasons))
         {
-            Debug.Log("[RegressionReport] Strict gate passed.");
+            Debug.Log($"[RegressionReport] {gateLabel} gate passed.");
             return true;
         }
 
-        Debug.LogError("[RegressionReport] Strict gate failed:\n- " + string.Join("\n- ", failReasons));
+        Debug.LogError($"[RegressionReport] {gateLabel} gate failed:\n- " + string.Join("\n- ", failReasons));
         return false;
     }
 
-    private static bool AnalyzeMatrixInternal(bool strictGate)
+    private static bool AnalyzeMatrixInternal(RegressionGateMode gateMode)
     {
         var metricsDirectory = ResolveMetricsDirectory();
         if (!Directory.Exists(metricsDirectory))
@@ -113,13 +147,13 @@ public static class BattleRegressionReportTool
         if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern100, out var round100, out var session100) &&
             TryBuildSummary(round100, session100, out var summary100))
         {
-            entries.Add(BuildMatrixEntry("R100", summary100));
+            entries.Add(BuildMatrixEntry("R100", summary100, gateMode));
         }
 
         if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern300, out var round300, out var session300) &&
             TryBuildSummary(round300, session300, out var summary300))
         {
-            entries.Add(BuildMatrixEntry("R300", summary300));
+            entries.Add(BuildMatrixEntry("R300", summary300, gateMode));
         }
 
         if (entries.Count == 0)
@@ -133,23 +167,27 @@ public static class BattleRegressionReportTool
         {
             var entry = entries[i];
             LogSummary(entry.Summary);
-            if (entry.StrictPassed)
-                Debug.Log($"[RegressionReport] {entry.Label} strict gate passed.");
+            if (gateMode == RegressionGateMode.None) continue;
+
+            var gateLabel = GetGateDisplayName(gateMode);
+            if (entry.GatePassed)
+                Debug.Log($"[RegressionReport] {entry.Label} {gateLabel} gate passed.");
             else
-                Debug.LogWarning($"[RegressionReport] {entry.Label} strict gate failed: {string.Join("; ", entry.FailReasons)}");
+                Debug.LogWarning($"[RegressionReport] {entry.Label} {gateLabel} gate failed: {string.Join("; ", entry.FailReasons)}");
         }
 
-        var reportPath = WriteMatrixReport(metricsDirectory, entries, strictGate);
+        var reportPath = WriteMatrixReport(metricsDirectory, entries, gateMode);
         if (!string.IsNullOrWhiteSpace(reportPath))
             Debug.Log($"[RegressionReport] Matrix report written: {reportPath}");
 
-        if (!strictGate) return true;
+        if (gateMode == RegressionGateMode.None) return true;
 
-        var failed = entries.Where(e => !e.StrictPassed).ToList();
+        var failed = entries.Where(e => !e.GatePassed).ToList();
         if (failed.Count <= 0) return true;
 
         var reasons = failed.Select(e => $"{e.Label}: {string.Join(" | ", e.FailReasons)}");
-        Debug.LogError("[RegressionReport] Matrix strict gate failed:\n- " + string.Join("\n- ", reasons));
+        var gateName = GetGateDisplayName(gateMode);
+        Debug.LogError($"[RegressionReport] Matrix {gateName} gate failed:\n- " + string.Join("\n- ", reasons));
         return false;
     }
 
@@ -518,8 +556,12 @@ public static class BattleRegressionReportTool
         var totalLinkageCount = 0;
         var totalTurnActions = 0;
         var longRoundCount = 0;
+        var bigJokerUseTotal = 0;
+        var bigJokerOverLimitRoundCount = 0;
+        var streetResetViolationTotal = 0;
         var aiLevelCounter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var linkageSourceCounter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var failureReasonCounter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var totalLinkageSourceWeight = 0;
 
         foreach (var row in roundRows)
@@ -533,6 +575,18 @@ public static class BattleRegressionReportTool
             var isLongRound = ParseInt(row, "is_long_round");
             if (isLongRound > 0) longRoundCount++;
 
+            var bigJokerCount = ParseInt(row, "big_joker_count");
+            if (bigJokerCount > 0)
+            {
+                bigJokerUseTotal += bigJokerCount;
+                if (bigJokerCount > 1)
+                    bigJokerOverLimitRoundCount++;
+            }
+
+            var streetResetViolation = ParseInt(row, "street_reset_violation");
+            if (streetResetViolation > 0)
+                streetResetViolationTotal += streetResetViolation;
+
             var aiLevel = GetValue(row, "ai_level");
             if (!string.IsNullOrWhiteSpace(aiLevel))
             {
@@ -545,6 +599,13 @@ public static class BattleRegressionReportTool
             var linkageSources = GetValue(row, "linkage_sources");
             if (!string.IsNullOrWhiteSpace(linkageSources))
                 ParseAndAccumulateLinkageSources(linkageSources, linkageSourceCounter, ref totalLinkageSourceWeight);
+
+            var failureReasons = GetValue(row, "failure_reasons");
+            if (!string.IsNullOrWhiteSpace(failureReasons))
+            {
+                var ignoredWeight = 0;
+                ParseAndAccumulateFailureReasons(failureReasons, failureReasonCounter, ref ignoredWeight);
+            }
         }
 
         var safeRoundCount = Math.Max(1, summary.RoundCount);
@@ -552,8 +613,12 @@ public static class BattleRegressionReportTool
         summary.AvgTurnActions = totalTurnActions / (float)safeRoundCount;
         summary.LongRoundCount = longRoundCount;
         summary.LongRoundRatePercent = longRoundCount * 100f / safeRoundCount;
+        summary.BigJokerUseTotal = bigJokerUseTotal;
+        summary.BigJokerOverLimitRoundCount = bigJokerOverLimitRoundCount;
+        summary.StreetResetViolationTotal = streetResetViolationTotal;
         summary.AiLevelCounter = aiLevelCounter;
         summary.LinkageSourceCounter = linkageSourceCounter;
+        summary.FailureReasonCounter = failureReasonCounter;
 
         if (totalLinkageSourceWeight > 0 && linkageSourceCounter.Count > 0)
         {
@@ -564,12 +629,33 @@ public static class BattleRegressionReportTool
             summary.TotalLinkageSourceWeight = totalLinkageSourceWeight;
         }
 
+        if (failureReasonCounter.Count > 0)
+        {
+            var topFailure = failureReasonCounter.OrderByDescending(p => p.Value).First();
+            summary.TopFailureReason = topFailure.Key;
+            summary.TopFailureCount = topFailure.Value;
+        }
+
         return summary;
     }
 
     private static void ParseAndAccumulateLinkageSources(string raw,
                                                          Dictionary<string, int> counter,
                                                          ref int totalWeight)
+    {
+        ParseAndAccumulateNameWeightPairs(raw, counter, ref totalWeight);
+    }
+
+    private static void ParseAndAccumulateFailureReasons(string raw,
+                                                         Dictionary<string, int> counter,
+                                                         ref int totalWeight)
+    {
+        ParseAndAccumulateNameWeightPairs(raw, counter, ref totalWeight);
+    }
+
+    private static void ParseAndAccumulateNameWeightPairs(string raw,
+                                                          Dictionary<string, int> counter,
+                                                          ref int totalWeight)
     {
         var segments = raw.Split('|');
         for (var i = 0; i < segments.Length; i++)
@@ -596,19 +682,29 @@ public static class BattleRegressionReportTool
         }
     }
 
-    private static bool EvaluateStrictGate(RegressionSummary summary, out List<string> failReasons)
+    private static bool EvaluateGate(RegressionSummary summary,
+                                     RegressionGateMode gateMode,
+                                     out List<string> failReasons)
     {
         failReasons = new List<string>();
+        if (gateMode == RegressionGateMode.None)
+            return true;
 
         if (summary.RoundCount < MinRoundsForStrictGate)
             failReasons.Add($"round_count={summary.RoundCount} < {MinRoundsForStrictGate}");
 
-        if (summary.AvgLinkageCount < MinAvgLinkageCount)
+        if (gateMode == RegressionGateMode.Strict && summary.AvgLinkageCount < MinAvgLinkageCount)
             failReasons.Add($"avg_linkage={summary.AvgLinkageCount:F3} < {MinAvgLinkageCount:F1}");
 
         if (summary.LongRoundRatePercent > MaxLongRoundRatePercent)
             failReasons.Add(
                 $"long_round_rate={summary.LongRoundRatePercent:F2}% > {MaxLongRoundRatePercent:F1}%");
+
+        if (summary.BigJokerOverLimitRoundCount > 0)
+            failReasons.Add($"big_joker_over_limit_rounds={summary.BigJokerOverLimitRoundCount} > 0");
+
+        if (summary.StreetResetViolationTotal > 0)
+            failReasons.Add($"street_reset_violation_total={summary.StreetResetViolationTotal} > 0");
 
         if (summary.TotalLinkageSourceWeight <= 0)
         {
@@ -637,15 +733,15 @@ public static class BattleRegressionReportTool
         return true;
     }
 
-    private static RegressionMatrixEntry BuildMatrixEntry(string label, RegressionSummary summary)
+    private static RegressionMatrixEntry BuildMatrixEntry(string label, RegressionSummary summary, RegressionGateMode gateMode)
     {
-        if (EvaluateStrictGate(summary, out var failReasons))
+        if (EvaluateGate(summary, gateMode, out var failReasons))
         {
             return new RegressionMatrixEntry
             {
                 Label = label,
                 Summary = summary,
-                StrictPassed = true,
+                GatePassed = true,
                 FailReasons = new List<string>()
             };
         }
@@ -654,12 +750,14 @@ public static class BattleRegressionReportTool
         {
             Label = label,
             Summary = summary,
-            StrictPassed = false,
+            GatePassed = false,
             FailReasons = failReasons
         };
     }
 
-    private static string WriteMatrixReport(string metricsDirectory, List<RegressionMatrixEntry> entries, bool strictGate)
+    private static string WriteMatrixReport(string metricsDirectory,
+                                            List<RegressionMatrixEntry> entries,
+                                            RegressionGateMode gateMode)
     {
         if (entries == null || entries.Count == 0)
             return string.Empty;
@@ -677,10 +775,10 @@ public static class BattleRegressionReportTool
         sb.AppendLine();
         sb.AppendLine($"Generated: `{generatedAt}`");
         sb.AppendLine($"MetricsDir: `{metricsDirectory}`");
-        sb.AppendLine($"StrictMode: `{(strictGate ? "ON" : "OFF")}`");
+        sb.AppendLine($"GateMode: `{GetGateDisplayName(gateMode)}`");
         sb.AppendLine();
-        sb.AppendLine("| Run | Rounds | AvgLinkage | AvgTurnActions | LongRoundRate | DominantLinkage | DominanceRate | Strict |");
-        sb.AppendLine("|---|---:|---:|---:|---:|---|---:|---|");
+        sb.AppendLine("| Run | Rounds | AvgLinkage | AvgTurnActions | LongRoundRate | BigJoker>1 Rounds | StreetResetViolation | DominantLinkage | DominanceRate | TopFailure | Gate |");
+        sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|");
 
         for (var i = 0; i < entries.Count; i++)
         {
@@ -689,8 +787,12 @@ public static class BattleRegressionReportTool
             var dominant = string.IsNullOrWhiteSpace(summary.DominantLinkageSource)
                                ? "n/a"
                                : summary.DominantLinkageSource;
+            var topFailure = string.IsNullOrWhiteSpace(summary.TopFailureReason)
+                                 ? "n/a"
+                                 : $"{summary.TopFailureReason}:{summary.TopFailureCount}";
+            var gateStatus = gateMode == RegressionGateMode.None ? "N/A" : (entry.GatePassed ? "PASS" : "FAIL");
             sb.AppendLine(
-                $"| {entry.Label} | {summary.RoundCount} | {summary.AvgLinkageCount:F2} | {summary.AvgTurnActions:F2} | {summary.LongRoundRatePercent:F2}% | {EscapeMdCell(dominant)} | {summary.DominantLinkageRatePercent:F2}% | {(entry.StrictPassed ? "PASS" : "FAIL")} |");
+                $"| {entry.Label} | {summary.RoundCount} | {summary.AvgLinkageCount:F2} | {summary.AvgTurnActions:F2} | {summary.LongRoundRatePercent:F2}% | {summary.BigJokerOverLimitRoundCount} | {summary.StreetResetViolationTotal} | {EscapeMdCell(dominant)} | {summary.DominantLinkageRatePercent:F2}% | {EscapeMdCell(topFailure)} | {gateStatus} |");
         }
 
         sb.AppendLine();
@@ -702,8 +804,13 @@ public static class BattleRegressionReportTool
             sb.AppendLine($"### {entry.Label}");
             sb.AppendLine($"- RoundCsv: `{entry.Summary.RoundCsvPath}`");
             sb.AppendLine($"- SessionCsv: `{(string.IsNullOrWhiteSpace(entry.Summary.SessionCsvPath) ? "n/a" : entry.Summary.SessionCsvPath)}`");
-            sb.AppendLine($"- Strict: `{(entry.StrictPassed ? "PASS" : "FAIL")}`");
-            if (!entry.StrictPassed && entry.FailReasons.Count > 0)
+            sb.AppendLine($"- Gate: `{(gateMode == RegressionGateMode.None ? "N/A" : (entry.GatePassed ? "PASS" : "FAIL"))}`");
+            sb.AppendLine($"- BigJokerTotal: `{entry.Summary.BigJokerUseTotal}`");
+            sb.AppendLine($"- BigJokerOverLimitRounds: `{entry.Summary.BigJokerOverLimitRoundCount}`");
+            sb.AppendLine($"- StreetResetViolationTotal: `{entry.Summary.StreetResetViolationTotal}`");
+            if (!string.IsNullOrWhiteSpace(entry.Summary.TopFailureReason))
+                sb.AppendLine($"- TopFailureReason: `{entry.Summary.TopFailureReason}:{entry.Summary.TopFailureCount}`");
+            if (gateMode != RegressionGateMode.None && !entry.GatePassed && entry.FailReasons.Count > 0)
             {
                 for (var r = 0; r < entry.FailReasons.Count; r++)
                     sb.AppendLine($"- FailReason: {entry.FailReasons[r]}");
@@ -756,7 +863,31 @@ public static class BattleRegressionReportTool
                 $"dominanceRate={avgDominanceRate:F2}% > {MaxLinkageDominanceRatePercent:F1}%: increase `RandomJitter` (+0.02~+0.04) and reduce top-chain dependency.");
         }
 
+        var totalBigJokerOverLimit = entries.Sum(e => Mathf.Max(0, e.Summary.BigJokerOverLimitRoundCount));
+        if (totalBigJokerOverLimit > 0)
+        {
+            result.Add(
+                $"bigJokerOverLimitRounds={totalBigJokerOverLimit}: inspect joker charge/consume path and ensure one-round one-boost rule remains enforced.");
+        }
+
+        var totalStreetResetViolations = entries.Sum(e => Mathf.Max(0, e.Summary.StreetResetViolationTotal));
+        if (totalStreetResetViolations > 0)
+        {
+            result.Add(
+                $"streetResetViolationTotal={totalStreetResetViolations}: check street-start reset ordering (clear tags/momentum before anti-snowball grants).");
+        }
+
         return result;
+    }
+
+    private static string GetGateDisplayName(RegressionGateMode mode)
+    {
+        return mode switch
+        {
+            RegressionGateMode.Core => "Core",
+            RegressionGateMode.Strict => "Strict",
+            _ => "None"
+        };
     }
 
     private static string EscapeMdCell(string value)
@@ -778,6 +909,12 @@ public static class BattleRegressionReportTool
                                                   summary.LinkageSourceCounter.OrderByDescending(p => p.Value)
                                                          .Take(5)
                                                          .Select(p => $"{p.Key}:{p.Value}"));
+        var topFailureSummary = summary.FailureReasonCounter.Count == 0
+                                    ? "n/a"
+                                    : string.Join(" | ",
+                                                  summary.FailureReasonCounter.OrderByDescending(p => p.Value)
+                                                         .Take(3)
+                                                         .Select(p => $"{p.Key}:{p.Value}"));
 
         var dominantSource = string.IsNullOrWhiteSpace(summary.DominantLinkageSource)
                                  ? "n/a"
@@ -787,9 +924,11 @@ public static class BattleRegressionReportTool
             $"[RegressionReport] roundCsv={summary.RoundCsvPath}\n" +
             $"[RegressionReport] sessionCsv={(string.IsNullOrWhiteSpace(summary.SessionCsvPath) ? "n/a" : summary.SessionCsvPath)}\n" +
             $"[RegressionReport] rounds={summary.RoundCount}, avgTurnActions={summary.AvgTurnActions:F2}, avgLinkage={summary.AvgLinkageCount:F2}, longRound={summary.LongRoundCount}({summary.LongRoundRatePercent:F2}%)\n" +
+            $"[RegressionReport] bigJokerTotal={summary.BigJokerUseTotal}, bigJokerOverLimitRounds={summary.BigJokerOverLimitRoundCount}, streetResetViolation={summary.StreetResetViolationTotal}\n" +
             $"[RegressionReport] dominantLinkage={dominantSource}:{summary.DominantLinkageWeight} ({summary.DominantLinkageRatePercent:F2}%), totalLinkageWeight={summary.TotalLinkageSourceWeight}\n" +
             $"[RegressionReport] aiLevels={aiSummary}\n" +
-            $"[RegressionReport] topLinkageSources={topLinkageSummary}");
+            $"[RegressionReport] topLinkageSources={topLinkageSummary}\n" +
+            $"[RegressionReport] topFailures={topFailureSummary}");
     }
 
     private static string GetValue(IReadOnlyDictionary<string, string> row, string key)
@@ -816,19 +955,25 @@ public static class BattleRegressionReportTool
         public float AvgTurnActions { get; set; }
         public int LongRoundCount { get; set; }
         public float LongRoundRatePercent { get; set; }
+        public int BigJokerUseTotal { get; set; }
+        public int BigJokerOverLimitRoundCount { get; set; }
+        public int StreetResetViolationTotal { get; set; }
         public string DominantLinkageSource { get; set; }
         public int DominantLinkageWeight { get; set; }
         public float DominantLinkageRatePercent { get; set; }
         public int TotalLinkageSourceWeight { get; set; }
+        public string TopFailureReason { get; set; }
+        public int TopFailureCount { get; set; }
         public Dictionary<string, int> AiLevelCounter { get; set; }
         public Dictionary<string, int> LinkageSourceCounter { get; set; }
+        public Dictionary<string, int> FailureReasonCounter { get; set; }
     }
 
     private sealed class RegressionMatrixEntry
     {
         public string Label { get; set; }
         public RegressionSummary Summary { get; set; }
-        public bool StrictPassed { get; set; }
+        public bool GatePassed { get; set; }
         public List<string> FailReasons { get; set; }
     }
 

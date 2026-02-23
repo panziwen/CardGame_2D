@@ -8,10 +8,6 @@ public class StatusIconStrip : MonoBehaviour
     [SerializeField] private RectTransform iconRoot;
     [SerializeField] private RectTransform iconItemTemplate;
     [SerializeField] private int           maxVisibleIcons = 8;
-    [SerializeField] private float         iconMinWidth = 46f;
-    [SerializeField] private float         iconHeight = 24f;
-    [SerializeField] private float         iconSpacing = 4f;
-    [SerializeField] private float         iconHorizontalPadding = 10f;
     [SerializeField] private bool          showEmptyPlaceholder = false;
     [SerializeField] private string        emptyLabel = "-";
     [SerializeField] private Color         fallbackIconColor = new(0.28f, 0.28f, 0.28f, 0.78f);
@@ -90,15 +86,6 @@ public class StatusIconStrip : MonoBehaviour
         }
 
         _loggedMissingLayout = false;
-
-        _layout.childAlignment = TextAnchor.MiddleLeft;
-        _layout.childControlWidth = true;
-        _layout.childControlHeight = true;
-        _layout.childScaleWidth = false;
-        _layout.childScaleHeight = false;
-        _layout.childForceExpandWidth = false;
-        _layout.childForceExpandHeight = false;
-        _layout.spacing = Mathf.Max(0f, iconSpacing);
     }
 
     private void EnsureItemCount(int count)
@@ -133,9 +120,6 @@ public class StatusIconStrip : MonoBehaviour
         var text = itemRect.GetComponentInChildren<TextMeshProUGUI>(true);
         if (text != null)
         {
-            text.alignment = TextAlignmentOptions.Center;
-            text.fontSize = 14f;
-            text.enableWordWrapping = false;
             text.raycastTarget = false;
             text.text = string.Empty;
         }
@@ -180,19 +164,5 @@ public class StatusIconStrip : MonoBehaviour
 
         if (item.Bg != null)
             item.Bg.color = bgColor;
-
-        if (item.Layout != null)
-        {
-            var preferredTextWidth = item.Text != null ? item.Text.GetPreferredValues(label, 2048f, iconHeight).x : 0f;
-            var width = Mathf.Max(iconMinWidth, preferredTextWidth + Mathf.Max(0f, iconHorizontalPadding) * 2f);
-            item.Layout.minWidth = width;
-            item.Layout.preferredWidth = width;
-            item.Layout.minHeight = iconHeight;
-            item.Layout.preferredHeight = iconHeight;
-            item.Rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
-            item.Rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, iconHeight);
-        }
-
-        item.Rect.SetAsLastSibling();
     }
 }

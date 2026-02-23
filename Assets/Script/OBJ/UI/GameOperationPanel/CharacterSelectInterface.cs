@@ -40,7 +40,6 @@ public class CharacterSelectInterface : BaseUI
                 AllCharacter.Add(characterBtn);
         }
 
-        UIRuntimeTheme.ApplyPanelTheme(transform);
     }
 
     public override void OnSceneExit()

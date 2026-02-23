@@ -184,7 +184,7 @@ public partial class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public const int             CurrentVersion = 12;
+        public const int             CurrentVersion = 13;
         public int                   Version = CurrentVersion;
         public string                SavedAt;
         public CurGameSaveData       CurGameSaveData = new();
@@ -613,6 +613,9 @@ public partial class SaveSystemClass
     [Serializable]
     public class WorldProgressSaveData
     {
+        // Controls whether Start scene Continue button should be visible.
+        public bool ContinueEntryEnabled = false;
+
         // Chapter progression.
         public int  Chapter                    = 1;     // Current chapter index.
         public int  BossPoint                  = 0;     // Accumulated boss unlock points in current chapter.
