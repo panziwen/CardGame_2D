@@ -1215,7 +1215,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        if (!ds.TryUnlockCharacter(_nextPlayerUnlock.f_CID, 0, autoUnlock: false))
+        if (!ds.TryUnlockCharacter(_nextPlayerUnlock.f_CID, autoUnlock: false))
         {
             ds.CanUnlockCharacter(_nextPlayerUnlock.f_CID, out var needText);
             _lastMetaActionMessage = $"Player unlock failed: {needText}";
@@ -1241,7 +1241,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        if (!ds.TryUnlockCharacter(_nextNpcUnlock.f_CID, 0, autoUnlock: false))
+        if (!ds.TryUnlockCharacter(_nextNpcUnlock.f_CID, autoUnlock: false))
         {
             ds.CanUnlockCharacter(_nextNpcUnlock.f_CID, out var needText);
             _lastMetaActionMessage = $"NPC unlock failed: {needText}";
@@ -1267,7 +1267,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID, 0, autoUnlock: false))
+        if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID, autoUnlock: false))
         {
             ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out var needText);
             _lastMetaActionMessage = $"Magic unlock failed: {needText}";
@@ -1294,7 +1294,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        if (!ds.TryUnlockDiceType(_nextDiceUnlock, 0, 0, autoUnlock: false))
+        if (!ds.TryUnlockDiceType(_nextDiceUnlock, autoUnlock: false))
         {
             ds.CanUnlockDiceType(_nextDiceUnlock, out var needText);
             _lastMetaActionMessage = $"Dice unlock failed: {needText}";

@@ -197,7 +197,7 @@ public partial class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public const int                   CurrentVersion = 14;
+        public const int                   CurrentVersion = 15;
         public       int                   Version        = CurrentVersion;
         public       string                SavedAt;
         public       CurGameSaveData       CurGameSaveData = new();
@@ -241,11 +241,6 @@ public partial class SaveSystemClass
             WorldProgress.LowSecurityPenaltyMatches      = Mathf.Max(0,   WorldProgress.LowSecurityPenaltyMatches);
             WorldProgress.BossUnlockPauseMatches         = Mathf.Max(0,   WorldProgress.BossUnlockPauseMatches);
             WorldProgress.ChapterRestartCount            = Mathf.Max(0,   WorldProgress.ChapterRestartCount);
-            WorldProgress.LastBossUnlockRewardRp         = Mathf.Max(0,   WorldProgress.LastBossUnlockRewardRp);
-            WorldProgress.LastBossUnlockRewardBossToken  = Mathf.Max(0,   WorldProgress.LastBossUnlockRewardBossToken);
-            WorldProgress.BossUnlockRewardClaimedChapter = Mathf.Max(0,   WorldProgress.BossUnlockRewardClaimedChapter);
-            WorldProgress.LastChapterRewardRp            = Mathf.Max(0,   WorldProgress.LastChapterRewardRp);
-            WorldProgress.LastChapterRewardBossToken     = Mathf.Max(0,   WorldProgress.LastChapterRewardBossToken);
             WorldProgress.LastChapterFrom                = Mathf.Max(1,   WorldProgress.LastChapterFrom);
             WorldProgress.LastChapterTo                  = Mathf.Max(1,   WorldProgress.LastChapterTo);
             WorldProgress.LastRoundIndex                 = Mathf.Max(0,   WorldProgress.LastRoundIndex);
@@ -673,17 +668,8 @@ public partial class SaveSystemClass
 
         public string LastBankruptResolution = string.Empty; // "LowSecurity" / "RestartChapter" / empty.
 
-        // Last rewards bookkeeping.
-        public int LastBossUnlockRewardRp        = 0; // RP granted when boss unlock reward last triggered.
-        public int LastBossUnlockRewardBossToken = 0; // BossToken granted when boss unlock reward last triggered.
-
-        public int
-            BossUnlockRewardClaimedChapter = 0; // Chapter index for which boss unlock reward was already claimed.
-
         public int  LastChapterFrom            = 1;     // Previous chapter index in last chapter-up event.
         public int  LastChapterTo              = 1;     // New chapter index in last chapter-up event.
-        public int  LastChapterRewardRp        = 0;     // RP granted in last chapter-up reward.
-        public int  LastChapterRewardBossToken = 0;     // BossToken granted in last chapter-up reward.
         public bool ChapterTerminalReached     = false; // True when final chapter terminal state is reached.
         public int  ChapterTerminalAt          = 0;     // Chapter index where terminal state was reached.
 
@@ -709,8 +695,6 @@ public partial class SaveSystemClass
     [Serializable]
     public class MetaProgressSaveData
     {
-        public int  RP                           = 0;
-        public int  BossToken                    = 0;
         public bool TutorialCompleted            = false;
         public int  TutorialStage                = 0;
         public int  TotalUnlockCount             = 0;
@@ -848,8 +832,6 @@ public partial class SaveSystemClass
 
         public void EnsureValid()
         {
-            RP            = Mathf.Max(0, RP);
-            BossToken     = Mathf.Max(0, BossToken);
             TutorialStage = Mathf.Max(0, TutorialStage);
             if (TutorialCompleted)
                 TutorialStage = Mathf.Max(4, TutorialStage);

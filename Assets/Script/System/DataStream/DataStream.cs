@@ -396,7 +396,6 @@ public class DataStream : CustomSingleton<DataStream>
             return;
 
         var chapterBefore = Mathf.Max(1, WorldProgress.Chapter);
-        var bossUnlockedBefore = WorldProgress.IsBossUnlocked;
         var chapterTerminalReachedThisBattle = false;
 
         var baseGain = Mathf.Max(6,
@@ -452,6 +451,8 @@ public class DataStream : CustomSingleton<DataStream>
         WorldProgress.LastBattleWasBoss   = WorldProgress.CurrentIsBoss;
         WorldProgress.LastBattleStake     = WorldProgress.CurrentStake;
         WorldProgress.LastBattlePower     = WorldProgress.CurrentPower;
+        WorldProgress.LastChapterFrom     = chapterBefore;
+        WorldProgress.LastChapterTo       = Mathf.Max(1, WorldProgress.Chapter);
 
         if (WorldProgress.LowSecurityPenaltyMatches > 0) WorldProgress.LowSecurityPenaltyMatches--;
         if (WorldProgress.BossUnlockPauseMatches > 0) WorldProgress.BossUnlockPauseMatches--;
@@ -460,8 +461,6 @@ public class DataStream : CustomSingleton<DataStream>
         if (!string.IsNullOrWhiteSpace(trophySummary))
             MetaProgress.LastBattleTrophySummary = trophySummary;
 
-        ApplyBossUnlockRewardIfNeeded(bossUnlockedBefore); // deprecated: keep for legacy field reset
-        ApplyChapterAdvanceReward(chapterBefore, WorldProgress.Chapter); // deprecated: keep for legacy field reset
         RecordTableSettlement(WorldProgress.CurrentStake, WorldProgress.CurrentPower, WorldProgress.CurrentIsBoss, playerWin,
                               draw);
         TryAutoUnlockByCurrency();
@@ -538,16 +537,7 @@ public class DataStream : CustomSingleton<DataStream>
         return MetaProgress.UnlockedDiceTypes.Contains(diceType.ToString());
     }
 
-    public void AddMetaCurrency(int rp, int bossToken, string reason = "")
-    {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
-        // Dual-currency refactor:
-        // RP/BossToken are kept only for save backward compatibility and no longer used for progression.
-        if ((Mathf.Max(0, rp) > 0 || Mathf.Max(0, bossToken) > 0) && string.IsNullOrWhiteSpace(reason) == false)
-            Debug.Log($"[MetaCurrency-Deprecated] ignored reward ({reason}): RP={rp}, Token={bossToken}");
-    }
-
-    public bool TryUnlockCharacter(string cid, int rpCost = 0, bool autoUnlock = false)
+    public bool TryUnlockCharacter(string cid, bool autoUnlock = false)
     {
         if (string.IsNullOrWhiteSpace(cid)) return false;
         EnsureMetaProgressInitialized(markDirtyIfChanged: false);
@@ -564,7 +554,7 @@ public class DataStream : CustomSingleton<DataStream>
         return true;
     }
 
-    public bool TryUnlockMagicSkill(string skillId, int rpCost = 0, bool autoUnlock = false)
+    public bool TryUnlockMagicSkill(string skillId, bool autoUnlock = false)
     {
         if (string.IsNullOrWhiteSpace(skillId)) return false;
         EnsureMetaProgressInitialized(markDirtyIfChanged: false);
@@ -580,7 +570,7 @@ public class DataStream : CustomSingleton<DataStream>
         return true;
     }
 
-    public bool TryUnlockDiceType(DiceType diceType, int rpCost = 0, int bossTokenCost = 0, bool autoUnlock = false)
+    public bool TryUnlockDiceType(DiceType diceType, bool autoUnlock = false)
     {
         EnsureMetaProgressInitialized(markDirtyIfChanged: false);
         var key = diceType.ToString();
@@ -607,25 +597,25 @@ public class DataStream : CustomSingleton<DataStream>
         const int maxUnlockPerBattle = 3;
         for (var i = 0; i < maxUnlockPerBattle; i++)
         {
-            if (TryAutoUnlockPlayerCharacter(op))
+            if (TryAutoUnlockPlayerCharacter())
             {
                 unlocked = true;
                 continue;
             }
 
-            if (TryAutoUnlockNpcCharacter(op))
+            if (TryAutoUnlockNpcCharacter())
             {
                 unlocked = true;
                 continue;
             }
 
-            if (TryAutoUnlockDice(op))
+            if (TryAutoUnlockDice())
             {
                 unlocked = true;
                 continue;
             }
 
-            if (TryAutoUnlockMagic(op))
+            if (TryAutoUnlockMagic())
             {
                 unlocked = true;
                 continue;
@@ -1046,7 +1036,7 @@ public class DataStream : CustomSingleton<DataStream>
         return changed;
     }
 
-    private bool TryAutoUnlockPlayerCharacter(GameOperation op)
+    private bool TryAutoUnlockPlayerCharacter()
     {
         if (DBTool.AllPlayerData == null || DBTool.AllPlayerData.Count == 0) return false;
 
@@ -1057,12 +1047,12 @@ public class DataStream : CustomSingleton<DataStream>
                          .FirstOrDefault();
         if (next == null) return false;
 
-        if (!TryUnlockCharacter(next.f_CID, 0, autoUnlock: true)) return false;
+        if (!TryUnlockCharacter(next.f_CID, autoUnlock: true)) return false;
         Debug.Log($"[Meta] Auto unlock player: {next.f_CharacterName} (persona requirement satisfied)");
         return true;
     }
 
-    private bool TryAutoUnlockNpcCharacter(GameOperation op)
+    private bool TryAutoUnlockNpcCharacter()
     {
         if (DBTool.AllNpcData == null || DBTool.AllNpcData.Count == 0) return false;
 
@@ -1073,12 +1063,12 @@ public class DataStream : CustomSingleton<DataStream>
                         .FirstOrDefault();
         if (next == null) return false;
 
-        if (!TryUnlockCharacter(next.f_CID, 0, autoUnlock: true)) return false;
+        if (!TryUnlockCharacter(next.f_CID, autoUnlock: true)) return false;
         Debug.Log($"[Meta] Auto unlock npc: {next.f_CharacterName} (persona requirement satisfied)");
         return true;
     }
 
-    private bool TryAutoUnlockMagic(GameOperation op)
+    private bool TryAutoUnlockMagic()
     {
         if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0) return false;
 
@@ -1090,77 +1080,24 @@ public class DataStream : CustomSingleton<DataStream>
                         .FirstOrDefault();
         if (next == null) return false;
 
-        if (!TryUnlockMagicSkill(next.f_ID, 0, autoUnlock: true)) return false;
+        if (!TryUnlockMagicSkill(next.f_ID, autoUnlock: true)) return false;
         Debug.Log($"[Meta] Auto unlock magic: {next.f_SkillName} (persona requirement satisfied)");
         return true;
     }
 
-    private bool TryAutoUnlockDice(GameOperation op)
+    private bool TryAutoUnlockDice()
     {
         var order = new[] { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
 
         foreach (var dice in order)
         {
             if (MetaProgress.UnlockedDiceTypes.Contains(dice.ToString())) continue;
-            if (!TryUnlockDiceType(dice, 0, 0, autoUnlock: true)) return false;
+            if (!TryUnlockDiceType(dice, autoUnlock: true)) return false;
             Debug.Log($"[Meta] Auto unlock dice: {dice} (persona requirement satisfied)");
             return true;
         }
 
         return false;
-    }
-
-    private int CalculateRpReward(bool playerWin, bool draw)
-    {
-        var op = _gameOperation;
-        var stake = Mathf.Max(0, WorldProgress.CurrentStake);
-        var power = Mathf.Clamp(WorldProgress.CurrentPower, 1, 5);
-        var stakeFactor = op?.MetaRpStakeFactor ?? 0.03f;
-        var powerFactor = op?.MetaRpPowerFactor ?? 2f;
-        var baseAdd = Mathf.RoundToInt(stake * stakeFactor + power * powerFactor);
-        var floor = playerWin
-                        ? (op?.MetaRpWinBase ?? 12)
-                        : draw
-                            ? (op?.MetaRpDrawBase ?? 7)
-                            : (op?.MetaRpLoseBase ?? 4);
-        var reward = Mathf.Max(1, floor + baseAdd);
-
-        if (!playerWin && !draw)
-            reward = Mathf.Max(1, Mathf.RoundToInt(reward * 0.5f));
-
-        if (WorldProgress.LowSecurityPenaltyMatches > 0)
-            reward = Mathf.Max(1, Mathf.RoundToInt(reward * 0.5f));
-
-        return reward;
-    }
-
-    private int CalculateBossTokenReward(bool playerWin, bool draw)
-    {
-        if (!WorldProgress.CurrentIsBoss) return 0;
-
-        var op = _gameOperation;
-        if (playerWin) return Mathf.Max(0, op?.MetaBossWinToken ?? 1);
-        if (draw) return Mathf.Max(0, op?.MetaBossDrawToken ?? 0);
-        return Mathf.Max(0, op?.MetaBossLoseToken ?? 0);
-    }
-
-    private void ApplyBossUnlockRewardIfNeeded(bool bossUnlockedBefore)
-    {
-        WorldProgress.LastBossUnlockRewardRp = 0;
-        WorldProgress.LastBossUnlockRewardBossToken = 0;
-        // Deprecated by dual-currency refactor.
-        _ = bossUnlockedBefore;
-    }
-
-    private void ApplyChapterAdvanceReward(int chapterBefore, int chapterAfter)
-    {
-        chapterBefore = Mathf.Max(1, chapterBefore);
-        chapterAfter  = Mathf.Max(1, chapterAfter);
-        WorldProgress.LastChapterFrom = chapterBefore;
-        WorldProgress.LastChapterTo   = chapterAfter;
-        WorldProgress.LastChapterRewardRp = 0;
-        WorldProgress.LastChapterRewardBossToken = 0;
-        // Deprecated by dual-currency refactor.
     }
 
     private static void AddHistoryIfMissing(SaveSystemClass.CharacterSaveData source, SaveSystemClass.CharacterSaveData target)
