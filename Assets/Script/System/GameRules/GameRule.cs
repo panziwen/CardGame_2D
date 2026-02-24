@@ -54,6 +54,14 @@ public class GameRule : BaseSystem
         var playerScore = EvaluateHand(playerCombination);
         var npcScore    = EvaluateHand(npcCombination);
 
+        // [RuleModifier] Base_HighCardOnly: 高牌对决
+        if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Base_HighCardOnly"))
+        {
+            Debug.Log("[RuleModifier] Base_HighCardOnly: Ignoring hand types, comparing high card.");
+            playerScore = EvaluateHighCardOnly(playerCombination);
+            npcScore = EvaluateHighCardOnly(npcCombination);
+        }
+
         // [RuleModifier] Base_LowWin: 最小牌型获胜
         if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Base_LowWin"))
         {
@@ -101,6 +109,22 @@ public class GameRule : BaseSystem
         }
 
         return bestScore;
+    }
+
+    private int EvaluateHighCardOnly(List<(Suits suit, int number)> allCards)
+    {
+        if (allCards == null || allCards.Count == 0) return 0;
+        
+        // 获取所有牌的值（A=14）
+        var values = allCards.Select(c => c.number == 1 ? 14 : c.number).OrderByDescending(v => v).ToList();
+        
+        // 计算高牌得分
+        int score = HighCard;
+        for (int i = 0; i < Math.Min(5, values.Count); i++)
+        {
+            score += values[i] * (int)Mathf.Pow(15, 4 - i);
+        }
+        return score;
     }
 
     /// <summary>

@@ -13,9 +13,12 @@ public class RuleModifierTestDataGenerator
 
         CreateRule("Base_Standard", "Standard Poker", "Standard poker rules apply.", RuleCategory.Base, RuleStability.Stable5);
         CreateRule("Base_LowWin", "Low Hand Wins", "The lowest hand ranking wins the pot.", RuleCategory.Base, RuleStability.Stable3);
+        CreateRule("Base_HighCardOnly", "High Card Only", "Ignore all hand types, only the highest card counts.", RuleCategory.Base, RuleStability.Stable2);
         
         CreateRule("Proc_ForceBet", "Forced Action", "Every turn requires a minimum bet or fold.", RuleCategory.Process, RuleStability.Stable4);
-        CreateRule("Info_OneOpen", "One Open", "One of your hole cards is visible to the opponent.", RuleCategory.Information, RuleStability.Stable2);
+        CreateRule("Proc_NoRaise", "No Raise Round", "Only Check, Call, or Fold allowed. No raising.", RuleCategory.Process, RuleStability.Stable3);
+        
+        CreateRule("Info_OneOpen", "One Open", "NPC deals one hole card face-up.", RuleCategory.Information, RuleStability.Stable2);
         CreateRule("Dice_Chaos", "Chaos Dice", "Dice values are randomized after each roll.", RuleCategory.Dice, RuleStability.Stable1);
 
         var doubleGain = CreateRule("Buff_DoubleGain", "Double Gain", "Winner of the pot receives 20% bonus from bank.", RuleCategory.BuffDebuff, RuleStability.Stable4);

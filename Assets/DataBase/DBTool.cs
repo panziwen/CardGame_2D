@@ -17,6 +17,12 @@ public static class DBTool
         AllMagicSkillSkillData = SkillData.FindEntities(d => d.f_EventType                     == "Magic");
         AllDiceSkillSkillData  = SkillData.FindEntities(d => d.f_EventType                     == "Dice");
         AllCharacterData       = CharacterData.FindEntities(d => string.IsNullOrEmpty(d.f_CID) == false);
+
+        // Rule Modifier Table 相关数据表
+        AllRuleModifierData       = RuleModifierData.FindEntities(d => true);
+        AllRuleConflictData       = RuleConflictData.FindEntities(d => true);
+        AllRuleChapterWeightData  = RuleChapterWeightData.FindEntities(d => true);
+        AllRuleGenPolicyData      = RuleGenPolicyData.FindEntities(d => true);
     }
 
     public static List<PokerData>     AllCardNoJoker = new List<PokerData>();
@@ -31,6 +37,12 @@ public static class DBTool
     public static List<SkillData>     AllMagicSkillSkillData = new List<SkillData>();
     public static List<SkillData>     AllDiceSkillSkillData = new List<SkillData>();
     public static List<CharacterData> AllCharacterData = new List<CharacterData>();
+
+    // Rule Modifier Table 数据集
+    public static List<RuleModifierData>      AllRuleModifierData      = new List<RuleModifierData>();
+    public static List<RuleConflictData>      AllRuleConflictData      = new List<RuleConflictData>();
+    public static List<RuleChapterWeightData> AllRuleChapterWeightData = new List<RuleChapterWeightData>();
+    public static List<RuleGenPolicyData>     AllRuleGenPolicyData     = new List<RuleGenPolicyData>();
     public static List<CharacterData> AllPlayerData => AllCharacterData.FindAll(d => d.f_CharacterType == "Player");
     public static List<CharacterData> AllUnlockedPlayerData => AllPlayerData.FindAll(d => d.f_Unlocked);
     public static List<CharacterData> AllUnlockedNpcData => AllNpcData.FindAll(d => d.f_Unlocked);

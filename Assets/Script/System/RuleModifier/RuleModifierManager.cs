@@ -11,6 +11,11 @@ public class RuleModifierManager : MonoBehaviour
 
     public List<RuleModifierSO> ActiveRules => _activeRules;
 
+    private Dictionary<string, RuleModifierData> _dbRules = new Dictionary<string, RuleModifierData>();
+    private Dictionary<int, RuleGenPolicyData> _dbPolicies = new Dictionary<int, RuleGenPolicyData>();
+    private Dictionary<int, RuleChapterWeightData> _dbChapterWeights = new Dictionary<int, RuleChapterWeightData>();
+    private List<RuleConflictData> _dbConflicts = new List<RuleConflictData>();
+
     private void Awake()
     {
         if (I == null)
@@ -18,10 +23,47 @@ public class RuleModifierManager : MonoBehaviour
             I = this;
             DontDestroyOnLoad(gameObject);
             LoadAllRules();
+            RefreshDBData();
         }
         else
         {
             Destroy(gameObject);
+        }
+    }
+
+    private void RefreshDBData()
+    {
+        if (DBTool.AllRuleModifierData == null) return;
+
+        _dbRules.Clear();
+        foreach (var data in DBTool.AllRuleModifierData)
+        {
+            if (string.IsNullOrEmpty(data.f_RuleID)) continue;
+            _dbRules[data.f_RuleID] = data;
+        }
+
+        _dbPolicies.Clear();
+        if (DBTool.AllRuleGenPolicyData != null)
+        {
+            foreach (var policy in DBTool.AllRuleGenPolicyData)
+            {
+                _dbPolicies[policy.f_Chapter] = policy;
+            }
+        }
+
+        _dbChapterWeights.Clear();
+        if (DBTool.AllRuleChapterWeightData != null)
+        {
+            foreach (var weight in DBTool.AllRuleChapterWeightData)
+            {
+                _dbChapterWeights[weight.f_Chapter] = weight;
+            }
+        }
+
+        _dbConflicts.Clear();
+        if (DBTool.AllRuleConflictData != null)
+        {
+            _dbConflicts.AddRange(DBTool.AllRuleConflictData.Where(c => c.f_Enabled));
         }
     }
 
@@ -61,33 +103,50 @@ public class RuleModifierManager : MonoBehaviour
     {
         // 确保 UI 已经初始化
         TryInitUI();
+        RefreshDBData(); // 确保 DB 数据最新
 
         _activeRules.Clear();
         var saveData = DataStream.I.CurGameSaveData;
         saveData.ActiveRuleIds.Clear();
 
-        // 1. 抽取基础规则 (Base Category) - 必须有1条
+        // 尝试从 DBPolicy 获取策略
+        int chapter = act;
+        RuleGenPolicyData policy = null;
+        if (_dbPolicies.TryGetValue(chapter, out var p)) policy = p;
+        else policy = _dbPolicies.Values.OrderBy(x => x.f_Chapter).LastOrDefault();
+
+        int coreCount = policy != null ? policy.f_CoreCount : 1;
+        int extraMin = policy != null ? policy.f_ExtraMin : 0;
+        int extraMax = policy != null ? policy.f_ExtraMax : 2;
+        bool noDuplicateCategory = policy == null || policy.f_NoDuplicateCategory == 1;
+        if (isBoss) { extraMin = 2; extraMax = 2; }
+
+        // 1. 抽取基础规则 (Base Category)
         var basePool = _allRules.Where(r => r.category == RuleCategory.Base).ToList();
-        var selectedBase = PickWeightedRule(basePool, act, isBoss);
-        if (selectedBase != null)
+        
+        for (int i = 0; i < coreCount; i++)
         {
-            _activeRules.Add(selectedBase);
-            saveData.ActiveRuleIds.Add(selectedBase.ruleId);
+            var candidates = basePool.Where(r => !_activeRules.Contains(r)).ToList();
+            var selectedBase = PickWeightedRule(candidates, act, isBoss);
+            if (selectedBase != null)
+            {
+                _activeRules.Add(selectedBase);
+                saveData.ActiveRuleIds.Add(selectedBase.ruleId);
+            }
         }
 
-        // 2. 抽取附加规则 (0-2条)
-        int extraCount = Random.Range(0, 3);
-        if (isBoss) extraCount = 2; // Boss关固定2条附加规则 (按设计文档推测)
-
+        // 2. 抽取附加规则
+        int extraCount = Random.Range(extraMin, extraMax + 1);
         var otherPool = _allRules.Where(r => r.category != RuleCategory.Base).ToList();
         
         for (int i = 0; i < extraCount; i++)
         {
             var candidates = otherPool
                 .Where(r => !_activeRules.Contains(r))
+                .Where(r => IsCompatibleWithDB(r.ruleId, _activeRules.Select(ar => ar.ruleId).ToList()))
                 .Where(r => r.IsCompatibleWith(_activeRules))
                 .Where(r => r.MeetsRequirements(_activeRules))
-                .Where(r => _activeRules.All(ar => ar.category != r.category)) // 类别不可重复
+                .Where(r => !noDuplicateCategory || _activeRules.All(ar => ar.category != r.category))
                 .ToList();
 
             if (candidates.Count == 0) break;
@@ -100,8 +159,12 @@ public class RuleModifierManager : MonoBehaviour
             }
         }
 
-        Debug.Log($"[RuleModifierManager] Generated {_activeRules.Count} rules: " + 
-                  string.Join(", ", _activeRules.Select(r => r.ruleName)));
+        string report = string.Join(", ", _activeRules.Select(r => 
+        {
+            var dbData = GetDBRuleData(r.ruleId);
+            return dbData != null ? $"{dbData.f_RuleName}(DB)" : $"{r.ruleName}(SO)";
+        }));
+        Debug.Log($"[RuleModifierManager] Act {act} (Boss:{isBoss}) Generated {_activeRules.Count} rules: {report}");
         
         DataStream.MarkSaveDirty();
         
@@ -110,6 +173,16 @@ public class RuleModifierManager : MonoBehaviour
         {
             DataStream.I.EventCenter.RulesChanged.Invoke();
         }
+    }
+
+    private bool IsCompatibleWithDB(string ruleId, List<string> activeIds)
+    {
+        foreach (var conflict in _dbConflicts)
+        {
+            if (conflict.f_RuleID_A == ruleId && activeIds.Contains(conflict.f_RuleID_B)) return false;
+            if (conflict.f_RuleID_B == ruleId && activeIds.Contains(conflict.f_RuleID_A)) return false;
+        }
+        return true;
     }
 
     public void RestoreRulesFromSave()
@@ -143,14 +216,49 @@ public class RuleModifierManager : MonoBehaviour
 
     private int GetWeight(RuleModifierSO rule, int act, bool isBoss)
     {
-        if (isBoss) return rule.bossWeight;
-        switch (act)
+        float multiplier = 1.0f;
+        
+        // 应用章节类别权重
+        if (_dbChapterWeights.TryGetValue(act, out var chapterWeight))
         {
-            case 1: return rule.act1Weight;
-            case 2: return rule.act2Weight;
-            case 3: return rule.act3Weight;
-            default: return rule.act1Weight;
+            switch (rule.category)
+            {
+                case RuleCategory.Base: multiplier = chapterWeight.f_CoreWeight / 100f; break;
+                case RuleCategory.Process: multiplier = chapterWeight.f_FlowWeight / 100f; break;
+                case RuleCategory.Information: multiplier = chapterWeight.f_InfoWeight / 100f; break;
+                case RuleCategory.Dice: multiplier = chapterWeight.f_DiceWeight / 100f; break;
+                case RuleCategory.BuffDebuff: multiplier = chapterWeight.f_BettingWeight / 100f; break; // 表中列名为BettingWeight，对应增益/下注类
+            }
         }
+
+        int baseWeight = 0;
+        // 优先检查 DB 中是否有该规则的具体权重定义
+        if (_dbRules.TryGetValue(rule.ruleId, out var dbRule))
+        {
+            baseWeight = dbRule.f_Weight;
+        }
+        else
+        {
+            if (isBoss) baseWeight = rule.bossWeight;
+            else
+            {
+                switch (act)
+                {
+                    case 1: baseWeight = rule.act1Weight; break;
+                    case 2: baseWeight = rule.act2Weight; break;
+                    case 3: baseWeight = rule.act3Weight; break;
+                    default: baseWeight = rule.act1Weight; break;
+                }
+            }
+        }
+
+        return Mathf.RoundToInt(baseWeight * multiplier);
+    }
+
+    public RuleModifierData GetDBRuleData(string ruleId)
+    {
+        _dbRules.TryGetValue(ruleId, out var data);
+        return data;
     }
 
     public bool HasRule(string ruleId)

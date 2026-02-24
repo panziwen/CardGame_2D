@@ -410,4 +410,524 @@ public partial class LocalizationData : BGEntity
 		public const string Comment = "Comment";
 	}
 }
+
+[Preserve]
+public partial class RuleConflictData : BGEntity
+{
+	private static BansheeGz.BGDatabase.BGMetaRow _metaDefault;
+	public static BansheeGz.BGDatabase.BGMetaRow MetaDefault => _metaDefault ?? (_metaDefault = BGCodeGenUtils.GetMeta<BansheeGz.BGDatabase.BGMetaRow>(new BGId(4883163930115394195UL,17386519461455193751UL), () => _metaDefault = null));
+	public static BansheeGz.BGDatabase.BGRepoEvents Events => BGRepo.I.Events;
+	public static int CountEntities => MetaDefault.CountEntities;
+	public System.String f_name
+	{
+		get => _f_name[Index];
+		set => _f_name[Index] = value;
+	}
+	public System.String f_ID
+	{
+		get => _f_ID[Index];
+		set => _f_ID[Index] = value;
+	}
+	public System.String f_RuleID_A
+	{
+		get => _f_RuleID_A[Index];
+		set => _f_RuleID_A[Index] = value;
+	}
+	public System.String f_RuleID_B
+	{
+		get => _f_RuleID_B[Index];
+		set => _f_RuleID_B[Index] = value;
+	}
+	public System.String f_ConflictType
+	{
+		get => _f_ConflictType[Index];
+		set => _f_ConflictType[Index] = value;
+	}
+	public System.Int32 f_Priority
+	{
+		get => _f_Priority[Index];
+		set => _f_Priority[Index] = value;
+	}
+	public System.String f_Note
+	{
+		get => _f_Note[Index];
+		set => _f_Note[Index] = value;
+	}
+	public System.Boolean f_Enabled
+	{
+		get => _f_Enabled[Index];
+		set => _f_Enabled[Index] = value;
+	}
+	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
+	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(5512652357084660015UL, 5751981514672774539UL), () => _ufle12jhs77_f_name = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_ID;
+	public static BansheeGz.BGDatabase.BGFieldString _f_ID => _ufle12jhs77_f_ID ?? (_ufle12jhs77_f_ID = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4750239279650036874UL, 5036157325844281018UL), () => _ufle12jhs77_f_ID = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_RuleID_A;
+	public static BansheeGz.BGDatabase.BGFieldString _f_RuleID_A => _ufle12jhs77_f_RuleID_A ?? (_ufle12jhs77_f_RuleID_A = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5587055284741786845UL, 1498284693041136293UL), () => _ufle12jhs77_f_RuleID_A = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_RuleID_B;
+	public static BansheeGz.BGDatabase.BGFieldString _f_RuleID_B => _ufle12jhs77_f_RuleID_B ?? (_ufle12jhs77_f_RuleID_B = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4652110333704364866UL, 503426764783791004UL), () => _ufle12jhs77_f_RuleID_B = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_ConflictType;
+	public static BansheeGz.BGDatabase.BGFieldString _f_ConflictType => _ufle12jhs77_f_ConflictType ?? (_ufle12jhs77_f_ConflictType = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5484579162536772631UL, 8337729071754775176UL), () => _ufle12jhs77_f_ConflictType = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_Priority;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_Priority => _ufle12jhs77_f_Priority ?? (_ufle12jhs77_f_Priority = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5577598599016609366UL, 16724851270621720999UL), () => _ufle12jhs77_f_Priority = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Note;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Note => _ufle12jhs77_f_Note ?? (_ufle12jhs77_f_Note = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5326118556097113767UL, 255198971720980911UL), () => _ufle12jhs77_f_Note = null));
+	private static BansheeGz.BGDatabase.BGFieldBool _ufle12jhs77_f_Enabled;
+	public static BansheeGz.BGDatabase.BGFieldBool _f_Enabled => _ufle12jhs77_f_Enabled ?? (_ufle12jhs77_f_Enabled = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldBool>(MetaDefault, new BGId(5248216639773386901UL, 13568647276428382636UL), () => _ufle12jhs77_f_Enabled = null));
+	private RuleConflictData() : base(MetaDefault) {}
+	private RuleConflictData(BGId id) : base(MetaDefault, id) {}
+	private RuleConflictData(BGMetaEntity meta) : base(meta) {}
+	private RuleConflictData(BGMetaEntity meta, BGId id) : base(meta, id) {}
+	public static RuleConflictData FindEntity(Predicate<RuleConflictData> filter) => BGCodeGenUtils.FindEntity(MetaDefault, filter);
+	public static List<RuleConflictData> FindEntities(Predicate<RuleConflictData> filter, List<RuleConflictData> result=null, Comparison<RuleConflictData> sort=null) => BGCodeGenUtils.FindEntities(MetaDefault, filter, result, sort);
+	public static void ForEachEntity(Action<RuleConflictData> action, Predicate<RuleConflictData> filter=null, Comparison<RuleConflictData> sort=null) => BGCodeGenUtils.ForEachEntity(MetaDefault, action, filter, sort);
+	public static RuleConflictData GetEntity(BGId entityId) => (RuleConflictData) MetaDefault.GetEntity(entityId);
+	public static RuleConflictData GetEntity(int index) => (RuleConflictData) MetaDefault[index];
+	public static RuleConflictData GetEntity(string entityName) => (RuleConflictData) MetaDefault.GetEntity(entityName);
+	public static RuleConflictData NewEntity() => (RuleConflictData) MetaDefault.NewEntity();
+	public static RuleConflictData NewEntity(BGId entityId) => (RuleConflictData) MetaDefault.NewEntity(entityId);
+	public static RuleConflictData NewEntity(Action<RuleConflictData> callback) => (RuleConflictData) MetaDefault.NewEntity(new BGMetaEntity.NewEntityContext(entity => callback((RuleConflictData)entity)));
+
+	[Preserve]
+	public class Factory : BGEntity.EntityFactory
+	{
+		public BGEntity NewEntity(BGMetaEntity meta) => new RuleConflictData(meta);
+		public BGEntity NewEntity(BGMetaEntity meta, BGId id) => new RuleConflictData(meta, id);
+	}
+
+	public static class __Names
+	{
+		public const string Meta = "RuleConflictData";
+		public const string name = "name";
+		public const string ID = "ID";
+		public const string RuleID_A = "RuleID_A";
+		public const string RuleID_B = "RuleID_B";
+		public const string ConflictType = "ConflictType";
+		public const string Priority = "Priority";
+		public const string Note = "Note";
+		public const string Enabled = "Enabled";
+	}
+}
+
+[Preserve]
+public partial class RuleChapterWeightData : BGEntity
+{
+	private static BansheeGz.BGDatabase.BGMetaRow _metaDefault;
+	public static BansheeGz.BGDatabase.BGMetaRow MetaDefault => _metaDefault ?? (_metaDefault = BGCodeGenUtils.GetMeta<BansheeGz.BGDatabase.BGMetaRow>(new BGId(5110099787104652471UL,4036474521139111850UL), () => _metaDefault = null));
+	public static BansheeGz.BGDatabase.BGRepoEvents Events => BGRepo.I.Events;
+	public static int CountEntities => MetaDefault.CountEntities;
+	public System.String f_name
+	{
+		get => _f_name[Index];
+		set => _f_name[Index] = value;
+	}
+	public System.String f_ID
+	{
+		get => _f_ID[Index];
+		set => _f_ID[Index] = value;
+	}
+	public System.Int32 f_Chapter
+	{
+		get => _f_Chapter[Index];
+		set => _f_Chapter[Index] = value;
+	}
+	public System.Single f_StrongRuleChance
+	{
+		get => _f_StrongRuleChance[Index];
+		set => _f_StrongRuleChance[Index] = value;
+	}
+	public System.Int32 f_CoreWeight
+	{
+		get => _f_CoreWeight[Index];
+		set => _f_CoreWeight[Index] = value;
+	}
+	public System.Int32 f_FlowWeight
+	{
+		get => _f_FlowWeight[Index];
+		set => _f_FlowWeight[Index] = value;
+	}
+	public System.Int32 f_BettingWeight
+	{
+		get => _f_BettingWeight[Index];
+		set => _f_BettingWeight[Index] = value;
+	}
+	public System.Int32 f_InfoWeight
+	{
+		get => _f_InfoWeight[Index];
+		set => _f_InfoWeight[Index] = value;
+	}
+	public System.Int32 f_DiceWeight
+	{
+		get => _f_DiceWeight[Index];
+		set => _f_DiceWeight[Index] = value;
+	}
+	public System.Int32 f_ChaosWeight
+	{
+		get => _f_ChaosWeight[Index];
+		set => _f_ChaosWeight[Index] = value;
+	}
+	public System.Boolean f_Enabled
+	{
+		get => _f_Enabled[Index];
+		set => _f_Enabled[Index] = value;
+	}
+	public System.Int32 f_CoreWeightBonus
+	{
+		get => _f_CoreWeightBonus[Index];
+		set => _f_CoreWeightBonus[Index] = value;
+	}
+	public System.Int32 f_ChaosWeightBonus
+	{
+		get => _f_ChaosWeightBonus[Index];
+		set => _f_ChaosWeightBonus[Index] = value;
+	}
+	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
+	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(4896686553978163765UL, 8012355958345227176UL), () => _ufle12jhs77_f_name = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_ID;
+	public static BansheeGz.BGDatabase.BGFieldString _f_ID => _ufle12jhs77_f_ID ?? (_ufle12jhs77_f_ID = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4905235930617097901UL, 4473678268644448657UL), () => _ufle12jhs77_f_ID = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_Chapter;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_Chapter => _ufle12jhs77_f_Chapter ?? (_ufle12jhs77_f_Chapter = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5020895150151390540UL, 10785633724039099837UL), () => _ufle12jhs77_f_Chapter = null));
+	private static BansheeGz.BGDatabase.BGFieldFloat _ufle12jhs77_f_StrongRuleChance;
+	public static BansheeGz.BGDatabase.BGFieldFloat _f_StrongRuleChance => _ufle12jhs77_f_StrongRuleChance ?? (_ufle12jhs77_f_StrongRuleChance = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldFloat>(MetaDefault, new BGId(5103878605446187347UL, 9221786418678430116UL), () => _ufle12jhs77_f_StrongRuleChance = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_CoreWeight;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_CoreWeight => _ufle12jhs77_f_CoreWeight ?? (_ufle12jhs77_f_CoreWeight = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5118933288066629205UL, 2567760139740810388UL), () => _ufle12jhs77_f_CoreWeight = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_FlowWeight;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_FlowWeight => _ufle12jhs77_f_FlowWeight ?? (_ufle12jhs77_f_FlowWeight = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5309636505615023408UL, 14046986860618723737UL), () => _ufle12jhs77_f_FlowWeight = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_BettingWeight;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_BettingWeight => _ufle12jhs77_f_BettingWeight ?? (_ufle12jhs77_f_BettingWeight = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5056828443854148317UL, 11611028103763212438UL), () => _ufle12jhs77_f_BettingWeight = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_InfoWeight;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_InfoWeight => _ufle12jhs77_f_InfoWeight ?? (_ufle12jhs77_f_InfoWeight = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(4827714819758817114UL, 10329668393965876667UL), () => _ufle12jhs77_f_InfoWeight = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_DiceWeight;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_DiceWeight => _ufle12jhs77_f_DiceWeight ?? (_ufle12jhs77_f_DiceWeight = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5685854678380433404UL, 13602559447964671622UL), () => _ufle12jhs77_f_DiceWeight = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_ChaosWeight;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_ChaosWeight => _ufle12jhs77_f_ChaosWeight ?? (_ufle12jhs77_f_ChaosWeight = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5047271538705560554UL, 3018072625986422669UL), () => _ufle12jhs77_f_ChaosWeight = null));
+	private static BansheeGz.BGDatabase.BGFieldBool _ufle12jhs77_f_Enabled;
+	public static BansheeGz.BGDatabase.BGFieldBool _f_Enabled => _ufle12jhs77_f_Enabled ?? (_ufle12jhs77_f_Enabled = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldBool>(MetaDefault, new BGId(5099935130986535419UL, 1494896227240927410UL), () => _ufle12jhs77_f_Enabled = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_CoreWeightBonus;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_CoreWeightBonus => _ufle12jhs77_f_CoreWeightBonus ?? (_ufle12jhs77_f_CoreWeightBonus = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5425263916637436157UL, 17673772105704617390UL), () => _ufle12jhs77_f_CoreWeightBonus = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_ChaosWeightBonus;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_ChaosWeightBonus => _ufle12jhs77_f_ChaosWeightBonus ?? (_ufle12jhs77_f_ChaosWeightBonus = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5302955945276894038UL, 3629455919296968126UL), () => _ufle12jhs77_f_ChaosWeightBonus = null));
+	private RuleChapterWeightData() : base(MetaDefault) {}
+	private RuleChapterWeightData(BGId id) : base(MetaDefault, id) {}
+	private RuleChapterWeightData(BGMetaEntity meta) : base(meta) {}
+	private RuleChapterWeightData(BGMetaEntity meta, BGId id) : base(meta, id) {}
+	public static RuleChapterWeightData FindEntity(Predicate<RuleChapterWeightData> filter) => BGCodeGenUtils.FindEntity(MetaDefault, filter);
+	public static List<RuleChapterWeightData> FindEntities(Predicate<RuleChapterWeightData> filter, List<RuleChapterWeightData> result=null, Comparison<RuleChapterWeightData> sort=null) => BGCodeGenUtils.FindEntities(MetaDefault, filter, result, sort);
+	public static void ForEachEntity(Action<RuleChapterWeightData> action, Predicate<RuleChapterWeightData> filter=null, Comparison<RuleChapterWeightData> sort=null) => BGCodeGenUtils.ForEachEntity(MetaDefault, action, filter, sort);
+	public static RuleChapterWeightData GetEntity(BGId entityId) => (RuleChapterWeightData) MetaDefault.GetEntity(entityId);
+	public static RuleChapterWeightData GetEntity(int index) => (RuleChapterWeightData) MetaDefault[index];
+	public static RuleChapterWeightData GetEntity(string entityName) => (RuleChapterWeightData) MetaDefault.GetEntity(entityName);
+	public static RuleChapterWeightData NewEntity() => (RuleChapterWeightData) MetaDefault.NewEntity();
+	public static RuleChapterWeightData NewEntity(BGId entityId) => (RuleChapterWeightData) MetaDefault.NewEntity(entityId);
+	public static RuleChapterWeightData NewEntity(Action<RuleChapterWeightData> callback) => (RuleChapterWeightData) MetaDefault.NewEntity(new BGMetaEntity.NewEntityContext(entity => callback((RuleChapterWeightData)entity)));
+
+	[Preserve]
+	public class Factory : BGEntity.EntityFactory
+	{
+		public BGEntity NewEntity(BGMetaEntity meta) => new RuleChapterWeightData(meta);
+		public BGEntity NewEntity(BGMetaEntity meta, BGId id) => new RuleChapterWeightData(meta, id);
+	}
+
+	public static class __Names
+	{
+		public const string Meta = "RuleChapterWeightData";
+		public const string name = "name";
+		public const string ID = "ID";
+		public const string Chapter = "Chapter";
+		public const string StrongRuleChance = "StrongRuleChance";
+		public const string CoreWeight = "CoreWeight";
+		public const string FlowWeight = "FlowWeight";
+		public const string BettingWeight = "BettingWeight";
+		public const string InfoWeight = "InfoWeight";
+		public const string DiceWeight = "DiceWeight";
+		public const string ChaosWeight = "ChaosWeight";
+		public const string Enabled = "Enabled";
+		public const string CoreWeightBonus = "CoreWeightBonus";
+		public const string ChaosWeightBonus = "ChaosWeightBonus";
+	}
+}
+
+[Preserve]
+public partial class RuleGenPolicyData : BGEntity
+{
+	private static BansheeGz.BGDatabase.BGMetaRow _metaDefault;
+	public static BansheeGz.BGDatabase.BGMetaRow MetaDefault => _metaDefault ?? (_metaDefault = BGCodeGenUtils.GetMeta<BansheeGz.BGDatabase.BGMetaRow>(new BGId(5288684310321468611UL,2619811051266360464UL), () => _metaDefault = null));
+	public static BansheeGz.BGDatabase.BGRepoEvents Events => BGRepo.I.Events;
+	public static int CountEntities => MetaDefault.CountEntities;
+	public System.String f_name
+	{
+		get => _f_name[Index];
+		set => _f_name[Index] = value;
+	}
+	public System.String f_ID
+	{
+		get => _f_ID[Index];
+		set => _f_ID[Index] = value;
+	}
+	public System.Int32 f_Chapter
+	{
+		get => _f_Chapter[Index];
+		set => _f_Chapter[Index] = value;
+	}
+	public System.Int32 f_CoreCount
+	{
+		get => _f_CoreCount[Index];
+		set => _f_CoreCount[Index] = value;
+	}
+	public System.Int32 f_ExtraMin
+	{
+		get => _f_ExtraMin[Index];
+		set => _f_ExtraMin[Index] = value;
+	}
+	public System.Int32 f_ExtraMax
+	{
+		get => _f_ExtraMax[Index];
+		set => _f_ExtraMax[Index] = value;
+	}
+	public System.Int32 f_PerCategoryMax
+	{
+		get => _f_PerCategoryMax[Index];
+		set => _f_PerCategoryMax[Index] = value;
+	}
+	public System.Int32 f_NoDuplicateCategory
+	{
+		get => _f_NoDuplicateCategory[Index];
+		set => _f_NoDuplicateCategory[Index] = value;
+	}
+	public System.Single f_StrongRuleChance
+	{
+		get => _f_StrongRuleChance[Index];
+		set => _f_StrongRuleChance[Index] = value;
+	}
+	public System.Int32 f_MaxStarSum
+	{
+		get => _f_MaxStarSum[Index];
+		set => _f_MaxStarSum[Index] = value;
+	}
+	public System.Boolean f_Enabled
+	{
+		get => _f_Enabled[Index];
+		set => _f_Enabled[Index] = value;
+	}
+	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
+	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(5417335414353281310UL, 11433103835572684724UL), () => _ufle12jhs77_f_name = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_ID;
+	public static BansheeGz.BGDatabase.BGFieldString _f_ID => _ufle12jhs77_f_ID ?? (_ufle12jhs77_f_ID = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4830939249768712843UL, 7594684016530458271UL), () => _ufle12jhs77_f_ID = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_Chapter;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_Chapter => _ufle12jhs77_f_Chapter ?? (_ufle12jhs77_f_Chapter = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(4911158344440936470UL, 8759197059070465185UL), () => _ufle12jhs77_f_Chapter = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_CoreCount;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_CoreCount => _ufle12jhs77_f_CoreCount ?? (_ufle12jhs77_f_CoreCount = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5354826281906914028UL, 9847916320535273906UL), () => _ufle12jhs77_f_CoreCount = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_ExtraMin;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_ExtraMin => _ufle12jhs77_f_ExtraMin ?? (_ufle12jhs77_f_ExtraMin = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(4662062522074268334UL, 13491392149432864190UL), () => _ufle12jhs77_f_ExtraMin = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_ExtraMax;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_ExtraMax => _ufle12jhs77_f_ExtraMax ?? (_ufle12jhs77_f_ExtraMax = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(4877565176794490077UL, 1354443619518908033UL), () => _ufle12jhs77_f_ExtraMax = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_PerCategoryMax;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_PerCategoryMax => _ufle12jhs77_f_PerCategoryMax ?? (_ufle12jhs77_f_PerCategoryMax = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5070254374041540750UL, 14481299340057446331UL), () => _ufle12jhs77_f_PerCategoryMax = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_NoDuplicateCategory;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_NoDuplicateCategory => _ufle12jhs77_f_NoDuplicateCategory ?? (_ufle12jhs77_f_NoDuplicateCategory = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5481276826033481194UL, 2119485889305039280UL), () => _ufle12jhs77_f_NoDuplicateCategory = null));
+	private static BansheeGz.BGDatabase.BGFieldFloat _ufle12jhs77_f_StrongRuleChance;
+	public static BansheeGz.BGDatabase.BGFieldFloat _f_StrongRuleChance => _ufle12jhs77_f_StrongRuleChance ?? (_ufle12jhs77_f_StrongRuleChance = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldFloat>(MetaDefault, new BGId(4961176989369229045UL, 6482612510324243383UL), () => _ufle12jhs77_f_StrongRuleChance = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_MaxStarSum;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_MaxStarSum => _ufle12jhs77_f_MaxStarSum ?? (_ufle12jhs77_f_MaxStarSum = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5372347767525715007UL, 8982650459021159341UL), () => _ufle12jhs77_f_MaxStarSum = null));
+	private static BansheeGz.BGDatabase.BGFieldBool _ufle12jhs77_f_Enabled;
+	public static BansheeGz.BGDatabase.BGFieldBool _f_Enabled => _ufle12jhs77_f_Enabled ?? (_ufle12jhs77_f_Enabled = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldBool>(MetaDefault, new BGId(5250035767251061537UL, 14708929130021019811UL), () => _ufle12jhs77_f_Enabled = null));
+	private RuleGenPolicyData() : base(MetaDefault) {}
+	private RuleGenPolicyData(BGId id) : base(MetaDefault, id) {}
+	private RuleGenPolicyData(BGMetaEntity meta) : base(meta) {}
+	private RuleGenPolicyData(BGMetaEntity meta, BGId id) : base(meta, id) {}
+	public static RuleGenPolicyData FindEntity(Predicate<RuleGenPolicyData> filter) => BGCodeGenUtils.FindEntity(MetaDefault, filter);
+	public static List<RuleGenPolicyData> FindEntities(Predicate<RuleGenPolicyData> filter, List<RuleGenPolicyData> result=null, Comparison<RuleGenPolicyData> sort=null) => BGCodeGenUtils.FindEntities(MetaDefault, filter, result, sort);
+	public static void ForEachEntity(Action<RuleGenPolicyData> action, Predicate<RuleGenPolicyData> filter=null, Comparison<RuleGenPolicyData> sort=null) => BGCodeGenUtils.ForEachEntity(MetaDefault, action, filter, sort);
+	public static RuleGenPolicyData GetEntity(BGId entityId) => (RuleGenPolicyData) MetaDefault.GetEntity(entityId);
+	public static RuleGenPolicyData GetEntity(int index) => (RuleGenPolicyData) MetaDefault[index];
+	public static RuleGenPolicyData GetEntity(string entityName) => (RuleGenPolicyData) MetaDefault.GetEntity(entityName);
+	public static RuleGenPolicyData NewEntity() => (RuleGenPolicyData) MetaDefault.NewEntity();
+	public static RuleGenPolicyData NewEntity(BGId entityId) => (RuleGenPolicyData) MetaDefault.NewEntity(entityId);
+	public static RuleGenPolicyData NewEntity(Action<RuleGenPolicyData> callback) => (RuleGenPolicyData) MetaDefault.NewEntity(new BGMetaEntity.NewEntityContext(entity => callback((RuleGenPolicyData)entity)));
+
+	[Preserve]
+	public class Factory : BGEntity.EntityFactory
+	{
+		public BGEntity NewEntity(BGMetaEntity meta) => new RuleGenPolicyData(meta);
+		public BGEntity NewEntity(BGMetaEntity meta, BGId id) => new RuleGenPolicyData(meta, id);
+	}
+
+	public static class __Names
+	{
+		public const string Meta = "RuleGenPolicyData";
+		public const string name = "name";
+		public const string ID = "ID";
+		public const string Chapter = "Chapter";
+		public const string CoreCount = "CoreCount";
+		public const string ExtraMin = "ExtraMin";
+		public const string ExtraMax = "ExtraMax";
+		public const string PerCategoryMax = "PerCategoryMax";
+		public const string NoDuplicateCategory = "NoDuplicateCategory";
+		public const string StrongRuleChance = "StrongRuleChance";
+		public const string MaxStarSum = "MaxStarSum";
+		public const string Enabled = "Enabled";
+	}
+}
+
+[Preserve]
+public partial class RuleModifierData : BGEntity
+{
+	private static BansheeGz.BGDatabase.BGMetaRow _metaDefault;
+	public static BansheeGz.BGDatabase.BGMetaRow MetaDefault => _metaDefault ?? (_metaDefault = BGCodeGenUtils.GetMeta<BansheeGz.BGDatabase.BGMetaRow>(new BGId(5553510858198286229UL,13851902271628074121UL), () => _metaDefault = null));
+	public static BansheeGz.BGDatabase.BGRepoEvents Events => BGRepo.I.Events;
+	public static int CountEntities => MetaDefault.CountEntities;
+	public System.String f_name
+	{
+		get => _f_name[Index];
+		set => _f_name[Index] = value;
+	}
+	public System.String f_ID
+	{
+		get => _f_ID[Index];
+		set => _f_ID[Index] = value;
+	}
+	public System.String f_RuleID
+	{
+		get => _f_RuleID[Index];
+		set => _f_RuleID[Index] = value;
+	}
+	public System.String f_RuleName
+	{
+		get => _f_RuleName[Index];
+		set => _f_RuleName[Index] = value;
+	}
+	public System.String f_Category
+	{
+		get => _f_Category[Index];
+		set => _f_Category[Index] = value;
+	}
+	public System.String f_Description
+	{
+		get => _f_Description[Index];
+		set => _f_Description[Index] = value;
+	}
+	public System.Int32 f_Star
+	{
+		get => _f_Star[Index];
+		set => _f_Star[Index] = value;
+	}
+	public System.Int32 f_Weight
+	{
+		get => _f_Weight[Index];
+		set => _f_Weight[Index] = value;
+	}
+	public System.Int32 f_MinChapter
+	{
+		get => _f_MinChapter[Index];
+		set => _f_MinChapter[Index] = value;
+	}
+	public System.Int32 f_MaxChapter
+	{
+		get => _f_MaxChapter[Index];
+		set => _f_MaxChapter[Index] = value;
+	}
+	public System.Int32 f_BossOnly
+	{
+		get => _f_BossOnly[Index];
+		set => _f_BossOnly[Index] = value;
+	}
+	public System.Int32 f_IsStrongRule
+	{
+		get => _f_IsStrongRule[Index];
+		set => _f_IsStrongRule[Index] = value;
+	}
+	public System.String f_EffectKey
+	{
+		get => _f_EffectKey[Index];
+		set => _f_EffectKey[Index] = value;
+	}
+	public System.String f_ParamsJson
+	{
+		get => _f_ParamsJson[Index];
+		set => _f_ParamsJson[Index] = value;
+	}
+	public System.String f_Tags
+	{
+		get => _f_Tags[Index];
+		set => _f_Tags[Index] = value;
+	}
+	public System.Boolean f_Enabled
+	{
+		get => _f_Enabled[Index];
+		set => _f_Enabled[Index] = value;
+	}
+	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
+	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(5367562390733595036UL, 13825726684123586433UL), () => _ufle12jhs77_f_name = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_ID;
+	public static BansheeGz.BGDatabase.BGFieldString _f_ID => _ufle12jhs77_f_ID ?? (_ufle12jhs77_f_ID = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5008369684438082110UL, 2802778752016329368UL), () => _ufle12jhs77_f_ID = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_RuleID;
+	public static BansheeGz.BGDatabase.BGFieldString _f_RuleID => _ufle12jhs77_f_RuleID ?? (_ufle12jhs77_f_RuleID = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5347739819045678668UL, 3880779197673819796UL), () => _ufle12jhs77_f_RuleID = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_RuleName;
+	public static BansheeGz.BGDatabase.BGFieldString _f_RuleName => _ufle12jhs77_f_RuleName ?? (_ufle12jhs77_f_RuleName = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5498961211911656068UL, 18108144142660558471UL), () => _ufle12jhs77_f_RuleName = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Category;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Category => _ufle12jhs77_f_Category ?? (_ufle12jhs77_f_Category = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5645001082875163344UL, 4202405298604894110UL), () => _ufle12jhs77_f_Category = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Description;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Description => _ufle12jhs77_f_Description ?? (_ufle12jhs77_f_Description = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4886358344133180467UL, 4537770523394312835UL), () => _ufle12jhs77_f_Description = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_Star;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_Star => _ufle12jhs77_f_Star ?? (_ufle12jhs77_f_Star = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(4779105990111557212UL, 7924873193206217399UL), () => _ufle12jhs77_f_Star = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_Weight;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_Weight => _ufle12jhs77_f_Weight ?? (_ufle12jhs77_f_Weight = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5130097063907170304UL, 7306555961523173301UL), () => _ufle12jhs77_f_Weight = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_MinChapter;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_MinChapter => _ufle12jhs77_f_MinChapter ?? (_ufle12jhs77_f_MinChapter = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5006870482215525664UL, 8037589500657981344UL), () => _ufle12jhs77_f_MinChapter = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_MaxChapter;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_MaxChapter => _ufle12jhs77_f_MaxChapter ?? (_ufle12jhs77_f_MaxChapter = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5064917902933625970UL, 13255535501987426438UL), () => _ufle12jhs77_f_MaxChapter = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_BossOnly;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_BossOnly => _ufle12jhs77_f_BossOnly ?? (_ufle12jhs77_f_BossOnly = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5197501554907835776UL, 8000050922359925639UL), () => _ufle12jhs77_f_BossOnly = null));
+	private static BansheeGz.BGDatabase.BGFieldInt _ufle12jhs77_f_IsStrongRule;
+	public static BansheeGz.BGDatabase.BGFieldInt _f_IsStrongRule => _ufle12jhs77_f_IsStrongRule ?? (_ufle12jhs77_f_IsStrongRule = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldInt>(MetaDefault, new BGId(5550840993247440514UL, 16933338713377689257UL), () => _ufle12jhs77_f_IsStrongRule = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_EffectKey;
+	public static BansheeGz.BGDatabase.BGFieldString _f_EffectKey => _ufle12jhs77_f_EffectKey ?? (_ufle12jhs77_f_EffectKey = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4675044736159185862UL, 8533466626406104964UL), () => _ufle12jhs77_f_EffectKey = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_ParamsJson;
+	public static BansheeGz.BGDatabase.BGFieldString _f_ParamsJson => _ufle12jhs77_f_ParamsJson ?? (_ufle12jhs77_f_ParamsJson = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5044194885937749496UL, 2260844467639265674UL), () => _ufle12jhs77_f_ParamsJson = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Tags;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Tags => _ufle12jhs77_f_Tags ?? (_ufle12jhs77_f_Tags = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4931228629245639980UL, 10004666663713477000UL), () => _ufle12jhs77_f_Tags = null));
+	private static BansheeGz.BGDatabase.BGFieldBool _ufle12jhs77_f_Enabled;
+	public static BansheeGz.BGDatabase.BGFieldBool _f_Enabled => _ufle12jhs77_f_Enabled ?? (_ufle12jhs77_f_Enabled = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldBool>(MetaDefault, new BGId(5135172278358214137UL, 8132670488274520478UL), () => _ufle12jhs77_f_Enabled = null));
+	private RuleModifierData() : base(MetaDefault) {}
+	private RuleModifierData(BGId id) : base(MetaDefault, id) {}
+	private RuleModifierData(BGMetaEntity meta) : base(meta) {}
+	private RuleModifierData(BGMetaEntity meta, BGId id) : base(meta, id) {}
+	public static RuleModifierData FindEntity(Predicate<RuleModifierData> filter) => BGCodeGenUtils.FindEntity(MetaDefault, filter);
+	public static List<RuleModifierData> FindEntities(Predicate<RuleModifierData> filter, List<RuleModifierData> result=null, Comparison<RuleModifierData> sort=null) => BGCodeGenUtils.FindEntities(MetaDefault, filter, result, sort);
+	public static void ForEachEntity(Action<RuleModifierData> action, Predicate<RuleModifierData> filter=null, Comparison<RuleModifierData> sort=null) => BGCodeGenUtils.ForEachEntity(MetaDefault, action, filter, sort);
+	public static RuleModifierData GetEntity(BGId entityId) => (RuleModifierData) MetaDefault.GetEntity(entityId);
+	public static RuleModifierData GetEntity(int index) => (RuleModifierData) MetaDefault[index];
+	public static RuleModifierData GetEntity(string entityName) => (RuleModifierData) MetaDefault.GetEntity(entityName);
+	public static RuleModifierData NewEntity() => (RuleModifierData) MetaDefault.NewEntity();
+	public static RuleModifierData NewEntity(BGId entityId) => (RuleModifierData) MetaDefault.NewEntity(entityId);
+	public static RuleModifierData NewEntity(Action<RuleModifierData> callback) => (RuleModifierData) MetaDefault.NewEntity(new BGMetaEntity.NewEntityContext(entity => callback((RuleModifierData)entity)));
+
+	[Preserve]
+	public class Factory : BGEntity.EntityFactory
+	{
+		public BGEntity NewEntity(BGMetaEntity meta) => new RuleModifierData(meta);
+		public BGEntity NewEntity(BGMetaEntity meta, BGId id) => new RuleModifierData(meta, id);
+	}
+
+	public static class __Names
+	{
+		public const string Meta = "RuleModifierData";
+		public const string name = "name";
+		public const string ID = "ID";
+		public const string RuleID = "RuleID";
+		public const string RuleName = "RuleName";
+		public const string Category = "Category";
+		public const string Description = "Description";
+		public const string Star = "Star";
+		public const string Weight = "Weight";
+		public const string MinChapter = "MinChapter";
+		public const string MaxChapter = "MaxChapter";
+		public const string BossOnly = "BossOnly";
+		public const string IsStrongRule = "IsStrongRule";
+		public const string EffectKey = "EffectKey";
+		public const string ParamsJson = "ParamsJson";
+		public const string Tags = "Tags";
+		public const string Enabled = "Enabled";
+	}
+}
 #pragma warning restore 414

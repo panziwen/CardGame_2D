@@ -293,6 +293,14 @@ public class BettingSystem : BaseSystem
         if (!TryGetBettingContext(character, ActionType.Raise, out var enemy, out var toCall))
             return;
 
+        // [RuleModifier] Proc_NoRaise: 禁加注轮
+        if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Proc_NoRaise"))
+        {
+            Debug.Log("[RuleModifier] Proc_NoRaise: Raise blocked, falling back to Call/Check.");
+            Call(character);
+            return;
+        }
+
         if (character.Attribute.OnlyCall)
         {
             LogReject(character, ActionType.Raise, BettingRejectReason.OnlyCallRestricted);
@@ -396,6 +404,18 @@ public class BettingSystem : BaseSystem
     {
         if (!TryGetBettingContext(character, ActionType.AllIn, out _, out var toCall))
             return;
+
+        // [RuleModifier] Proc_NoRaise: 禁加注轮 (禁止主动加注性质的 All-in)
+        // 允许跟注性质的 All-in (当筹码不足以 Call 时)
+        if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Proc_NoRaise"))
+        {
+            if (character.Chips > toCall)
+            {
+                Debug.Log("[RuleModifier] Proc_NoRaise: Aggressive All-in blocked, falling back to Call.");
+                Call(character);
+                return;
+            }
+        }
 
         if (character.Attribute.OnlyCall && character.Chips > toCall)
         {

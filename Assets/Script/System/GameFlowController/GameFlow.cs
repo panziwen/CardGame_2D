@@ -359,12 +359,16 @@ public class GameFlow : BaseSystem
     {
         if (RuleModifierManager.I != null && !DataStream.I.IsResumingGame)
         {
-            // 获取当前Act
+            // 获取当前Act与是否是Boss
             int act = 1;
+            bool isBoss = false;
             if (DataStream.I.WorldProgress != null)
+            {
                 act = DataStream.I.WorldProgress.Chapter;
+                isBoss = DataStream.I.WorldProgress.CurrentIsBoss;
+            }
             
-            RuleModifierManager.I.GenerateRules(act, false);
+            RuleModifierManager.I.GenerateRules(act, isBoss);
         }
 
         if (!EnsureRoundParticipantsReady())

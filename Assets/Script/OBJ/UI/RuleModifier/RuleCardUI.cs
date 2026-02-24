@@ -14,23 +14,42 @@ public class RuleCardUI : MonoBehaviour
     {
         if (rule == null) return;
         
-        if (nameText) nameText.text = rule.ruleName;
-        if (descText) descText.text = rule.ruleDescription;
-        if (categoryText) categoryText.text = rule.category.ToString();
+        string rName = rule.ruleName;
+        string rDesc = rule.ruleDescription;
+        string rCat = rule.category.ToString();
+        int rStar = (int)rule.stability;
+
+        // 优先从 DB 获取最新配置
+        if (RuleModifierManager.I != null)
+        {
+            var dbData = RuleModifierManager.I.GetDBRuleData(rule.ruleId);
+            if (dbData != null)
+            {
+                if (!string.IsNullOrEmpty(dbData.f_RuleName)) rName = dbData.f_RuleName;
+                if (!string.IsNullOrEmpty(dbData.f_Description)) rDesc = dbData.f_Description;
+                if (!string.IsNullOrEmpty(dbData.f_Category)) rCat = dbData.f_Category;
+                rStar = dbData.f_Star;
+            }
+        }
+
+        if (nameText) nameText.text = rName;
+        if (descText) descText.text = rDesc;
+        if (categoryText) categoryText.text = rCat;
         
-        if (stabilityText) stabilityText.text = $"Stability: {(int)rule.stability}/5";
+        if (stabilityText) stabilityText.text = $"Stability: {rStar}/5";
         
-        // 可根据稳定性改变颜色
+        // 根据稳定性改变颜色
         if (stabilityImage)
         {
             Color c = Color.white;
-            switch (rule.stability)
+            switch (rStar)
             {
-                case RuleStability.Stable1: c = Color.red; break;
-                case RuleStability.Stable2: c = new Color(1f, 0.5f, 0f); break; // Orange
-                case RuleStability.Stable3: c = Color.yellow; break;
-                case RuleStability.Stable4: c = Color.cyan; break;
-                case RuleStability.Stable5: c = Color.green; break;
+                case 1: c = Color.red; break;
+                case 2: c = new Color(1f, 0.5f, 0f); break; // Orange
+                case 3: c = Color.yellow; break;
+                case 4: c = Color.cyan; break;
+                case 5: c = Color.green; break;
+                default: c = Color.white; break;
             }
             stabilityImage.color = c;
         }
