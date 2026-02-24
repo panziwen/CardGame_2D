@@ -128,8 +128,16 @@ public class GameManager : CustomSingleton<GameManager>
         SaveSystemInit();
         SystemInit();
         UtilityInit();
+        RuleModifierInit();
         DataStreamInit();
         _hadInit = true;
+    }
+
+    private void RuleModifierInit()
+    {
+        var ruleObj = new GameObject("RuleModifierManager");
+        ruleObj.transform.SetParent(this.transform);
+        ruleObj.AddComponent<RuleModifierManager>();
     }
 
     private void ExcelDataInit()

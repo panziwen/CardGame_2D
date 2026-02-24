@@ -109,6 +109,9 @@ public class EventCenter : BaseSystem
     public CustomEvent<SkillTriggerContext> BeforeSkillEffect = new();
     public CustomEvent<SkillTriggerContext> OnSkillEffect     = new();
     public CustomEvent<SkillTriggerContext> AfterSkillEffect  = new();
+    
+    // RuleModifier
+    public CustomEvent RulesChanged = new();
 
     //TurnFlow
     public CustomEvent<TurnPhaseExternal> TurnStart           = new();

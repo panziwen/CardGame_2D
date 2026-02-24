@@ -291,6 +291,7 @@ public partial class SaveSystemClass
 
         // Persist Dice identity + face snapshot so a mid-round save can restore deterministic dice state.
         public List<DiceInHand>        PublicDicePool = new();
+        public List<string>            ActiveRuleIds  = new();
         public int                     MinBet   => CurrentBet == 0 ? 0 : Math.Max(BigBlind, LastRaiseSize);
         public int                     MinRaise => Math.Max(BigBlind, LastRaiseSize);
         public Dictionary<string, int> SidePot              = new();
@@ -310,6 +311,7 @@ public partial class SaveSystemClass
             MainPot            = 0;
             PublicCard.Clear();
             PublicDicePool.Clear();
+            ActiveRuleIds.Clear();
             SidePot.Clear();
             LastRoundPlayerScore = 0;
             LastRoundNpcScore    = 0;
@@ -411,6 +413,24 @@ public partial class SaveSystemClass
                 player.Event.CharacterAddChips.Invoke(result.PlayerPayout);
             if (result.NpcPayout > 0)
                 npc.Event.CharacterAddChips.Invoke(result.NpcPayout);
+
+            // [RuleModifier] Buff_DoubleGain: 获胜者额外获得银行奖金 (20% 示例)
+            if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Buff_DoubleGain"))
+            {
+                float bonusPercent = RuleModifierManager.I.GetFloatParam("Buff_DoubleGain", "BonusPercent", 0.2f);
+                if (result.Winner == HeadsUpSettlementWinner.Player && result.PlayerPayout > 0)
+                {
+                    int bonus = Mathf.RoundToInt(result.PlayerPayout * bonusPercent);
+                    Debug.Log($"[RuleModifier] Buff_DoubleGain: Player wins extra {bonus} chips.");
+                    player.Event.CharacterAddChips.Invoke(bonus);
+                }
+                else if (result.Winner == HeadsUpSettlementWinner.Npc && result.NpcPayout > 0)
+                {
+                    int bonus = Mathf.RoundToInt(result.NpcPayout * bonusPercent);
+                    Debug.Log($"[RuleModifier] Buff_DoubleGain: NPC wins extra {bonus} chips.");
+                    npc.Event.CharacterAddChips.Invoke(bonus);
+                }
+            }
 
             Debug.Log(
                       $"[Settlement] score Player/Npc={playerScore}/{npcScore}, totalPot={result.TotalPot}, contested={result.ContestedPot}, refundP/N={result.RefundToPlayer}/{result.RefundToNpc}, payoutP/N={result.PlayerPayout}/{result.NpcPayout}, winner={result.Winner}");

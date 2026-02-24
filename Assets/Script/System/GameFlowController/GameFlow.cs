@@ -357,6 +357,16 @@ public class GameFlow : BaseSystem
 
     private void StartRound()
     {
+        if (RuleModifierManager.I != null && !DataStream.I.IsResumingGame)
+        {
+            // 获取当前Act
+            int act = 1;
+            if (DataStream.I.WorldProgress != null)
+                act = DataStream.I.WorldProgress.Chapter;
+            
+            RuleModifierManager.I.GenerateRules(act, false);
+        }
+
         if (!EnsureRoundParticipantsReady())
             return;
 

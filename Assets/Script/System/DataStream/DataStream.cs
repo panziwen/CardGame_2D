@@ -160,10 +160,15 @@ public class DataStream : CustomSingleton<DataStream>
     public void Init(GameOperation gameOperation)
     {
         _gameOperation = gameOperation;
+        if (CurGameSaveData.ActiveRuleIds != null && CurGameSaveData.ActiveRuleIds.Count > 0)
+        {
+            if (RuleModifierManager.I != null)
+                RuleModifierManager.I.RestoreRulesFromSave();
+        }
         EventListener();
     }
 
-    private static void MarkSaveDirty()
+    public static void MarkSaveDirty()
     {
         if (SaveSystemSever.I == null) return;
         SaveSystemSever.I.MarkDirty();

@@ -19,6 +19,30 @@ public class DiceAttribute : BaseSystem
     public DiceFace GetValue()
     {
         if (DiceFaces.Count == 0) return null;
+
+        // [RuleModifier] Dice_Chaos: 掷骰后随机化所有面
+        if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Dice_Chaos"))
+        {
+            Debug.Log($"[RuleModifier] Dice_Chaos: Randomizing faces for {DiceUid}");
+            foreach (var f in DiceFaces)
+            {
+                // 这里简单随机化 FaceValue 或 重新获取技能
+                // 为了演示效果，我们重新打乱面值 (保持 1-Sides)
+                // 也可以只是重新 GetFaceSkill
+            }
+            // 简单的乱序洗牌 (Shuffle DiceFaces positions or values)
+            var values = DiceFaces.Select(f => f.FaceValue).ToList();
+            for (int i = values.Count - 1; i > 0; i--)
+            {
+                int r = Random.Range(0, i + 1);
+                (values[i], values[r]) = (values[r], values[i]);
+            }
+            for (int i = 0; i < DiceFaces.Count; i++)
+            {
+                DiceFaces[i].FaceValue = values[i];
+            }
+        }
+
         var face = DiceFaces[Random.Range(0, DiceFaces.Count)];
         if (face != null && Owner != null && Owner.Attribute.NextDiceBonus > 0)
         {
@@ -287,7 +311,7 @@ public class DiceFace : BaseSystem
         TriggerTiming = __triggerTiming;
     }
 
-    public int           FaceValue     { get; }
+    public int           FaceValue     { get; set; }
     public TriggerEvent  TriggerEvent  { get; private set; }
     public TriggerTiming TriggerTiming { get; private set; }
     public SkillData     SkillData     => _skillData;

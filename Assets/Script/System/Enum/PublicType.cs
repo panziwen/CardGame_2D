@@ -127,6 +127,24 @@ public enum AppScene
     MetaUnlock,
 }
 
+public enum RuleCategory
+{
+    Base,       // 基础规则
+    Process,    // 流程规则
+    Information, // 信息规则
+    Dice,       // 骰子/随机性规则
+    BuffDebuff  // 增益/惩罚规则
+}
+
+public enum RuleStability
+{
+    Stable1 = 1,
+    Stable2 = 2,
+    Stable3 = 3,
+    Stable4 = 4,
+    Stable5 = 5
+}
+
 public enum SceneInterfacePanel
 {
     BettingPanel,

@@ -181,7 +181,25 @@ public class BettingSystem : BaseSystem
         if (!TryGetBettingContext(character, ActionType.Check, out _, out var toCall))
             return;
 
-        // Check 表示玩家不加注也不弃牌，仅在当前下注额等于自己已下注额时可用
+        // [RuleModifier] Proc_ForceBet: 禁止 Check，必须下注或弃牌
+        if (RuleModifierManager.I != null && toCall == 0 && RuleModifierManager.I.HasRule("Proc_ForceBet"))
+        {
+            // 如果玩家尝试 Check 且当前不需要跟注（即原本可以 Check），由于规则限制，强制其进行最小下注
+            var minBet = DataStream.I.CurGameSaveData.BigBlind;
+            if (character.Chips >= minBet)
+            {
+                Debug.Log($"[RuleModifier] Proc_ForceBet: Check replaced by Raise {minBet}");
+                character.WantToBet = minBet;
+                Raise(character);
+            }
+            else
+            {
+                Debug.Log("[RuleModifier] Proc_ForceBet: Not enough chips to force bet, folding instead.");
+                Fold(character);
+            }
+            return;
+        }
+
         if (toCall > 0)
         {
             if (!character.IsPlayer)

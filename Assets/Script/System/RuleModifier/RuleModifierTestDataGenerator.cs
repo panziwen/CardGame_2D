@@ -1,0 +1,43 @@
+using UnityEngine;
+using UnityEditor;
+using System.IO;
+
+public class RuleModifierTestDataGenerator
+{
+#if UNITY_EDITOR
+    [MenuItem("Tools/Generate Test Rules")]
+    public static void Generate()
+    {
+        string path = "Assets/Resources/Rules";
+        if (!Directory.Exists(path)) Directory.CreateDirectory(path);
+
+        CreateRule("Base_Standard", "Standard Poker", "Standard poker rules apply.", RuleCategory.Base, RuleStability.Stable5);
+        CreateRule("Base_LowWin", "Low Hand Wins", "The lowest hand ranking wins the pot.", RuleCategory.Base, RuleStability.Stable3);
+        
+        CreateRule("Proc_ForceBet", "Forced Action", "Every turn requires a minimum bet or fold.", RuleCategory.Process, RuleStability.Stable4);
+        CreateRule("Info_OneOpen", "One Open", "One of your hole cards is visible to the opponent.", RuleCategory.Information, RuleStability.Stable2);
+        CreateRule("Dice_Chaos", "Chaos Dice", "Dice values are randomized after each roll.", RuleCategory.Dice, RuleStability.Stable1);
+
+        var doubleGain = CreateRule("Buff_DoubleGain", "Double Gain", "Winner of the pot receives 20% bonus from bank.", RuleCategory.BuffDebuff, RuleStability.Stable4);
+        doubleGain.effectParams.Add(new RuleEffectParam { paramKey = "BonusPercent", floatValue = 0.2f });
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("Test Rules Generated in " + path);
+    }
+
+    private static RuleModifierSO CreateRule(string id, string name, string desc, RuleCategory cat, RuleStability stab)
+    {
+        RuleModifierSO rule = ScriptableObject.CreateInstance<RuleModifierSO>();
+        rule.ruleId = id;
+        rule.ruleName = name;
+        rule.ruleDescription = desc;
+        rule.category = cat;
+        rule.stability = stab;
+        
+        string fileName = $"Assets/Resources/Rules/{id}.asset";
+        AssetDatabase.CreateAsset(rule, fileName);
+        return rule;
+    }
+#endif
+}

@@ -69,6 +69,20 @@ public class CardSystem : BaseSystem
         if (owner != BelongTo.No)
         {
             card.owner = owner;
+            
+            // [RuleModifier] Info_OneOpen: 公开一张手牌
+            // 逻辑：如果是 NPC 的手牌，且生效了 Info_OneOpen 规则，且 NPC 手牌数量还不足 1 张时，强制翻开
+            if (owner == BelongTo.Npc)
+            {
+                if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Info_OneOpen"))
+                {
+                    var npcAtt = DataStream.I.NpcAtt;
+                    if (npcAtt != null && npcAtt.HandCards.Count == 0) // 发第一张牌时
+                    {
+                        card.IsFaceUp = true; // 翻开
+                    }
+                }
+            }
         }
 
         GlobalEventCenter.TableGetCard.Invoke(card);

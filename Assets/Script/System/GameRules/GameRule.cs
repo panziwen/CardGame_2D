@@ -53,6 +53,15 @@ public class GameRule : BaseSystem
         // 计算各自得分
         var playerScore = EvaluateHand(playerCombination);
         var npcScore    = EvaluateHand(npcCombination);
+
+        // [RuleModifier] Base_LowWin: 最小牌型获胜
+        if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Base_LowWin"))
+        {
+            const int MAX_SCORE = 200000000; 
+            playerScore = MAX_SCORE - playerScore;
+            npcScore    = MAX_SCORE - npcScore;
+        }
+
         DataStream.I.CurGameSaveData.ClearPot(playerScore, npcScore);
     }
 
