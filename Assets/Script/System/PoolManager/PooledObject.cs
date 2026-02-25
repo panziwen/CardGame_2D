@@ -5,4 +5,3 @@ public class PooledObject : MonoBehaviour
 {
     public int PrefabId;
 }
-

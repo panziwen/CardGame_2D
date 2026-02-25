@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using UnityEngine;
 
 public partial class SkillLibrary
@@ -36,7 +35,7 @@ public partial class SkillLibrary
 
         protected bool TryProduceTag(LinkageTagType tag)
         {
-            if (tag == LinkageTagType.None) return false;
+            if (tag              == LinkageTagType.None) return false;
             if (Owner?.Attribute == null) return false;
             if (!Owner.Attribute.TryAddLinkageTag(tag)) return false;
 
@@ -54,7 +53,7 @@ public partial class SkillLibrary
 
         protected bool TryConsumeTag(LinkageTagType tag)
         {
-            if (tag == LinkageTagType.None) return false;
+            if (tag              == LinkageTagType.None) return false;
             if (Owner?.Attribute == null) return false;
             if (!Owner.Attribute.TryConsumeLinkageTag(tag)) return false;
 
@@ -72,15 +71,15 @@ public partial class SkillLibrary
 
         protected bool TryGainMomentum(int amount, string reason = "", bool ignoreRoundCap = false)
         {
-            if (amount <= 0) return false;
+            if (amount           <= 0) return false;
             if (Owner?.Attribute == null) return false;
             if (!Owner.Attribute.TryGainMomentum(amount, $"Dice:{SkillName}/{reason}", ignoreRoundCap))
                 return false;
 
             if (LinkageContext != null)
             {
-                LinkageContext.LinkageTriggered = true;
-                LinkageContext.MomentumDelta += amount;
+                LinkageContext.LinkageTriggered =  true;
+                LinkageContext.MomentumDelta    += amount;
             }
 
             return true;
@@ -138,7 +137,7 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            int bonus = (int)(Owner.Attribute.Chips * 0.5f);
+            var bonus = (int)(Owner.Attribute.Chips * 0.5f);
             Owner.Attribute.Event.CharacterModifyChips.Invoke(bonus);
         }
     }
@@ -151,7 +150,7 @@ public partial class SkillLibrary
             if (Owner?.Attribute == null) return;
 
             var insightBoost = TryConsumeTag(LinkageTagType.Insight);
-            var nextBonus = insightBoost ? 2 : 1;
+            var nextBonus    = insightBoost ? 2 : 1;
             Owner.Attribute.NextDiceBonus = Mathf.Max(Owner.Attribute.NextDiceBonus, nextBonus);
             if (insightBoost && TryGainMomentum(1, "DoubleDiceLuckInsight"))
                 AppendLinkageNote("Insight boost: next dice +2 and +1 Momentum.");
@@ -170,10 +169,8 @@ public partial class SkillLibrary
             {
                 var card = enemyHand.RandomList().FirstOrDefault();
                 if (card != null && card.Parent != null)
-                {
                     // 假设 CardCell 有 Flip 逻辑，或者通过 Event 触发
                     Debug.Log($"{Owner.CharacterName} 查看了对方的牌: {card.Suit} {card.NumberInt}");
-                }
             }
         }
     }
@@ -184,9 +181,9 @@ public partial class SkillLibrary
         {
             base.DiceEffect();
             if (Owner == null) return;
-            var changed = ReplaceWeakestHandCard(Owner);
+            var changed                            = ReplaceWeakestHandCard(Owner);
             if (changed) Owner.Attribute.LuckBonus += 1;
-            var pressureCombo = changed && TryConsumeTag(LinkageTagType.Pressure);
+            var pressureCombo                      = changed && TryConsumeTag(LinkageTagType.Pressure);
             if (pressureCombo)
             {
                 Owner.Attribute.NextDiceBonus += 1;
@@ -206,7 +203,7 @@ public partial class SkillLibrary
             base.DiceEffect();
             if (Owner == null) return;
             var insightCombo = TryConsumeTag(LinkageTagType.Insight);
-            var changed = ReplaceWeakestHandCard(Owner);
+            var changed      = ReplaceWeakestHandCard(Owner);
             if (changed)
                 Owner.Attribute.NextDiceBonus += insightCombo ? 2 : 1;
 
@@ -238,7 +235,7 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            int loss = (int)(Owner.Attribute.Chips * 0.2f);
+            var loss = (int)(Owner.Attribute.Chips * 0.2f);
             Owner.Attribute.Event.CharacterModifyChips.Invoke(-loss);
         }
     }
@@ -248,10 +245,7 @@ public partial class SkillLibrary
         protected override void DiceEffect()
         {
             base.DiceEffect();
-            if (Owner.Attribute.HandCards.Count > 0)
-            {
-                Owner.Attribute.RemoveCardFromHand(Owner.Attribute.HandCards[0]);
-            }
+            if (Owner.Attribute.HandCards.Count > 0) Owner.Attribute.RemoveCardFromHand(Owner.Attribute.HandCards[0]);
         }
     }
 
@@ -289,7 +283,7 @@ public partial class SkillLibrary
             base.DiceEffect();
             if (Owner.Attribute.HandCards.Count >= 2)
             {
-                int i = 0, j = 1;
+                int i    = 0, j = 1;
                 var temp = Owner.Attribute.HandCards[i];
                 Owner.Attribute.HandCards[i] = Owner.Attribute.HandCards[j];
                 Owner.Attribute.HandCards[j] = temp;
@@ -314,10 +308,7 @@ public partial class SkillLibrary
             if (Owner.Attribute.HandCards.Count > 0)
             {
                 var bestCard = Owner.Attribute.HandCards.OrderByDescending(c => c.NumberInt).FirstOrDefault();
-                if (bestCard != null)
-                {
-                    Owner.Attribute.RemoveCardFromHand(bestCard);
-                }
+                if (bestCard != null) Owner.Attribute.RemoveCardFromHand(bestCard);
             }
 
             TryProduceTag(LinkageTagType.Chaos);
@@ -331,10 +322,10 @@ public partial class SkillLibrary
             base.DiceEffect();
             if (Owner.Attribute.HandCards.Count > 0 && Owner.Enemy.Attribute.HandCards.Count > 0)
             {
-                var myCard = Owner.Attribute.HandCards[0];
+                var myCard    = Owner.Attribute.HandCards[0];
                 var enemyCard = Owner.Enemy.Attribute.HandCards[0];
-                
-                Owner.Attribute.HandCards[0] = enemyCard;
+
+                Owner.Attribute.HandCards[0]       = enemyCard;
                 Owner.Enemy.Attribute.HandCards[0] = myCard;
                 Owner.Attribute.SyncHandStateFromCards();
                 Owner.Enemy.Attribute.SyncHandStateFromCards();
@@ -376,7 +367,7 @@ public partial class SkillLibrary
         {
             base.DiceEffect();
             if (Owner?.Enemy == null) return;
-            Owner.Attribute.OnlyCall = true;
+            Owner.Attribute.OnlyCall       = true;
             Owner.Enemy.Attribute.OnlyCall = true;
             Debug.Log("触发 [BalancedGambling]：本轮双方仅可跟注");
         }
@@ -398,8 +389,9 @@ public partial class SkillLibrary
             base.DiceEffect();
             if (Owner?.Enemy == null) return;
             Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.35f);
-            Owner.Enemy.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Enemy.Attribute.MisfortuneImmunityRate, 0.35f);
-            Owner.Attribute.AllDiceBadThisRound = false;
+            Owner.Enemy.Attribute.MisfortuneImmunityRate =
+                Mathf.Max(Owner.Enemy.Attribute.MisfortuneImmunityRate, 0.35f);
+            Owner.Attribute.AllDiceBadThisRound       = false;
             Owner.Enemy.Attribute.AllDiceBadThisRound = false;
             var consumedChaos = TryConsumeTag(LinkageTagType.Chaos);
             TryProduceTag(LinkageTagType.Guard);

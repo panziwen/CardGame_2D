@@ -3,16 +3,16 @@ using UnityEngine;
 
 public class TutorialFlow : BaseSystem
 {
-    private const int StageNone        = 0;
-    private const int StageIntro       = 1;
-    private const int StageBettingDone = 2;
-    private const int StageDiceDone    = 3;
-    private const int StageCompleted   = 4;
+    private const int  StageNone        = 0;
+    private const int  StageIntro       = 1;
+    private const int  StageBettingDone = 2;
+    private const int  StageDiceDone    = 3;
+    private const int  StageCompleted   = 4;
+    private       bool _active;
 
     private GameOperation _gameOperation;
-    private bool          _active;
-    private int           _stage;
     private string        _lastHint = string.Empty;
+    private int           _stage;
 
     public void Init(GameOperation gameOperation)
     {
@@ -49,7 +49,7 @@ public class TutorialFlow : BaseSystem
     private void OnTurnStart(TurnPhaseExternal _)
     {
         if (!_active) return;
-        RefreshHint(showToast: false);
+        RefreshHint(false);
     }
 
     private void OnTurnActionCompleted(CharacterAttribute actor)
@@ -101,22 +101,22 @@ public class TutorialFlow : BaseSystem
         }
 
         _active = true;
-        _stage = Mathf.Clamp(ds.GetTutorialStage(), StageNone, StageCompleted);
+        _stage  = Mathf.Clamp(ds.GetTutorialStage(), StageNone, StageCompleted);
         if (_stage <= StageNone)
         {
             _stage = StageIntro;
-            ds.SetTutorialProgress(_stage, completed: false, forceSave: false);
+            ds.SetTutorialProgress(_stage, false, false);
         }
 
         if (_stage >= StageCompleted)
         {
-            ds.SetTutorialProgress(StageCompleted, completed: true, forceSave: false);
+            ds.SetTutorialProgress(StageCompleted, true, false);
             _active = false;
             ClearHint();
             return;
         }
 
-        RefreshHint(showToast: true);
+        RefreshHint(true);
     }
 
     private void AdvanceStage(int nextStage, string _)
@@ -125,8 +125,8 @@ public class TutorialFlow : BaseSystem
         if (nextStage <= _stage) return;
 
         _stage = Mathf.Clamp(nextStage, StageNone, StageCompleted);
-        DataStream.I?.SetTutorialProgress(_stage, completed: false, forceSave: false);
-        RefreshHint(showToast: true);
+        DataStream.I?.SetTutorialProgress(_stage, false, false);
+        RefreshHint(true);
     }
 
     private void CompleteTutorial(string reason)
@@ -135,7 +135,7 @@ public class TutorialFlow : BaseSystem
         if (ds == null) return;
 
         _stage = StageCompleted;
-        ds.SetTutorialProgress(StageCompleted, completed: true, forceSave: true);
+        ds.SetTutorialProgress(StageCompleted, true, true);
         _active = false;
         ClearHint();
 
@@ -180,13 +180,13 @@ public class TutorialFlow : BaseSystem
         return _stage switch
         {
             StageIntro => IsPlayerBettingTurn()
-                ? "T1/3: Open Betting, then choose Check or Call."
-                : "T1/3: Wait until betting turn comes to you.",
+                              ? "T1/3: Open Betting, then choose Check or Call."
+                              : "T1/3: Wait until betting turn comes to you.",
             StageBettingDone => IsPlayerDiceTurn()
-                ? "T2/3: Open Dice, pick one, then press Use or Cancel."
-                : "T2/3: Betting done. Wait for your dice phase.",
+                                    ? "T2/3: Open Dice, pick one, then press Use or Cancel."
+                                    : "T2/3: Betting done. Wait for your dice phase.",
             StageDiceDone => "T3/3: Round ending soon. Press Continue after result.",
-            _ => string.Empty
+            _             => string.Empty
         };
     }
 
@@ -198,25 +198,25 @@ public class TutorialFlow : BaseSystem
     private static bool IsPlayerActor(CharacterAttribute actor)
     {
         if (actor == null) return false;
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
-        if (player != null && actor == player) return true;
+        if (player        != null && actor == player) return true;
         return actor.Self != null && actor.Self.IsPlayer;
     }
 
     private static bool IsPlayerBettingTurn()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
-        if (ds == null || player == null) return false;
+        if (ds                     == null || player == null) return false;
         return ds.CurrentTurnPhase == TurnPhaseExternal.Betting && ds.IsCurrentTurnActor(player);
     }
 
     private static bool IsPlayerDiceTurn()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
-        if (ds == null || player == null) return false;
+        if (ds                     == null || player == null) return false;
         return ds.CurrentTurnPhase == TurnPhaseExternal.Dice && ds.IsCurrentTurnActor(player);
     }
 }

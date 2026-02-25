@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 public class CharacterIcon : BaseUI
 {
-    private const int MomentumMax = 5;
+    private const            int      MomentumMax = 5;
     public                   Image    Icon;
     public                   Image    icon_chips;
     public                   Image    icon_dices;
@@ -14,17 +14,19 @@ public class CharacterIcon : BaseUI
     public                   TMP_Text joker;
     public                   TMP_Text status;
     [SerializeField] private TMP_Text statusBadge;
-    [Header("Status Icon Strip")]
-    [SerializeField] private RectTransform   statusIconStripRoot;
-    [SerializeField] private StatusIconStrip statusIconStrip;
-    [SerializeField] private bool            hideStatusBadgeTextWhenStripReady = true;
-    [HideInInspector] public string   characterName;
-    [HideInInspector] public string   characterCid;
-    public                   TMP_Text chips;
-    public                   TMP_Text dice;
-    private                  bool     _isPlayer;
-    private                  int      _tempChips = 0;
-    private                  bool     _loggedMissingStatusStripBindings;
+
+    [Header("Status Icon Strip")] [SerializeField]
+    private RectTransform statusIconStripRoot;
+
+    [SerializeField]  private StatusIconStrip statusIconStrip;
+    [SerializeField]  private bool            hideStatusBadgeTextWhenStripReady = true;
+    [HideInInspector] public  string          characterName;
+    [HideInInspector] public  string          characterCid;
+    public                    TMP_Text        chips;
+    public                    TMP_Text        dice;
+    private                   bool            _isPlayer;
+    private                   bool            _loggedMissingStatusStripBindings;
+    private                   int             _tempChips;
 
     private SaveSystemClass.CharacterSaveData characterData
     {
@@ -63,7 +65,7 @@ public class CharacterIcon : BaseUI
         if (ds == null)
         {
             if (chips != null) chips.text = "0";
-            if (dice != null) dice.text = "0";
+            if (dice  != null) dice.text  = "0";
             if (magic != null) magic.text = "0";
             if (joker != null) joker.text = "S0/B0/+0";
             RefreshStatusVisual(null);
@@ -171,7 +173,7 @@ public class CharacterIcon : BaseUI
         for (var i = 0; i < attr.LinkageTags.Count && appended < maxTagCount; i++)
         {
             var tag = attr.LinkageTags[i];
-            if (tag == LinkageTagType.None) continue;
+            if (tag      == LinkageTagType.None) continue;
             if (appended > 0) summary.Append("/");
             summary.Append(FormatLinkageTag(tag));
             appended++;
@@ -183,7 +185,7 @@ public class CharacterIcon : BaseUI
     private static string BuildStatusBadgeComposite(CharacterAttribute attr)
     {
         var momentumSummary = BuildMomentumSummary(attr, 1);
-        var statusSummary = BuildCompactStatusSummary(attr, 1);
+        var statusSummary   = BuildCompactStatusSummary(attr, 1);
         if (string.IsNullOrWhiteSpace(statusSummary) || statusSummary == "-")
             return momentumSummary;
         return $"{momentumSummary}\n{statusSummary}";
@@ -195,12 +197,12 @@ public class CharacterIcon : BaseUI
         if (tokens == null || tokens.Count == 0 || maxTokens <= 0)
             return "-";
 
-        var count = Mathf.Min(maxTokens, tokens.Count);
+        var count   = Mathf.Min(maxTokens, tokens.Count);
         var summary = new StringBuilder();
         for (var i = 0; i < count; i++)
         {
             if (i > 0) summary.Append(' ');
-            summary.Append(tokens[i].BuildBadgeText(richText: false));
+            summary.Append(tokens[i].BuildBadgeText(false));
         }
 
         return summary.Length > 0 ? summary.ToString() : "-";
@@ -209,10 +211,10 @@ public class CharacterIcon : BaseUI
     private static string BuildMomentumSummary(CharacterAttribute attr, int maxTagCount)
     {
         var momentum = Mathf.Clamp(attr?.Momentum ?? 0, 0, MomentumMax);
-        var tags = BuildLinkageTagList(attr, maxTagCount);
+        var tags     = BuildLinkageTagList(attr, maxTagCount);
         return string.IsNullOrWhiteSpace(tags)
-            ? $"M{momentum}"
-            : $"M{momentum} {tags}";
+                   ? $"M{momentum}"
+                   : $"M{momentum} {tags}";
     }
 
     private static string BuildLinkageTagList(CharacterAttribute attr, int maxTagCount)
@@ -220,12 +222,12 @@ public class CharacterIcon : BaseUI
         if (attr == null || attr.LinkageTags == null || attr.LinkageTags.Count == 0 || maxTagCount <= 0)
             return string.Empty;
 
-        var summary = new StringBuilder();
+        var summary  = new StringBuilder();
         var appended = 0;
         for (var i = 0; i < attr.LinkageTags.Count && appended < maxTagCount; i++)
         {
             var tag = attr.LinkageTags[i];
-            if (tag == LinkageTagType.None) continue;
+            if (tag      == LinkageTagType.None) continue;
             if (appended > 0) summary.Append("/");
             summary.Append(FormatLinkageTag(tag));
             appended++;
@@ -238,11 +240,11 @@ public class CharacterIcon : BaseUI
     {
         return tag switch
         {
-            LinkageTagType.Insight => "INS",
+            LinkageTagType.Insight  => "INS",
             LinkageTagType.Pressure => "PRS",
-            LinkageTagType.Chaos => "CHS",
-            LinkageTagType.Guard => "GRD",
-            _ => "-"
+            LinkageTagType.Chaos    => "CHS",
+            LinkageTagType.Guard    => "GRD",
+            _                       => "-"
         };
     }
 }
@@ -255,9 +257,9 @@ public readonly struct UIStatusToken
 
     public UIStatusToken(string label, string colorHex, string detail)
     {
-        Label = string.IsNullOrWhiteSpace(label) ? "-" : label;
+        Label    = string.IsNullOrWhiteSpace(label) ? "-" : label;
         ColorHex = string.IsNullOrWhiteSpace(colorHex) ? "8A8A8A" : colorHex.TrimStart('#');
-        Detail = string.IsNullOrWhiteSpace(detail) ? Label : detail;
+        Detail   = string.IsNullOrWhiteSpace(detail) ? Label : detail;
     }
 
     public string BuildBadgeText(bool richText)
@@ -275,13 +277,13 @@ internal static class UIStatusTokenBuilder
 
         var silenceRounds = Mathf.Max(attr.SilenceRoundsPending, attr.SilenceRoundsRemaining);
         Add(tokens, IsSilenced(attr), silenceRounds > 0 ? $"SIL{silenceRounds}" : "SIL", "FF7A7A",
-            silenceRounds > 0 ? $"Silence:{silenceRounds}" : "Silence");
-        Add(tokens, attr.OnlyCall, "CALL", "FFB86C", "OnlyCall");
-        Add(tokens, attr.LockedGame || attr.LockedGamePending, "LOCK", "D0D0D0", "Locked");
+            silenceRounds                           > 0 ? $"Silence:{silenceRounds}" : "Silence");
+        Add(tokens, attr.OnlyCall,                                   "CALL", "FFB86C", "OnlyCall");
+        Add(tokens, attr.LockedGame     || attr.LockedGamePending,   "LOCK", "D0D0D0", "Locked");
         Add(tokens, attr.IsSkipNextTurn || attr.SkipNextTurnPending, "SKIP", "FFC66D", "SkipTurn");
         Add(tokens, attr.ForceNextDiceBad || attr.ForceNextDiceBadPending || attr.AllDiceBadThisRound, "BAD", "FF5C8A",
             "ForcedBadDice");
-        Add(tokens, attr.ConvertBadToGood, "B2G", "7FEA9A", "Bad->Good");
+        Add(tokens, attr.ConvertBadToGood,                     "B2G",   "7FEA9A", "Bad->Good");
         Add(tokens, attr.LoseVision || attr.LoseVisionPending, "BLIND", "B6A0FF", "LoseVision");
         if (attr.LuckBonus > 0)
             Add(tokens, true, $"LU+{attr.LuckBonus}", "6EE7FF", $"Luck:+{attr.LuckBonus}");
@@ -315,6 +317,7 @@ internal static class UIStatusTokenBuilder
         if (tokens.Count == 0) return "-";
 
         var sb = new StringBuilder();
+
         void Add(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return;

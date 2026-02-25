@@ -8,7 +8,6 @@ using UnityEngine;
 public class AllGameUseDataSet : CusScriptableObject
 {
     private static                     AllGameUseDataSet         _instance;
-    [NonSerialized] private Dictionary<DiceType, Sprite> _diceTypeSpriteLookup = new();
     [FoldoutGroup("OBJ")]       public CardCell                  Card;
     [FoldoutGroup("OBJ")]       public DiceCell                  Dice;
     [FoldoutGroup("OBJ")]       public TableView                 Table;
@@ -42,10 +41,11 @@ public class AllGameUseDataSet : CusScriptableObject
     [FoldoutGroup("FX")]        public GameObject                FxCharacterTableHover;
     [FoldoutGroup("FX")]        public GameObject                FxCharacterTableBossAmbient;
 
-    [FoldoutGroup("Sprite")] public Sprite NorNPC;
-    [FoldoutGroup("Sprite")] public Sprite Boss;
-    [FoldoutGroup("Dice")] public List<DiceTypeSpriteData> DiceTypeSprites = new();
-    [FoldoutGroup("Dice")] public Sprite DiceTypeFallbackSprite;
+    [FoldoutGroup("Sprite")] public  Sprite                       NorNPC;
+    [FoldoutGroup("Sprite")] public  Sprite                       Boss;
+    [FoldoutGroup("Dice")]   public  List<DiceTypeSpriteData>     DiceTypeSprites = new();
+    [FoldoutGroup("Dice")]   public  Sprite                       DiceTypeFallbackSprite;
+    [NonSerialized]          private Dictionary<DiceType, Sprite> _diceTypeSpriteLookup = new();
 
     public static AllGameUseDataSet I
     {
@@ -57,28 +57,6 @@ public class AllGameUseDataSet : CusScriptableObject
         }
     }
 
-    [Serializable]
-    public class CharacterPrefabData
-    {
-        public string    Name;
-        public Character Prefab;
-    }
-
-    [Serializable]
-    public class DiceTypeSpriteData
-    {
-        public DiceType DiceType;
-        public Sprite   Sprite;
-    }
-
-    public Sprite GetDiceTypeSprite(DiceType diceType)
-    {
-        EnsureDiceTypeSpriteLookup();
-        if (_diceTypeSpriteLookup.TryGetValue(diceType, out var sprite) && sprite != null)
-            return sprite;
-        return DiceTypeFallbackSprite;
-    }
-
     private void OnEnable()
     {
         RebuildDiceTypeSpriteLookup();
@@ -87,6 +65,14 @@ public class AllGameUseDataSet : CusScriptableObject
     private void OnValidate()
     {
         RebuildDiceTypeSpriteLookup();
+    }
+
+    public Sprite GetDiceTypeSprite(DiceType diceType)
+    {
+        EnsureDiceTypeSpriteLookup();
+        if (_diceTypeSpriteLookup.TryGetValue(diceType, out var sprite) && sprite != null)
+            return sprite;
+        return DiceTypeFallbackSprite;
     }
 
     private void EnsureDiceTypeSpriteLookup()
@@ -109,5 +95,19 @@ public class AllGameUseDataSet : CusScriptableObject
             if (entry == null || entry.Sprite == null) continue;
             _diceTypeSpriteLookup[entry.DiceType] = entry.Sprite;
         }
+    }
+
+    [Serializable]
+    public class CharacterPrefabData
+    {
+        public string    Name;
+        public Character Prefab;
+    }
+
+    [Serializable]
+    public class DiceTypeSpriteData
+    {
+        public DiceType DiceType;
+        public Sprite   Sprite;
     }
 }

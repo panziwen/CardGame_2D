@@ -5,14 +5,21 @@ using UnityEngine;
 
 public class TableView : OBJ
 {
-    public           Canvas            parent;
-    public           CardParent        playerCardBoxParent;
-    public           CardParent        publicCardBoxParent;
-    public           CardParent        npcCardBoxParent;
-    public           bool              isShow;
-    private          AllGameUseDataSet _allGameUseData;
-    private          GameOperation     _gameOperation;
+    public           Canvas                              parent;
+    public           CardParent                          playerCardBoxParent;
+    public           CardParent                          publicCardBoxParent;
+    public           CardParent                          npcCardBoxParent;
+    public           bool                                isShow;
     private readonly Dictionary<DiceAttribute, DiceCell> _activeDiceByAttribute = new();
+    private          AllGameUseDataSet                   _allGameUseData;
+    private          GameOperation                       _gameOperation;
+
+    private void OnDestroy()
+    {
+        GlobalEventCenter.TableShow.RemoveListener(OnTableShow);
+        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
+        ds.EventCenter.TableShow.RemoveListener(OnTableShow);
+    }
 
     public void Init(AllGameUseDataSet allGameUseData,
                      GameOperation     gameOperation,
@@ -60,10 +67,7 @@ public class TableView : OBJ
             npcCardBoxParent.UpdateCellsLayout();
         }
 
-        if (publicCardBoxParent != null)
-        {
-            publicCardBoxParent.enableFanLayout = false;
-        }
+        if (publicCardBoxParent != null) publicCardBoxParent.enableFanLayout = false;
 
         HideAll();
         Hide();
@@ -104,7 +108,7 @@ public class TableView : OBJ
         }
 
         var parentTransform = parent != null ? parent.transform : transform;
-        var dice = PoolManager.Spawn(_allGameUseData.Dice, parentTransform);
+        var dice            = PoolManager.Spawn(_allGameUseData.Dice, parentTransform);
         if (dice == null) return;
         dice.Init(diceAttribute, OnDiceRollResolved, _gameOperation);
         _activeDiceByAttribute[diceAttribute] = dice;
@@ -160,28 +164,17 @@ public class TableView : OBJ
         _activeDiceByAttribute.Clear();
     }
 
-    private void OnDestroy()
-    {
-        GlobalEventCenter.TableShow.RemoveListener(OnTableShow);
-        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
-        ds.EventCenter.TableShow.RemoveListener(OnTableShow);
-    }
-
     private void OnDiceRollResolved(DiceCell diceCell)
     {
         if (diceCell == null) return;
 
         var attr = diceCell.DiceAttribute;
-        if (attr != null &&
+        if (attr != null                                                 &&
             _activeDiceByAttribute.TryGetValue(attr, out var mappedDice) &&
             mappedDice == diceCell)
-        {
             _activeDiceByAttribute.Remove(attr);
-        }
         else
-        {
             RemoveDiceByValue(diceCell);
-        }
 
         PoolManager.RecycleAfter(diceCell, GetDiceRecycleDelay());
     }
@@ -259,4 +252,3 @@ public class TableView : OBJ
         }
     }
 }
-

@@ -4,27 +4,21 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using UnityEditor;
 using UnityEngine;
 
 public static class BattleRegressionReportTool
 {
-    private const string GameOperationAssetPath = "Assets/Resources/DataSet/GameOperation.asset";
-    private const string DefaultMetricsDirectoryName = "BattleMetrics";
-    private const string MatrixReportDirectory = "Docs/Regression";
-    private const string MatrixPattern100 = "regression_100_*_round.csv";
-    private const string MatrixPattern300 = "regression_300_*_round.csv";
-    private const int    MinRoundsForStrictGate = 100;
-    private const float  MinAvgLinkageCount = 3f;
-    private const float  MaxLongRoundRatePercent = 10f;
+    private const string GameOperationAssetPath         = "Assets/Resources/DataSet/GameOperation.asset";
+    private const string DefaultMetricsDirectoryName    = "BattleMetrics";
+    private const string MatrixReportDirectory          = "Docs/Regression";
+    private const string MatrixPattern100               = "regression_100_*_round.csv";
+    private const string MatrixPattern300               = "regression_300_*_round.csv";
+    private const int    MinRoundsForStrictGate         = 100;
+    private const float  MinAvgLinkageCount             = 3f;
+    private const float  MaxLongRoundRatePercent        = 10f;
     private const float  MaxLinkageDominanceRatePercent = 70f;
-
-    private enum RegressionGateMode
-    {
-        None,
-        Core,
-        Strict
-    }
 
     [MenuItem("Tools/CardGame/Regression/Analyze Latest CSV")]
     public static void AnalyzeLatest()
@@ -79,13 +73,13 @@ public static class BattleRegressionReportTool
     [MenuItem("Tools/CardGame/Regression/Apply First-Pass AI Tuning (Dry Run)")]
     public static void ApplyFirstPassAiTuningDryRun()
     {
-        ApplyFirstPassAiTuning(applyChanges: false);
+        ApplyFirstPassAiTuning(false);
     }
 
     [MenuItem("Tools/CardGame/Regression/Apply First-Pass AI Tuning")]
     public static void ApplyFirstPassAiTuningMenu()
     {
-        ApplyFirstPassAiTuning(applyChanges: true);
+        ApplyFirstPassAiTuning(true);
     }
 
     // Batchmode entry point.
@@ -105,7 +99,7 @@ public static class BattleRegressionReportTool
     // Batchmode entry point.
     public static void ApplyFirstPassAiTuningBatch()
     {
-        if (!ApplyFirstPassAiTuning(applyChanges: true))
+        if (!ApplyFirstPassAiTuning(true))
             throw new Exception("[RegressionReport] Apply first-pass AI tuning failed.");
     }
 
@@ -146,20 +140,16 @@ public static class BattleRegressionReportTool
         var entries = new List<RegressionMatrixEntry>();
         if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern100, out var round100, out var session100) &&
             TryBuildSummary(round100, session100, out var summary100))
-        {
             entries.Add(BuildMatrixEntry("R100", summary100, gateMode));
-        }
 
         if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern300, out var round300, out var session300) &&
             TryBuildSummary(round300, session300, out var summary300))
-        {
             entries.Add(BuildMatrixEntry("R300", summary300, gateMode));
-        }
 
         if (entries.Count == 0)
         {
             Debug.LogError(
-                $"[RegressionReport] Matrix analyze failed: no '{MatrixPattern100}' or '{MatrixPattern300}' found in {metricsDirectory}");
+                           $"[RegressionReport] Matrix analyze failed: no '{MatrixPattern100}' or '{MatrixPattern300}' found in {metricsDirectory}");
             return false;
         }
 
@@ -185,7 +175,7 @@ public static class BattleRegressionReportTool
         var failed = entries.Where(e => !e.GatePassed).ToList();
         if (failed.Count <= 0) return true;
 
-        var reasons = failed.Select(e => $"{e.Label}: {string.Join(" | ", e.FailReasons)}");
+        var reasons  = failed.Select(e => $"{e.Label}: {string.Join(" | ", e.FailReasons)}");
         var gateName = GetGateDisplayName(gateMode);
         Debug.LogError($"[RegressionReport] Matrix {gateName} gate failed:\n- " + string.Join("\n- ", reasons));
         return false;
@@ -196,27 +186,27 @@ public static class BattleRegressionReportTool
         if (!TryCollectMatrixSummaries(out var summaries, out var metricsDirectory))
             return false;
 
-        var avgLinkage = summaries.Average(s => s.AvgLinkageCount);
+        var avgLinkage       = summaries.Average(s => s.AvgLinkageCount);
         var avgLongRoundRate = summaries.Average(s => s.LongRoundRatePercent);
         var avgDominanceRate = summaries.Average(s => s.DominantLinkageRatePercent);
 
-        var magicDelta = 0f;
-        var diceDelta = 0f;
-        var aggressionDelta = 0f;
+        var magicDelta          = 0f;
+        var diceDelta           = 0f;
+        var aggressionDelta     = 0f;
         var allInThresholdDelta = 0f;
-        var jitterDelta = 0f;
+        var jitterDelta         = 0f;
 
         if (avgLinkage < MinAvgLinkageCount)
         {
             var deficit = MinAvgLinkageCount - avgLinkage;
             magicDelta = Mathf.Clamp(0.02f + deficit * 0.03f, 0f, 0.08f);
-            diceDelta = Mathf.Clamp(0.02f + deficit * 0.02f, 0f, 0.06f);
+            diceDelta  = Mathf.Clamp(0.02f + deficit * 0.02f, 0f, 0.06f);
         }
 
         if (avgLongRoundRate > MaxLongRoundRatePercent)
         {
             var overflow = avgLongRoundRate - MaxLongRoundRatePercent;
-            aggressionDelta = Mathf.Clamp(0.02f + overflow * 0.002f, 0f, 0.10f);
+            aggressionDelta     = Mathf.Clamp(0.02f + overflow * 0.002f, 0f, 0.10f);
             allInThresholdDelta = -Mathf.Clamp(0.02f + overflow * 0.002f, 0f, 0.10f);
         }
 
@@ -226,11 +216,11 @@ public static class BattleRegressionReportTool
             jitterDelta = Mathf.Clamp(0.01f + overflow * 0.002f, 0f, 0.08f);
         }
 
-        if (Mathf.Abs(magicDelta) <= Mathf.Epsilon &&
-            Mathf.Abs(diceDelta) <= Mathf.Epsilon &&
-            Mathf.Abs(aggressionDelta) <= Mathf.Epsilon &&
+        if (Mathf.Abs(magicDelta)          <= Mathf.Epsilon &&
+            Mathf.Abs(diceDelta)           <= Mathf.Epsilon &&
+            Mathf.Abs(aggressionDelta)     <= Mathf.Epsilon &&
             Mathf.Abs(allInThresholdDelta) <= Mathf.Epsilon &&
-            Mathf.Abs(jitterDelta) <= Mathf.Epsilon)
+            Mathf.Abs(jitterDelta)         <= Mathf.Epsilon)
         {
             Debug.Log("[RegressionReport] First-pass AI tuning: no update required by current matrix stats.");
             return true;
@@ -245,13 +235,13 @@ public static class BattleRegressionReportTool
 
         var plan = new[]
         {
-            new AiTuningTarget("Junior", op.JuniorAI, 0.75f),
+            new AiTuningTarget("Junior",       op.JuniorAI,       0.75f),
             new AiTuningTarget("Intermediate", op.IntermediateAI, 0.90f),
-            new AiTuningTarget("Senior", op.SeniorAI, 1.0f),
-            new AiTuningTarget("Boss", op.BossAI, 1.0f)
+            new AiTuningTarget("Senior",       op.SeniorAI,       1.0f),
+            new AiTuningTarget("Boss",         op.BossAI,         1.0f)
         };
 
-        var sb = new System.Text.StringBuilder(512);
+        var sb = new StringBuilder(512);
         sb.Append("[RegressionReport] First-pass AI tuning")
           .Append(applyChanges ? " [APPLY]" : " [DRY-RUN]")
           .Append(" metricsDir=").Append(metricsDirectory)
@@ -264,27 +254,27 @@ public static class BattleRegressionReportTool
             var target = plan[i];
             if (target.Profile == null) continue;
 
-            var scale = target.Scale;
-            var localMagicDelta = magicDelta * scale;
-            var localDiceDelta = diceDelta * scale;
-            var localAggressionDelta = aggressionDelta * scale;
-            var localAllInDelta = allInThresholdDelta * scale;
-            var localJitterDelta = jitterDelta * scale;
+            var scale                = target.Scale;
+            var localMagicDelta      = magicDelta          * scale;
+            var localDiceDelta       = diceDelta           * scale;
+            var localAggressionDelta = aggressionDelta     * scale;
+            var localAllInDelta      = allInThresholdDelta * scale;
+            var localJitterDelta     = jitterDelta         * scale;
 
             sb.Append($"\n- {target.Label}: ")
-              .Append($"MagicUseBaseChance {(target.Profile.MagicUseBaseChance):F3}->{Mathf.Clamp01(target.Profile.MagicUseBaseChance + localMagicDelta):F3}, ")
-              .Append($"DiceUseBase {(target.Profile.DiceUseBase):F3}->{Mathf.Clamp01(target.Profile.DiceUseBase + localDiceDelta):F3}, ")
-              .Append($"Aggression {(target.Profile.Aggression):F3}->{Mathf.Clamp01(target.Profile.Aggression + localAggressionDelta):F3}, ")
-              .Append($"AllInThreshold {(target.Profile.AllInThreshold):F3}->{Mathf.Clamp01(target.Profile.AllInThreshold + localAllInDelta):F3}, ")
-              .Append($"RandomJitter {(target.Profile.RandomJitter):F3}->{Mathf.Clamp(target.Profile.RandomJitter + localJitterDelta, 0f, 0.5f):F3}");
+              .Append($"MagicUseBaseChance {target.Profile.MagicUseBaseChance:F3}->{Mathf.Clamp01(target.Profile.MagicUseBaseChance + localMagicDelta):F3}, ")
+              .Append($"DiceUseBase {target.Profile.DiceUseBase:F3}->{Mathf.Clamp01(target.Profile.DiceUseBase + localDiceDelta):F3}, ")
+              .Append($"Aggression {target.Profile.Aggression:F3}->{Mathf.Clamp01(target.Profile.Aggression + localAggressionDelta):F3}, ")
+              .Append($"AllInThreshold {target.Profile.AllInThreshold:F3}->{Mathf.Clamp01(target.Profile.AllInThreshold + localAllInDelta):F3}, ")
+              .Append($"RandomJitter {target.Profile.RandomJitter:F3}->{Mathf.Clamp(target.Profile.RandomJitter + localJitterDelta, 0f, 0.5f):F3}");
 
             if (!applyChanges) continue;
 
             target.Profile.MagicUseBaseChance = Mathf.Clamp01(target.Profile.MagicUseBaseChance + localMagicDelta);
-            target.Profile.DiceUseBase = Mathf.Clamp01(target.Profile.DiceUseBase + localDiceDelta);
-            target.Profile.Aggression = Mathf.Clamp01(target.Profile.Aggression + localAggressionDelta);
-            target.Profile.AllInThreshold = Mathf.Clamp01(target.Profile.AllInThreshold + localAllInDelta);
-            target.Profile.RandomJitter = Mathf.Clamp(target.Profile.RandomJitter + localJitterDelta, 0f, 0.5f);
+            target.Profile.DiceUseBase        = Mathf.Clamp01(target.Profile.DiceUseBase + localDiceDelta);
+            target.Profile.Aggression         = Mathf.Clamp01(target.Profile.Aggression + localAggressionDelta);
+            target.Profile.AllInThreshold     = Mathf.Clamp01(target.Profile.AllInThreshold + localAllInDelta);
+            target.Profile.RandomJitter       = Mathf.Clamp(target.Profile.RandomJitter + localJitterDelta, 0f, 0.5f);
         }
 
         if (applyChanges)
@@ -300,7 +290,7 @@ public static class BattleRegressionReportTool
 
     private static bool TryCollectMatrixSummaries(out List<RegressionSummary> summaries, out string metricsDirectory)
     {
-        summaries = new List<RegressionSummary>();
+        summaries        = new List<RegressionSummary>();
         metricsDirectory = ResolveMetricsDirectory();
         if (!Directory.Exists(metricsDirectory))
         {
@@ -310,15 +300,11 @@ public static class BattleRegressionReportTool
 
         if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern100, out var round100, out var session100) &&
             TryBuildSummary(round100, session100, out var summary100))
-        {
             summaries.Add(summary100);
-        }
 
         if (TryFindLatestRoundCsvByPattern(metricsDirectory, MatrixPattern300, out var round300, out var session300) &&
             TryBuildSummary(round300, session300, out var summary300))
-        {
             summaries.Add(summary300);
-        }
 
         if (summaries.Count > 0)
             return true;
@@ -331,17 +317,17 @@ public static class BattleRegressionReportTool
         }
 
         Debug.LogError(
-            $"[RegressionReport] Cannot collect matrix summaries: no '{MatrixPattern100}'/'{MatrixPattern300}' or latest round csv found.");
+                       $"[RegressionReport] Cannot collect matrix summaries: no '{MatrixPattern100}'/'{MatrixPattern300}' or latest round csv found.");
         return false;
     }
 
     private static bool TryFindLatestRoundCsv(out string roundCsvPath, out string sessionCsvPath)
     {
-        roundCsvPath = string.Empty;
+        roundCsvPath   = string.Empty;
         sessionCsvPath = string.Empty;
 
         var metricsDirectory = ResolveMetricsDirectory();
-        if (Directory.Exists(metricsDirectory) == false)
+        if (!Directory.Exists(metricsDirectory))
             return false;
 
         var candidates = Directory.GetFiles(metricsDirectory, "*_round.csv", SearchOption.TopDirectoryOnly)
@@ -361,15 +347,15 @@ public static class BattleRegressionReportTool
         return true;
     }
 
-    private static bool TryFindLatestRoundCsvByPattern(string metricsDirectory,
-                                                       string pattern,
+    private static bool TryFindLatestRoundCsvByPattern(string     metricsDirectory,
+                                                       string     pattern,
                                                        out string roundCsvPath,
                                                        out string sessionCsvPath)
     {
-        roundCsvPath = string.Empty;
+        roundCsvPath   = string.Empty;
         sessionCsvPath = string.Empty;
 
-        if (Directory.Exists(metricsDirectory) == false)
+        if (!Directory.Exists(metricsDirectory))
             return false;
 
         var candidates = Directory.GetFiles(metricsDirectory, pattern, SearchOption.TopDirectoryOnly)
@@ -401,7 +387,7 @@ public static class BattleRegressionReportTool
     private static List<Dictionary<string, string>> ReadCsvRows(string csvPath)
     {
         var result = new List<Dictionary<string, string>>();
-        if (File.Exists(csvPath) == false)
+        if (!File.Exists(csvPath))
             return result;
 
         var lines = File.ReadAllLines(csvPath);
@@ -418,7 +404,7 @@ public static class BattleRegressionReportTool
             if (string.IsNullOrWhiteSpace(line)) continue;
 
             var values = ParseCsvLine(line);
-            var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var row    = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             for (var c = 0; c < headers.Count; c++)
             {
                 var key = headers[c]?.Trim() ?? string.Empty;
@@ -445,7 +431,7 @@ public static class BattleRegressionReportTool
             return values;
         }
 
-        var current = new System.Text.StringBuilder();
+        var current  = new StringBuilder();
         var inQuotes = false;
 
         for (var i = 0; i < line.Length; i++)
@@ -478,7 +464,8 @@ public static class BattleRegressionReportTool
         return values;
     }
 
-    private static void ApplyLegacyRoundTailMapping(IDictionary<string, string> row, IReadOnlyList<string> values, int extraStart)
+    private static void ApplyLegacyRoundTailMapping(IDictionary<string, string> row, IReadOnlyList<string> values,
+                                                    int                         extraStart)
     {
         if (row == null || values == null || extraStart >= values.Count)
             return;
@@ -544,25 +531,25 @@ public static class BattleRegressionReportTool
     }
 
     private static RegressionSummary BuildSummary(List<Dictionary<string, string>> roundRows, string roundCsvPath,
-                                                  string sessionCsvPath)
+                                                  string                           sessionCsvPath)
     {
         var summary = new RegressionSummary
         {
-            RoundCsvPath = roundCsvPath,
+            RoundCsvPath   = roundCsvPath,
             SessionCsvPath = sessionCsvPath,
-            RoundCount = roundRows.Count
+            RoundCount     = roundRows.Count
         };
 
-        var totalLinkageCount = 0;
-        var totalTurnActions = 0;
-        var longRoundCount = 0;
-        var bigJokerUseTotal = 0;
+        var totalLinkageCount           = 0;
+        var totalTurnActions            = 0;
+        var longRoundCount              = 0;
+        var bigJokerUseTotal            = 0;
         var bigJokerOverLimitRoundCount = 0;
-        var streetResetViolationTotal = 0;
-        var aiLevelCounter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var linkageSourceCounter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var failureReasonCounter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var totalLinkageSourceWeight = 0;
+        var streetResetViolationTotal   = 0;
+        var aiLevelCounter              = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var linkageSourceCounter        = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var failureReasonCounter        = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var totalLinkageSourceWeight    = 0;
 
         foreach (var row in roundRows)
         {
@@ -609,53 +596,53 @@ public static class BattleRegressionReportTool
         }
 
         var safeRoundCount = Math.Max(1, summary.RoundCount);
-        summary.AvgLinkageCount = totalLinkageCount / (float)safeRoundCount;
-        summary.AvgTurnActions = totalTurnActions / (float)safeRoundCount;
-        summary.LongRoundCount = longRoundCount;
-        summary.LongRoundRatePercent = longRoundCount * 100f / safeRoundCount;
-        summary.BigJokerUseTotal = bigJokerUseTotal;
+        summary.AvgLinkageCount             = totalLinkageCount / (float)safeRoundCount;
+        summary.AvgTurnActions              = totalTurnActions  / (float)safeRoundCount;
+        summary.LongRoundCount              = longRoundCount;
+        summary.LongRoundRatePercent        = longRoundCount * 100f / safeRoundCount;
+        summary.BigJokerUseTotal            = bigJokerUseTotal;
         summary.BigJokerOverLimitRoundCount = bigJokerOverLimitRoundCount;
-        summary.StreetResetViolationTotal = streetResetViolationTotal;
-        summary.AiLevelCounter = aiLevelCounter;
-        summary.LinkageSourceCounter = linkageSourceCounter;
-        summary.FailureReasonCounter = failureReasonCounter;
+        summary.StreetResetViolationTotal   = streetResetViolationTotal;
+        summary.AiLevelCounter              = aiLevelCounter;
+        summary.LinkageSourceCounter        = linkageSourceCounter;
+        summary.FailureReasonCounter        = failureReasonCounter;
 
         if (totalLinkageSourceWeight > 0 && linkageSourceCounter.Count > 0)
         {
             var dominant = linkageSourceCounter.OrderByDescending(p => p.Value).First();
-            summary.DominantLinkageSource = dominant.Key;
-            summary.DominantLinkageWeight = dominant.Value;
+            summary.DominantLinkageSource      = dominant.Key;
+            summary.DominantLinkageWeight      = dominant.Value;
             summary.DominantLinkageRatePercent = dominant.Value * 100f / totalLinkageSourceWeight;
-            summary.TotalLinkageSourceWeight = totalLinkageSourceWeight;
+            summary.TotalLinkageSourceWeight   = totalLinkageSourceWeight;
         }
 
         if (failureReasonCounter.Count > 0)
         {
             var topFailure = failureReasonCounter.OrderByDescending(p => p.Value).First();
             summary.TopFailureReason = topFailure.Key;
-            summary.TopFailureCount = topFailure.Value;
+            summary.TopFailureCount  = topFailure.Value;
         }
 
         return summary;
     }
 
-    private static void ParseAndAccumulateLinkageSources(string raw,
+    private static void ParseAndAccumulateLinkageSources(string                  raw,
                                                          Dictionary<string, int> counter,
-                                                         ref int totalWeight)
+                                                         ref int                 totalWeight)
     {
         ParseAndAccumulateNameWeightPairs(raw, counter, ref totalWeight);
     }
 
-    private static void ParseAndAccumulateFailureReasons(string raw,
+    private static void ParseAndAccumulateFailureReasons(string                  raw,
                                                          Dictionary<string, int> counter,
-                                                         ref int totalWeight)
+                                                         ref int                 totalWeight)
     {
         ParseAndAccumulateNameWeightPairs(raw, counter, ref totalWeight);
     }
 
-    private static void ParseAndAccumulateNameWeightPairs(string raw,
+    private static void ParseAndAccumulateNameWeightPairs(string                  raw,
                                                           Dictionary<string, int> counter,
-                                                          ref int totalWeight)
+                                                          ref int                 totalWeight)
     {
         var segments = raw.Split('|');
         for (var i = 0; i < segments.Length; i++)
@@ -682,9 +669,9 @@ public static class BattleRegressionReportTool
         }
     }
 
-    private static bool EvaluateGate(RegressionSummary summary,
+    private static bool EvaluateGate(RegressionSummary  summary,
                                      RegressionGateMode gateMode,
-                                     out List<string> failReasons)
+                                     out List<string>   failReasons)
     {
         failReasons = new List<string>();
         if (gateMode == RegressionGateMode.None)
@@ -698,7 +685,7 @@ public static class BattleRegressionReportTool
 
         if (summary.LongRoundRatePercent > MaxLongRoundRatePercent)
             failReasons.Add(
-                $"long_round_rate={summary.LongRoundRatePercent:F2}% > {MaxLongRoundRatePercent:F1}%");
+                            $"long_round_rate={summary.LongRoundRatePercent:F2}% > {MaxLongRoundRatePercent:F1}%");
 
         if (summary.BigJokerOverLimitRoundCount > 0)
             failReasons.Add($"big_joker_over_limit_rounds={summary.BigJokerOverLimitRoundCount} > 0");
@@ -707,14 +694,10 @@ public static class BattleRegressionReportTool
             failReasons.Add($"street_reset_violation_total={summary.StreetResetViolationTotal} > 0");
 
         if (summary.TotalLinkageSourceWeight <= 0)
-        {
             failReasons.Add("no linkage source data (total_linkage_source_weight=0)");
-        }
         else if (summary.DominantLinkageRatePercent > MaxLinkageDominanceRatePercent)
-        {
             failReasons.Add(
-                $"dominant_linkage_rate={summary.DominantLinkageRatePercent:F2}% > {MaxLinkageDominanceRatePercent:F1}% ({summary.DominantLinkageSource})");
-        }
+                            $"dominant_linkage_rate={summary.DominantLinkageRatePercent:F2}% > {MaxLinkageDominanceRatePercent:F1}% ({summary.DominantLinkageSource})");
 
         return failReasons.Count == 0;
     }
@@ -733,44 +716,43 @@ public static class BattleRegressionReportTool
         return true;
     }
 
-    private static RegressionMatrixEntry BuildMatrixEntry(string label, RegressionSummary summary, RegressionGateMode gateMode)
+    private static RegressionMatrixEntry BuildMatrixEntry(string             label, RegressionSummary summary,
+                                                          RegressionGateMode gateMode)
     {
         if (EvaluateGate(summary, gateMode, out var failReasons))
-        {
             return new RegressionMatrixEntry
             {
-                Label = label,
-                Summary = summary,
-                GatePassed = true,
+                Label       = label,
+                Summary     = summary,
+                GatePassed  = true,
                 FailReasons = new List<string>()
             };
-        }
 
         return new RegressionMatrixEntry
         {
-            Label = label,
-            Summary = summary,
-            GatePassed = false,
+            Label       = label,
+            Summary     = summary,
+            GatePassed  = false,
             FailReasons = failReasons
         };
     }
 
-    private static string WriteMatrixReport(string metricsDirectory,
+    private static string WriteMatrixReport(string                      metricsDirectory,
                                             List<RegressionMatrixEntry> entries,
-                                            RegressionGateMode gateMode)
+                                            RegressionGateMode          gateMode)
     {
         if (entries == null || entries.Count == 0)
             return string.Empty;
 
         var projectRoot = Directory.GetParent(Application.dataPath)?.FullName ?? Application.dataPath;
-        var reportDir = Path.Combine(projectRoot, MatrixReportDirectory);
+        var reportDir   = Path.Combine(projectRoot, MatrixReportDirectory);
         Directory.CreateDirectory(reportDir);
 
-        var fileName = $"RegressionMatrix_{DateTime.Now:yyyyMMdd_HHmmss}.md";
-        var outputPath = Path.Combine(reportDir, fileName);
+        var fileName    = $"RegressionMatrix_{DateTime.Now:yyyyMMdd_HHmmss}.md";
+        var outputPath  = Path.Combine(reportDir, fileName);
         var generatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 
-        var sb = new System.Text.StringBuilder(2048);
+        var sb = new StringBuilder(2048);
         sb.AppendLine("# Regression Matrix Report");
         sb.AppendLine();
         sb.AppendLine($"Generated: `{generatedAt}`");
@@ -782,7 +764,7 @@ public static class BattleRegressionReportTool
 
         for (var i = 0; i < entries.Count; i++)
         {
-            var entry = entries[i];
+            var entry   = entries[i];
             var summary = entry.Summary;
             var dominant = string.IsNullOrWhiteSpace(summary.DominantLinkageSource)
                                ? "n/a"
@@ -790,9 +772,9 @@ public static class BattleRegressionReportTool
             var topFailure = string.IsNullOrWhiteSpace(summary.TopFailureReason)
                                  ? "n/a"
                                  : $"{summary.TopFailureReason}:{summary.TopFailureCount}";
-            var gateStatus = gateMode == RegressionGateMode.None ? "N/A" : (entry.GatePassed ? "PASS" : "FAIL");
+            var gateStatus = gateMode == RegressionGateMode.None ? "N/A" : entry.GatePassed ? "PASS" : "FAIL";
             sb.AppendLine(
-                $"| {entry.Label} | {summary.RoundCount} | {summary.AvgLinkageCount:F2} | {summary.AvgTurnActions:F2} | {summary.LongRoundRatePercent:F2}% | {summary.BigJokerOverLimitRoundCount} | {summary.StreetResetViolationTotal} | {EscapeMdCell(dominant)} | {summary.DominantLinkageRatePercent:F2}% | {EscapeMdCell(topFailure)} | {gateStatus} |");
+                          $"| {entry.Label} | {summary.RoundCount} | {summary.AvgLinkageCount:F2} | {summary.AvgTurnActions:F2} | {summary.LongRoundRatePercent:F2}% | {summary.BigJokerOverLimitRoundCount} | {summary.StreetResetViolationTotal} | {EscapeMdCell(dominant)} | {summary.DominantLinkageRatePercent:F2}% | {EscapeMdCell(topFailure)} | {gateStatus} |");
         }
 
         sb.AppendLine();
@@ -804,17 +786,15 @@ public static class BattleRegressionReportTool
             sb.AppendLine($"### {entry.Label}");
             sb.AppendLine($"- RoundCsv: `{entry.Summary.RoundCsvPath}`");
             sb.AppendLine($"- SessionCsv: `{(string.IsNullOrWhiteSpace(entry.Summary.SessionCsvPath) ? "n/a" : entry.Summary.SessionCsvPath)}`");
-            sb.AppendLine($"- Gate: `{(gateMode == RegressionGateMode.None ? "N/A" : (entry.GatePassed ? "PASS" : "FAIL"))}`");
+            sb.AppendLine($"- Gate: `{(gateMode == RegressionGateMode.None ? "N/A" : entry.GatePassed ? "PASS" : "FAIL")}`");
             sb.AppendLine($"- BigJokerTotal: `{entry.Summary.BigJokerUseTotal}`");
             sb.AppendLine($"- BigJokerOverLimitRounds: `{entry.Summary.BigJokerOverLimitRoundCount}`");
             sb.AppendLine($"- StreetResetViolationTotal: `{entry.Summary.StreetResetViolationTotal}`");
             if (!string.IsNullOrWhiteSpace(entry.Summary.TopFailureReason))
                 sb.AppendLine($"- TopFailureReason: `{entry.Summary.TopFailureReason}:{entry.Summary.TopFailureCount}`");
             if (gateMode != RegressionGateMode.None && !entry.GatePassed && entry.FailReasons.Count > 0)
-            {
                 for (var r = 0; r < entry.FailReasons.Count; r++)
                     sb.AppendLine($"- FailReason: {entry.FailReasons[r]}");
-            }
 
             sb.AppendLine();
         }
@@ -822,14 +802,10 @@ public static class BattleRegressionReportTool
         sb.AppendLine("## First-Pass Tuning Hints");
         var hints = BuildTuningHints(entries);
         if (hints.Count == 0)
-        {
             sb.AppendLine("- No immediate retune suggestion from current matrix.");
-        }
         else
-        {
             for (var i = 0; i < hints.Count; i++)
                 sb.AppendLine($"- {hints[i]}");
-        }
 
         File.WriteAllText(outputPath, sb.ToString());
         return outputPath;
@@ -841,41 +817,31 @@ public static class BattleRegressionReportTool
         if (entries == null || entries.Count == 0)
             return result;
 
-        var avgLinkage = entries.Average(e => e.Summary.AvgLinkageCount);
+        var avgLinkage       = entries.Average(e => e.Summary.AvgLinkageCount);
         var avgLongRoundRate = entries.Average(e => e.Summary.LongRoundRatePercent);
         var avgDominanceRate = entries.Average(e => e.Summary.DominantLinkageRatePercent);
 
         if (avgLinkage < MinAvgLinkageCount)
-        {
             result.Add(
-                $"avgLinkage={avgLinkage:F2} < {MinAvgLinkageCount:F1}: increase AI `MagicUseBaseChance` and `DiceUseBase` by +0.03~+0.06 (Junior/Intermediate first).");
-        }
+                       $"avgLinkage={avgLinkage:F2} < {MinAvgLinkageCount:F1}: increase AI `MagicUseBaseChance` and `DiceUseBase` by +0.03~+0.06 (Junior/Intermediate first).");
 
         if (avgLongRoundRate > MaxLongRoundRatePercent)
-        {
             result.Add(
-                $"longRoundRate={avgLongRoundRate:F2}% > {MaxLongRoundRatePercent:F1}%: raise AI `Aggression` (+0.03) and lower `AllInThreshold` (-0.03) to shorten stalled rounds.");
-        }
+                       $"longRoundRate={avgLongRoundRate:F2}% > {MaxLongRoundRatePercent:F1}%: raise AI `Aggression` (+0.03) and lower `AllInThreshold` (-0.03) to shorten stalled rounds.");
 
         if (avgDominanceRate > MaxLinkageDominanceRatePercent)
-        {
             result.Add(
-                $"dominanceRate={avgDominanceRate:F2}% > {MaxLinkageDominanceRatePercent:F1}%: increase `RandomJitter` (+0.02~+0.04) and reduce top-chain dependency.");
-        }
+                       $"dominanceRate={avgDominanceRate:F2}% > {MaxLinkageDominanceRatePercent:F1}%: increase `RandomJitter` (+0.02~+0.04) and reduce top-chain dependency.");
 
         var totalBigJokerOverLimit = entries.Sum(e => Mathf.Max(0, e.Summary.BigJokerOverLimitRoundCount));
         if (totalBigJokerOverLimit > 0)
-        {
             result.Add(
-                $"bigJokerOverLimitRounds={totalBigJokerOverLimit}: inspect joker charge/consume path and ensure one-round one-boost rule remains enforced.");
-        }
+                       $"bigJokerOverLimitRounds={totalBigJokerOverLimit}: inspect joker charge/consume path and ensure one-round one-boost rule remains enforced.");
 
         var totalStreetResetViolations = entries.Sum(e => Mathf.Max(0, e.Summary.StreetResetViolationTotal));
         if (totalStreetResetViolations > 0)
-        {
             result.Add(
-                $"streetResetViolationTotal={totalStreetResetViolations}: check street-start reset ordering (clear tags/momentum before anti-snowball grants).");
-        }
+                       $"streetResetViolationTotal={totalStreetResetViolations}: check street-start reset ordering (clear tags/momentum before anti-snowball grants).");
 
         return result;
     }
@@ -884,9 +850,9 @@ public static class BattleRegressionReportTool
     {
         return mode switch
         {
-            RegressionGateMode.Core => "Core",
+            RegressionGateMode.Core   => "Core",
             RegressionGateMode.Strict => "Strict",
-            _ => "None"
+            _                         => "None"
         };
     }
 
@@ -921,14 +887,14 @@ public static class BattleRegressionReportTool
                                  : summary.DominantLinkageSource;
 
         Debug.Log(
-            $"[RegressionReport] roundCsv={summary.RoundCsvPath}\n" +
-            $"[RegressionReport] sessionCsv={(string.IsNullOrWhiteSpace(summary.SessionCsvPath) ? "n/a" : summary.SessionCsvPath)}\n" +
-            $"[RegressionReport] rounds={summary.RoundCount}, avgTurnActions={summary.AvgTurnActions:F2}, avgLinkage={summary.AvgLinkageCount:F2}, longRound={summary.LongRoundCount}({summary.LongRoundRatePercent:F2}%)\n" +
-            $"[RegressionReport] bigJokerTotal={summary.BigJokerUseTotal}, bigJokerOverLimitRounds={summary.BigJokerOverLimitRoundCount}, streetResetViolation={summary.StreetResetViolationTotal}\n" +
-            $"[RegressionReport] dominantLinkage={dominantSource}:{summary.DominantLinkageWeight} ({summary.DominantLinkageRatePercent:F2}%), totalLinkageWeight={summary.TotalLinkageSourceWeight}\n" +
-            $"[RegressionReport] aiLevels={aiSummary}\n" +
-            $"[RegressionReport] topLinkageSources={topLinkageSummary}\n" +
-            $"[RegressionReport] topFailures={topFailureSummary}");
+                  $"[RegressionReport] roundCsv={summary.RoundCsvPath}\n" +
+                  $"[RegressionReport] sessionCsv={(string.IsNullOrWhiteSpace(summary.SessionCsvPath) ? "n/a" : summary.SessionCsvPath)}\n" +
+                  $"[RegressionReport] rounds={summary.RoundCount}, avgTurnActions={summary.AvgTurnActions:F2}, avgLinkage={summary.AvgLinkageCount:F2}, longRound={summary.LongRoundCount}({summary.LongRoundRatePercent:F2}%)\n" +
+                  $"[RegressionReport] bigJokerTotal={summary.BigJokerUseTotal}, bigJokerOverLimitRounds={summary.BigJokerOverLimitRoundCount}, streetResetViolation={summary.StreetResetViolationTotal}\n" +
+                  $"[RegressionReport] dominantLinkage={dominantSource}:{summary.DominantLinkageWeight} ({summary.DominantLinkageRatePercent:F2}%), totalLinkageWeight={summary.TotalLinkageSourceWeight}\n" +
+                  $"[RegressionReport] aiLevels={aiSummary}\n" +
+                  $"[RegressionReport] topLinkageSources={topLinkageSummary}\n" +
+                  $"[RegressionReport] topFailures={topFailureSummary}");
     }
 
     private static string GetValue(IReadOnlyDictionary<string, string> row, string key)
@@ -946,49 +912,56 @@ public static class BattleRegressionReportTool
         return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : 0;
     }
 
+    private enum RegressionGateMode
+    {
+        None,
+        Core,
+        Strict
+    }
+
     private sealed class RegressionSummary
     {
-        public string RoundCsvPath { get; set; }
-        public string SessionCsvPath { get; set; }
-        public int RoundCount { get; set; }
-        public float AvgLinkageCount { get; set; }
-        public float AvgTurnActions { get; set; }
-        public int LongRoundCount { get; set; }
-        public float LongRoundRatePercent { get; set; }
-        public int BigJokerUseTotal { get; set; }
-        public int BigJokerOverLimitRoundCount { get; set; }
-        public int StreetResetViolationTotal { get; set; }
-        public string DominantLinkageSource { get; set; }
-        public int DominantLinkageWeight { get; set; }
-        public float DominantLinkageRatePercent { get; set; }
-        public int TotalLinkageSourceWeight { get; set; }
-        public string TopFailureReason { get; set; }
-        public int TopFailureCount { get; set; }
-        public Dictionary<string, int> AiLevelCounter { get; set; }
-        public Dictionary<string, int> LinkageSourceCounter { get; set; }
-        public Dictionary<string, int> FailureReasonCounter { get; set; }
+        public string                  RoundCsvPath                { get; set; }
+        public string                  SessionCsvPath              { get; set; }
+        public int                     RoundCount                  { get; set; }
+        public float                   AvgLinkageCount             { get; set; }
+        public float                   AvgTurnActions              { get; set; }
+        public int                     LongRoundCount              { get; set; }
+        public float                   LongRoundRatePercent        { get; set; }
+        public int                     BigJokerUseTotal            { get; set; }
+        public int                     BigJokerOverLimitRoundCount { get; set; }
+        public int                     StreetResetViolationTotal   { get; set; }
+        public string                  DominantLinkageSource       { get; set; }
+        public int                     DominantLinkageWeight       { get; set; }
+        public float                   DominantLinkageRatePercent  { get; set; }
+        public int                     TotalLinkageSourceWeight    { get; set; }
+        public string                  TopFailureReason            { get; set; }
+        public int                     TopFailureCount             { get; set; }
+        public Dictionary<string, int> AiLevelCounter              { get; set; }
+        public Dictionary<string, int> LinkageSourceCounter        { get; set; }
+        public Dictionary<string, int> FailureReasonCounter        { get; set; }
     }
 
     private sealed class RegressionMatrixEntry
     {
-        public string Label { get; set; }
-        public RegressionSummary Summary { get; set; }
-        public bool GatePassed { get; set; }
-        public List<string> FailReasons { get; set; }
+        public string            Label       { get; set; }
+        public RegressionSummary Summary     { get; set; }
+        public bool              GatePassed  { get; set; }
+        public List<string>      FailReasons { get; set; }
     }
 
     private sealed class AiTuningTarget
     {
-        public string Label { get; }
-        public GameOperation.AIProfileTuning Profile { get; }
-        public float Scale { get; }
-
         public AiTuningTarget(string label, GameOperation.AIProfileTuning profile, float scale)
         {
-            Label = label;
+            Label   = label;
             Profile = profile;
-            Scale = scale;
+            Scale   = scale;
         }
+
+        public string                        Label   { get; }
+        public GameOperation.AIProfileTuning Profile { get; }
+        public float                         Scale   { get; }
     }
 }
 #endif

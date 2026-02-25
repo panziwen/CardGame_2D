@@ -5,13 +5,13 @@ using UnityEngine.UI;
 
 public static class UIRuntimeTheme
 {
-    public static readonly Color OverlayColor = new(0f, 0f, 0f, 0.62f);
-    public static readonly Color PanelColor = new(0.08f, 0.11f, 0.16f, 0.96f);
+    public static readonly Color OverlayColor       = new(0f, 0f, 0f, 0.62f);
+    public static readonly Color PanelColor         = new(0.08f, 0.11f, 0.16f, 0.96f);
     public static readonly Color ButtonPrimaryColor = new(0.24f, 0.36f, 0.50f, 0.92f);
     public static readonly Color ButtonSuccessColor = new(0.24f, 0.40f, 0.34f, 0.92f);
     public static readonly Color ButtonNeutralColor = new(0.24f, 0.24f, 0.24f, 0.92f);
-    public static readonly Color ButtonDangerColor = new(0.44f, 0.24f, 0.24f, 0.92f);
-    public static readonly Color TextColor = new(0.96f, 0.96f, 0.96f, 1f);
+    public static readonly Color ButtonDangerColor  = new(0.44f, 0.24f, 0.24f, 0.92f);
+    public static readonly Color TextColor          = new(0.96f, 0.96f, 0.96f, 1f);
 
     private static readonly string[] BackdropKeys =
     {
@@ -56,7 +56,7 @@ public static class UIRuntimeTheme
         if (image == null) return;
         if (clearLegacyBackgroundSprites)
             ClearSprite(image);
-        image.color = PanelColor;
+        image.color         = PanelColor;
         image.raycastTarget = false;
     }
 
@@ -69,7 +69,7 @@ public static class UIRuntimeTheme
             if (titleBtn == null) continue;
 
             var buttonImage = ResolveButtonImage(titleBtn);
-            var hasLabel = titleBtn.Text != null && !string.IsNullOrWhiteSpace(titleBtn.Text.text);
+            var hasLabel    = titleBtn.Text != null && !string.IsNullOrWhiteSpace(titleBtn.Text.text);
             if (buttonImage != null && hasLabel)
             {
                 if (clearLegacyBackgroundSprites)
@@ -86,12 +86,12 @@ public static class UIRuntimeTheme
                     titleBtn.self.targetGraphic = buttonImage;
 
                 var colors = titleBtn.self.colors;
-                colors.normalColor = Color.white;
-                colors.highlightedColor = new Color(1f, 1f, 1f, 0.94f);
-                colors.pressedColor = new Color(0.84f, 0.84f, 0.84f, 0.92f);
-                colors.selectedColor = colors.highlightedColor;
-                colors.disabledColor = new Color(0.60f, 0.60f, 0.60f, 0.62f);
-                titleBtn.self.colors = colors;
+                colors.normalColor      = Color.white;
+                colors.highlightedColor = new Color(1f,    1f,    1f,    0.94f);
+                colors.pressedColor     = new Color(0.84f, 0.84f, 0.84f, 0.92f);
+                colors.selectedColor    = colors.highlightedColor;
+                colors.disabledColor    = new Color(0.60f, 0.60f, 0.60f, 0.62f);
+                titleBtn.self.colors    = colors;
             }
         }
     }
@@ -106,9 +106,9 @@ public static class UIRuntimeTheme
             if (IsButtonGraphic(image)) continue;
             if (ShouldPreserveSprite(image)) continue;
 
-            var key = GetObjectKey(image.gameObject);
+            var key        = GetObjectKey(image.gameObject);
             var isBackdrop = ContainsAny(key, BackdropKeys);
-            var isPanel = image.transform == panelRoot || ContainsAny(key, PanelKeys);
+            var isPanel    = image.transform == panelRoot || ContainsAny(key, PanelKeys);
 
             if (clearLegacyBackgroundSprites && (isBackdrop || isPanel))
                 ClearSprite(image);
@@ -154,18 +154,18 @@ public static class UIRuntimeTheme
 
     private static bool ShouldPreserveSprite(Image image)
     {
-        if (image == null) return true;
+        if (image      == null) return true;
         if (image.type == Image.Type.Filled) return true;
 
         var tr = image.transform;
         if (IsStartPanelBg(image, tr)) return true;
-        if (tr.GetComponentInParent<CharacterIcon>(true) != null) return true;
-        if (tr.GetComponentInParent<CharacterSelectBtn>(true) != null) return true;
+        if (tr.GetComponentInParent<CharacterIcon>(true)        != null) return true;
+        if (tr.GetComponentInParent<CharacterSelectBtn>(true)   != null) return true;
         if (tr.GetComponentInParent<CharacterTableParent>(true) != null) return true;
-        if (tr.GetComponentInParent<DiceBtn>(true) != null) return true;
-        if (tr.GetComponentInParent<CardParent>(true) != null) return true;
-        if (tr.GetComponentInParent<CardBox>(true) != null) return true;
-        if (tr.GetComponentInParent<CardCell>(true) != null) return true;
+        if (tr.GetComponentInParent<DiceBtn>(true)              != null) return true;
+        if (tr.GetComponentInParent<CardParent>(true)           != null) return true;
+        if (tr.GetComponentInParent<CardBox>(true)              != null) return true;
+        if (tr.GetComponentInParent<CardCell>(true)             != null) return true;
         var key = GetObjectKey(image.gameObject);
         return ContainsAny(key, PreserveSpriteKeys);
     }
@@ -193,9 +193,9 @@ public static class UIRuntimeTheme
     private static void ClearSprite(Image image)
     {
         if (image == null) return;
-        image.sprite = null;
+        image.sprite         = null;
         image.overrideSprite = null;
-        image.type = Image.Type.Simple;
+        image.type           = Image.Type.Simple;
         image.preserveAspect = false;
     }
 

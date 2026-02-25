@@ -1,4 +1,6 @@
-﻿public class MagicCard : Skill
+﻿using UnityEngine;
+
+public class MagicCard : Skill
 {
     protected override void OnInit()
     {
@@ -11,7 +13,7 @@
         // 检查沉默状态
         if (Owner != null && Owner.Attribute != null && Owner.Attribute.IsSilenced)
         {
-            UnityEngine.Debug.Log($"{Owner.CharacterName} 已被沉默，无法使用魔法卡");
+            Debug.Log($"{Owner.CharacterName} 已被沉默，无法使用魔法卡");
             Unload();
             return;
         }

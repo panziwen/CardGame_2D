@@ -6,48 +6,35 @@ using UnityEngine.UI;
 
 public sealed class UiReadabilityProbe : MonoBehaviour
 {
-    private enum ProbeTriggerSource
-    {
-        Startup,
-        Hotkey,
-        Manual
-    }
+    [Header("Trigger")] [SerializeField] private KeyCode triggerHotkey = KeyCode.F9;
 
-    private struct TrackedText
-    {
-        public RectTransform Rect;
-        public string        Name;
-        public Camera        Camera;
-    }
+    [SerializeField] private bool runOnStart;
 
-    [Header("Trigger")]
-    [SerializeField] private KeyCode triggerHotkey = KeyCode.F9;
-    [SerializeField] private bool    runOnStart;
+    [Header("Safety")] [SerializeField] private bool requireGameManagerDebugMode = true;
 
-    [Header("Safety")]
-    [SerializeField] private bool requireGameManagerDebugMode = true;
     [SerializeField] private bool allowManualTriggerWithoutDebug;
     [SerializeField] private bool logBlockedTrigger = true;
 
-    [Header("Resolutions")]
-    [SerializeField] private Vector2Int[] testResolutions =
+    [Header("Resolutions")] [SerializeField]
+    private Vector2Int[] testResolutions =
     {
         new(1920, 1080),
         new(1600, 900),
-        new(1280, 720),
+        new(1280, 720)
     };
 
-    [Header("Sampling")]
-    [SerializeField, Min(0.01f)] private float settleDelaySeconds = 0.12f;
-    [SerializeField, Min(1)]     private int   overlapSampleFrames = 24;
-    [SerializeField, Min(1)]     private int   maxDetailEntries = 12;
-    [SerializeField]             private bool  includeInactiveText;
-    [SerializeField]             private bool  includeWorldSpaceCanvasText;
-    [SerializeField, Min(0f)]    private float offscreenPaddingPixels = 4f;
+    [Header("Sampling")] [SerializeField] [Min(0.01f)]
+    private float settleDelaySeconds = 0.12f;
+
+    [SerializeField] [Min(1)]  private int   overlapSampleFrames = 24;
+    [SerializeField] [Min(1)]  private int   maxDetailEntries    = 12;
+    [SerializeField]           private bool  includeInactiveText;
+    [SerializeField]           private bool  includeWorldSpaceCanvasText;
+    [SerializeField] [Min(0f)] private float offscreenPaddingPixels = 4f;
 
     private readonly Vector3[] worldCorners4 = new Vector3[4];
     private readonly Vector3[] worldCorners8 = new Vector3[8];
-    private Coroutine          running;
+    private          Coroutine running;
 
     private void Start()
     {
@@ -125,7 +112,7 @@ public sealed class UiReadabilityProbe : MonoBehaviour
             Canvas.ForceUpdateCanvases();
 
             var trackedTexts = CollectTrackedTexts();
-            var offscreen = CollectOffscreen(trackedTexts);
+            var offscreen    = CollectOffscreen(trackedTexts);
 
             var overlapRatio = 0f;
             if (overlapSampleFrames > 0)
@@ -141,8 +128,8 @@ public sealed class UiReadabilityProbe : MonoBehaviour
             }
 
             Debug.Log(
-                $"[UiReadabilityProbe] {res.x}x{res.y} texts={trackedTexts.Count}, offscreen={offscreen.Count}, " +
-                $"fxOverlapFrames={overlapRatio * 100f:0}%.");
+                      $"[UiReadabilityProbe] {res.x}x{res.y} texts={trackedTexts.Count}, offscreen={offscreen.Count}, " +
+                      $"fxOverlapFrames={overlapRatio * 100f:0}%.");
 
             if (offscreen.Count > 0)
             {
@@ -177,14 +164,14 @@ public sealed class UiReadabilityProbe : MonoBehaviour
 
     private List<TrackedText> CollectTrackedTexts()
     {
-        var list = new List<TrackedText>(128);
+        var list         = new List<TrackedText>(128);
         var inactiveMode = includeInactiveText ? FindObjectsInactive.Include : FindObjectsInactive.Exclude;
 
-        var tmps = Object.FindObjectsByType<TMP_Text>(inactiveMode, FindObjectsSortMode.None);
+        var tmps = FindObjectsByType<TMP_Text>(inactiveMode, FindObjectsSortMode.None);
         for (var i = 0; i < tmps.Length; i++)
             TryAddText(tmps[i], list);
 
-        var legacy = Object.FindObjectsByType<Text>(inactiveMode, FindObjectsSortMode.None);
+        var legacy = FindObjectsByType<Text>(inactiveMode, FindObjectsSortMode.None);
         for (var i = 0; i < legacy.Length; i++)
             TryAddText(legacy[i], list);
 
@@ -203,15 +190,15 @@ public sealed class UiReadabilityProbe : MonoBehaviour
         if (!includeWorldSpaceCanvasText && IsInWorldSpaceCanvasHierarchy(graphic.transform)) return;
 
         var cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay
-            ? null
-            : canvas.worldCamera != null
-                ? canvas.worldCamera
-                : Camera.main;
+                      ? null
+                      : canvas.worldCamera != null
+                          ? canvas.worldCamera
+                          : Camera.main;
 
         list.Add(new TrackedText
         {
-            Rect = rect,
-            Name = BuildHierarchyPath(rect),
+            Rect   = rect,
+            Name   = BuildHierarchyPath(rect),
             Camera = cam
         });
     }
@@ -235,10 +222,8 @@ public sealed class UiReadabilityProbe : MonoBehaviour
     {
         var result = new List<string>(32);
         for (var i = 0; i < texts.Count; i++)
-        {
             if (IsRectOffscreen(texts[i]))
                 result.Add(texts[i].Name);
-        }
 
         return result;
     }
@@ -267,7 +252,8 @@ public sealed class UiReadabilityProbe : MonoBehaviour
     {
         if (texts.Count == 0) return 0;
 
-        var renderers = Object.FindObjectsByType<ParticleSystemRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        var renderers =
+            FindObjectsByType<ParticleSystemRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         if (renderers == null || renderers.Length == 0) return 0;
 
         var textRects = new Rect[texts.Count];
@@ -334,8 +320,8 @@ public sealed class UiReadabilityProbe : MonoBehaviour
         for (var i = 0; i < 8; i++)
         {
             var p = cam != null
-                ? RectTransformUtility.WorldToScreenPoint(cam, worldCorners8[i])
-                : RectTransformUtility.WorldToScreenPoint(null, worldCorners8[i]);
+                        ? RectTransformUtility.WorldToScreenPoint(cam,  worldCorners8[i])
+                        : RectTransformUtility.WorldToScreenPoint(null, worldCorners8[i]);
             min = Vector2.Min(min, p);
             max = Vector2.Max(max, p);
         }
@@ -348,7 +334,7 @@ public sealed class UiReadabilityProbe : MonoBehaviour
         if (target == null) return "<null>";
 
         var stack = new Stack<string>(8);
-        var cur = target;
+        var cur   = target;
         while (cur != null)
         {
             stack.Push(cur.name);
@@ -356,5 +342,19 @@ public sealed class UiReadabilityProbe : MonoBehaviour
         }
 
         return string.Join("/", stack);
+    }
+
+    private enum ProbeTriggerSource
+    {
+        Startup,
+        Hotkey,
+        Manual
+    }
+
+    private struct TrackedText
+    {
+        public RectTransform Rect;
+        public string        Name;
+        public Camera        Camera;
     }
 }

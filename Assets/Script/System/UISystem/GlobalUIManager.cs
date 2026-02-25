@@ -28,13 +28,34 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField]  private TMP_Text            metaCurrencyHudText;
     [HideInInspector] public  AllGameUseDataSet   allGameUseDataSet;
     [HideInInspector] public  GameOperation       gameOperation;
-    public                    SceneFlowController SceneFlow;
     private                   bool                _isTearingDown;
     private                   int                 _lastMetaHudRp    = int.MinValue;
-    private                   int                 _lastMetaHudToken = int.MinValue;
     private                   AppScene            _lastMetaHudScene = (AppScene)(-1);
+    private                   int                 _lastMetaHudToken = int.MinValue;
     private                   bool                _loggedMissingMetaHudBindings;
+    public                    SceneFlowController SceneFlow;
     protected override        bool                ShouldUseDontDestroyOnLoad => true;
+
+    private void Update()
+    {
+        if (_isTearingDown || !Application.isPlaying) return;
+
+        RefreshMetaCurrencyHud();
+        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        HandleEscapeShortcut();
+    }
+
+    protected override void OnDestroy()
+    {
+        _isTearingDown = true;
+        base.OnDestroy();
+    }
+
+    protected override void OnApplicationQuit()
+    {
+        _isTearingDown = true;
+        base.OnApplicationQuit();
+    }
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet, GameOperation _gameOperation)
     {
@@ -42,7 +63,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         allGameUseDataSet = _allGameUseDataSet;
         gameOperation     = _gameOperation;
         EnsureBindings();
-        RefreshMetaCurrencyHud(force: true);
+        RefreshMetaCurrencyHud(true);
         DontDestroyOnLoad(gameObject);
     }
 
@@ -106,7 +127,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 break;
         }
 
-        RefreshMetaCurrencyHud(force: true);
+        RefreshMetaCurrencyHud(true);
 
         // 隐藏过渡面板
         // transition.HideInstant();
@@ -187,16 +208,12 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         if (_isTearingDown) return;
 
         if (allGameUseDataSet == null)
-        {
             if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
                 allGameUseDataSet = manager.allGameUseDataSet;
-        }
 
         if (gameOperation == null)
-        {
             if (GameManager.TryGetExisting(out var manager) && manager != null && manager.gameOperation != null)
                 gameOperation = manager.gameOperation;
-        }
     }
 
     public MagicJokerPanel EnsureMagicJokerPanelRuntime()
@@ -239,8 +256,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
             if (startSettingsPanel != null) return startSettingsPanel;
         }
 
-        var candidates = UnityEngine.Object.FindObjectsByType<StartSettingsPanel>(FindObjectsInactive.Include,
-                 FindObjectsSortMode.None);
+        var candidates = FindObjectsByType<StartSettingsPanel>(FindObjectsInactive.Include,
+                                                               FindObjectsSortMode.None);
         for (var i = 0; i < candidates.Length; i++)
         {
             var candidate = candidates[i];
@@ -256,27 +273,6 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         if (startSettingsPanel == null)
             Debug.LogWarning("[GlobalUIManager] StartSettingsPanel is missing in current UI hierarchy.");
         return startSettingsPanel;
-    }
-
-    protected override void OnApplicationQuit()
-    {
-        _isTearingDown = true;
-        base.OnApplicationQuit();
-    }
-
-    protected override void OnDestroy()
-    {
-        _isTearingDown = true;
-        base.OnDestroy();
-    }
-
-    private void Update()
-    {
-        if (_isTearingDown || !Application.isPlaying) return;
-
-        RefreshMetaCurrencyHud();
-        if (!Input.GetKeyDown(KeyCode.Escape)) return;
-        HandleEscapeShortcut();
     }
 
     private void HandleEscapeShortcut()

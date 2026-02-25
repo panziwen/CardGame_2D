@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -11,33 +12,33 @@ public static class SaveContinueValidationTool
         var failures = new List<string>();
 
         var valid = BuildBaselineSnapshot();
-        AssertCase("valid_baseline", valid, shouldPass: true, failures: failures);
+        AssertCase("valid_baseline", valid, true, failures);
 
         var oldVersion = BuildLegacyStyleSnapshot();
-        AssertCase("valid_legacy_snapshot_migrates", oldVersion, shouldPass: true, failures: failures);
+        AssertCase("valid_legacy_snapshot_migrates", oldVersion, true, failures);
         AssertPostValidationShape("legacy_snapshot_shape", oldVersion, failures);
 
         var noChallenge = BuildBaselineSnapshot();
         noChallenge.WorldProgress.HasActiveChallenge = false;
-        AssertCase("invalid_no_challenge", noChallenge, shouldPass: false, failures: failures);
+        AssertCase("invalid_no_challenge", noChallenge, false, failures);
 
         var negativeChip = BuildBaselineSnapshot();
         negativeChip.PlayerSaveData.Chips = -1;
-        AssertCase("invalid_negative_chip", negativeChip, shouldPass: false, failures: failures);
+        AssertCase("invalid_negative_chip", negativeChip, false, failures);
 
         var betExceedsContrib = BuildBaselineSnapshot();
-        betExceedsContrib.PlayerSaveData.CurrentBet = 30;
+        betExceedsContrib.PlayerSaveData.CurrentBet        = 30;
         betExceedsContrib.PlayerSaveData.RoundContribution = 20;
-        AssertCase("invalid_bet_exceeds_contrib", betExceedsContrib, shouldPass: false, failures: failures);
+        AssertCase("invalid_bet_exceeds_contrib", betExceedsContrib, false, failures);
 
         var missingNpcTarget = BuildBaselineSnapshot();
-        missingNpcTarget.WorldProgress.CurrentNpcCID = string.Empty;
+        missingNpcTarget.WorldProgress.CurrentNpcCID  = string.Empty;
         missingNpcTarget.WorldProgress.CurrentNpcName = string.Empty;
-        AssertCase("invalid_missing_npc_target", missingNpcTarget, shouldPass: false, failures: failures);
+        AssertCase("invalid_missing_npc_target", missingNpcTarget, false, failures);
 
         var missingFields = BuildSnapshotWithMissingFields();
         AssertNoThrow("missing_fields_should_not_throw", missingFields, failures);
-        AssertCase("invalid_missing_fields", missingFields, shouldPass: false, failures: failures);
+        AssertCase("invalid_missing_fields", missingFields, false, failures);
 
         if (failures.Count == 0)
         {
@@ -53,38 +54,38 @@ public static class SaveContinueValidationTool
         var snapshot = new SaveSystemClass.SaveSnapshot();
         snapshot.EnsureValid();
 
-        snapshot.PlayerSaveData.CID = "player_case";
-        snapshot.PlayerSaveData.CharacterName = "PlayerCase";
-        snapshot.PlayerSaveData.Chips = 1000;
-        snapshot.PlayerSaveData.CurrentBet = 10;
+        snapshot.PlayerSaveData.CID               = "player_case";
+        snapshot.PlayerSaveData.CharacterName     = "PlayerCase";
+        snapshot.PlayerSaveData.Chips             = 1000;
+        snapshot.PlayerSaveData.CurrentBet        = 10;
         snapshot.PlayerSaveData.RoundContribution = 10;
 
-        snapshot.NpcSaveData.CID = "npc_case";
-        snapshot.NpcSaveData.CharacterName = "NpcCase";
-        snapshot.NpcSaveData.Chips = 1000;
-        snapshot.NpcSaveData.CurrentBet = 10;
+        snapshot.NpcSaveData.CID               = "npc_case";
+        snapshot.NpcSaveData.CharacterName     = "NpcCase";
+        snapshot.NpcSaveData.Chips             = 1000;
+        snapshot.NpcSaveData.CurrentBet        = 10;
         snapshot.NpcSaveData.RoundContribution = 10;
 
-        snapshot.CurGameSaveData.BigBlind = 20;
-        snapshot.CurGameSaveData.SmallBlind = 10;
-        snapshot.CurGameSaveData.MainPot = 20;
-        snapshot.CurGameSaveData.CurrentBet = 10;
-        snapshot.CurGameSaveData.LastBet = 10;
+        snapshot.CurGameSaveData.BigBlind      = 20;
+        snapshot.CurGameSaveData.SmallBlind    = 10;
+        snapshot.CurGameSaveData.MainPot       = 20;
+        snapshot.CurGameSaveData.CurrentBet    = 10;
+        snapshot.CurGameSaveData.LastBet       = 10;
         snapshot.CurGameSaveData.LastRaiseSize = 20;
         snapshot.CurGameSaveData.PublicCard.Clear();
         snapshot.CurGameSaveData.PublicDicePool.Clear();
         snapshot.CurGameSaveData.SidePot.Clear();
         snapshot.CurGameSaveData.SidePot["PlayerCase"] = 0;
-        snapshot.CurGameSaveData.SidePot["NpcCase"] = 0;
+        snapshot.CurGameSaveData.SidePot["NpcCase"]    = 0;
 
         snapshot.WorldProgress.HasActiveChallenge = true;
-        snapshot.WorldProgress.CurrentNpcCID = "npc_case";
-        snapshot.WorldProgress.CurrentNpcName = "NpcCase";
+        snapshot.WorldProgress.CurrentNpcCID      = "npc_case";
+        snapshot.WorldProgress.CurrentNpcName     = "NpcCase";
 
         return snapshot;
     }
 
-    private static void AssertCase(string caseName, SaveSystemClass.SaveSnapshot snapshot, bool shouldPass,
+    private static void AssertCase(string       caseName, SaveSystemClass.SaveSnapshot snapshot, bool shouldPass,
                                    List<string> failures)
     {
         var passed = SaveSystemSever.ValidateContinueSnapshot(snapshot, out var reason);
@@ -98,21 +99,22 @@ public static class SaveContinueValidationTool
         var snapshot = BuildBaselineSnapshot();
 
         // Simulate an old save that predates linkage and robust round fields.
-        snapshot.Version = 1;
-        snapshot.PlayerSaveData.Momentum = -3;
+        snapshot.Version                          = 1;
+        snapshot.PlayerSaveData.Momentum          = -3;
         snapshot.PlayerSaveData.RoundMomentumGain = -1;
-        snapshot.PlayerSaveData.LinkageTags = null;
+        snapshot.PlayerSaveData.LinkageTags       = null;
 
-        snapshot.NpcSaveData.Momentum = 999;
+        snapshot.NpcSaveData.Momentum          = 999;
         snapshot.NpcSaveData.RoundMomentumGain = -9;
-        snapshot.NpcSaveData.LinkageTags = new List<LinkageTagType> { LinkageTagType.None, LinkageTagType.Chaos, LinkageTagType.Chaos };
+        snapshot.NpcSaveData.LinkageTags = new List<LinkageTagType>
+            { LinkageTagType.None, LinkageTagType.Chaos, LinkageTagType.Chaos };
 
-        snapshot.CurGameSaveData.LastRaiseSize = 0;
-        snapshot.CurGameSaveData.LastBet = 100;
-        snapshot.CurGameSaveData.CurrentBet = 40;
-        snapshot.CurGameSaveData.SidePot = null;
-        snapshot.CurGameSaveData.SavedGameState = GameState.DealFlop;
-        snapshot.CurGameSaveData.SavedTurnPhase = TurnPhaseExternal.None;
+        snapshot.CurGameSaveData.LastRaiseSize      = 0;
+        snapshot.CurGameSaveData.LastBet            = 100;
+        snapshot.CurGameSaveData.CurrentBet         = 40;
+        snapshot.CurGameSaveData.SidePot            = null;
+        snapshot.CurGameSaveData.SavedGameState     = GameState.DealFlop;
+        snapshot.CurGameSaveData.SavedTurnPhase     = TurnPhaseExternal.None;
         snapshot.CurGameSaveData.SavedTurnActorRole = null;
 
         return snapshot;
@@ -122,18 +124,18 @@ public static class SaveContinueValidationTool
     {
         var snapshot = new SaveSystemClass.SaveSnapshot
         {
-            Version = SaveSystemClass.SaveSnapshot.CurrentVersion,
+            Version         = SaveSystemClass.SaveSnapshot.CurrentVersion,
             CurGameSaveData = null,
-            PlayerSaveData = null,
-            NpcSaveData = null,
+            PlayerSaveData  = null,
+            NpcSaveData     = null,
             WorldProgress = new SaveSystemClass.WorldProgressSaveData
             {
                 HasActiveChallenge = true,
-                CurrentNpcCID = "npc_case",
-                CurrentNpcName = "NpcCase"
+                CurrentNpcCID      = "npc_case",
+                CurrentNpcName     = "NpcCase"
             },
             MetaProgress = null,
-            GameSetting = null
+            GameSetting  = null
         };
         return snapshot;
     }
@@ -144,13 +146,14 @@ public static class SaveContinueValidationTool
         {
             SaveSystemSever.ValidateContinueSnapshot(snapshot, out _);
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
             failures.Add($"{caseName}: threw exception={e.GetType().Name}, message={e.Message}");
         }
     }
 
-    private static void AssertPostValidationShape(string caseName, SaveSystemClass.SaveSnapshot snapshot, List<string> failures)
+    private static void AssertPostValidationShape(string       caseName, SaveSystemClass.SaveSnapshot snapshot,
+                                                  List<string> failures)
     {
         if (!SaveSystemSever.ValidateContinueSnapshot(snapshot, out var reason))
         {

@@ -1,11 +1,10 @@
 using TMPro;
-using UnityEngine.Serialization;
 
 public class DiceBtn : TitleBtn
 {
+    public  TMP_Text      diceType;
     private DiceAttribute _dice;
     private DicePanel     _dicePanel;
-    public  TMP_Text      diceType;
 
     public void Init(DiceAttribute dice, DicePanel dicePanel)
     {

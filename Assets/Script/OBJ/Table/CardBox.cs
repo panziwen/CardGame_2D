@@ -1,5 +1,4 @@
-﻿using NPOI.OpenXmlFormats.Wordprocessing;
-using Sirenix.OdinInspector;
+﻿using Sirenix.OdinInspector;
 using UnityEngine;
 
 public class CardBox : OBJ

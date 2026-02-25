@@ -12,7 +12,7 @@ public class InGameSettingsPanel : BaseUI
     [SerializeField]                    private TMP_Text      summaryText;
 
     [Header("Top Tabs")] [SerializeField] private TitleBtn resumeBtn; // Reused as "Game Settings" tab
-    [SerializeField]                     private TitleBtn saveBtn;     // Reused as "System Settings" tab
+    [SerializeField]                      private TitleBtn saveBtn;   // Reused as "System Settings" tab
 
     [Header("Game Settings Actions")] [SerializeField]
     private TitleBtn autoSaveBtn; // Reused as "resume game"
@@ -22,20 +22,34 @@ public class InGameSettingsPanel : BaseUI
 
     [Header("System Settings Page")] [SerializeField]
     private StartSettingsPanel systemSettingsPanel;
+
     [SerializeField] private bool selectDefaultTabOnShow = true;
+    [SerializeField] private bool showSummaryInGamePage;
 
     private bool   _bound;
+    private string _lastAction = "Ready.";
     private bool   _loggedMissingBindings;
     private bool   _showingSystemPage;
-    [SerializeField] private bool showSummaryInGamePage;
-    private bool   _windowStyleCached;
     private bool   _windowImageEnabled;
     private bool   _windowRaycastTarget;
-    private string _lastAction = "Ready.";
+    private bool   _windowStyleCached;
 
     private void Awake()
     {
         Hide();
+    }
+
+    private void Update()
+    {
+        if (!isActiveAndEnabled || !_showingSystemPage) return;
+
+        if (systemSettingsPanel != null && systemSettingsPanel.IsOpen) return;
+        ShowGameMenuPage();
+    }
+
+    private void OnDestroy()
+    {
+        UnbindButtons();
     }
 
     public override void Hide()
@@ -87,7 +101,7 @@ public class InGameSettingsPanel : BaseUI
             var phase = DataStream.I                   != null ? DataStream.I.CurrentTurnPhase.ToString() : "-";
             var actor = DataStream.I?.CurrentTurnActor != null ? DataStream.I.CurrentTurnActor.CharacterName : "-";
 
-            summaryText.text = $"State: {state} | Phase: {phase} | Actor: {actor} | {_lastAction}";
+            summaryText.text          = $"State: {state} | Phase: {phase} | Actor: {actor} | {_lastAction}";
             summaryText.raycastTarget = false;
             summaryText.gameObject.SetActive(showSummaryInGamePage && !_showingSystemPage);
         }
@@ -100,26 +114,16 @@ public class InGameSettingsPanel : BaseUI
         return true;
     }
 
-    private void OnDestroy()
-    {
-        UnbindButtons();
-    }
-
-    private void Update()
-    {
-        if (!isActiveAndEnabled || !_showingSystemPage) return;
-
-        if (systemSettingsPanel != null && systemSettingsPanel.IsOpen) return;
-        ShowGameMenuPage();
-    }
-
     private void OnResumeClicked()
     {
         _lastAction = "Resume.";
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
     }
 
-    private void OnOpenGameSettingsClicked() => ShowGameMenuPage();
+    private void OnOpenGameSettingsClicked()
+    {
+        ShowGameMenuPage();
+    }
 
     private void OnOpenSystemClicked()
     {
@@ -129,8 +133,8 @@ public class InGameSettingsPanel : BaseUI
     private void OnExitWorldClicked()
     {
         _lastAction = "Return to world.";
-        SaveSystemSever.I?.AbandonActiveChallenge("settings_exit_to_world", saveImmediately: false);
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.AbandonActiveChallenge("settings_exit_to_world", false);
+        SaveSystemSever.I?.Save(true);
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         GlobalEventCenter?.DS_BackToWorld?.Invoke();
         GlobalUIManager?.SceneFlow?.LoadScene(AppScene.World);
@@ -139,8 +143,8 @@ public class InGameSettingsPanel : BaseUI
     private void OnExitTitleClicked()
     {
         _lastAction = "Return to title.";
-        SaveSystemSever.I?.AbandonActiveChallenge("settings_exit_to_title", saveImmediately: false);
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.AbandonActiveChallenge("settings_exit_to_title", false);
+        SaveSystemSever.I?.Save(true);
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         GlobalEventCenter?.DS_BackToWorld?.Invoke();
         DataStream.I?.EndResumeFromSave();

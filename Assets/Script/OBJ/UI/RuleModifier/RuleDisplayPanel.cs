@@ -1,15 +1,15 @@
-using UnityEngine;
-using System.Collections.Generic;
 using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
 
 public class RuleDisplayPanel : MonoBehaviour
 {
     [SerializeField] private GameObject panelRoot;
     [SerializeField] private RuleCardUI ruleCardPrefab;
-    [SerializeField] private Transform cardContainer;
-    [SerializeField] private float autoHideTime = 3f;
+    [SerializeField] private Transform  cardContainer;
+    [SerializeField] private float      autoHideTime = 3f;
 
-    private List<RuleCardUI> _spawnedCards = new List<RuleCardUI>();
+    private readonly List<RuleCardUI> _spawnedCards = new();
 
     private void OnEnable()
     {
@@ -18,20 +18,15 @@ public class RuleDisplayPanel : MonoBehaviour
             DataStream.I.EventCenter.RulesChanged.RemoveListener(OnRulesChanged);
             DataStream.I.EventCenter.RulesChanged.AddListener(OnRulesChanged);
         }
-        
+
         // 第一次打开如果已经有规则则刷新
-        if (RuleModifierManager.I != null && RuleModifierManager.I.ActiveRules.Count > 0)
-        {
-            RefreshUI();
-        }
+        if (RuleModifierManager.I != null && RuleModifierManager.I.ActiveRules.Count > 0) RefreshUI();
     }
 
     private void OnDisable()
     {
         if (DataStream.I != null && DataStream.I.EventCenter != null)
-        {
             DataStream.I.EventCenter.RulesChanged.RemoveListener(OnRulesChanged);
-        }
     }
 
     private void OnRulesChanged()
@@ -50,9 +45,8 @@ public class RuleDisplayPanel : MonoBehaviour
         if (RuleModifierManager.I == null) return;
 
         foreach (var card in _spawnedCards)
-        {
-            if (card != null) Destroy(card.gameObject);
-        }
+            if (card != null)
+                Destroy(card.gameObject);
         _spawnedCards.Clear();
 
         var rules = RuleModifierManager.I.ActiveRules;

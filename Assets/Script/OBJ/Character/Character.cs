@@ -6,11 +6,13 @@ using UnityEngine;
 
 public class Character : OBJ
 {
-    public  Character           Enemy;
-    private CharacterType       _type = CharacterType.None;
-    public  CharacterAttribute  Attribute;
-    public  CharacterData       Data;
-    public  List<CardAttribute> AllPokers => Attribute.HandCards;
+    public Character Enemy;
+
+    private readonly List<CharacterSkill> _passiveSkills = new();
+    private          CharacterType        _type          = CharacterType.None;
+    public           CharacterAttribute   Attribute;
+    public           CharacterData        Data;
+    public           List<CardAttribute>  AllPokers => Attribute.HandCards;
 
     public bool   IsPlayer      => _type == CharacterType.Player;
     public bool   IsNpc         => _type == CharacterType.Npc;
@@ -29,7 +31,7 @@ public class Character : OBJ
         set => Attribute.HasActed = value;
     }
 
-    public int CurrentBet => Attribute.CurrentBet;
+    public int CurrentBet        => Attribute.CurrentBet;
     public int RoundContribution => Attribute.RoundContribution;
 
     public int WantToBet
@@ -38,12 +40,10 @@ public class Character : OBJ
         set => Attribute.WantToBet = value;
     }
 
-    public int  Chips       => Attribute.Chips;
-    public int  DiceCount   => Attribute.DiceCount;
+    public int  Chips          => Attribute.Chips;
+    public int  DiceCount      => Attribute.DiceCount;
     public int  MagicCardCount => Attribute.MagicCardCount;
-    public bool HasUsedDice => Attribute.HasUsedDice;
-
-    private List<CharacterSkill> _passiveSkills = new();
+    public bool HasUsedDice    => Attribute.HasUsedDice;
 
     public int LastBetAmount
     {
@@ -77,6 +77,18 @@ public class Character : OBJ
         }
     }
 
+    private void OnDestroy()
+    {
+        Attribute?.UnbindListeners();
+        Event.CharacterConnectEnemy.RemoveListener(ConnectEnemy);
+
+        if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
+            ds.EventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+
+        foreach (var skill in _passiveSkills) skill.TriggerEnd();
+        _passiveSkills.Clear();
+    }
+
     public void CharacterInit(CharacterData characterData, GameOperation gameOperation)
     {
         Data = characterData;
@@ -86,14 +98,10 @@ public class Character : OBJ
 
         // 根据角色类型设置默认AI等级
         if (IsBoss)
-        {
             AILevel = AILevel.Boss;
-        }
         else if (IsNpc)
-        {
             // 这里可以根据Data中的某些字段进一步细分，目前默认为Junior
             AILevel = AILevel.Junior;
-        }
 
         DontDestroyOnLoad(gameObject);
         InitPassiveSkills();
@@ -140,30 +148,15 @@ public class Character : OBJ
         Attribute.SetEnemy(Enemy.Attribute);
     }
 
-    private void OnDestroy()
-    {
-        Attribute?.UnbindListeners();
-        Event.CharacterConnectEnemy.RemoveListener(ConnectEnemy);
-
-        if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
-            ds.EventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-
-        foreach (var skill in _passiveSkills)
-        {
-            skill.TriggerEnd();
-        }
-        _passiveSkills.Clear();
-    }
-
     private void OnSkillTrigger(SkillTriggerContext context)
     {
-        if (context == null || _passiveSkills.Count == 0) return;
+        if (context                 == null || _passiveSkills.Count    == 0) return;
         if (context.SourceCharacter != null && context.SourceCharacter != this) return;
 
         foreach (var skill in _passiveSkills)
         {
-            if (CanUseAutoTiming(skill) == false) continue;
-            if (skill == null || ShouldTriggerPassiveSkill(skill, context.Timing) == false) continue;
+            if (!CanUseAutoTiming(skill)) continue;
+            if (skill == null || !ShouldTriggerPassiveSkill(skill, context.Timing)) continue;
 
             var passiveContext = context.Clone();
             passiveContext.SourceType      = SkillSourceType.Passive;
@@ -185,7 +178,7 @@ public class Character : OBJ
 
     private void ConfigurePassiveSkillTiming(CharacterSkill skill, SkillData skillData)
     {
-        if (CanUseAutoTiming(skill) == false) return;
+        if (!CanUseAutoTiming(skill)) return;
         if (skill == null || skill.TriggerTiming != TriggerTiming.None) return;
         skill.ConfigureTiming(GuessPassiveTriggerTiming(skillData));
     }
@@ -199,8 +192,9 @@ public class Character : OBJ
 
     private static TriggerTiming GuessPassiveTriggerTiming(SkillData skillData)
     {
-        var tag = $"{skillData?.f_SkillName} {skillData?.f_SkillType} {skillData?.f_EventType} {skillData?.f_SkillEffect} {skillData?.f_SkillDis}"
-                 .ToLowerInvariant();
+        var tag =
+            $"{skillData?.f_SkillName} {skillData?.f_SkillType} {skillData?.f_EventType} {skillData?.f_SkillEffect} {skillData?.f_SkillDis}"
+                .ToLowerInvariant();
 
         if (ContainsAny(tag, "burn", "烧牌")) return TriggerTiming.OnBurnCard;
         if (ContainsAny(tag, "bet", "raise", "call", "allin", "下注", "加注", "跟注")) return TriggerTiming.OnBettingAction;
@@ -231,10 +225,10 @@ public class Character : OBJ
 
         var normalized = skillDescription.Replace("，", ",")
                                          .Replace("；", ";")
-                                         .Replace("|",  ",");
+                                         .Replace("|", ",");
 
         var skillToken = "Skill:";
-        var idx = normalized.IndexOf(skillToken, StringComparison.OrdinalIgnoreCase);
+        var idx        = normalized.IndexOf(skillToken, StringComparison.OrdinalIgnoreCase);
         if (idx >= 0)
             normalized = normalized.Substring(idx + skillToken.Length);
 
@@ -247,4 +241,3 @@ public class Character : OBJ
         }
     }
 }
-

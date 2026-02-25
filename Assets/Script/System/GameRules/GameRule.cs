@@ -30,7 +30,7 @@ public class GameRule : BaseSystem
 
         // 弃牌优先于牌型比较：一方弃牌则另一方直接赢池。
         var playerFolded = playerAtt.ActionType == ActionType.Fold;
-        var npcFolded    = npcAtt.ActionType == ActionType.Fold;
+        var npcFolded    = npcAtt.ActionType    == ActionType.Fold;
         if (playerFolded ^ npcFolded)
         {
             DataStream.I.CurGameSaveData.ClearPot(playerFolded ? 0 : 1, npcFolded ? 0 : 1);
@@ -59,13 +59,13 @@ public class GameRule : BaseSystem
         {
             Debug.Log("[RuleModifier] Base_HighCardOnly: Ignoring hand types, comparing high card.");
             playerScore = EvaluateHighCardOnly(playerCombination);
-            npcScore = EvaluateHighCardOnly(npcCombination);
+            npcScore    = EvaluateHighCardOnly(npcCombination);
         }
 
         // [RuleModifier] Base_LowWin: 最小牌型获胜
         if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Base_LowWin"))
         {
-            const int MAX_SCORE = 200000000; 
+            const int MAX_SCORE = 200000000;
             playerScore = MAX_SCORE - playerScore;
             npcScore    = MAX_SCORE - npcScore;
         }
@@ -93,7 +93,7 @@ public class GameRule : BaseSystem
         List<(int value, Suits suit)> parsedCards = new();
         foreach (var c in allCards)
         {
-            var val = c.number;
+            var val           = c.number;
             if (val == 1) val = 14; // 将 A 统一为 14
             parsedCards.Add((val, c.suit));
         }
@@ -114,16 +114,13 @@ public class GameRule : BaseSystem
     private int EvaluateHighCardOnly(List<(Suits suit, int number)> allCards)
     {
         if (allCards == null || allCards.Count == 0) return 0;
-        
+
         // 获取所有牌的值（A=14）
         var values = allCards.Select(c => c.number == 1 ? 14 : c.number).OrderByDescending(v => v).ToList();
-        
+
         // 计算高牌得分
-        int score = HighCard;
-        for (int i = 0; i < Math.Min(5, values.Count); i++)
-        {
-            score += values[i] * (int)Mathf.Pow(15, 4 - i);
-        }
+        var score                                                 = HighCard;
+        for (var i = 0; i < Math.Min(5, values.Count); i++) score += values[i] * (int)Mathf.Pow(15, 4 - i);
         return score;
     }
 
@@ -194,26 +191,20 @@ public class GameRule : BaseSystem
         }
 
         // 记录重复形式
-        var isFourOfKind  = valueCount.ContainsValue(4);
+        var isFourOfKind = valueCount.ContainsValue(4);
         var isThreeOfKind = valueCount.ContainsValue(3);
-        var pairs         = valueCount.Where(kvp => kvp.Value == 2).Select(kvp => kvp.Key).OrderByDescending(v => v).ToList();
-        var pairCount     = pairs.Count;
+        var pairs = valueCount.Where(kvp => kvp.Value == 2).Select(kvp => kvp.Key).OrderByDescending(v => v).ToList();
+        var pairCount = pairs.Count;
 
         var isFullHouse = isThreeOfKind && pairCount > 0;
 
         // ============= 牌型判定顺序（从大到小） =============
-        
+
         // 1. 皇家同花顺 (A-K-Q-J-10 同花)
-        if (isStraight && isFlush && straightHigh == 14)
-        {
-            return RoyalFlush;
-        }
+        if (isStraight && isFlush && straightHigh == 14) return RoyalFlush;
 
         // 2. 同花顺
-        if (isStraight && isFlush)
-        {
-            return StraightFlush + straightHigh;
-        }
+        if (isStraight && isFlush) return StraightFlush + straightHigh;
 
         // 3. 四条
         if (isFourOfKind)
@@ -235,25 +226,20 @@ public class GameRule : BaseSystem
         if (isFlush)
         {
             // 使用 15 进制确保高位权重
-            var score = Flush;
-            for (var i = 0; i < 5; i++)
-            {
-                score += fiveCards[i].value * (int)Mathf.Pow(15, 4 - i);
-            }
+            var score                         = Flush;
+            for (var i = 0; i < 5; i++) score += fiveCards[i].value * (int)Mathf.Pow(15, 4 - i);
             return score;
         }
 
         // 6. 顺子
-        if (isStraight)
-        {
-            return Straight + straightHigh;
-        }
+        if (isStraight) return Straight + straightHigh;
 
         // 7. 三条
         if (isThreeOfKind)
         {
             var tripleValue = valueCount.First(kvp => kvp.Value == 3).Key;
-            var kickers     = valueCount.Where(kvp => kvp.Value == 1).Select(kvp => kvp.Key).OrderByDescending(v => v).ToList();
+            var kickers = valueCount.Where(kvp => kvp.Value == 1).Select(kvp => kvp.Key).OrderByDescending(v => v)
+                                    .ToList();
             return ThreeOfAKind + tripleValue * 225 + kickers[0] * 15 + kickers[1];
         }
 
@@ -267,23 +253,18 @@ public class GameRule : BaseSystem
         // 9. 对子
         if (pairCount == 1)
         {
-            var pairValue    = pairs[0];
-            var singleValues = valueCount.Where(kvp => kvp.Value == 1).Select(kvp => kvp.Key).OrderByDescending(v => v).ToList();
-            var score        = Pair + pairValue * (int)Mathf.Pow(15, 3);
-            for (var i = 0; i < singleValues.Count; i++)
-            {
-                score += singleValues[i] * (int)Mathf.Pow(15, 2 - i);
-            }
+            var pairValue = pairs[0];
+            var singleValues = valueCount.Where(kvp => kvp.Value == 1).Select(kvp => kvp.Key).OrderByDescending(v => v)
+                                         .ToList();
+            var score                                          = Pair + pairValue * (int)Mathf.Pow(15, 3);
+            for (var i = 0; i < singleValues.Count; i++) score += singleValues[i] * (int)Mathf.Pow(15, 2 - i);
             return score;
         }
 
         // 10. 高牌
         {
-            var score = HighCard;
-            for (var i = 0; i < 5; i++)
-            {
-                score += fiveCards[i].value * (int)Mathf.Pow(15, 4 - i);
-            }
+            var score                         = HighCard;
+            for (var i = 0; i < 5; i++) score += fiveCards[i].value * (int)Mathf.Pow(15, 4 - i);
             return score;
         }
     }
@@ -301,15 +282,13 @@ public class GameRule : BaseSystem
     {
         // 假设已经按降序排列
         // 正常顺子检查 (例如: 14, 13, 12, 11, 10)
-        bool isNormal = true;
-        for (int i = 0; i < cards.Count - 1; i++)
-        {
+        var isNormal = true;
+        for (var i = 0; i < cards.Count - 1; i++)
             if (cards[i].value - 1 != cards[i + 1].value)
             {
                 isNormal = false;
                 break;
             }
-        }
 
         if (isNormal)
         {
@@ -318,7 +297,8 @@ public class GameRule : BaseSystem
         }
 
         // 特殊顺子检查: A-2-3-4-5 (在数值中表现为 14, 5, 4, 3, 2)
-        if (cards[0].value == 14 && cards[1].value == 5 && cards[2].value == 4 && cards[3].value == 3 && cards[4].value == 2)
+        if (cards[0].value == 14 && cards[1].value == 5 && cards[2].value == 4 && cards[3].value == 3 &&
+            cards[4].value == 2)
         {
             highest = 5; // A-5 顺子中 5 是最高牌
             return true;

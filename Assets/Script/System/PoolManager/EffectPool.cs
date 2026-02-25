@@ -1,23 +1,24 @@
+using System;
 using UnityEngine;
 
 public sealed class EffectParticleCache : MonoBehaviour
 {
-    public ParticleSystem[] Particles = System.Array.Empty<ParticleSystem>();
+    public ParticleSystem[] Particles         = Array.Empty<ParticleSystem>();
     public float            EstimatedLifetime = 0.25f;
 
     public void EnsureBuilt()
     {
         if (Particles != null && Particles.Length > 0) return;
 
-        Particles = GetComponentsInChildren<ParticleSystem>(true);
+        Particles         = GetComponentsInChildren<ParticleSystem>(true);
         EstimatedLifetime = EffectPool.EstimateLifeTime(Particles, 0.25f);
     }
 }
 
 public static class EffectPool
 {
-    public static GameObject Play(GameObject effectPrefab, Vector3 position, Quaternion rotation,
-                                  Transform  parent = null, float recycleDelay = -1f)
+    public static GameObject Play(GameObject effectPrefab,  Vector3 position, Quaternion rotation,
+                                  Transform  parent = null, float   recycleDelay = -1f)
     {
         if (!FxSwitch.AllowVfx()) return null;
         if (effectPrefab == null) return null;
@@ -29,7 +30,7 @@ public static class EffectPool
         tr.position = position;
         tr.rotation = rotation;
 
-        var cache = GetOrBuildCache(go);
+        var cache     = GetOrBuildCache(go);
         var particles = cache.Particles;
         for (var i = 0; i < particles.Length; i++)
         {
@@ -46,8 +47,8 @@ public static class EffectPool
         return go;
     }
 
-    public static GameObject PlayAttached(GameObject effectPrefab, Transform parent, Vector3 localPosition,
-                                          Quaternion localRotation, float recycleDelay = -1f)
+    public static GameObject PlayAttached(GameObject effectPrefab,  Transform parent, Vector3 localPosition,
+                                          Quaternion localRotation, float     recycleDelay = -1f)
     {
         if (!FxSwitch.AllowVfx()) return null;
         if (effectPrefab == null || parent == null) return null;
@@ -60,7 +61,7 @@ public static class EffectPool
         tr.localRotation = localRotation;
         tr.localScale    = Vector3.one;
 
-        var cache = GetOrBuildCache(go);
+        var cache     = GetOrBuildCache(go);
         var particles = cache.Particles;
         for (var i = 0; i < particles.Length; i++)
         {
@@ -96,8 +97,8 @@ public static class EffectPool
         {
             var ps = particles[i];
             if (ps == null) continue;
-            var main = ps.main;
-            var life = main.duration + main.startLifetime.constantMax;
+            var main                    = ps.main;
+            var life                    = main.duration + main.startLifetime.constantMax;
             if (life > maxLife) maxLife = life;
         }
 

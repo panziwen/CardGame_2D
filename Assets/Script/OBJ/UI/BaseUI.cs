@@ -2,13 +2,13 @@ using UnityEngine;
 
 public class BaseUI : MonoBase, ISceneInterface
 {
-    public    bool                IsOpen;
-    protected Coroutine           _coroutine;
-    protected SceneFlowController _flow;
-    public    GameFlow            GameFlow          { get; set; }
-    private readonly EventCenter _localEventCenter = new();
-    protected GlobalUIManager     GlobalUIManager   => GlobalUIManager.I;
-    protected EventCenter         GlobalEventCenter
+    public           bool                IsOpen;
+    private readonly EventCenter         _localEventCenter = new();
+    protected        Coroutine           _coroutine;
+    protected        SceneFlowController _flow;
+    protected        GlobalUIManager     GlobalUIManager => GlobalUIManager.I;
+
+    protected EventCenter GlobalEventCenter
     {
         get
         {
@@ -17,6 +17,8 @@ public class BaseUI : MonoBase, ISceneInterface
             return _localEventCenter;
         }
     }
+
+    public GameFlow GameFlow { get; set; }
 
 
     public virtual void OnSceneEnter(SceneFlowController sceneFlowController)

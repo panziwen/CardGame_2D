@@ -1,45 +1,56 @@
 using System;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
-using DG.Tweening;
+using Random = UnityEngine.Random;
 
 public class DiceCell : OBJ, IPoolable
 {
-    public  SpriteRenderer spriteRenderer;
-    public  Image          valueBg;
-    public  TMP_Text       value;
-    private DiceFace       _curFace = new();
-    private DiceAttribute  _diceAttribute;
-    private Tween          _rollTween;
-    private Tween          _previewTween;
-    private Tween          _valuePunchTween;
-    private Tween          _valueColorTween;
-    private float          _rollTime = 1f;
-    private Action<DiceCell> _onRollResolved;
-    private bool           _valueBgMissingLogged;
-    [SerializeField] private Color settleFlashColor = new(1f, 0.93f, 0.62f, 1f);
-    [SerializeField] private float settleFlashDuration = 0.16f;
-    [SerializeField] private float settlePunch = 0.22f;
-    [SerializeField] private float settlePunchDuration = 0.2f;
-    [SerializeField] private Vector3 settleVfxLocalOffset = new(0f, -0.06f, 0f);
-    [SerializeField] private float settleVfxRecycleDelay = 0.24f;
-    public  Draggable2D    draggable2D;
-    public  BelongTo       owner;
-    public  DiceAttribute  DiceAttribute => _diceAttribute;
+    public                   SpriteRenderer   spriteRenderer;
+    public                   Image            valueBg;
+    public                   TMP_Text         value;
+    [SerializeField] private Color            settleFlashColor      = new(1f, 0.93f, 0.62f, 1f);
+    [SerializeField] private float            settleFlashDuration   = 0.16f;
+    [SerializeField] private float            settlePunch           = 0.22f;
+    [SerializeField] private float            settlePunchDuration   = 0.2f;
+    [SerializeField] private Vector3          settleVfxLocalOffset  = new(0f, -0.06f, 0f);
+    [SerializeField] private float            settleVfxRecycleDelay = 0.24f;
+    public                   Draggable2D      draggable2D;
+    public                   BelongTo         owner;
+    private                  DiceFace         _curFace = new();
+    private                  Action<DiceCell> _onRollResolved;
+    private                  Tween            _previewTween;
+    private                  float            _rollTime = 1f;
+    private                  Tween            _rollTween;
+    private                  bool             _valueBgMissingLogged;
+    private                  Tween            _valueColorTween;
+    private                  Tween            _valuePunchTween;
+    public                   DiceAttribute    DiceAttribute { get; private set; }
 
-    public void Init(DiceAttribute attribute, Action<DiceCell> onRollResolved = null, GameOperation gameOperation = null)
+    public void OnSpawnedFromPool()
+    {
+    }
+
+    public void OnRecycledToPool()
+    {
+        ResetForPool();
+    }
+
+    public void Init(DiceAttribute attribute, Action<DiceCell> onRollResolved = null,
+                     GameOperation gameOperation = null)
     {
         StopRollTweens();
-        _diceAttribute = attribute;
+        DiceAttribute   = attribute;
         _onRollResolved = onRollResolved;
-        _rollTime = Mathf.Max(0.35f, gameOperation != null ? gameOperation.DiceRollTime : 1f);
+        _rollTime       = Mathf.Max(0.35f, gameOperation != null ? gameOperation.DiceRollTime : 1f);
         EnsureValueBgReference();
         ApplyDiceTypeVisual();
-        owner = _diceAttribute?.Owner == null
+        owner = DiceAttribute?.Owner == null
                     ? BelongTo.Public
-                    : (_diceAttribute.Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+                    : DiceAttribute.Owner.IsPlayer
+                        ? BelongTo.Player
+                        : BelongTo.Npc;
         gameObject.SetActive(true);
         transform.rotation = Quaternion.identity;
         Roll();
@@ -50,20 +61,20 @@ public class DiceCell : OBJ, IPoolable
         StopRollTweens();
 
         var rollTime      = _rollTime;
-        var previewSides  = Mathf.Max(2, _diceAttribute?.Sides ?? 6);
+        var previewSides  = Mathf.Max(2, DiceAttribute?.Sides ?? 6);
         var previewWindow = Mathf.Clamp(rollTime / 18f, 0.035f, 0.09f);
         var nextPreviewAt = 0f;
         var baseScale     = transform.localScale;
 
         var spinTarget = new Vector3(
-            UnityEngine.Random.Range(720f, 1260f),
-            UnityEngine.Random.Range(540f, 1080f),
-            UnityEngine.Random.Range(900f, 1800f));
+                                     Random.Range(720f, 1260f),
+                                     Random.Range(540f, 1080f),
+                                     Random.Range(900f, 1800f));
 
         var rollSequence = DOTween.Sequence();
         rollSequence.Append(transform.DORotate(spinTarget, rollTime * 0.78f, RotateMode.FastBeyond360)
                                      .SetEase(Ease.OutQuad));
-        rollSequence.Append(transform.DORotate(Vector3.zero, rollTime * 0.22f, RotateMode.Fast)
+        rollSequence.Append(transform.DORotate(Vector3.zero, rollTime * 0.22f)
                                      .SetEase(Ease.OutBack));
         rollSequence.Join(transform.DOScale(baseScale * 1.07f, rollTime * 0.2f)
                                    .SetLoops(4, LoopType.Yoyo)
@@ -73,17 +84,14 @@ public class DiceCell : OBJ, IPoolable
             transform.localScale = baseScale;
             SetDiceVale();
         });
-        rollSequence.OnKill(() =>
-        {
-            transform.localScale = baseScale;
-        });
+        rollSequence.OnKill(() => { transform.localScale = baseScale; });
         _rollTween = rollSequence;
 
         _previewTween = DOVirtual.Float(0f, rollTime, rollTime, t =>
                                  {
                                      if (t < nextPreviewAt) return;
-                                     nextPreviewAt = t + previewWindow * Mathf.Lerp(0.7f, 1.25f, UnityEngine.Random.value);
-                                     value.text = UnityEngine.Random.Range(1, previewSides + 1).ToString();
+                                     nextPreviewAt = t + previewWindow * Mathf.Lerp(0.7f, 1.25f, Random.value);
+                                     value.text    = Random.Range(1, previewSides + 1).ToString();
                                  })
                                  .SetEase(Ease.Linear);
     }
@@ -94,9 +102,9 @@ public class DiceCell : OBJ, IPoolable
         _previewTween = null;
 
         DiceSkill skill = null;
-        if (_diceAttribute != null)
+        if (DiceAttribute != null)
         {
-            _curFace = _diceAttribute.GetValue();
+            _curFace = DiceAttribute.GetValue();
             Refresh();
             PlaySettleTextFx();
             TryPlaySettleVfx();
@@ -115,25 +123,16 @@ public class DiceCell : OBJ, IPoolable
     public void ResetForPool()
     {
         StopRollTweens();
-        _curFace = null;
-        _diceAttribute = null;
-        _onRollResolved = null;
-        _rollTime = 1f;
-        owner = BelongTo.No;
-        transform.rotation = Quaternion.identity;
+        _curFace             = null;
+        DiceAttribute        = null;
+        _onRollResolved      = null;
+        _rollTime            = 1f;
+        owner                = BelongTo.No;
+        transform.rotation   = Quaternion.identity;
         transform.localScale = Vector3.one;
         if (value != null)
             value.text = "0";
         gameObject.SetActive(false);
-    }
-
-    public void OnSpawnedFromPool()
-    {
-    }
-
-    public void OnRecycledToPool()
-    {
-        ResetForPool();
     }
 
     protected override void FirstInit()
@@ -171,14 +170,14 @@ public class DiceCell : OBJ, IPoolable
 
     private void ApplyDiceTypeVisual()
     {
-        if (valueBg == null || _diceAttribute == null) return;
+        if (valueBg == null || DiceAttribute == null) return;
 
-        var diceType = _diceAttribute.DiceType;
-        var sprite = ToolBag.GetDiceTypeSprite(diceType);
+        var diceType = DiceAttribute.DiceType;
+        var sprite   = ToolBag.GetDiceTypeSprite(diceType);
         if (sprite == null) return;
 
-        valueBg.sprite = sprite;
-        valueBg.type = Image.Type.Simple;
+        valueBg.sprite         = sprite;
+        valueBg.type           = Image.Type.Simple;
         valueBg.preserveAspect = true;
     }
 
@@ -188,8 +187,8 @@ public class DiceCell : OBJ, IPoolable
         _previewTween?.Kill();
         _valuePunchTween?.Kill();
         _valueColorTween?.Kill();
-        _rollTween    = null;
-        _previewTween = null;
+        _rollTween       = null;
+        _previewTween    = null;
         _valuePunchTween = null;
         _valueColorTween = null;
     }
@@ -216,10 +215,10 @@ public class DiceCell : OBJ, IPoolable
                                              Mathf.Max(0.01f, settlePunchDuration), 1, 0.2f);
 
         var baseColor = value.color;
-        var duration = Mathf.Max(0.01f, settleFlashDuration);
-        var seq = DOTween.Sequence();
+        var duration  = Mathf.Max(0.01f, settleFlashDuration);
+        var seq       = DOTween.Sequence();
         seq.Append(value.DOColor(settleFlashColor, duration * 0.5f));
-        seq.Append(value.DOColor(baseColor, duration * 0.5f));
+        seq.Append(value.DOColor(baseColor,        duration * 0.5f));
         _valueColorTween = seq;
     }
 

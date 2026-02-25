@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using DG.Tweening;
@@ -18,46 +19,54 @@ public class BetDis : BaseUI
     public TMP_Text skillTrace;
     public TMP_Text dealerState;
     public TMP_Text notDealerState;
-    [Header("Status Icon Strip")]
-    [SerializeField] private RectTransform   dealerStatusIconStripRoot;
+
+    [Header("Status Icon Strip")] [SerializeField]
+    private RectTransform dealerStatusIconStripRoot;
+
     [SerializeField] private RectTransform   notDealerStatusIconStripRoot;
     [SerializeField] private StatusIconStrip dealerStatusIconStrip;
     [SerializeField] private StatusIconStrip notDealerStatusIconStrip;
     [SerializeField] private bool            hideStatusTextWhenStripReady = true;
-    [Header("Skill Toast")]
-    [SerializeField] private RectTransform skillToastRoot;
-    [SerializeField] private TMP_Text      skillToastText;
-    [SerializeField] private float         skillToastDuration = 1.4f;
-    [SerializeField] private int           skillToastMaxQueue = 10;
-    [SerializeField] private float         skillToastEnterDuration = 0.12f;
-    [SerializeField] private float         skillToastExitDuration = 0.1f;
-    [SerializeField] private float         skillToastLiftOffset = 12f;
-    [Header("Phase Visibility")]
-    [SerializeField] private bool          onlyShowInBettingPhase = true;
-    [SerializeField] private bool          hideInShowdownAndEndRound = true;
-    public int      skillTraceMaxLines = 6;
-    [Header("Skill Trace Readability")]
-    [SerializeField] private int   skillTraceMaxCharsPerLine = 88;
-    [SerializeField] private bool  skillTraceUseRichText = true;
-    [SerializeField] private Color skillTraceNewestColor = new Color(0.93f, 0.97f, 1f, 1f);
-    [SerializeField] private Color skillTraceOlderColor = new Color(0.70f, 0.80f, 0.92f, 0.88f);
-    [SerializeField] private float skillTraceFlashDuration = 0.12f;
-    private readonly Queue<string> _skillLines = new();
-    private readonly Queue<string> _skillToastQueue = new();
-    private Coroutine _skillToastRoutine;
-    private Tween _skillToastMoveTween;
-    private Tween _skillToastScaleTween;
-    private Vector2 _skillToastBasePos;
-    private bool _skillToastBasePosCached;
-    private CanvasGroup _panelCanvasGroup;
-    private RectTransform _panelRect;
-    private Tween _panelAlphaTween;
-    private Tween _panelMoveTween;
-    private Tween _panelScaleTween;
-    private Tween _skillTraceFlashTween;
-    private bool _visibilityInitialized;
-    private bool _loggedMissingSkillToastBindings;
-    private bool _loggedMissingStatusStripBindings;
+
+    [Header("Skill Toast")] [SerializeField]
+    private RectTransform skillToastRoot;
+
+    [SerializeField] private TMP_Text skillToastText;
+    [SerializeField] private float    skillToastDuration      = 1.4f;
+    [SerializeField] private int      skillToastMaxQueue      = 10;
+    [SerializeField] private float    skillToastEnterDuration = 0.12f;
+    [SerializeField] private float    skillToastExitDuration  = 0.1f;
+    [SerializeField] private float    skillToastLiftOffset    = 12f;
+
+    [Header("Phase Visibility")] [SerializeField]
+    private bool onlyShowInBettingPhase = true;
+
+    [SerializeField] private bool hideInShowdownAndEndRound = true;
+    public                   int  skillTraceMaxLines        = 6;
+
+    [Header("Skill Trace Readability")] [SerializeField]
+    private int skillTraceMaxCharsPerLine = 88;
+
+    [SerializeField] private bool          skillTraceUseRichText   = true;
+    [SerializeField] private Color         skillTraceNewestColor   = new(0.93f, 0.97f, 1f, 1f);
+    [SerializeField] private Color         skillTraceOlderColor    = new(0.70f, 0.80f, 0.92f, 0.88f);
+    [SerializeField] private float         skillTraceFlashDuration = 0.12f;
+    private readonly         Queue<string> _skillLines             = new();
+    private readonly         Queue<string> _skillToastQueue        = new();
+    private                  bool          _loggedMissingSkillToastBindings;
+    private                  bool          _loggedMissingStatusStripBindings;
+    private                  Tween         _panelAlphaTween;
+    private                  CanvasGroup   _panelCanvasGroup;
+    private                  Tween         _panelMoveTween;
+    private                  RectTransform _panelRect;
+    private                  Tween         _panelScaleTween;
+    private                  Vector2       _skillToastBasePos;
+    private                  bool          _skillToastBasePosCached;
+    private                  Tween         _skillToastMoveTween;
+    private                  Coroutine     _skillToastRoutine;
+    private                  Tween         _skillToastScaleTween;
+    private                  Tween         _skillTraceFlashTween;
+    private                  bool          _visibilityInitialized;
 
     private void OnEnable()
     {
@@ -99,6 +108,7 @@ public class BetDis : BaseUI
             _skillTraceFlashTween.Kill();
             _skillTraceFlashTween = null;
         }
+
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
         var ec = ds.EventCenter;
         ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
@@ -120,7 +130,7 @@ public class BetDis : BaseUI
         notDealerName.text = "";
         notDealerBet.text  = "0";
         diceCount.text     = "0";
-        if (dealerState != null) dealerState.text = "-";
+        if (dealerState    != null) dealerState.text    = "-";
         if (notDealerState != null) notDealerState.text = "-";
         RefreshStatusIconStrips(null, null);
         ClearSkillTrace();
@@ -163,9 +173,9 @@ public class BetDis : BaseUI
             dealerBet.text     = player.CurrentBet.ToString();
             notDealerName.text = BuildDisplayName(npc);
             notDealerBet.text  = npc.CurrentBet.ToString();
-            if (dealerState != null) dealerState.text       = UIStatusTokenBuilder.BuildBadge(player);
+            if (dealerState    != null) dealerState.text    = UIStatusTokenBuilder.BuildBadge(player);
             if (notDealerState != null) notDealerState.text = UIStatusTokenBuilder.BuildBadge(npc);
-            dealerAttr = player;
+            dealerAttr    = player;
             notDealerAttr = npc;
         }
         else
@@ -174,9 +184,9 @@ public class BetDis : BaseUI
             notDealerBet.text  = player.CurrentBet.ToString();
             dealerName.text    = BuildDisplayName(npc);
             dealerBet.text     = npc.CurrentBet.ToString();
-            if (dealerState != null) dealerState.text       = UIStatusTokenBuilder.BuildBadge(npc);
+            if (dealerState    != null) dealerState.text    = UIStatusTokenBuilder.BuildBadge(npc);
             if (notDealerState != null) notDealerState.text = UIStatusTokenBuilder.BuildBadge(player);
-            dealerAttr = npc;
+            dealerAttr    = npc;
             notDealerAttr = player;
         }
 
@@ -231,7 +241,7 @@ public class BetDis : BaseUI
         var enemy     = actor.Enemy;
         var toCall    = enemy == null ? 0 : Math.Max(0, enemy.CurrentBet - actor.CurrentBet);
         var minRaise  = DataStream.I.CurGameSaveData?.MinRaise ?? 0;
-        var pot       = DataStream.I.CurGameSaveData?.MainPot ?? 0;
+        var pot       = DataStream.I.CurGameSaveData?.MainPot  ?? 0;
         var actionPay = Math.Max(0, actor.LastBetAmount);
         var line =
             $"BET:{actor.CharacterName}/{actor.ActionType} pay={actionPay} bet={actor.CurrentBet} contrib={actor.RoundContribution} toCall={toCall} minR={minRaise} pot={pot}";
@@ -253,7 +263,7 @@ public class BetDis : BaseUI
         var analytics = BattleAnalyticsSystem.I;
         if (analytics == null) return;
 
-        var recap = analytics.GetLastRoundRecapLines(3);
+        var recap = analytics.GetLastRoundRecapLines();
         if (recap.Count > 0)
         {
             AppendTraceLine("RECAP: Top 3 linkages");
@@ -261,7 +271,7 @@ public class BetDis : BaseUI
                 AppendTraceLine($"RECAP#{i + 1}: {recap[i]}");
         }
 
-        var failures = analytics.GetLastRoundFailureReasons(2);
+        var failures = analytics.GetLastRoundFailureReasons();
         for (var i = 0; i < failures.Count; i++)
             AppendTraceLine($"RECAP_FAIL#{i + 1}: {failures[i]}");
     }
@@ -270,7 +280,7 @@ public class BetDis : BaseUI
     {
         if (skillTrace == null || context == null) return;
 
-        var actor = context.SourceCharacter != null ? context.SourceCharacter.CharacterName : "-";
+        var actor  = context.SourceCharacter != null ? context.SourceCharacter.CharacterName : "-";
         var source = context.SourceType.ToString();
         if (context.BettingAction != ActionType.None)
             source += "/" + context.BettingAction;
@@ -318,16 +328,16 @@ public class BetDis : BaseUI
     {
         if (skillTrace == null) return;
         skillTrace.enableWordWrapping = false;
-        skillTrace.overflowMode = TextOverflowModes.Overflow;
-        skillTrace.raycastTarget = false;
-        skillTrace.richText = skillTraceUseRichText;
+        skillTrace.overflowMode       = TextOverflowModes.Overflow;
+        skillTrace.raycastTarget      = false;
+        skillTrace.richText           = skillTraceUseRichText;
     }
 
     private string NormalizeTraceLine(string line)
     {
         if (string.IsNullOrWhiteSpace(line)) return string.Empty;
         var normalized = line.Replace('\n', ' ').Replace('\r', ' ').Trim();
-        var maxChars = Mathf.Max(28, skillTraceMaxCharsPerLine);
+        var maxChars   = Mathf.Max(28, skillTraceMaxCharsPerLine);
         if (normalized.Length <= maxChars)
             return normalized;
         return normalized.Substring(0, maxChars - 3) + "...";
@@ -343,7 +353,7 @@ public class BetDis : BaseUI
         }
 
         var lines = _skillLines.ToArray();
-        var sb = new StringBuilder();
+        var sb    = new StringBuilder();
         for (var i = 0; i < lines.Length; i++)
         {
             if (i > 0)
@@ -356,7 +366,7 @@ public class BetDis : BaseUI
                 continue;
             }
 
-            var lerp = lines.Length <= 1 ? 1f : i / (float)(lines.Length - 1);
+            var lerp  = lines.Length <= 1 ? 1f : i / (float)(lines.Length - 1);
             var color = Color.Lerp(skillTraceOlderColor, skillTraceNewestColor, lerp);
             sb.Append("<color=#");
             sb.Append(ColorUtility.ToHtmlStringRGBA(color));
@@ -378,20 +388,20 @@ public class BetDis : BaseUI
             _skillTraceFlashTween = null;
         }
 
-        var duration = Mathf.Max(0.06f, skillTraceFlashDuration);
+        var duration  = Mathf.Max(0.06f, skillTraceFlashDuration);
         var baseColor = skillTrace.color;
         _skillTraceFlashTween = skillTrace.DOColor(skillTraceNewestColor, duration * 0.5f)
-            .OnComplete(() =>
-            {
-                if (skillTrace == null) return;
-                _skillTraceFlashTween = skillTrace.DOColor(baseColor, duration * 0.5f);
-            });
+                                          .OnComplete(() =>
+                                          {
+                                              if (skillTrace == null) return;
+                                              _skillTraceFlashTween = skillTrace.DOColor(baseColor, duration * 0.5f);
+                                          });
     }
 
     private static string BuildToastMessage(SkillTriggerContext context, string actor, string source)
     {
         if (context == null) return "Skill triggered";
-        var timing = context.Timing.ToString();
+        var timing  = context.Timing.ToString();
         var linkage = BuildLinkageSegment(context);
         return string.IsNullOrWhiteSpace(linkage)
                    ? $"{actor}: {source} ({timing})"
@@ -423,11 +433,11 @@ public class BetDis : BaseUI
     {
         return tag switch
         {
-            LinkageTagType.Insight => "INS",
+            LinkageTagType.Insight  => "INS",
             LinkageTagType.Pressure => "PRS",
-            LinkageTagType.Chaos => "CHS",
-            LinkageTagType.Guard => "GRD",
-            _ => "-"
+            LinkageTagType.Chaos    => "CHS",
+            LinkageTagType.Guard    => "GRD",
+            _                       => "-"
         };
     }
 
@@ -450,7 +460,7 @@ public class BetDis : BaseUI
         PushSkillToast(message);
     }
 
-    private System.Collections.IEnumerator DrainToastQueue()
+    private IEnumerator DrainToastQueue()
     {
         while (_skillToastQueue.Count > 0)
         {
@@ -464,32 +474,37 @@ public class BetDis : BaseUI
             skillToastText.text = message;
             if (!_skillToastBasePosCached)
             {
-                _skillToastBasePos = skillToastRoot.anchoredPosition;
+                _skillToastBasePos       = skillToastRoot.anchoredPosition;
                 _skillToastBasePosCached = true;
             }
+
             StopSkillToastTweens();
             var enterDuration = Mathf.Max(0.06f, skillToastEnterDuration);
-            var exitDuration = Mathf.Max(0.06f, skillToastExitDuration);
+            var exitDuration  = Mathf.Max(0.06f, skillToastExitDuration);
             skillToastRoot.anchoredPosition = _skillToastBasePos + new Vector2(0f, skillToastLiftOffset);
-            skillToastRoot.localScale = new Vector3(0.94f, 0.94f, 1f);
+            skillToastRoot.localScale       = new Vector3(0.94f, 0.94f, 1f);
             skillToastRoot.gameObject.SetActive(true);
             if (FxSwitch.AllowTextFx())
             {
-                _skillToastMoveTween = skillToastRoot.DOAnchorPos(_skillToastBasePos, enterDuration).SetEase(Ease.OutQuad);
+                _skillToastMoveTween =
+                    skillToastRoot.DOAnchorPos(_skillToastBasePos, enterDuration).SetEase(Ease.OutQuad);
                 _skillToastScaleTween = skillToastRoot.DOScale(1f, enterDuration).SetEase(Ease.OutBack);
                 FlashText(skillToastText, new Color(1f, 0.96f, 0.72f, 1f), enterDuration);
             }
             else
             {
                 skillToastRoot.anchoredPosition = _skillToastBasePos;
-                skillToastRoot.localScale = Vector3.one;
+                skillToastRoot.localScale       = Vector3.one;
             }
+
             yield return new WaitForSeconds(Mathf.Max(0.4f, skillToastDuration));
             StopSkillToastTweens();
             if (FxSwitch.AllowTextFx())
             {
-                _skillToastMoveTween = skillToastRoot.DOAnchorPos(_skillToastBasePos + new Vector2(0f, skillToastLiftOffset * 0.45f), exitDuration)
-                    .SetEase(Ease.InQuad);
+                _skillToastMoveTween = skillToastRoot
+                                       .DOAnchorPos(_skillToastBasePos + new Vector2(0f, skillToastLiftOffset * 0.45f),
+                                                    exitDuration)
+                                       .SetEase(Ease.InQuad);
                 _skillToastScaleTween = skillToastRoot.DOScale(0.97f, exitDuration).SetEase(Ease.InQuad);
                 yield return new WaitForSeconds(exitDuration);
             }
@@ -503,6 +518,7 @@ public class BetDis : BaseUI
                 skillToastRoot.anchoredPosition = _skillToastBasePos;
             skillToastRoot.localScale = Vector3.one;
         }
+
         _skillToastRoutine = null;
     }
 
@@ -538,9 +554,9 @@ public class BetDis : BaseUI
         if (text == null) return;
         text.DOKill();
         var baseColor = text.color;
-        var sequence = DOTween.Sequence();
+        var sequence  = DOTween.Sequence();
         sequence.Append(text.DOColor(flashColor, duration * 0.5f));
-        sequence.Append(text.DOColor(baseColor, duration * 0.5f));
+        sequence.Append(text.DOColor(baseColor,  duration * 0.5f));
     }
 
     private void EnsureSkillToastIfNeeded()
@@ -576,10 +592,10 @@ public class BetDis : BaseUI
     private void EnsureStatusIconStripsIfNeeded()
     {
         var hasAnyStatusStripBinding =
-            dealerStatusIconStripRoot != null ||
+            dealerStatusIconStripRoot    != null ||
             notDealerStatusIconStripRoot != null ||
-            dealerStatusIconStrip != null ||
-            notDealerStatusIconStrip != null;
+            dealerStatusIconStrip        != null ||
+            notDealerStatusIconStrip     != null;
         if (!hasAnyStatusStripBinding)
         {
             _loggedMissingStatusStripBindings = false;
@@ -634,7 +650,7 @@ public class BetDis : BaseUI
 
         _panelCanvasGroup = GetComponent<CanvasGroup>();
         if (_panelCanvasGroup == null) return;
-        _panelCanvasGroup.interactable = false;
+        _panelCanvasGroup.interactable   = false;
         _panelCanvasGroup.blocksRaycasts = false;
     }
 

@@ -1,66 +1,34 @@
 ﻿using System;
 using DG.Tweening;
-using Sirenix.OdinInspector;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.Serialization;
 
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler, IPoolable
 {
-    private static bool        s_isApplicationQuitting;
     public                     CardBox       box;
     [SerializeField] protected Face          CardFont;
     public                     Sprite        frontSprite;
     public                     Sprite        backSprite;
     public                     BelongTo      owner;
-    private                    int           _originIndex;
-    private                    Tween         backTween;
-    private                    bool          _isDealAnimating;
-    private                    bool          _suppressDealAck;
-    private                    bool          _isDragging;
-    private                    Vector2       _dragLocalOffset;
-    private                    RectTransform _dragRect;
-    private                    RectTransform _dragParentRect;
-    private                    Skill         _skill;
-    private                    SkillData     _skillData;
-    public                     CardAttribute Attribute = new();
-    public                     Skill         Skill => _skill;
     public                     Draggable2D   draggable2D;
-    public                     CardType      CardType { get; private set; } = CardType.Poker;
     public                     Vector3       DealStartPos;
-    public                     bool          IsConcealedForPlayer { get; private set; }
-    public static bool IsApplicationQuitting => s_isApplicationQuitting;
+    private                    Vector2       _dragLocalOffset;
+    private                    RectTransform _dragParentRect;
+    private                    RectTransform _dragRect;
+    private                    bool          _isDealAnimating;
+    private                    bool          _isDragging;
+    private                    int           _originIndex;
+    private                    SkillData     _skillData;
+    private                    bool          _suppressDealAck;
+    public                     CardAttribute Attribute = new();
+    private                    Tween         backTween;
+    public                     Skill         Skill { get; private set; }
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void RegisterQuitHook()
-    {
-        s_isApplicationQuitting = false;
-        Application.quitting -= HandleApplicationQuitting;
-        Application.quitting += HandleApplicationQuitting;
-    }
-
-#if UNITY_EDITOR
-    [UnityEditor.InitializeOnLoadMethod]
-    private static void RegisterEditorPlayModeHook()
-    {
-        UnityEditor.EditorApplication.playModeStateChanged -= HandlePlayModeStateChanged;
-        UnityEditor.EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
-    }
-
-    private static void HandlePlayModeStateChanged(UnityEditor.PlayModeStateChange state)
-    {
-        if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode)
-            s_isApplicationQuitting = true;
-        else if (state == UnityEditor.PlayModeStateChange.EnteredPlayMode)
-            s_isApplicationQuitting = false;
-    }
-#endif
-
-    private static void HandleApplicationQuitting()
-    {
-        s_isApplicationQuitting = true;
-    }
+    public        CardType CardType              { get; private set; } = CardType.Poker;
+    public        bool     IsConcealedForPlayer  { get; private set; }
+    public static bool     IsApplicationQuitting { get; private set; }
 
     public bool IsFaceUp
     {
@@ -74,11 +42,34 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         set => CardFont.IsFlipping = value;
     }
 
-    public void CardInit(PokerData __pokerData)
+    public void OnSpawnedFromPool()
     {
         _suppressDealAck = false;
-        _skill     = null;
-        _skillData = null;
+    }
+
+    public void OnRecycledToPool()
+    {
+        ResetForPool();
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void RegisterQuitHook()
+    {
+        IsApplicationQuitting =  false;
+        Application.quitting  -= HandleApplicationQuitting;
+        Application.quitting  += HandleApplicationQuitting;
+    }
+
+    private static void HandleApplicationQuitting()
+    {
+        IsApplicationQuitting = true;
+    }
+
+    public void CardInit(PokerData __pokerData)
+    {
+        _suppressDealAck     = false;
+        Skill                = null;
+        _skillData           = null;
         IsConcealedForPlayer = false;
         Attribute.SetData(__pokerData, this);
         CardFont.CardInit();
@@ -100,13 +91,13 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     public void CardInit(SkillData __magicData, bool __flip, BelongTo __parent)
     {
-        _suppressDealAck = false;
-        _skill     = null;
-        _skillData = __magicData;
-        IsConcealedForPlayer = false;
-        CardType   = CardType.Magic;
-        owner      = __parent;
-        _skillData ??= GetDefaultCardSkillData();
+        _suppressDealAck     =   false;
+        Skill                =   null;
+        _skillData           =   __magicData;
+        IsConcealedForPlayer =   false;
+        CardType             =   CardType.Magic;
+        owner                =   __parent;
+        _skillData           ??= GetDefaultCardSkillData();
         EventListener();
     }
 
@@ -162,7 +153,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                 break;
             default:
                 Debug.LogException(new Exception(
-                    $"Card {GetCardLogId()} type {CardType} is out of supported range. Please check call site."));
+                                                 $"Card {GetCardLogId()} type {CardType} is out of supported range. Please check call site."));
                 break;
         }
 
@@ -188,7 +179,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                 break;
             default:
                 Debug.LogException(new Exception(
-                    $"Card {GetCardLogId()} type {CardType} is out of supported range. Please check call site."));
+                                                 $"Card {GetCardLogId()} type {CardType} is out of supported range. Please check call site."));
                 break;
         }
     }
@@ -244,7 +235,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         if (CardType is not (CardType.Magic or CardType.Joker))
             return;
 
-        if (_skill != null)
+        if (Skill != null)
             return;
 
         _skillData ??= GetDefaultCardSkillData();
@@ -254,14 +245,14 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             return;
         }
 
-        _skill = SkillLibrary.GenSKillByCellName(_skillData);
-        if (_skill == null)
+        Skill = SkillLibrary.GenSKillByCellName(_skillData);
+        if (Skill == null)
         {
             Debug.LogWarning($"Card {GetCardLogId()} ({CardType}) failed to create skill: {_skillData.f_SkillName}");
             return;
         }
 
-        _skill.Setup(_skillData, ResolveSkillOwner(), GlobalEventCenter);
+        Skill.Setup(_skillData, ResolveSkillOwner(), GlobalEventCenter);
     }
 
     private Character ResolveSkillOwner()
@@ -281,7 +272,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private string GetCardLogId()
     {
-        if (Attribute != null && Attribute.PokerData != null && string.IsNullOrEmpty(Attribute.PokerData.f_ID) == false)
+        if (Attribute != null && Attribute.PokerData != null && !string.IsNullOrEmpty(Attribute.PokerData.f_ID))
             return Attribute.PokerData.f_ID;
 
         return gameObject != null ? gameObject.name : "UnknownCard";
@@ -375,19 +366,20 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         _isDealAnimating = true;
         var ackInvoked = false;
+
         void AckDealCheckOnce()
         {
             if (ackInvoked) return;
-            ackInvoked = true;
+            ackInvoked       = true;
             _isDealAnimating = false;
-            if (_suppressDealAck || s_isApplicationQuitting) return;
+            if (_suppressDealAck || IsApplicationQuitting) return;
             TryInvokeDealCheck();
         }
 
         void FlipAndAckFailSafe()
         {
             _isDealAnimating = false;
-            if (this == null || _suppressDealAck || s_isApplicationQuitting)
+            if (this == null || _suppressDealAck || IsApplicationQuitting)
                 return;
 
             try
@@ -434,22 +426,12 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         return AllGameUseDataSet.I;
     }
 
-    public void OnSpawnedFromPool()
-    {
-        _suppressDealAck = false;
-    }
-
-    public void OnRecycledToPool()
-    {
-        ResetForPool();
-    }
-
     public void ResetForPool()
     {
         _suppressDealAck = true;
         backTween?.Kill();
         backTween = null;
-        transform.DOKill(false);
+        transform.DOKill();
 
         _isDealAnimating = false;
         _isDragging      = false;
@@ -464,9 +446,9 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         box   = null;
         owner = BelongTo.No;
 
-        _skill     = null;
-        _skillData = null;
-        CardType   = CardType.Poker;
+        Skill                = null;
+        _skillData           = null;
+        CardType             = CardType.Poker;
         IsConcealedForPlayer = false;
         DealStartPos         = Vector3.zero;
 
@@ -514,6 +496,23 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             ds.EventCenter.FlopCardDownOne.RemoveListener(FlipCardDownOne);
         }
     }
+
+#if UNITY_EDITOR
+    [InitializeOnLoadMethod]
+    private static void RegisterEditorPlayModeHook()
+    {
+        EditorApplication.playModeStateChanged -= HandlePlayModeStateChanged;
+        EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
+    }
+
+    private static void HandlePlayModeStateChanged(PlayModeStateChange state)
+    {
+        if (state == PlayModeStateChange.ExitingPlayMode)
+            IsApplicationQuitting = true;
+        else if (state == PlayModeStateChange.EnteredPlayMode)
+            IsApplicationQuitting = false;
+    }
+#endif
 
     #region CardTouchAndDrag_Self
 
@@ -563,13 +562,13 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void OnBeginDrag(PointerEventData eventData)
     {
         if (owner != BelongTo.Player || box == null) return;
-        if (_isDealAnimating || IsInDealPhase()) return;
+        if (_isDealAnimating         || IsInDealPhase()) return;
 
         _isDragging = true;
         backTween?.Kill();
 
-        _dragRect       = box.transform as RectTransform;
-        _dragParentRect = _dragRect != null ? _dragRect.parent as RectTransform : null;
+        _dragRect        = box.transform as RectTransform;
+        _dragParentRect  = _dragRect != null ? _dragRect.parent as RectTransform : null;
         _dragLocalOffset = Vector2.zero;
 
         if (_dragRect != null && _dragParentRect != null)
@@ -578,19 +577,17 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             _dragRect.SetSiblingIndex(_dragParentRect.childCount - 1);
 
             if (TryGetDragPointerLocal(eventData, out var localMousePos))
-            {
                 _dragLocalOffset = localMousePos - _dragRect.anchoredPosition;
-            }
         }
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (owner != BelongTo.Player || _isDragging == false || box == null) return;
-        if (_isDealAnimating || IsInDealPhase()) return;
+        if (owner != BelongTo.Player || !_isDragging || box == null) return;
+        if (_isDealAnimating         || IsInDealPhase()) return;
         if (eventData.button != PointerEventData.InputButton.Left) return;
         if (_dragRect == null || _dragParentRect == null) return;
-        if (TryGetDragPointerLocal(eventData, out var localMousePos) == false) return;
+        if (!TryGetDragPointerLocal(eventData, out var localMousePos)) return;
 
         _dragRect.anchoredPosition = localMousePos - _dragLocalOffset;
         // PushCard();
@@ -618,10 +615,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         }
 
         var rt = _dragRect != null ? _dragRect : box.transform as RectTransform;
-        if (rt != null)
-        {
-            rt.SetSiblingIndex(_originIndex);
-        }
+        if (rt != null) rt.SetSiblingIndex(_originIndex);
 
         _dragRect        = null;
         _dragParentRect  = null;
@@ -651,10 +645,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             if (cardRT != null)
             {
                 _originIndex = cardRT.GetSiblingIndex();
-                if (cardRT.parent != null)
-                {
-                    cardRT.SetSiblingIndex(cardRT.parent.childCount - 1);
-                }
+                if (cardRT.parent != null) cardRT.SetSiblingIndex(cardRT.parent.childCount - 1);
 
                 OBJAnimationUtil.UpAndResetPos(this);
             }
@@ -675,10 +666,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
             }
 
             var cardRT = box.transform as RectTransform;
-            if (cardRT != null)
-            {
-                cardRT.SetSiblingIndex(_originIndex);
-            }
+            if (cardRT != null) cardRT.SetSiblingIndex(_originIndex);
 
             OBJAnimationUtil.ReSetCardInHand(this);
         }
@@ -689,15 +677,12 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private void OnDisable()
     {
         _isDealAnimating = false;
-        if (_isDragging == false) return;
-        _isDragging = false;
+        if (!_isDragging) return;
+        _isDragging      = false;
         _dragRect        = null;
         _dragParentRect  = null;
         _dragLocalOffset = Vector2.zero;
-        if (owner == BelongTo.Player)
-        {
-            OBJAnimationUtil.ReSetCardInHand(this);
-        }
+        if (owner == BelongTo.Player) OBJAnimationUtil.ReSetCardInHand(this);
     }
 
     private void OnDestroy()
@@ -710,7 +695,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private bool TryInvokeDealCheck()
     {
         if (_suppressDealAck) return false;
-        if (s_isApplicationQuitting) return false;
+        if (IsApplicationQuitting) return false;
         if (!Application.isPlaying) return false;
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return false;
         ds.EventCenter.TableAfterDealCheck.Invoke();
@@ -724,18 +709,17 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
         var cam = eventData.pressEventCamera != null ? eventData.pressEventCamera : eventData.enterEventCamera;
         return RectTransformUtility.ScreenPointToLocalPointInRectangle(_dragParentRect, eventData.position, cam,
-                                                                        out localMousePos);
+                                                                       out localMousePos);
     }
 
     private static bool IsInDealPhase()
     {
         var state = DataStream.I?.CurrentState ?? GameState.NotStarted;
         return state is GameState.DealHoleCards
-            or GameState.DealFlop
-            or GameState.DealTurn
-            or GameState.DealRiver;
+                        or GameState.DealFlop
+                        or GameState.DealTurn
+                        or GameState.DealRiver;
     }
 
     #endregion
 }
-

@@ -1,47 +1,14 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 public class AISystem : BaseSystem
 {
-    private const float InvalidScore      = -999f;
-    private const float WeakHandThreshold = 0.45f;
-    private const float StrongHandThreshold = 0.75f;
-    private GameOperation _gameOperation;
-    private bool EnableDecisionLog => _gameOperation != null && _gameOperation.EnableAIDecisionLog;
-
-    private struct AIProfile
-    {
-        public float Aggression;
-        public float BluffRate;
-        public float RandomJitter;
-        public float DiceUseBase;
-        public float DiceRiskTolerance;
-        public float AllInThreshold;
-        public float RaisePotFactorMin;
-        public float RaisePotFactorMax;
-        public float MagicUseBaseChance;
-        public float JokerUseBaseChance;
-    }
-
-    private struct BettingDecisionContext
-    {
-        public Character Self;
-        public Character Enemy;
-        public float HandStrength;
-        public int ToCall;
-        public int MinRaise;
-        public int Pot;
-        public int PublicCount;
-        public float PotOdds;
-        public float Spr;
-        public float ChipPressure;
-        public bool OnlyCall;
-        public bool EnemyAllIn;
-        public bool EnemyFolded;
-        public List<ActionType> LegalActions;
-    }
+    private const float         InvalidScore        = -999f;
+    private const float         WeakHandThreshold   = 0.45f;
+    private const float         StrongHandThreshold = 0.75f;
+    private       GameOperation _gameOperation;
+    private       bool          EnableDecisionLog => _gameOperation != null && _gameOperation.EnableAIDecisionLog;
 
     public void Init(GameOperation gameOperation)
     {
@@ -78,10 +45,8 @@ public class AISystem : BaseSystem
         var usedJoker = TryUseJokerCard(self, context, profile);
         var usedMagic = TryUseMagicCard(self, context, profile);
         if (EnableDecisionLog && (usedJoker || usedMagic))
-        {
             Debug.Log(
-                $"[AI-Linkage] {self.CharacterName}/{self.AILevel} pre-bet used: joker={(usedJoker ? "Y" : "N")}, magic={(usedMagic ? "Y" : "N")}");
-        }
+                      $"[AI-Linkage] {self.CharacterName}/{self.AILevel} pre-bet used: joker={(usedJoker ? "Y" : "N")}, magic={(usedMagic ? "Y" : "N")}");
 
         if (!TryBuildBettingContext(self, out context))
             return;
@@ -99,10 +64,8 @@ public class AISystem : BaseSystem
                          : ActionType.Check;
 
         if (EnableDecisionLog)
-        {
             Debug.Log(
-                $"[AI-Bet] {self.CharacterName}/{self.AILevel} hand={context.HandStrength:F2} toCall={context.ToCall} pot={context.Pot} spr={context.Spr:F2} legal=[{string.Join(",", context.LegalActions)}] action={action} raise={raiseAmount}");
-        }
+                      $"[AI-Bet] {self.CharacterName}/{self.AILevel} hand={context.HandStrength:F2} toCall={context.ToCall} pot={context.Pot} spr={context.Spr:F2} legal=[{string.Join(",", context.LegalActions)}] action={action} raise={raiseAmount}");
 
         SetAction(self, context.ToCall, raiseAmount, action);
     }
@@ -122,19 +85,19 @@ public class AISystem : BaseSystem
         context.HandStrength = EvaluateHandStrength(self);
         context.ToCall       = Mathf.Max(0, context.Enemy.CurrentBet - self.CurrentBet);
         context.MinRaise     = Mathf.Max(1, DataStream.I?.CurGameSaveData?.MinRaise ?? 1);
-        context.Pot          = Mathf.Max(0, DataStream.I?.CurGameSaveData?.MainPot ?? 0);
+        context.Pot          = Mathf.Max(0, DataStream.I?.CurGameSaveData?.MainPot  ?? 0);
         context.PublicCount  = DataStream.I?.CurGameSaveData?.PublicCard?.Count ?? 0;
-        context.PotOdds      = context.ToCall > 0
-                                   ? context.ToCall / (float)Mathf.Max(1, context.Pot + context.ToCall)
-                                   : 0f;
+        context.PotOdds = context.ToCall > 0
+                              ? context.ToCall / (float)Mathf.Max(1, context.Pot + context.ToCall)
+                              : 0f;
         var effectiveStack = Mathf.Min(self.Chips, context.Enemy.Chips);
-        context.Spr          = context.Pot > 0 ? effectiveStack / (float)context.Pot : 4f;
+        context.Spr = context.Pot > 0 ? effectiveStack / (float)context.Pot : 4f;
         context.ChipPressure = context.ToCall > 0
                                    ? Mathf.Clamp01(context.ToCall / (float)Mathf.Max(1, self.Chips))
                                    : 0f;
-        context.OnlyCall    = self.Attribute.OnlyCall;
-        context.EnemyAllIn  = context.Enemy.ActionType == ActionType.AllIn;
-        context.EnemyFolded = context.Enemy.ActionType == ActionType.Fold;
+        context.OnlyCall     = self.Attribute.OnlyCall;
+        context.EnemyAllIn   = context.Enemy.ActionType == ActionType.AllIn;
+        context.EnemyFolded  = context.Enemy.ActionType == ActionType.Fold;
         context.LegalActions = BuildLegalActions(context);
         return true;
     }
@@ -159,7 +122,7 @@ public class AISystem : BaseSystem
             actions.Add(ActionType.Fold);
 
         var canRaise = !context.OnlyCall
-                       && stack > context.ToCall
+                       && stack                  > context.ToCall
                        && stack - context.ToCall >= context.MinRaise;
         if (canRaise)
             actions.Add(ActionType.Raise);
@@ -184,8 +147,8 @@ public class AISystem : BaseSystem
         foreach (var action in context.LegalActions)
         {
             var score = ScoreAction(action, context, profile);
-            score += UnityEngine.Random.Range(-profile.RandomJitter, profile.RandomJitter);
-            scoreMap[action] = score;
+            score            += Random.Range(-profile.RandomJitter, profile.RandomJitter);
+            scoreMap[action] =  score;
         }
 
         var ordered = scoreMap.OrderByDescending(pair => pair.Value).ToList();
@@ -195,7 +158,7 @@ public class AISystem : BaseSystem
         {
             var scoreGap     = ordered[0].Value - ordered[1].Value;
             var switchChance = Mathf.Clamp01(profile.RandomJitter * 1.3f - scoreGap * 0.85f);
-            if (switchChance > 0f && UnityEngine.Random.value < switchChance)
+            if (switchChance > 0f && Random.value < switchChance)
                 chosen = ordered[1].Key;
         }
 
@@ -233,7 +196,7 @@ public class AISystem : BaseSystem
 
         var score = 0.48f;
         score += (1f - context.HandStrength) * 0.25f;
-        score += (1f - profile.Aggression) * 0.12f;
+        score += (1f - profile.Aggression)   * 0.12f;
         score += context.PublicCount >= 4 ? 0.06f : 0f;
         return score;
     }
@@ -243,9 +206,9 @@ public class AISystem : BaseSystem
         if (context.ToCall <= 0) return InvalidScore;
 
         var score = 0.28f;
-        score += context.HandStrength * 0.95f;
-        score -= context.PotOdds * 0.45f;
-        score -= context.ChipPressure * 0.22f;
+        score += context.HandStrength      * 0.95f;
+        score -= context.PotOdds           * 0.45f;
+        score -= context.ChipPressure      * 0.22f;
         score += (1f - profile.Aggression) * 0.06f;
         if (context.EnemyAllIn) score += context.HandStrength * 0.12f;
         if (context.Spr < 1.2f) score += 0.05f;
@@ -257,9 +220,9 @@ public class AISystem : BaseSystem
         if (context.ToCall <= 0) return InvalidScore;
 
         var danger = context.PotOdds + context.ChipPressure * 0.8f;
-        var score  = 0.32f + danger;
+        var score  = 0.32f           + danger;
         score -= context.HandStrength * 1.15f;
-        score -= profile.Aggression * 0.18f;
+        score -= profile.Aggression   * 0.18f;
         if (context.HandStrength < 0.22f) score += 0.18f;
         return score;
     }
@@ -270,16 +233,16 @@ public class AISystem : BaseSystem
 
         var score = 0.34f;
         score += context.HandStrength * 1.1f;
-        score += profile.Aggression * 0.4f;
+        score += profile.Aggression   * 0.4f;
         score -= context.ChipPressure * 0.34f;
-        score -= context.PotOdds * 0.16f;
+        score -= context.PotOdds      * 0.16f;
 
         var bluffWindow = Mathf.Clamp01((0.55f - context.HandStrength) / 0.55f);
         score += profile.BluffRate * bluffWindow * (context.ToCall == 0 ? 0.55f : 0.25f);
 
-        if (context.Spr > 2.0f) score += 0.08f;
-        if (context.Spr < 1.0f) score -= 0.1f;
-        if (context.PublicCount >= 4) score += 0.04f;
+        if (context.Spr         > 2.0f) score += 0.08f;
+        if (context.Spr         < 1.0f) score -= 0.1f;
+        if (context.PublicCount >= 4) score   += 0.04f;
 
         var archetype = GetArchetype(context.Self);
         switch (archetype)
@@ -291,7 +254,7 @@ public class AISystem : BaseSystem
                 score -= 0.06f;
                 break;
             case LinkageArchetypeType.Comeback:
-                if (IsBehind(context.Self, 0.3f))
+                if (IsBehind(context.Self))
                     score += 0.05f;
                 break;
         }
@@ -301,15 +264,15 @@ public class AISystem : BaseSystem
 
     private static float ScoreAllIn(BettingDecisionContext context, AIProfile profile)
     {
-        var emergency = 0f;
+        var emergency                                           = 0f;
         if (context.Self.Chips < context.Enemy.Chips) emergency += 0.14f;
-        if (context.Spr < 0.9f) emergency += 0.24f;
-        if (context.EnemyAllIn) emergency += 0.2f;
+        if (context.Spr        < 0.9f) emergency                += 0.24f;
+        if (context.EnemyAllIn) emergency                       += 0.2f;
 
         var score = 0.2f;
         score += (context.HandStrength - profile.AllInThreshold) * 2.4f;
-        score += emergency * 0.58f;
-        score += profile.Aggression * 0.25f;
+        score += emergency                                       * 0.58f;
+        score += profile.Aggression                              * 0.25f;
 
         if (context.HandStrength < profile.AllInThreshold - 0.2f)
             score -= 0.4f;
@@ -326,7 +289,7 @@ public class AISystem : BaseSystem
             return 0;
 
         var handWeight   = Mathf.Clamp01((context.HandStrength - WeakHandThreshold) / (1f - WeakHandThreshold));
-        var streetWeight = Mathf.Clamp01(context.PublicCount / 5f);
+        var streetWeight = Mathf.Clamp01(context.PublicCount                        / 5f);
         var potFactor    = Mathf.Lerp(profile.RaisePotFactorMin, profile.RaisePotFactorMax, handWeight);
         potFactor += streetWeight * 0.12f * profile.Aggression;
 
@@ -349,17 +312,17 @@ public class AISystem : BaseSystem
         if (self?.Attribute == null || !self.Attribute.CanUseAnyJoker())
             return false;
 
-        var archetype = GetArchetype(self);
+        var archetype    = GetArchetype(self);
         var weakNeed     = Mathf.Clamp01((0.58f - context.HandStrength) / 0.58f);
         var pressureNeed = Mathf.Clamp01(context.ChipPressure + context.PotOdds * 0.6f);
-        var lateStreet   = context.PublicCount >= 4 ? 0.1f : (context.PublicCount >= 3 ? 0.05f : 0f);
-        var hasAnyTag    = self.Attribute.HasLinkageTag(LinkageTagType.Insight) ||
-                           self.Attribute.HasLinkageTag(LinkageTagType.Pressure) ||
-                           self.Attribute.HasLinkageTag(LinkageTagType.Chaos) ||
-                           self.Attribute.HasLinkageTag(LinkageTagType.Guard);
+        var lateStreet   = context.PublicCount >= 4 ? 0.1f : context.PublicCount >= 3 ? 0.05f : 0f;
+        var hasAnyTag = self.Attribute.HasLinkageTag(LinkageTagType.Insight)  ||
+                        self.Attribute.HasLinkageTag(LinkageTagType.Pressure) ||
+                        self.Attribute.HasLinkageTag(LinkageTagType.Chaos)    ||
+                        self.Attribute.HasLinkageTag(LinkageTagType.Guard);
 
         var useChance = profile.JokerUseBaseChance + weakNeed * 0.45f + pressureNeed * 0.32f + lateStreet;
-        useChance += (1f - context.HandStrength) * 0.1f;
+        useChance += (1f                           - context.HandStrength) * 0.1f;
         if (context.ToCall > 0) useChance += 0.06f;
         if (context.HandStrength > StrongHandThreshold && context.ToCall == 0)
             useChance -= 0.12f;
@@ -367,13 +330,13 @@ public class AISystem : BaseSystem
             useChance += 0.12f;
         else if (archetype == LinkageArchetypeType.Control && self.Attribute.HasLinkageTag(LinkageTagType.Insight))
             useChance += 0.08f;
-        else if (archetype == LinkageArchetypeType.Comeback && IsBehind(self, 0.3f))
+        else if (archetype == LinkageArchetypeType.Comeback && IsBehind(self))
             useChance += 0.15f;
         if (hasAnyTag)
             useChance = Mathf.Max(useChance, profile.JokerUseBaseChance + 0.18f);
         useChance = Mathf.Clamp01(useChance);
 
-        if (UnityEngine.Random.value > useChance)
+        if (Random.value > useChance)
             return false;
 
         var preferred = ResolvePreferredJoker(self, context);
@@ -402,7 +365,7 @@ public class AISystem : BaseSystem
 
         if (archetype == LinkageArchetypeType.Comeback)
         {
-            if (IsBehind(self, 0.3f) && attr.CanUseJoker(JokerKind.Big))
+            if (IsBehind(self) && attr.CanUseJoker(JokerKind.Big))
                 return JokerKind.Big;
             if (attr.CanUseJoker(JokerKind.Small))
                 return JokerKind.Small;
@@ -426,17 +389,17 @@ public class AISystem : BaseSystem
         if (self?.Attribute == null || !self.Attribute.CanUseMagicCardNow())
             return false;
 
-        var archetype = GetArchetype(self);
+        var archetype  = GetArchetype(self);
         var weakNeed   = Mathf.Clamp01((0.62f - context.HandStrength) / 0.62f);
-        var callStress = Mathf.Clamp01(context.ToCall / (float)Mathf.Max(1, self.Chips));
+        var callStress = Mathf.Clamp01(context.ToCall                 / (float)Mathf.Max(1, self.Chips));
         var lateStreet = context.PublicCount >= 3 ? 0.06f : 0f;
-        var hasAnyTag  = self.Attribute.HasLinkageTag(LinkageTagType.Insight) ||
-                         self.Attribute.HasLinkageTag(LinkageTagType.Pressure) ||
-                         self.Attribute.HasLinkageTag(LinkageTagType.Chaos) ||
-                         self.Attribute.HasLinkageTag(LinkageTagType.Guard);
+        var hasAnyTag = self.Attribute.HasLinkageTag(LinkageTagType.Insight)  ||
+                        self.Attribute.HasLinkageTag(LinkageTagType.Pressure) ||
+                        self.Attribute.HasLinkageTag(LinkageTagType.Chaos)    ||
+                        self.Attribute.HasLinkageTag(LinkageTagType.Guard);
 
         var useChance = profile.MagicUseBaseChance + weakNeed * 0.55f + callStress * 0.3f + lateStreet;
-        useChance += (1f - context.HandStrength) * 0.08f;
+        useChance += (1f                           - context.HandStrength) * 0.08f;
         if (context.ToCall > 0) useChance += 0.05f;
         if (context.HandStrength > 0.82f && context.ToCall == 0)
             useChance -= 0.2f;
@@ -445,15 +408,16 @@ public class AISystem : BaseSystem
         else if (archetype == LinkageArchetypeType.Burst && self.Attribute.HasLinkageTag(LinkageTagType.Pressure))
             useChance += 0.11f;
         else if (archetype == LinkageArchetypeType.Comeback &&
-                 (self.Attribute.HasLinkageTag(LinkageTagType.Guard) || self.Attribute.HasLinkageTag(LinkageTagType.Chaos)))
+                 (self.Attribute.HasLinkageTag(LinkageTagType.Guard) ||
+                  self.Attribute.HasLinkageTag(LinkageTagType.Chaos)))
             useChance += 0.1f;
-        if (archetype == LinkageArchetypeType.Comeback && IsBehind(self, 0.3f))
+        if (archetype == LinkageArchetypeType.Comeback && IsBehind(self))
             useChance += 0.08f;
         if (hasAnyTag)
             useChance = Mathf.Max(useChance, profile.MagicUseBaseChance + 0.2f);
         useChance = Mathf.Clamp01(useChance);
 
-        if (UnityEngine.Random.value > useChance)
+        if (Random.value > useChance)
             return false;
 
         if (self.Attribute.TryUseMagicCardByArchetype())
@@ -516,18 +480,19 @@ public class AISystem : BaseSystem
             _ => 0f
         };
 
-        var chipDeficit = Mathf.Clamp01((self.Enemy.Chips - self.Chips) / (float)Mathf.Max(1, self.Enemy.Chips));
-        var needSwing   = Mathf.Clamp01((0.62f - handStrength) / 0.62f);
+        var chipDeficit = Mathf.Clamp01((self.Enemy.Chips - self.Chips)   / (float)Mathf.Max(1, self.Enemy.Chips));
+        var needSwing   = Mathf.Clamp01((0.62f            - handStrength) / 0.62f);
 
-        var buffBonus = 0f;
+        var buffBonus                        = 0f;
         if (attr.ConvertBadToGood) buffBonus += 0.35f;
-        if (attr.LuckBonus > 0) buffBonus += Mathf.Clamp(attr.LuckBonus * 0.08f, 0f, 0.25f);
+        if (attr.LuckBonus > 0) buffBonus    += Mathf.Clamp(attr.LuckBonus * 0.08f, 0f, 0.25f);
 
-        var riskPenalty = 0f;
-        if (attr.AllDiceBadThisRound) riskPenalty += 0.45f;
+        var riskPenalty                                                        = 0f;
+        if (attr.AllDiceBadThisRound) riskPenalty                              += 0.45f;
         if (attr.ForceNextDiceBad || attr.ForceNextDiceBadPending) riskPenalty += 0.35f;
 
-        var useScore = profile.DiceUseBase + needSwing * 0.8f + chipDeficit * 0.5f + stageBonus + buffBonus - riskPenalty;
+        var useScore = profile.DiceUseBase + needSwing * 0.8f + chipDeficit * 0.5f + stageBonus + buffBonus -
+                       riskPenalty;
         useScore += 0.08f;
         if (handStrength > 0.78f)
             useScore -= 0.35f * (1f - profile.DiceRiskTolerance);
@@ -541,12 +506,12 @@ public class AISystem : BaseSystem
                 useScore += 0.07f;
                 break;
             case LinkageArchetypeType.Comeback:
-                if (IsBehind(self, 0.3f)) useScore += 0.12f;
+                if (IsBehind(self)) useScore += 0.12f;
                 break;
         }
 
         useScore = Mathf.Clamp01(useScore);
-        return UnityEngine.Random.value < useScore;
+        return Random.value < useScore;
     }
 
     private static DiceAttribute SelectBestDice(Character self, float handStrength, AIProfile profile)
@@ -560,7 +525,7 @@ public class AISystem : BaseSystem
         var targetSides = Mathf.Lerp(6f, 14f, Mathf.Clamp01((1f - handStrength) * 0.65f + chipDeficit * 0.35f));
 
         if (attr.ConvertBadToGood) targetSides += 4f;
-        if (attr.LuckBonus > 0) targetSides += Mathf.Min(3f, attr.LuckBonus * 0.8f);
+        if (attr.LuckBonus > 0) targetSides    += Mathf.Min(3f, attr.LuckBonus * 0.8f);
 
         if (attr.AllDiceBadThisRound || attr.ForceNextDiceBad || attr.ForceNextDiceBadPending)
             targetSides = Mathf.Lerp(4f, 8f, profile.DiceRiskTolerance * 0.25f);
@@ -577,24 +542,24 @@ public class AISystem : BaseSystem
                 targetSides = Mathf.Lerp(targetSides, 14f, 0.45f);
                 break;
             case LinkageArchetypeType.Comeback:
-                if (IsBehind(self, 0.3f))
+                if (IsBehind(self))
                     targetSides = Mathf.Lerp(targetSides, 12f, 0.35f);
                 break;
         }
 
         targetSides = Mathf.Clamp(targetSides, 4f, 20f);
 
-        DiceAttribute bestDice = null;
-        var bestScore = float.NegativeInfinity;
+        DiceAttribute bestDice  = null;
+        var           bestScore = float.NegativeInfinity;
 
         foreach (var dice in attr.dicePackger)
         {
             if (dice == null) continue;
 
-            var score = -Mathf.Abs(dice.Sides - targetSides);
-            if (dice.Sides >= 10) score += (profile.DiceRiskTolerance - 0.5f) * 0.6f;
-            if (dice.Sides <= 6) score += (1f - profile.DiceRiskTolerance) * 0.45f;
-            score += UnityEngine.Random.Range(-profile.RandomJitter * 0.35f, profile.RandomJitter * 0.35f);
+            var score                   = -Mathf.Abs(dice.Sides - targetSides);
+            if (dice.Sides >= 10) score += (profile.DiceRiskTolerance - 0.5f)                      * 0.6f;
+            if (dice.Sides <= 6) score  += (1f                        - profile.DiceRiskTolerance) * 0.45f;
+            score += Random.Range(-profile.RandomJitter * 0.35f, profile.RandomJitter * 0.35f);
 
             if (score > bestScore)
             {
@@ -620,12 +585,12 @@ public class AISystem : BaseSystem
         return new AIProfile
         {
             Aggression         = ClampOrFallback01(tuning.Aggression, fallback.Aggression),
-            BluffRate          = ClampOrFallback01(tuning.BluffRate, fallback.BluffRate),
+            BluffRate          = ClampOrFallback01(tuning.BluffRate,  fallback.BluffRate),
             RandomJitter       = ClampOrFallback(tuning.RandomJitter, 0f, 0.5f, fallback.RandomJitter),
-            DiceUseBase        = ClampOrFallback01(tuning.DiceUseBase, fallback.DiceUseBase),
+            DiceUseBase        = ClampOrFallback01(tuning.DiceUseBase,       fallback.DiceUseBase),
             DiceRiskTolerance  = ClampOrFallback01(tuning.DiceRiskTolerance, fallback.DiceRiskTolerance),
-            AllInThreshold     = ClampOrFallback01(tuning.AllInThreshold, fallback.AllInThreshold),
-            RaisePotFactorMin  = ClampOrFallback(tuning.RaisePotFactorMin, 0.1f, 2f, fallback.RaisePotFactorMin),
+            AllInThreshold     = ClampOrFallback01(tuning.AllInThreshold,    fallback.AllInThreshold),
+            RaisePotFactorMin  = ClampOrFallback(tuning.RaisePotFactorMin, 0.1f, 2f,   fallback.RaisePotFactorMin),
             RaisePotFactorMax  = ClampOrFallback(tuning.RaisePotFactorMax, 0.1f, 2.5f, fallback.RaisePotFactorMax),
             MagicUseBaseChance = ClampOrFallback01(tuning.MagicUseBaseChance, fallback.MagicUseBaseChance),
             JokerUseBaseChance = ClampOrFallback01(tuning.JokerUseBaseChance, fallback.JokerUseBaseChance)
@@ -638,66 +603,66 @@ public class AISystem : BaseSystem
         {
             AILevel.Junior => new AIProfile
             {
-                Aggression = 0.24f,
-                BluffRate = 0.03f,
-                RandomJitter = 0.26f,
-                DiceUseBase = 0.36f,
-                DiceRiskTolerance = 0.3f,
-                AllInThreshold = 0.9f,
-                RaisePotFactorMin = 0.45f,
-                RaisePotFactorMax = 0.8f,
+                Aggression         = 0.24f,
+                BluffRate          = 0.03f,
+                RandomJitter       = 0.26f,
+                DiceUseBase        = 0.36f,
+                DiceRiskTolerance  = 0.3f,
+                AllInThreshold     = 0.9f,
+                RaisePotFactorMin  = 0.45f,
+                RaisePotFactorMax  = 0.8f,
                 MagicUseBaseChance = 0.2f,
                 JokerUseBaseChance = 0.14f
             },
             AILevel.Intermediate => new AIProfile
             {
-                Aggression = 0.45f,
-                BluffRate = 0.08f,
-                RandomJitter = 0.17f,
-                DiceUseBase = 0.48f,
-                DiceRiskTolerance = 0.48f,
-                AllInThreshold = 0.82f,
-                RaisePotFactorMin = 0.5f,
-                RaisePotFactorMax = 1.0f,
+                Aggression         = 0.45f,
+                BluffRate          = 0.08f,
+                RandomJitter       = 0.17f,
+                DiceUseBase        = 0.48f,
+                DiceRiskTolerance  = 0.48f,
+                AllInThreshold     = 0.82f,
+                RaisePotFactorMin  = 0.5f,
+                RaisePotFactorMax  = 1.0f,
                 MagicUseBaseChance = 0.28f,
                 JokerUseBaseChance = 0.22f
             },
             AILevel.Senior => new AIProfile
             {
-                Aggression = 0.62f,
-                BluffRate = 0.16f,
-                RandomJitter = 0.1f,
-                DiceUseBase = 0.56f,
-                DiceRiskTolerance = 0.63f,
-                AllInThreshold = 0.74f,
-                RaisePotFactorMin = 0.58f,
-                RaisePotFactorMax = 1.25f,
+                Aggression         = 0.62f,
+                BluffRate          = 0.16f,
+                RandomJitter       = 0.1f,
+                DiceUseBase        = 0.56f,
+                DiceRiskTolerance  = 0.63f,
+                AllInThreshold     = 0.74f,
+                RaisePotFactorMin  = 0.58f,
+                RaisePotFactorMax  = 1.25f,
                 MagicUseBaseChance = 0.36f,
                 JokerUseBaseChance = 0.31f
             },
             AILevel.Boss => new AIProfile
             {
-                Aggression = 0.78f,
-                BluffRate = 0.24f,
-                RandomJitter = 0.06f,
-                DiceUseBase = 0.64f,
-                DiceRiskTolerance = 0.8f,
-                AllInThreshold = 0.68f,
-                RaisePotFactorMin = 0.65f,
-                RaisePotFactorMax = 1.45f,
+                Aggression         = 0.78f,
+                BluffRate          = 0.24f,
+                RandomJitter       = 0.06f,
+                DiceUseBase        = 0.64f,
+                DiceRiskTolerance  = 0.8f,
+                AllInThreshold     = 0.68f,
+                RaisePotFactorMin  = 0.65f,
+                RaisePotFactorMax  = 1.45f,
                 MagicUseBaseChance = 0.44f,
                 JokerUseBaseChance = 0.4f
             },
             _ => new AIProfile
             {
-                Aggression = 0.45f,
-                BluffRate = 0.08f,
-                RandomJitter = 0.17f,
-                DiceUseBase = 0.48f,
-                DiceRiskTolerance = 0.48f,
-                AllInThreshold = 0.82f,
-                RaisePotFactorMin = 0.5f,
-                RaisePotFactorMax = 1.0f,
+                Aggression         = 0.45f,
+                BluffRate          = 0.08f,
+                RandomJitter       = 0.17f,
+                DiceUseBase        = 0.48f,
+                DiceRiskTolerance  = 0.48f,
+                AllInThreshold     = 0.82f,
+                RaisePotFactorMin  = 0.5f,
+                RaisePotFactorMax  = 1.0f,
                 MagicUseBaseChance = 0.28f,
                 JokerUseBaseChance = 0.22f
             }
@@ -896,5 +861,37 @@ public class AISystem : BaseSystem
         GlobalEventCenter.AIBet.AddListener(AIBet);
         GlobalEventCenter.AIUseDice.RemoveListener(AIUseDice);
         GlobalEventCenter.AIUseDice.AddListener(AIUseDice);
+    }
+
+    private struct AIProfile
+    {
+        public float Aggression;
+        public float BluffRate;
+        public float RandomJitter;
+        public float DiceUseBase;
+        public float DiceRiskTolerance;
+        public float AllInThreshold;
+        public float RaisePotFactorMin;
+        public float RaisePotFactorMax;
+        public float MagicUseBaseChance;
+        public float JokerUseBaseChance;
+    }
+
+    private struct BettingDecisionContext
+    {
+        public Character        Self;
+        public Character        Enemy;
+        public float            HandStrength;
+        public int              ToCall;
+        public int              MinRaise;
+        public int              Pot;
+        public int              PublicCount;
+        public float            PotOdds;
+        public float            Spr;
+        public float            ChipPressure;
+        public bool             OnlyCall;
+        public bool             EnemyAllIn;
+        public bool             EnemyFolded;
+        public List<ActionType> LegalActions;
     }
 }

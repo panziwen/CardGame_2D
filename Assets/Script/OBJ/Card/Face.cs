@@ -5,7 +5,6 @@ using UnityEngine.UI;
 
 public class Face : MonoBase
 {
-    protected EventCenter GlobalEventCenter => DataStream.TryGetExisting(out var ds) ? ds?.EventCenter : null;
     public    Image       bg;
     public    CardCell    parent;
     public    TMP_Text    number;
@@ -13,22 +12,13 @@ public class Face : MonoBase
     public    Image       cardIcon;
     public    Image       infoBG;
     public    TMP_Text    info;
-    private   bool        _isFaceUp;
-    private   bool        _isFlipping;
     public    GameObject  cardInformation;
-    public    GameManager GM => GameManager.I;
+    protected EventCenter GlobalEventCenter => DataStream.TryGetExisting(out var ds) ? ds?.EventCenter : null;
+    public    GameManager GM                => GameManager.I;
 
-    public bool IsFaceUp
-    {
-        get => _isFaceUp;
-        set => _isFaceUp = value;
-    }
+    public bool IsFaceUp { get; set; }
 
-    public bool IsFlipping
-    {
-        get => _isFlipping;
-        set => _isFlipping = value;
-    }
+    public bool IsFlipping { get; set; }
 
     [Button]
     protected override void FirstInit()
@@ -38,10 +28,10 @@ public class Face : MonoBase
 
     public void CardInit()
     {
-        _isFaceUp = false;
-        _isFlipping = false;
+        IsFaceUp   = false;
+        IsFlipping = false;
         Hide();
-        bg.sprite = parent.backSprite;
+        bg.sprite   = parent.backSprite;
         number.text = $"{parent.Attribute.Number}";
         suits.sprite = parent.Attribute.Suit switch
         {

@@ -88,7 +88,7 @@ public enum GameState
     Showdown,
     EndRound,
     SomeOneAllIn,
-    BornCard,
+    BornCard
 }
 
 public enum ActionType
@@ -124,7 +124,7 @@ public enum AppScene
     CharacterSelect,
     World,
     Game,
-    MetaUnlock,
+    MetaUnlock
 }
 
 public enum RuleCategory
@@ -151,7 +151,7 @@ public enum SceneInterfacePanel
     BettingRaise,
     DicePanel,
     MagicJokerPanel,
-    SettingsPanel,
+    SettingsPanel
 }
 
 public enum TurnPhaseExternal
@@ -164,5 +164,5 @@ public enum TurnPhaseExternal
 public enum Language
 {
     Chinese,
-    English,
+    English
 }

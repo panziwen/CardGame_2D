@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
@@ -7,8 +6,8 @@ using UnityEngine;
 
 public static class OBJAnimationUtil
 {
-    private static          Dictionary<BelongTo, List<CardCell>> characterCards  = new();
-    private static          GameOperation                         _gameOperation;
+    private static readonly Dictionary<BelongTo, List<CardCell>> characterCards = new();
+    private static          GameOperation                        _gameOperation;
     public static           float                                duration        = 0.5f; // 翻转耗时
     private static readonly HashSet<CardCell>                    s_FlippingCards = new();
 
@@ -18,7 +17,7 @@ public static class OBJAnimationUtil
     }
 
     /// <summary>
-    /// 单张卡牌翻转动画（保持 XZ 轴锁定）
+    ///     单张卡牌翻转动画（保持 XZ 轴锁定）
     /// </summary>
     public static void FlipAni(CardCell card, Action action = null)
     {
@@ -34,13 +33,13 @@ public static class OBJAnimationUtil
 
         s_FlippingCards.Add(card);
 
-        card.transform.DOKill(false);
+        card.transform.DOKill();
         var originScale = card.transform.localScale;
 
         var isFront = card.IsFaceUp;
         card.IsFlipping = true;
 
-        Sequence seq = DOTween.Sequence();
+        var seq = DOTween.Sequence();
 
         // UI 下使用 X 轴压缩翻面比 3D Y 旋转更自然、更稳定
         seq.Append(card.transform.DOScaleX(0.06f, duration * 0.45f).SetEase(Ease.InSine));
@@ -55,6 +54,7 @@ public static class OBJAnimationUtil
         seq.Append(card.transform.DOScaleX(originScale.x, duration * 0.55f).SetEase(Ease.OutBack));
 
         var callbackInvoked = false;
+
         void InvokeFinishOnce()
         {
             if (callbackInvoked) return;
@@ -69,6 +69,7 @@ public static class OBJAnimationUtil
                 card.transform.localScale = originScale;
                 card.IsFlipping           = false;
             }
+
             s_FlippingCards.Remove(card);
             InvokeFinishOnce();
         });
@@ -87,13 +88,14 @@ public static class OBJAnimationUtil
                     card.ShowAndHide();
                 }
             }
+
             s_FlippingCards.Remove(card);
             InvokeFinishOnce();
         });
     }
 
     /// <summary>
-    /// UI 发牌动画：从 from 移动到 to，带有弧度和旋转
+    ///     UI 发牌动画：从 from 移动到 to，带有弧度和旋转
     /// </summary>
     public static Tween SendCardUI(CardCell card,                Vector2 from, Vector2 to, Action onArrived = null,
                                    float    moveDuration = 0.5f, float   arcHeight = 60f)
@@ -102,50 +104,48 @@ public static class OBJAnimationUtil
         var rt = card.box.transform as RectTransform;
         if (rt == null) return null;
 
-        if (from == Vector2.zero && _gameOperation != null)
-        {
-            from = _gameOperation.DealStartPos;
-        }
+        if (from == Vector2.zero && _gameOperation != null) from = _gameOperation.DealStartPos;
 
         // 目标位优先使用当前槽位坐标；若调用方明确传入 to，则使用 to
         var target = to != Vector2.zero ? to : rt.anchoredPosition;
         card.box.posOrigin = target;
 
-        rt.DOKill(false);
+        rt.DOKill();
         rt.anchoredPosition = from;
         rt.localScale       = Vector3.one * 0.92f;
 
         // 计算路径和旋转参数
-        var dist = Vector2.Distance(from, target);
-        var dir  = dist > 0.001f ? (target - from).normalized : Vector2.right;
+        var dist    = Vector2.Distance(from, target);
+        var dir     = dist     > 0.001f ? (target - from).normalized : Vector2.right;
         var arcSign = target.y >= from.y ? 1f : -1f;
         var curve   = Mathf.Max(arcHeight, dist * 0.14f);
         var control = Vector2.Lerp(from, target, 0.5f) + Vector2.up * curve * arcSign;
 
-        float baseZ      = 0f;
-        float spinMag    = Mathf.Clamp(dist * 0.06f, 18f, 70f);
-        float spinDir    = Mathf.Sign(dir.x);
+        var baseZ                                     = 0f;
+        var spinMag                                   = Mathf.Clamp(dist * 0.06f, 18f, 70f);
+        var spinDir                                   = Mathf.Sign(dir.x);
         if (Mathf.Approximately(spinDir, 0f)) spinDir = 1f;
-        float spinTarget = baseZ + spinMag * spinDir;
+        var spinTarget                                = baseZ + spinMag * spinDir;
 
-        float progress = 0f;
+        var progress = 0f;
         var posTween = DOTween.To(() => progress, t =>
-            {
-                progress = t;
-                var oneMinusT = 1f - t;
-                var pos = oneMinusT * oneMinusT * from +
-                          2f * oneMinusT * t * control +
-                          t * t * target;
-                rt.anchoredPosition = pos;
+                              {
+                                  progress = t;
+                                  var oneMinusT = 1f - t;
+                                  var pos = oneMinusT * oneMinusT * from        +
+                                            2f        * oneMinusT * t * control +
+                                            t         * t         * target;
+                                  rt.anchoredPosition = pos;
 
-                var easedT = Mathf.SmoothStep(0f, 1f, t);
-                var z      = Mathf.Lerp(spinTarget, 0f, easedT);
-                rt.localRotation = Quaternion.Euler(0f, 0f, z);
-                rt.localScale    = Vector3.one * Mathf.Lerp(0.92f, 1f, easedT);
-            }, 1f, moveDuration)
-            .SetEase(Ease.OutCubic);
+                                  var easedT = Mathf.SmoothStep(0f, 1f, t);
+                                  var z      = Mathf.Lerp(spinTarget, 0f, easedT);
+                                  rt.localRotation = Quaternion.Euler(0f, 0f, z);
+                                  rt.localScale    = Vector3.one * Mathf.Lerp(0.92f, 1f, easedT);
+                              }, 1f, moveDuration)
+                              .SetEase(Ease.OutCubic);
 
         var arrivedInvoked = false;
+
         void InvokeArrivedOnce(bool keepLayout)
         {
             if (arrivedInvoked) return;
@@ -160,7 +160,6 @@ public static class OBJAnimationUtil
             }
 
             if (keepLayout)
-            {
                 try
                 {
                     AddCard(card);
@@ -169,20 +168,13 @@ public static class OBJAnimationUtil
                 {
                     Debug.LogError($"SendCardUI AddCard failed: {ex}");
                 }
-            }
 
             onArrived?.Invoke();
         }
 
-        posTween.OnComplete(() =>
-        {
-            InvokeArrivedOnce(keepLayout: true);
-        });
+        posTween.OnComplete(() => { InvokeArrivedOnce(true); });
 
-        posTween.OnKill(() =>
-        {
-            InvokeArrivedOnce(keepLayout: false);
-        });
+        posTween.OnKill(() => { InvokeArrivedOnce(false); });
 
         return posTween;
     }
@@ -195,14 +187,11 @@ public static class OBJAnimationUtil
         CleanupInvalidCards(card.owner);
         if (!characterCards.TryGetValue(card.owner, out var cards) || cards == null)
         {
-            cards = new List<CardCell>();
+            cards                      = new List<CardCell>();
             characterCards[card.owner] = cards;
         }
 
-        if (!cards.Contains(card))
-        {
-            cards.Add(card);
-        }
+        if (!cards.Contains(card)) cards.Add(card);
 
         ArrangeCards(card.owner);
     }
@@ -212,12 +201,8 @@ public static class OBJAnimationUtil
         if (card == null) return;
 
         if (characterCards.TryGetValue(card.owner, out var list))
-        {
             if (list.Remove(card))
-            {
                 ArrangeCards(card.owner);
-            }
-        }
 
         // owner changed or reset-to-pool cases: try remove from all buckets.
         var keys = characterCards.Keys.ToList();
@@ -246,12 +231,12 @@ public static class OBJAnimationUtil
         var count      = cards.Count;
         var maxAngle   = _gameOperation != null ? _gameOperation.maxAngle : 60f;
         var duration   = _gameOperation != null ? _gameOperation.CardDuration : 0.3f;
-        var angleStep  = count > 1 ? maxAngle / (count - 1) : 0f;
+        var angleStep  = count          > 1 ? maxAngle / (count - 1) : 0f;
         var startAngle = -maxAngle / 2f;
 
         for (var i = 0; i < count; i++)
         {
-            var card      = cards[i];
+            var card = cards[i];
             if (!IsValidLayoutCard(card)) continue;
 
             var rt = card.box.transform as RectTransform;
@@ -277,9 +262,9 @@ public static class OBJAnimationUtil
         var rt = (RectTransform)card.box.transform;
         rt.DOKill();
 
-        var currentZ = rt.localEulerAngles.z;
+        var currentZ                  = rt.localEulerAngles.z;
         if (currentZ > 180f) currentZ -= 360f;
-        var targetZ = currentZ * 0.65f;
+        var targetZ                   = currentZ * 0.65f;
 
         // 轻抬 + 轻微拉直 + 轻微放大，触摸观感更自然
         var seq = DOTween.Sequence();
@@ -309,9 +294,9 @@ public static class OBJAnimationUtil
 
     private static bool IsValidLayoutCard(CardCell card)
     {
-        return card != null &&
-               card.owner != BelongTo.No &&
-               card.box != null &&
+        return card               != null        &&
+               card.owner         != BelongTo.No &&
+               card.box           != null        &&
                card.box.transform != null;
     }
 

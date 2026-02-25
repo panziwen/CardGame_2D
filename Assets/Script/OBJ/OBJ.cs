@@ -1,6 +1,7 @@
 public class OBJ : MonoBase
 {
     public EventCenter Event = new();
+
     protected EventCenter GlobalEventCenter
     {
         get
@@ -15,4 +16,4 @@ public class OBJ : MonoBase
     protected virtual void EventListener()
     {
     }
-}   
+}

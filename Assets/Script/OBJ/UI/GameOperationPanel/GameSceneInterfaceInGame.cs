@@ -1,48 +1,58 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Text;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
 
 public class GameSceneInterfaceInGame : BaseUI
 {
-    public  CharacterIcon PlayerIcon;
-    public  CharacterIcon NpcIcon;
-    private int           _totalOperation;
-    private bool          _refreshQueued;
-    public  TitleBtn      dice;
-    public  TitleBtn      magicCard;
-    public  TitleBtn      betting;
-    public  BetDis        BetDis;
+    public CharacterIcon PlayerIcon;
+    public CharacterIcon NpcIcon;
+    public TitleBtn      dice;
+    public TitleBtn      magicCard;
+    public TitleBtn      betting;
+    public BetDis        BetDis;
 
-    [Header("Turn Indicator")]
-    [SerializeField] private TMP_Text turnPhaseText;
+    [Header("Turn Indicator")] [SerializeField]
+    private TMP_Text turnPhaseText;
+
     [SerializeField] private TMP_Text turnActorText;
     [SerializeField] private TMP_Text turnHintSummaryText;
     [SerializeField] private TMP_Text tutorialHintText;
     [SerializeField] private TMP_Text turnTimeoutText;
-    [SerializeField] private bool     compactTurnIndicator           = true;
+    [SerializeField] private bool     compactTurnIndicator                = true;
     [SerializeField] private bool     hideTurnIndicatorDuringResultPhases = true;
-    [SerializeField] private Color    turnTimeoutNormalColor         = new(0.86f, 0.9f, 0.95f, 1f);
-    [SerializeField] private Color    turnTimeoutWarningColor        = new(1f, 0.78f, 0.38f, 1f);
-    [SerializeField] private Color    turnTimeoutDangerColor         = new(1f, 0.42f, 0.42f, 1f);
-    [SerializeField] private Vector3  turnPhaseVfxLocalOffset        = new(0f, -6f, 0f);
-    [SerializeField] private Vector3  streetStampVfxLocalOffset      = new(0f, 8f, 0f);
+    [SerializeField] private Color    turnTimeoutNormalColor              = new(0.86f, 0.9f, 0.95f, 1f);
+    [SerializeField] private Color    turnTimeoutWarningColor             = new(1f, 0.78f, 0.38f, 1f);
+    [SerializeField] private Color    turnTimeoutDangerColor              = new(1f, 0.42f, 0.42f, 1f);
+    [SerializeField] private Vector3  turnPhaseVfxLocalOffset             = new(0f, -6f, 0f);
+    [SerializeField] private Vector3  streetStampVfxLocalOffset           = new(0f, 8f, 0f);
 
-    [Header("Magic/Joker Detail")]
-    [SerializeField] private TMP_Text magicRuleText;
-    [SerializeField] private TMP_Text magicReasonText;
-    [SerializeField] private TMP_Text magicSummaryText;
+    [Header("Magic/Joker Detail")] [SerializeField]
+    private TMP_Text magicRuleText;
+
+    [SerializeField] private TMP_Text  magicReasonText;
+    [SerializeField] private TMP_Text  magicSummaryText;
+    private                  string    _externalTurnHint         = string.Empty;
+    private                  GameState _lastStreetStampState     = GameState.NotStarted;
+    private                  string    _lastTurnIndicatorPayload = string.Empty;
+    private                  int       _lastTurnTimeoutSecond    = -1;
+    private                  bool      _loggedMissingMagicDetailBindings;
+    private                  bool      _loggedMissingTurnIndicatorBindings;
+    private                  bool      _loggedMissingTurnTimeoutBinding;
+    private                  bool      _refreshQueued;
+    private                  int       _totalOperation;
 
     private CanvasGroup _turnIndicatorCanvasGroup;
     private Tween       _turnPhasePulseTween;
     private Tween       _turnTimeoutPulseTween;
-    private bool        _loggedMissingTurnIndicatorBindings;
-    private bool        _loggedMissingMagicDetailBindings;
-    private bool        _loggedMissingTurnTimeoutBinding;
-    private string      _lastTurnIndicatorPayload = string.Empty;
-    private int         _lastTurnTimeoutSecond = -1;
-    private GameState   _lastStreetStampState = GameState.NotStarted;
-    private string      _externalTurnHint = string.Empty;
+
+    private void Update()
+    {
+        RefreshTurnTimeoutIndicator();
+    }
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -50,13 +60,15 @@ public class GameSceneInterfaceInGame : BaseUI
         if (!EnsureBattleParticipantsReady())
             return;
 
-        SaveSystemSever.I?.SetContinueEntryFlag(true, saveImmediately: true);
+        SaveSystemSever.I?.SetContinueEntryFlag(true, true);
 
         InitBtn();
         CharacterIconInit();
         var isResuming = DataStream.I != null && DataStream.I.IsResumingGame;
         if (isResuming)
+        {
             GlobalEventCenter.GameResume.Invoke();
+        }
         else
         {
             DataStream.I?.EndResumeFromSave();
@@ -64,13 +76,13 @@ public class GameSceneInterfaceInGame : BaseUI
         }
 
         BetDis.InitTxt();
-        var state = DataStream.I?.CurrentState ?? GameState.NotStarted;
+        var state = DataStream.I?.CurrentState     ?? GameState.NotStarted;
         var phase = DataStream.I?.CurrentTurnPhase ?? TurnPhaseExternal.None;
         BetDis?.ApplyPhaseVisibility(state, phase, true);
         EnsureUiBindings();
         _lastTurnIndicatorPayload = string.Empty;
-        _lastTurnTimeoutSecond = -1;
-        _lastStreetStampState = GameState.NotStarted;
+        _lastTurnTimeoutSecond    = -1;
+        _lastStreetStampState     = GameState.NotStarted;
         RefreshData();
     }
 
@@ -84,7 +96,7 @@ public class GameSceneInterfaceInGame : BaseUI
         }
 
         var hasPlayer = ds.PlayerAtt != null;
-        var hasNpc    = ds.NpcAtt != null;
+        var hasNpc    = ds.NpcAtt    != null;
         if (hasPlayer && hasNpc)
             return true;
 
@@ -144,11 +156,6 @@ public class GameSceneInterfaceInGame : BaseUI
         RefreshTurnTimeoutIndicator();
         if (GlobalUIManager?.magicJokerPanel != null && GlobalUIManager.magicJokerPanel.IsOpen)
             GlobalUIManager.magicJokerPanel.RefreshView();
-    }
-
-    private void Update()
-    {
-        RefreshTurnTimeoutIndicator();
     }
 
     public void RequestRefresh()
@@ -213,13 +220,9 @@ public class GameSceneInterfaceInGame : BaseUI
         }
 
         if (GlobalUIManager.dicePanel.IsOpen)
-        {
             GlobalUIManager.Close(SceneInterfacePanel.DicePanel);
-        }
         else
-        {
             GlobalUIManager.ShowPanel(SceneInterfacePanel.DicePanel);
-        }
     }
 
     private void MagicCardEvent()
@@ -281,19 +284,15 @@ public class GameSceneInterfaceInGame : BaseUI
         }
 
         if (GlobalUIManager.bettingPanel.IsOpen)
-        {
             GlobalUIManager.Close(SceneInterfacePanel.BettingPanel);
-        }
         else
-        {
             GlobalUIManager.ShowPanel(SceneInterfacePanel.BettingPanel);
-        }
     }
 
     public void EnableDiceBtn()
     {
         if (dice == null || dice.self == null) return;
-        dice.self.enabled = true;
+        dice.self.enabled      = true;
         dice.self.interactable = true;
     }
 
@@ -301,12 +300,12 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         if (dice == null || dice.self == null) return;
         dice.self.interactable = false;
-        dice.self.enabled = false;
+        dice.self.enabled      = false;
     }
 
     private bool CanOpenDicePanel()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
         if (player == null || dice == null || dice.self == null) return false;
         if (ds.CurrentTurnPhase != TurnPhaseExternal.Dice) return false;
@@ -350,19 +349,19 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void RefreshTurnIndicator()
     {
-        var ds = DataStream.I;
-        var state = ds?.CurrentState ?? GameState.NotStarted;
-        var phase = ds?.CurrentTurnPhase ?? TurnPhaseExternal.None;
-        var actor = ds?.CurrentTurnActor?.CharacterName;
+        var ds       = DataStream.I;
+        var state    = ds?.CurrentState     ?? GameState.NotStarted;
+        var phase    = ds?.CurrentTurnPhase ?? TurnPhaseExternal.None;
+        var actor    = ds?.CurrentTurnActor?.CharacterName;
         var actorAtt = ds?.CurrentTurnActor;
         if (string.IsNullOrWhiteSpace(actor))
             actor = "None";
 
-        var street = BuildStreetLabel(state);
-        var phaseLabel = BuildPhaseLabel(phase);
-        var stateLabel = BuildStateLabel(state);
+        var street          = BuildStreetLabel(state);
+        var phaseLabel      = BuildPhaseLabel(phase);
+        var stateLabel      = BuildStateLabel(state);
         var hasExternalHint = !string.IsNullOrWhiteSpace(_externalTurnHint);
-        var changed = false;
+        var changed         = false;
 
         if (compactTurnIndicator)
         {
@@ -371,29 +370,28 @@ public class GameSceneInterfaceInGame : BaseUI
                 TurnFlow.TryGetTurnTimeoutUiState(out var remain, out _, out var paused))
                 timeoutSuffix = BuildInlineTimeoutSuffix(remain, paused);
 
-            var payload = BuildCompactPhasePayload(street, phaseLabel, actor, actorAtt, timeoutSuffix);
-            var compactHint = BuildCompactActionHint(ds, phase, actorAtt);
+            var payload            = BuildCompactPhasePayload(street, phaseLabel, actor, actorAtt, timeoutSuffix);
+            var compactHint        = BuildCompactActionHint(ds, phase, actorAtt);
             var inlineTutorialHint = hasExternalHint && tutorialHintText == null;
             if (inlineTutorialHint)
                 compactHint = _externalTurnHint;
-            changed = !string.Equals(_lastTurnIndicatorPayload, payload, System.StringComparison.Ordinal);
+            changed                   = !string.Equals(_lastTurnIndicatorPayload, payload, StringComparison.Ordinal);
             _lastTurnIndicatorPayload = payload;
             if (turnPhaseText != null)
             {
-                turnPhaseText.text = payload;
+                turnPhaseText.text          = payload;
                 turnPhaseText.raycastTarget = false;
             }
-            if (turnActorText != null)
-            {
-                turnActorText.gameObject.SetActive(false);
-            }
+
+            if (turnActorText != null) turnActorText.gameObject.SetActive(false);
             if (turnHintSummaryText != null)
             {
-                var showCompactHint = !string.IsNullOrWhiteSpace(compactHint) && (!hasExternalHint || inlineTutorialHint);
+                var showCompactHint =
+                    !string.IsNullOrWhiteSpace(compactHint) && (!hasExternalHint || inlineTutorialHint);
                 if (showCompactHint)
                 {
                     turnHintSummaryText.gameObject.SetActive(true);
-                    turnHintSummaryText.text = compactHint;
+                    turnHintSummaryText.text          = compactHint;
                     turnHintSummaryText.raycastTarget = false;
                 }
                 else
@@ -406,7 +404,7 @@ public class GameSceneInterfaceInGame : BaseUI
                 if (!string.IsNullOrWhiteSpace(compactHint))
                 {
                     turnActorText.gameObject.SetActive(true);
-                    turnActorText.text = compactHint;
+                    turnActorText.text          = compactHint;
                     turnActorText.raycastTarget = false;
                 }
                 else
@@ -417,18 +415,20 @@ public class GameSceneInterfaceInGame : BaseUI
         }
         else
         {
-            var payload = ClampSingleLine($"Street: {street} | Phase: {phaseLabel} | Actor: {actor} | State: {stateLabel}", 80);
-            changed = !string.Equals(_lastTurnIndicatorPayload, payload, System.StringComparison.Ordinal);
+            var payload =
+                ClampSingleLine($"Street: {street} | Phase: {phaseLabel} | Actor: {actor} | State: {stateLabel}", 80);
+            changed                   = !string.Equals(_lastTurnIndicatorPayload, payload, StringComparison.Ordinal);
             _lastTurnIndicatorPayload = payload;
             if (turnPhaseText != null)
             {
-                turnPhaseText.text = $"Street: {street} | Phase: {phaseLabel}";
+                turnPhaseText.text          = $"Street: {street} | Phase: {phaseLabel}";
                 turnPhaseText.raycastTarget = false;
             }
+
             if (turnActorText != null)
             {
                 var detailLinkage = BuildDetailLinkageSummary(actorAtt);
-                turnActorText.text = $"Actor: {actor} | State: {stateLabel}{detailLinkage}";
+                turnActorText.text          = $"Actor: {actor} | State: {stateLabel}{detailLinkage}";
                 turnActorText.raycastTarget = false;
                 turnActorText.gameObject.SetActive(true);
             }
@@ -437,7 +437,7 @@ public class GameSceneInterfaceInGame : BaseUI
             if (hasExternalHint && tutorialHintText == null && turnHintSummaryText != null)
             {
                 turnHintSummaryText.gameObject.SetActive(true);
-                turnHintSummaryText.text = _externalTurnHint;
+                turnHintSummaryText.text          = _externalTurnHint;
                 turnHintSummaryText.raycastTarget = false;
             }
             else if (hasSplitHints)
@@ -478,7 +478,7 @@ public class GameSceneInterfaceInGame : BaseUI
         if (hasExternalHint)
         {
             tutorialHintText.gameObject.SetActive(true);
-            tutorialHintText.text = _externalTurnHint;
+            tutorialHintText.text          = _externalTurnHint;
             tutorialHintText.raycastTarget = false;
         }
         else if (tutorialHintText.gameObject.activeSelf)
@@ -499,6 +499,7 @@ public class GameSceneInterfaceInGame : BaseUI
                     _lastTurnTimeoutSecond = -1;
                     RefreshTurnIndicator();
                 }
+
                 return;
             }
 
@@ -508,6 +509,7 @@ public class GameSceneInterfaceInGame : BaseUI
                 _lastTurnTimeoutSecond = inlineSeconds;
                 RefreshTurnIndicator();
             }
+
             return;
         }
 
@@ -523,14 +525,14 @@ public class GameSceneInterfaceInGame : BaseUI
             turnTimeoutText.gameObject.SetActive(true);
 
         var seconds = Mathf.CeilToInt(Mathf.Max(0f, remain));
-        var text = paused ? $"Pause {seconds}s" : $"{seconds}s";
-        if (!string.Equals(turnTimeoutText.text, text, System.StringComparison.Ordinal))
+        var text    = paused ? $"Pause {seconds}s" : $"{seconds}s";
+        if (!string.Equals(turnTimeoutText.text, text, StringComparison.Ordinal))
             turnTimeoutText.text = text;
 
         var ratio = total > 0f ? Mathf.Clamp01(remain / total) : 1f;
         turnTimeoutText.color = ratio <= 0.25f ? turnTimeoutDangerColor :
-                                ratio <= 0.5f ? turnTimeoutWarningColor :
-                                turnTimeoutNormalColor;
+                                ratio <= 0.5f  ? turnTimeoutWarningColor :
+                                                 turnTimeoutNormalColor;
         turnTimeoutText.raycastTarget = false;
 
         if (seconds != _lastTurnTimeoutSecond)
@@ -545,7 +547,7 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void RefreshMagicDetail()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
         if (player == null)
         {
@@ -555,11 +557,11 @@ public class GameSceneInterfaceInGame : BaseUI
 
         var magicRemain = Mathf.Max(0, player.MagicCardUsePerBettingTurn - player.MagicUsedThisBettingTurn);
         var smallRemain = Mathf.Max(0, player.SmallJokerUsePerRoundLimit - player.SmallJokerUsedThisRoundCount);
-        var bigRemain = Mathf.Max(0, player.BigJokerUsePerRoundLimit - player.BigJokerUsedThisRoundCount);
+        var bigRemain   = Mathf.Max(0, player.BigJokerUsePerRoundLimit   - player.BigJokerUsedThisRoundCount);
         var rule =
-            $"Magic {player.MagicCardCount} ({magicRemain}/{player.MagicCardUsePerBettingTurn}) | " +
+            $"Magic {player.MagicCardCount} ({magicRemain}/{player.MagicCardUsePerBettingTurn}) | "      +
             $"Joker S {player.SmallJokerCharges} ({smallRemain}/{player.SmallJokerUsePerRoundLimit}) | " +
-            $"Joker B {player.BigJokerCharges} ({bigRemain}/{player.BigJokerUsePerRoundLimit}) | " +
+            $"Joker B {player.BigJokerCharges} ({bigRemain}/{player.BigJokerUsePerRoundLimit}) | "       +
             $"+{player.ExtraJokerCount}";
         var reason = BuildMagicUnavailableReason(player);
         SetMagicTexts(rule, reason);
@@ -582,15 +584,17 @@ public class GameSceneInterfaceInGame : BaseUI
         if (player.IsSilenced)
             return "Unavailable: silenced (magic blocked).";
 
-        if (player.MagicCardCount <= 0 && player.ExtraJokerCount <= 0 &&
+        if (player.MagicCardCount    <= 0 && player.ExtraJokerCount <= 0 &&
             player.SmallJokerCharges <= 0 && player.BigJokerCharges <= 0)
             return "Unavailable: no magic card or joker charge.";
 
-        var smallNeedMomentum = player.HasJokerResourceReady(JokerKind.Small) && !player.HasEnoughMomentumForJoker(JokerKind.Small);
-        var bigNeedMomentum = player.HasJokerResourceReady(JokerKind.Big) && !player.HasEnoughMomentumForJoker(JokerKind.Big);
+        var smallNeedMomentum = player.HasJokerResourceReady(JokerKind.Small) &&
+                                !player.HasEnoughMomentumForJoker(JokerKind.Small);
+        var bigNeedMomentum = player.HasJokerResourceReady(JokerKind.Big) &&
+                              !player.HasEnoughMomentumForJoker(JokerKind.Big);
         if (smallNeedMomentum || bigNeedMomentum)
         {
-            var reasons = new System.Collections.Generic.List<string>(2);
+            var reasons = new List<string>(2);
             if (smallNeedMomentum)
                 reasons.Add($"Small Joker need {player.GetJokerMomentumCost(JokerKind.Small)} Momentum");
             if (bigNeedMomentum)
@@ -621,9 +625,9 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void SetMagicTexts(string rule, string reason)
     {
-        if (magicRuleText != null) magicRuleText.text = rule;
-        if (magicReasonText != null) magicReasonText.text = reason;
-        if (magicRuleText != null) magicRuleText.raycastTarget = false;
+        if (magicRuleText   != null) magicRuleText.text            = rule;
+        if (magicReasonText != null) magicReasonText.text          = reason;
+        if (magicRuleText   != null) magicRuleText.raycastTarget   = false;
         if (magicReasonText != null) magicReasonText.raycastTarget = false;
 
         var hasSplitHints = magicRuleText != null && magicReasonText != null;
@@ -637,7 +641,7 @@ public class GameSceneInterfaceInGame : BaseUI
             if (magicSummaryText != null)
             {
                 magicSummaryText.gameObject.SetActive(true);
-                magicSummaryText.text = $"{rule}\n{reason}";
+                magicSummaryText.text          = $"{rule}\n{reason}";
                 magicSummaryText.raycastTarget = false;
             }
         }
@@ -676,13 +680,14 @@ public class GameSceneInterfaceInGame : BaseUI
         if (turnTimeoutText != null)
         {
             _loggedMissingTurnTimeoutBinding = false;
-            turnTimeoutText.raycastTarget = false;
+            turnTimeoutText.raycastTarget    = false;
         }
         else if (!_loggedMissingTurnTimeoutBinding)
         {
             _loggedMissingTurnTimeoutBinding = true;
             Debug.LogWarning("[GameUI] TurnTimeoutText binding missing. Fallback to inline timeout in header.");
         }
+
         if (tutorialHintText != null)
             tutorialHintText.raycastTarget = false;
 
@@ -724,7 +729,7 @@ public class GameSceneInterfaceInGame : BaseUI
         {
             GameState.Showdown => false,
             GameState.EndRound => false,
-            _ => true
+            _                  => true
         };
     }
 
@@ -753,8 +758,8 @@ public class GameSceneInterfaceInGame : BaseUI
             if (player.HasActed)
                 return "Action done. Waiting phase end.";
 
-            var npc = ds.NpcAtt;
-            var toCall = Mathf.Max(0, (npc?.CurrentBet ?? 0) - player.CurrentBet);
+            var npc      = ds.NpcAtt;
+            var toCall   = Mathf.Max(0, (npc?.CurrentBet ?? 0) - player.CurrentBet);
             var canRaise = !player.OnlyCall && player.Chips > toCall;
             if (toCall > 0)
                 return canRaise
@@ -781,7 +786,7 @@ public class GameSceneInterfaceInGame : BaseUI
         _turnIndicatorCanvasGroup = panelRoot.GetComponent<CanvasGroup>();
         if (_turnIndicatorCanvasGroup == null) return;
 
-        _turnIndicatorCanvasGroup.interactable = false;
+        _turnIndicatorCanvasGroup.interactable   = false;
         _turnIndicatorCanvasGroup.blocksRaycasts = false;
     }
 
@@ -829,7 +834,8 @@ public class GameSceneInterfaceInGame : BaseUI
         var dataSet = ResolveFxDataSet();
         if (dataSet == null || dataSet.FxTurnPhaseChange == null) return;
         if (turnPhaseText == null) return;
-        EffectPool.PlayAttached(dataSet.FxTurnPhaseChange, turnPhaseText.transform, turnPhaseVfxLocalOffset, Quaternion.identity);
+        EffectPool.PlayAttached(dataSet.FxTurnPhaseChange, turnPhaseText.transform, turnPhaseVfxLocalOffset,
+                                Quaternion.identity);
     }
 
     private void TryPlayTurnTimeoutWarningVfx()
@@ -837,7 +843,8 @@ public class GameSceneInterfaceInGame : BaseUI
         var dataSet = ResolveFxDataSet();
         if (dataSet == null || dataSet.FxTurnTimeoutWarning == null) return;
         if (turnTimeoutText == null) return;
-        EffectPool.PlayAttached(dataSet.FxTurnTimeoutWarning, turnTimeoutText.transform, Vector3.zero, Quaternion.identity);
+        EffectPool.PlayAttached(dataSet.FxTurnTimeoutWarning, turnTimeoutText.transform, Vector3.zero,
+                                Quaternion.identity);
     }
 
     private AllGameUseDataSet ResolveFxDataSet()
@@ -863,9 +870,9 @@ public class GameSceneInterfaceInGame : BaseUI
         if (text == null) return;
         text.DOKill();
         var baseColor = text.color;
-        var sequence = DOTween.Sequence();
+        var sequence  = DOTween.Sequence();
         sequence.Append(text.DOColor(flashColor, duration * 0.5f));
-        sequence.Append(text.DOColor(baseColor, duration * 0.5f));
+        sequence.Append(text.DOColor(baseColor,  duration * 0.5f));
     }
 
     private void TryPlayStreetStamp(GameState state)
@@ -885,15 +892,16 @@ public class GameSceneInterfaceInGame : BaseUI
         if (dataSet == null || dataSet.FxStreetStamp == null) return;
 
         if (turnPhaseText != null)
-            EffectPool.PlayAttached(dataSet.FxStreetStamp, turnPhaseText.transform, streetStampVfxLocalOffset, Quaternion.identity);
+            EffectPool.PlayAttached(dataSet.FxStreetStamp, turnPhaseText.transform, streetStampVfxLocalOffset,
+                                    Quaternion.identity);
     }
 
     private static bool IsStreetStampState(GameState state)
     {
         return state is GameState.DealFlop
-            or GameState.DealTurn
-            or GameState.DealRiver
-            or GameState.Showdown;
+                        or GameState.DealTurn
+                        or GameState.DealRiver
+                        or GameState.Showdown;
     }
 
     private static string BuildStreetLabel(GameState state)
@@ -901,12 +909,12 @@ public class GameSceneInterfaceInGame : BaseUI
         return state switch
         {
             GameState.StartRound or GameState.DealHoleCards or GameState.PreFlopBetting => "PreFlop",
-            GameState.DealFlop or GameState.FlopBetting => "Flop",
-            GameState.DealTurn or GameState.TurnBetting => "Turn",
-            GameState.DealRiver or GameState.RiverBetting => "River",
-            GameState.Showdown => "Showdown",
-            GameState.EndRound => "EndRound",
-            _ => "Setup"
+            GameState.DealFlop or GameState.FlopBetting                                 => "Flop",
+            GameState.DealTurn or GameState.TurnBetting                                 => "Turn",
+            GameState.DealRiver or GameState.RiverBetting                               => "River",
+            GameState.Showdown                                                          => "Showdown",
+            GameState.EndRound                                                          => "EndRound",
+            _                                                                           => "Setup"
         };
     }
 
@@ -914,9 +922,9 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         return phase switch
         {
-            TurnPhaseExternal.Dice => "Dice",
+            TurnPhaseExternal.Dice    => "Dice",
             TurnPhaseExternal.Betting => "Betting",
-            _ => "None"
+            _                         => "None"
         };
     }
 
@@ -924,27 +932,28 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         return state switch
         {
-            GameState.NotStarted => "NotStarted",
-            GameState.StartRound => "StartRound",
-            GameState.DealHoleCards => "DealHoleCards",
+            GameState.NotStarted     => "NotStarted",
+            GameState.StartRound     => "StartRound",
+            GameState.DealHoleCards  => "DealHoleCards",
             GameState.PreFlopBetting => "PreFlopBetting",
-            GameState.DealFlop => "DealFlop",
-            GameState.FlopBetting => "FlopBetting",
-            GameState.DealTurn => "DealTurn",
-            GameState.TurnBetting => "TurnBetting",
-            GameState.DealRiver => "DealRiver",
-            GameState.RiverBetting => "RiverBetting",
-            GameState.Showdown => "Showdown",
-            GameState.EndRound => "EndRound",
-            GameState.SomeOneAllIn => "AllInFlow",
-            _ => state.ToString()
+            GameState.DealFlop       => "DealFlop",
+            GameState.FlopBetting    => "FlopBetting",
+            GameState.DealTurn       => "DealTurn",
+            GameState.TurnBetting    => "TurnBetting",
+            GameState.DealRiver      => "DealRiver",
+            GameState.RiverBetting   => "RiverBetting",
+            GameState.Showdown       => "Showdown",
+            GameState.EndRound       => "EndRound",
+            GameState.SomeOneAllIn   => "AllInFlow",
+            _                        => state.ToString()
         };
     }
 
-    private static string BuildCompactPhasePayload(string street, string phaseLabel, string actor, CharacterAttribute actorAtt, string timeoutSuffix)
+    private static string BuildCompactPhasePayload(string             street,   string phaseLabel, string actor,
+                                                   CharacterAttribute actorAtt, string timeoutSuffix)
     {
-        var safeActor = ClampSingleLine(actor, 14);
-        var payload = $"{street} | {phaseLabel} | {safeActor}";
+        var safeActor      = ClampSingleLine(actor, 14);
+        var payload        = $"{street} | {phaseLabel} | {safeActor}";
         var compactLinkage = BuildCompactLinkageSummary(actorAtt);
         if (!string.IsNullOrWhiteSpace(compactLinkage))
             payload += $" | {compactLinkage}";
@@ -969,7 +978,7 @@ public class GameSceneInterfaceInGame : BaseUI
         {
             var text = texts[i];
             if (text == null) continue;
-            if (string.Equals(text.name, targetName, System.StringComparison.Ordinal))
+            if (string.Equals(text.name, targetName, StringComparison.Ordinal))
                 return text;
         }
 
@@ -997,12 +1006,12 @@ public class GameSceneInterfaceInGame : BaseUI
         if (actorAtt == null || actorAtt.LinkageTags == null || actorAtt.LinkageTags.Count == 0 || maxCount <= 0)
             return string.Empty;
 
-        var builder = new System.Text.StringBuilder();
-        var added = 0;
+        var builder = new StringBuilder();
+        var added   = 0;
         for (var i = 0; i < actorAtt.LinkageTags.Count && added < maxCount; i++)
         {
             var tag = actorAtt.LinkageTags[i];
-            if (tag == LinkageTagType.None) continue;
+            if (tag   == LinkageTagType.None) continue;
             if (added > 0) builder.Append("/");
             builder.Append(FormatLinkageTag(tag));
             added++;
@@ -1015,11 +1024,11 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         return tag switch
         {
-            LinkageTagType.Insight => "INS",
+            LinkageTagType.Insight  => "INS",
             LinkageTagType.Pressure => "PRS",
-            LinkageTagType.Chaos => "CHS",
-            LinkageTagType.Guard => "GRD",
-            _ => "-"
+            LinkageTagType.Chaos    => "CHS",
+            LinkageTagType.Guard    => "GRD",
+            _                       => "-"
         };
     }
 
@@ -1029,7 +1038,7 @@ public class GameSceneInterfaceInGame : BaseUI
             return string.Empty;
 
         var normalized = value.Replace('\n', ' ').Replace('\r', ' ').Trim();
-        var safeMax = Mathf.Max(8, maxChars);
+        var safeMax    = Mathf.Max(8, maxChars);
         if (normalized.Length <= safeMax)
             return normalized;
         return normalized.Substring(0, safeMax - 3) + "...";

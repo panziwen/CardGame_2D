@@ -60,7 +60,7 @@ public partial class SkillLibrary
 
         protected bool TrySpendMagicMomentum(int cost, string reason = "")
         {
-            if (cost <= 0) return true;
+            if (cost             <= 0) return true;
             if (Owner?.Attribute == null) return false;
 
             if (!Owner.Attribute.TrySpendMomentum(cost, $"Magic:{SkillName}/{reason}"))
@@ -76,9 +76,9 @@ public partial class SkillLibrary
 
         protected bool TryGainMagicMomentum(int amount, string reason = "")
         {
-            if (amount <= 0) return false;
+            if (amount           <= 0) return false;
             if (Owner?.Attribute == null) return false;
-            if (!Owner.Attribute.TryGainMomentum(amount, $"Magic:{SkillName}/{reason}", ignoreRoundCap: true))
+            if (!Owner.Attribute.TryGainMomentum(amount, $"Magic:{SkillName}/{reason}", true))
                 return false;
 
             if (LinkageContext != null)
@@ -88,7 +88,7 @@ public partial class SkillLibrary
 
         protected bool TryProduceTag(LinkageTagType tag)
         {
-            if (tag == LinkageTagType.None) return false;
+            if (tag              == LinkageTagType.None) return false;
             if (Owner?.Attribute == null) return false;
             if (!Owner.Attribute.TryAddLinkageTag(tag)) return false;
 
@@ -161,10 +161,10 @@ public partial class SkillLibrary
         {
             if (Owner?.Attribute != null)
             {
-                int initialChips = Owner.Attribute.Data.f_Chips;
-                int currentChips = Owner.Attribute.Chips;
-                int lostChips = Math.Max(0, initialChips - currentChips);
-                int recovery = (int)(lostChips * 0.1f);
+                var initialChips = Owner.Attribute.Data.f_Chips;
+                var currentChips = Owner.Attribute.Chips;
+                var lostChips    = Math.Max(0, initialChips - currentChips);
+                var recovery     = (int)(lostChips * 0.1f);
                 if (recovery > 0)
                 {
                     Owner.Attribute.Event.CharacterAddChips.Invoke(recovery);
@@ -213,7 +213,7 @@ public partial class SkillLibrary
     {
         protected override void OnEffect()
         {
-            if (Owner?.Attribute != null) Owner.Attribute.LuckBonus += 1;
+            if (Owner?.Attribute        != null) Owner.Attribute.LuckBonus       += 1;
             if (Owner?.Enemy?.Attribute != null) Owner.Enemy.Attribute.LuckBonus += 1;
             Debug.Log("全体玩家运气值+1");
         }
@@ -256,7 +256,7 @@ public partial class SkillLibrary
                 Owner.Enemy.Attribute.ApplySkipNextTurn();
                 if (HasConsumedTag(LinkageTagType.Pressure))
                 {
-                    Owner.Enemy.Attribute.ApplySilenceNextRound(1);
+                    Owner.Enemy.Attribute.ApplySilenceNextRound();
                     AppendLinkageNote("Pressure boost: also silence next round.");
                 }
 
@@ -292,7 +292,7 @@ public partial class SkillLibrary
                 if (HasConsumedTag(LinkageTagType.Chaos))
                 {
                     Owner.Enemy.Attribute.AllDiceBadThisRound = true;
-                    Owner.Enemy.Attribute.ConvertBadToGood = false;
+                    Owner.Enemy.Attribute.ConvertBadToGood    = false;
                     AppendLinkageNote("Chaos boost: all dice bad this round.");
                 }
 
@@ -328,7 +328,7 @@ public partial class SkillLibrary
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
-                int refund = Owner.Enemy.LastBetAmount;
+                var refund = Owner.Enemy.LastBetAmount;
                 if (refund > 0)
                 {
                     var rollbackByBet = Math.Min(refund, Owner.Enemy.Attribute.CurrentBet);
@@ -339,8 +339,8 @@ public partial class SkillLibrary
                     DataStream.I.CurGameSaveData.RemoveFromPot(actualRefund);
                     if (HasConsumedTag(LinkageTagType.Pressure))
                     {
-                        var remainPot = DataStream.I.CurGameSaveData.MainPot;
-                        var bonusTry = Mathf.Max(1, actualRefund / 2);
+                        var remainPot     = DataStream.I.CurGameSaveData.MainPot;
+                        var bonusTry      = Mathf.Max(1, actualRefund / 2);
                         var bonusRollback = Math.Min(Math.Min(bonusTry, remainPot), Owner.Enemy.Attribute.CurrentBet);
                         if (bonusRollback > 0)
                         {
@@ -368,7 +368,7 @@ public partial class SkillLibrary
             if (Owner?.Enemy?.Attribute != null)
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
-                Owner.Enemy.Attribute.ApplySilenceNextRound(1);
+                Owner.Enemy.Attribute.ApplySilenceNextRound();
                 Debug.Log($"{Owner.Enemy.CharacterName} 将在下一回合被沉默");
             }
         }
@@ -397,7 +397,7 @@ public partial class SkillLibrary
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 Owner.Enemy.Attribute.AllDiceBadThisRound = true;
-                Owner.Enemy.Attribute.ConvertBadToGood = false;
+                Owner.Enemy.Attribute.ConvertBadToGood    = false;
                 if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "MisfortuneChaos"))
                     AppendLinkageNote("Chaos boost: +1 Momentum.");
 
@@ -414,7 +414,7 @@ public partial class SkillLibrary
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             var selfCount  = Owner.Attribute.HandCards.Count;
             var enemyCount = Owner.Enemy.Attribute.HandCards.Count;
-            RedrawHand(Owner, selfCount);
+            RedrawHand(Owner,       selfCount);
             RedrawHand(Owner.Enemy, enemyCount);
             Debug.Log("命运转盘：双方手牌已重分发");
         }
@@ -426,7 +426,7 @@ public partial class SkillLibrary
         {
             if (Owner != null && Owner.Enemy != null)
             {
-                var myCards = new List<CardAttribute>(Owner.Attribute.HandCards);
+                var myCards    = new List<CardAttribute>(Owner.Attribute.HandCards);
                 var enemyCards = new List<CardAttribute>(Owner.Enemy.Attribute.HandCards);
 
                 Owner.Attribute.HandCards.Clear();
@@ -436,7 +436,7 @@ public partial class SkillLibrary
                 Owner.Enemy.Attribute.HandCards.AddRange(myCards);
                 Owner.Attribute.SyncHandStateFromCards();
                 Owner.Enemy.Attribute.SyncHandStateFromCards();
-                
+
                 Debug.Log("瞬间交换：交换了双方手牌");
             }
         }
@@ -449,7 +449,7 @@ public partial class SkillLibrary
             if (Owner?.Attribute == null) return;
             if (!TrySpendMagicMomentum(1, "ComebackMoment")) return;
 
-            var changed = ReplaceWeakestHandCard(Owner);
+            var changed  = ReplaceWeakestHandCard(Owner);
             var isBehind = Owner.Enemy != null && Owner.Attribute.Chips < Owner.Enemy.Attribute.Chips;
             if (isBehind)
                 Owner.Attribute.LuckBonus += 1;
@@ -457,8 +457,8 @@ public partial class SkillLibrary
             if (isBehind && HasConsumedTag(LinkageTagType.Guard))
             {
                 var initialChips = Owner.Attribute.Data != null ? Owner.Attribute.Data.f_Chips : Owner.Attribute.Chips;
-                var lostChips = Mathf.Max(0, initialChips - Owner.Attribute.Chips);
-                var recovery = Mathf.Max(0, Mathf.RoundToInt(lostChips * 0.05f));
+                var lostChips    = Mathf.Max(0, initialChips - Owner.Attribute.Chips);
+                var recovery     = Mathf.Max(0, Mathf.RoundToInt(lostChips * 0.05f));
                 if (recovery > 0)
                 {
                     Owner.Attribute.Event.CharacterAddChips.Invoke(recovery);
@@ -479,7 +479,7 @@ public partial class SkillLibrary
             var pot = DataStream.I?.CurGameSaveData?.MainPot ?? 0;
             if (pot <= 0) return;
 
-            var selfRollback  = Owner.Attribute.RollbackBet(Math.Min(Owner.Attribute.LastBetAmount, pot));
+            var selfRollback = Owner.Attribute.RollbackBet(Math.Min(Owner.Attribute.LastBetAmount, pot));
             pot -= selfRollback;
             var enemyRollback = Owner.Enemy.Attribute.RollbackBet(Math.Min(Owner.Enemy.Attribute.LastBetAmount, pot));
             var totalRollback = selfRollback + enemyRollback;
@@ -522,7 +522,9 @@ public partial class SkillLibrary
             for (var i = 0; i < 2; i++)
             {
                 GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
-                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.Enemy.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.Enemy.IsPlayer
+                                                                       ? BelongTo.Player
+                                                                       : BelongTo.Npc);
             }
 
             Debug.Log("转瞬即逝：双方弃牌并各自重发两张手牌");
@@ -535,12 +537,10 @@ public partial class SkillLibrary
         {
             if (Owner?.Attribute != null)
             {
-                int count = Owner.Attribute.HandCards.Count;
+                var count = Owner.Attribute.HandCards.Count;
                 Owner.Attribute.ClearHandCards();
-                for (int i = 0; i < count; i++)
-                {
+                for (var i = 0; i < count; i++)
                     GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
-                }
                 Debug.Log($"{Owner.CharacterName} 手牌重铸，重新摸取了 {count} 张牌");
             }
         }

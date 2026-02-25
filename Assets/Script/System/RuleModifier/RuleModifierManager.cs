@@ -4,17 +4,16 @@ using UnityEngine;
 
 public class RuleModifierManager : MonoBehaviour
 {
-    public static RuleModifierManager I { get; private set; }
+    private readonly Dictionary<int, RuleChapterWeightData> _dbChapterWeights = new();
+    private readonly List<RuleConflictData>                 _dbConflicts      = new();
+    private readonly Dictionary<int, RuleGenPolicyData>     _dbPolicies       = new();
 
-    private List<RuleModifierSO> _allRules = new List<RuleModifierSO>();
-    private List<RuleModifierSO> _activeRules = new List<RuleModifierSO>();
+    private readonly Dictionary<string, RuleModifierData> _dbRules = new();
 
-    public List<RuleModifierSO> ActiveRules => _activeRules;
+    private       List<RuleModifierSO> _allRules = new();
+    public static RuleModifierManager  I { get; private set; }
 
-    private Dictionary<string, RuleModifierData> _dbRules = new Dictionary<string, RuleModifierData>();
-    private Dictionary<int, RuleGenPolicyData> _dbPolicies = new Dictionary<int, RuleGenPolicyData>();
-    private Dictionary<int, RuleChapterWeightData> _dbChapterWeights = new Dictionary<int, RuleChapterWeightData>();
-    private List<RuleConflictData> _dbConflicts = new List<RuleConflictData>();
+    public List<RuleModifierSO> ActiveRules { get; } = new();
 
     private void Awake()
     {
@@ -44,27 +43,17 @@ public class RuleModifierManager : MonoBehaviour
 
         _dbPolicies.Clear();
         if (DBTool.AllRuleGenPolicyData != null)
-        {
             foreach (var policy in DBTool.AllRuleGenPolicyData)
-            {
                 _dbPolicies[policy.f_Chapter] = policy;
-            }
-        }
 
         _dbChapterWeights.Clear();
         if (DBTool.AllRuleChapterWeightData != null)
-        {
             foreach (var weight in DBTool.AllRuleChapterWeightData)
-            {
                 _dbChapterWeights[weight.f_Chapter] = weight;
-            }
-        }
 
         _dbConflicts.Clear();
         if (DBTool.AllRuleConflictData != null)
-        {
             _dbConflicts.AddRange(DBTool.AllRuleConflictData.Where(c => c.f_Enabled));
-        }
     }
 
     private void LoadAllRules()
@@ -82,7 +71,7 @@ public class RuleModifierManager : MonoBehaviour
     {
         if (GlobalUIManager.I == null || GlobalUIManager.I.gamePanel_InGame == null) return;
 
-        var parent = GlobalUIManager.I.gamePanel_InGame.transform;
+        var parent   = GlobalUIManager.I.gamePanel_InGame.transform;
         var existing = parent.GetComponentInChildren<RuleDisplayPanel>(true);
         if (existing != null) return;
 
@@ -97,7 +86,7 @@ public class RuleModifierManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 根据当前关卡和是否是Boss关生成本局规则
+    ///     根据当前关卡和是否是Boss关生成本局规则
     /// </summary>
     public void GenerateRules(int act, bool isBoss)
     {
@@ -105,74 +94,75 @@ public class RuleModifierManager : MonoBehaviour
         TryInitUI();
         RefreshDBData(); // 确保 DB 数据最新
 
-        _activeRules.Clear();
+        ActiveRules.Clear();
         var saveData = DataStream.I.CurGameSaveData;
         saveData.ActiveRuleIds.Clear();
 
         // 尝试从 DBPolicy 获取策略
-        int chapter = act;
+        var chapter = act;
         RuleGenPolicyData policy = null;
         if (_dbPolicies.TryGetValue(chapter, out var p)) policy = p;
         else policy = _dbPolicies.Values.OrderBy(x => x.f_Chapter).LastOrDefault();
 
-        int coreCount = policy != null ? policy.f_CoreCount : 1;
-        int extraMin = policy != null ? policy.f_ExtraMin : 0;
-        int extraMax = policy != null ? policy.f_ExtraMax : 2;
-        bool noDuplicateCategory = policy == null || policy.f_NoDuplicateCategory == 1;
-        if (isBoss) { extraMin = 2; extraMax = 2; }
+        var coreCount           = policy != null ? policy.f_CoreCount : 1;
+        var extraMin            = policy != null ? policy.f_ExtraMin : 0;
+        var extraMax            = policy != null ? policy.f_ExtraMax : 2;
+        var noDuplicateCategory = policy == null || policy.f_NoDuplicateCategory == 1;
+        if (isBoss)
+        {
+            extraMin = 2;
+            extraMax = 2;
+        }
 
         // 1. 抽取基础规则 (Base Category)
         var basePool = _allRules.Where(r => r.category == RuleCategory.Base).ToList();
-        
-        for (int i = 0; i < coreCount; i++)
+
+        for (var i = 0; i < coreCount; i++)
         {
-            var candidates = basePool.Where(r => !_activeRules.Contains(r)).ToList();
+            var candidates   = basePool.Where(r => !ActiveRules.Contains(r)).ToList();
             var selectedBase = PickWeightedRule(candidates, act, isBoss);
             if (selectedBase != null)
             {
-                _activeRules.Add(selectedBase);
+                ActiveRules.Add(selectedBase);
                 saveData.ActiveRuleIds.Add(selectedBase.ruleId);
             }
         }
 
         // 2. 抽取附加规则
-        int extraCount = Random.Range(extraMin, extraMax + 1);
-        var otherPool = _allRules.Where(r => r.category != RuleCategory.Base).ToList();
-        
-        for (int i = 0; i < extraCount; i++)
+        var extraCount = Random.Range(extraMin, extraMax + 1);
+        var otherPool  = _allRules.Where(r => r.category != RuleCategory.Base).ToList();
+
+        for (var i = 0; i < extraCount; i++)
         {
             var candidates = otherPool
-                .Where(r => !_activeRules.Contains(r))
-                .Where(r => IsCompatibleWithDB(r.ruleId, _activeRules.Select(ar => ar.ruleId).ToList()))
-                .Where(r => r.IsCompatibleWith(_activeRules))
-                .Where(r => r.MeetsRequirements(_activeRules))
-                .Where(r => !noDuplicateCategory || _activeRules.All(ar => ar.category != r.category))
-                .ToList();
+                             .Where(r => !ActiveRules.Contains(r))
+                             .Where(r => IsCompatibleWithDB(r.ruleId, ActiveRules.Select(ar => ar.ruleId).ToList()))
+                             .Where(r => r.IsCompatibleWith(ActiveRules))
+                             .Where(r => r.MeetsRequirements(ActiveRules))
+                             .Where(r => !noDuplicateCategory || ActiveRules.All(ar => ar.category != r.category))
+                             .ToList();
 
             if (candidates.Count == 0) break;
 
             var selectedExtra = PickWeightedRule(candidates, act, isBoss);
             if (selectedExtra != null)
             {
-                _activeRules.Add(selectedExtra);
+                ActiveRules.Add(selectedExtra);
                 saveData.ActiveRuleIds.Add(selectedExtra.ruleId);
             }
         }
 
-        string report = string.Join(", ", _activeRules.Select(r => 
+        var report = string.Join(", ", ActiveRules.Select(r =>
         {
             var dbData = GetDBRuleData(r.ruleId);
             return dbData != null ? $"{dbData.f_RuleName}(DB)" : $"{r.ruleName}(SO)";
         }));
-        Debug.Log($"[RuleModifierManager] Act {act} (Boss:{isBoss}) Generated {_activeRules.Count} rules: {report}");
-        
+        Debug.Log($"[RuleModifierManager] Act {act} (Boss:{isBoss}) Generated {ActiveRules.Count} rules: {report}");
+
         DataStream.MarkSaveDirty();
-        
+
         // 发送事件通知UI或其他系统
-        if (DataStream.I.EventCenter != null)
-        {
-            DataStream.I.EventCenter.RulesChanged.Invoke();
-        }
+        if (DataStream.I.EventCenter != null) DataStream.I.EventCenter.RulesChanged.Invoke();
     }
 
     private bool IsCompatibleWithDB(string ruleId, List<string> activeIds)
@@ -182,17 +172,18 @@ public class RuleModifierManager : MonoBehaviour
             if (conflict.f_RuleID_A == ruleId && activeIds.Contains(conflict.f_RuleID_B)) return false;
             if (conflict.f_RuleID_B == ruleId && activeIds.Contains(conflict.f_RuleID_A)) return false;
         }
+
         return true;
     }
 
     public void RestoreRulesFromSave()
     {
-        _activeRules.Clear();
+        ActiveRules.Clear();
         var activeIds = DataStream.I.CurGameSaveData.ActiveRuleIds;
         foreach (var id in activeIds)
         {
             var rule = _allRules.FirstOrDefault(r => r.ruleId == id);
-            if (rule != null) _activeRules.Add(rule);
+            if (rule != null) ActiveRules.Add(rule);
         }
     }
 
@@ -200,11 +191,11 @@ public class RuleModifierManager : MonoBehaviour
     {
         if (pool.Count == 0) return null;
 
-        int totalWeight = pool.Sum(r => GetWeight(r, act, isBoss));
+        var totalWeight = pool.Sum(r => GetWeight(r, act, isBoss));
         if (totalWeight <= 0) return pool[Random.Range(0, pool.Count)];
 
-        int randomPoint = Random.Range(0, totalWeight);
-        int currentSum = 0;
+        var randomPoint = Random.Range(0, totalWeight);
+        var currentSum  = 0;
         foreach (var rule in pool)
         {
             currentSum += GetWeight(rule, act, isBoss);
@@ -216,22 +207,21 @@ public class RuleModifierManager : MonoBehaviour
 
     private int GetWeight(RuleModifierSO rule, int act, bool isBoss)
     {
-        float multiplier = 1.0f;
-        
+        var multiplier = 1.0f;
+
         // 应用章节类别权重
         if (_dbChapterWeights.TryGetValue(act, out var chapterWeight))
-        {
             switch (rule.category)
             {
-                case RuleCategory.Base: multiplier = chapterWeight.f_CoreWeight / 100f; break;
-                case RuleCategory.Process: multiplier = chapterWeight.f_FlowWeight / 100f; break;
+                case RuleCategory.Base:        multiplier = chapterWeight.f_CoreWeight / 100f; break;
+                case RuleCategory.Process:     multiplier = chapterWeight.f_FlowWeight / 100f; break;
                 case RuleCategory.Information: multiplier = chapterWeight.f_InfoWeight / 100f; break;
-                case RuleCategory.Dice: multiplier = chapterWeight.f_DiceWeight / 100f; break;
-                case RuleCategory.BuffDebuff: multiplier = chapterWeight.f_BettingWeight / 100f; break; // 表中列名为BettingWeight，对应增益/下注类
+                case RuleCategory.Dice:        multiplier = chapterWeight.f_DiceWeight / 100f; break;
+                case RuleCategory.BuffDebuff
+                    : multiplier = chapterWeight.f_BettingWeight / 100f; break; // 表中列名为BettingWeight，对应增益/下注类
             }
-        }
 
-        int baseWeight = 0;
+        var baseWeight = 0;
         // 优先检查 DB 中是否有该规则的具体权重定义
         if (_dbRules.TryGetValue(rule.ruleId, out var dbRule))
         {
@@ -241,15 +231,13 @@ public class RuleModifierManager : MonoBehaviour
         {
             if (isBoss) baseWeight = rule.bossWeight;
             else
-            {
                 switch (act)
                 {
-                    case 1: baseWeight = rule.act1Weight; break;
-                    case 2: baseWeight = rule.act2Weight; break;
-                    case 3: baseWeight = rule.act3Weight; break;
+                    case 1:  baseWeight = rule.act1Weight; break;
+                    case 2:  baseWeight = rule.act2Weight; break;
+                    case 3:  baseWeight = rule.act3Weight; break;
                     default: baseWeight = rule.act1Weight; break;
                 }
-            }
         }
 
         return Mathf.RoundToInt(baseWeight * multiplier);
@@ -263,12 +251,12 @@ public class RuleModifierManager : MonoBehaviour
 
     public bool HasRule(string ruleId)
     {
-        return _activeRules.Any(r => r.ruleId == ruleId);
+        return ActiveRules.Any(r => r.ruleId == ruleId);
     }
-    
+
     public RuleModifierSO GetRule(string ruleId)
     {
-        return _activeRules.FirstOrDefault(r => r.ruleId == ruleId);
+        return ActiveRules.FirstOrDefault(r => r.ruleId == ruleId);
     }
 
     public float GetFloatParam(string ruleId, string paramKey, float defaultValue = 0f)

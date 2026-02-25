@@ -2,21 +2,21 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using AsyncOperation = UnityEngine.AsyncOperation;
+using Object = UnityEngine.Object;
 
 public class SceneFlowController : BaseSystem
 {
     public static SceneFlowController Active { get; private set; }
+
+    public AppScene CurrentScene  { get; private set; }
+    public AppScene NextScene     { get; private set; }
+    public AppScene PreviousScene { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
         Active = null;
     }
-
-    public AppScene CurrentScene { get; private set; }
-    public AppScene NextScene    { get; private set; }
-    public AppScene PreviousScene { get; private set; }
 
     public void Init()
     {
@@ -25,8 +25,8 @@ public class SceneFlowController : BaseSystem
         if (ui != null)
             ui.SceneFlow = this;
 
-        CurrentScene = ResolveCurrentSceneByLoadedScene();
-        NextScene    = CurrentScene;
+        CurrentScene  = ResolveCurrentSceneByLoadedScene();
+        NextScene     = CurrentScene;
         PreviousScene = CurrentScene;
 
         var transition = ui?.transition;
@@ -65,7 +65,7 @@ public class SceneFlowController : BaseSystem
     public IEnumerator DoLoad()
     {
         var fromScene = CurrentScene;
-        var scene = GetSceneName(NextScene);
+        var scene     = GetSceneName(NextScene);
         if (NextScene == AppScene.World)
         {
             var worldUi = ResolveGlobalUIManager();
@@ -92,18 +92,14 @@ public class SceneFlowController : BaseSystem
         }
 
         PreviousScene = fromScene;
-        CurrentScene = NextScene;
+        CurrentScene  = NextScene;
 
         var ui         = ResolveGlobalUIManager();
         var transition = ui?.transition;
         if (transition != null)
-        {
             yield return transition.FadeOut(null);
-        }
         else
-        {
             NotifySceneReady();
-        }
     }
 
     public void NotifySceneReady()
@@ -210,7 +206,7 @@ public class SceneFlowController : BaseSystem
 
     private GlobalUIManager ResolveGlobalUIManager()
     {
-        var ui = UnityEngine.Object.FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
+        var ui = Object.FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
         if (ui == null) return null;
 
         if (ui.SceneFlow == null)
@@ -220,9 +216,7 @@ public class SceneFlowController : BaseSystem
             GameManager.TryGetExisting(out var manager) &&
             manager                   != null           &&
             manager.allGameUseDataSet != null)
-        {
             ui.allGameUseDataSet = manager.allGameUseDataSet;
-        }
 
         return ui;
     }

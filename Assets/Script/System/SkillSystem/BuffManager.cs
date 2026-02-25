@@ -5,17 +5,16 @@ using UnityEngine;
 namespace SkillSystem
 {
     /// <summary>
-    /// 管理单个实体（GameObject）上的 buffs。
-    /// 挂到需要管理 buff 的对象上（例如角色、卡牌容器等）。
+    ///     管理单个实体（GameObject）上的 buffs。
+    ///     挂到需要管理 buff 的对象上（例如角色、卡牌容器等）。
     /// </summary>
     public class BuffManager : MonoBehaviour
     {
-        [Tooltip("当前 active 的 Buff 实例列表")]
-        public List<BuffInstance> activeBuffs = new List<BuffInstance>();
+        [Tooltip("当前 active 的 Buff 实例列表")] public List<BuffInstance> activeBuffs = new();
 
         /// <summary>
-        /// 添加一个 buff 到 owner（this.gameObject）。
-        /// 如果可叠加并且已有同 id 的 buff，则增加层数并重置持续时间（可根据需求调整策略）。
+        ///     添加一个 buff 到 owner（this.gameObject）。
+        ///     如果可叠加并且已有同 id 的 buff，则增加层数并重置持续时间（可根据需求调整策略）。
         /// </summary>
         public BuffInstance AddBuff(BuffDefinition def, int stacks = 1)
         {
@@ -36,7 +35,8 @@ namespace SkillSystem
                 if ((def.durationTypes & BuffDurationType.ByRound) == BuffDurationType.ByRound)
                     exist.remainingRoundDuration = def.defaultRoundDuration <= 0 ? -1 : def.defaultRoundDuration;
                 if ((def.durationTypes & BuffDurationType.ByGameState) == BuffDurationType.ByGameState)
-                    exist.remainingGameStateDuration = def.defaultGameStateDuration <= 0 ? -1 : def.defaultGameStateDuration;
+                    exist.remainingGameStateDuration =
+                        def.defaultGameStateDuration <= 0 ? -1 : def.defaultGameStateDuration;
                 if ((def.durationTypes & BuffDurationType.ByMatch) == BuffDurationType.ByMatch)
                     exist.remainingMatchDuration = def.defaultMatchDuration <= 0 ? -1 : def.defaultMatchDuration;
                 if ((def.durationTypes & BuffDurationType.ByTurn) == BuffDurationType.ByTurn)
@@ -53,7 +53,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        /// 移除 buff（全部层数）
+        ///     移除 buff（全部层数）
         /// </summary>
         public bool RemoveBuff(string buffId)
         {
@@ -65,11 +65,12 @@ namespace SkillSystem
                 activeBuffs.RemoveAt(idx);
                 return true;
             }
+
             return false;
         }
 
         /// <summary>
-        /// 减少某 buff 的层数。如果层数降到 0，则移除。
+        ///     减少某 buff 的层数。如果层数降到 0，则移除。
         /// </summary>
         public bool ReduceStacks(string buffId, int reduceBy = 1)
         {
@@ -81,12 +82,13 @@ namespace SkillSystem
                 RemoveBuff(buffId);
                 return true;
             }
+
             return true;
         }
 
         /// <summary>
-        /// 按“大回合”推进：调用此方法以减少所有按 ByRound 的 buff 的剩余 round 时长。
-        /// 调用时机请由游戏主循环或回合控制器调用（例如每个大回合结束时）。
+        ///     按“大回合”推进：调用此方法以减少所有按 ByRound 的 buff 的剩余 round 时长。
+        ///     调用时机请由游戏主循环或回合控制器调用（例如每个大回合结束时）。
         /// </summary>
         public void TickByRound(int amount = 1)
         {
@@ -94,7 +96,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        /// 按“游戏状态”推进：例如每次 Bet、每次 Draw 等事件触发时调用。
+        ///     按“游戏状态”推进：例如每次 Bet、每次 Draw 等事件触发时调用。
         /// </summary>
         public void TickByGameState(int amount = 1)
         {
@@ -102,7 +104,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        /// 按“比赛/牌局”推进：当一场牌局结束并进入下一场时调用（用于像“接下来的几场牌局”这样的效果）。
+        ///     按“比赛/牌局”推进：当一场牌局结束并进入下一场时调用（用于像“接下来的几场牌局”这样的效果）。
         /// </summary>
         public void TickByMatch(int amount = 1)
         {
@@ -110,7 +112,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        /// 按“回合/步”推进：回合内细粒度推进（可选）。
+        ///     按“回合/步”推进：回合内细粒度推进（可选）。
         /// </summary>
         public void TickByTurn(int amount = 1)
         {
@@ -120,10 +122,10 @@ namespace SkillSystem
         private void TickInternal(BuffDurationType tickType, int amount = 1)
         {
             // 使用倒序遍历以便安全移除
-            for (int i = activeBuffs.Count - 1; i >= 0; i--)
+            for (var i = activeBuffs.Count - 1; i >= 0; i--)
             {
                 var inst = activeBuffs[i];
-                if (inst.definition == null) continue;
+                if (inst.definition                            == null) continue;
                 if ((inst.definition.durationTypes & tickType) != tickType) continue;
 
                 // 对应轴触发 OnTick（默认实现为空）
@@ -142,7 +144,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        /// 检查当前是否有某个 buff
+        ///     检查当前是否有某个 buff
         /// </summary>
         public bool HasBuff(string buffId)
         {
@@ -150,7 +152,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        /// 获取 buff 实例
+        ///     获取 buff 实例
         /// </summary>
         public BuffInstance GetBuff(string buffId)
         {

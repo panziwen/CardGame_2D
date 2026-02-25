@@ -1,5 +1,8 @@
+using System;
+using PixelCrushers;
 using PixelCrushers.DialogueSystem;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 // Keeps localization default on first run, but respects player-selected language afterwards.
 public static class DefaultChineseLocalization
@@ -14,14 +17,14 @@ public static class DefaultChineseLocalization
 
             Localization.language = preferred;
 
-            var uiManager = Object.FindObjectOfType<PixelCrushers.UILocalizationManager>();
+            var uiManager = Object.FindObjectOfType<UILocalizationManager>();
             if (uiManager != null)
                 uiManager.currentLanguage = preferred;
 
             PlayerPrefs.SetString("Language", preferred);
             PlayerPrefs.Save();
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
             Debug.LogWarning($"[DefaultChineseLocalization] Set language failed: {e.Message}");
         }
@@ -30,9 +33,7 @@ public static class DefaultChineseLocalization
     private static string ResolvePreferredLanguage(string fallback)
     {
         if (DataStream.TryGetExisting(out var ds) && ds != null && ds.GameSetting != null)
-        {
             return ToLanguageCode(ds.GameSetting.LanguageCode);
-        }
 
         if (PlayerPrefs.HasKey("Language"))
             return PlayerPrefs.GetString("Language", fallback);
@@ -45,7 +46,7 @@ public static class DefaultChineseLocalization
         return language switch
         {
             Language.English => "en",
-            _ => "zh"
+            _                => "zh"
         };
     }
 }

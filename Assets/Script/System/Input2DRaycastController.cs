@@ -1,64 +1,47 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
 
 public class Input2DRaycastController : CustomSingleton<Input2DRaycastController>
 {
     [Header("基础")] public Camera MainCamera;
 
-    [Header("拾取设置")] public LayerMask pickMask = ~0; // 参与拾取的Layer
-    public List<string> draggableTags = new() { "Card", "Dice" }; // 允许拖拽的Tag（父链任意节点匹配即通过）
-    public int   overlapBuffer      = 16;   // 命中缓存大小
-    public float clickDragThreshold = 8f;   // 从点击到拖拽的像素阈值
-    public float pickRadius         = 0.1f; // 容错半径（OverlapCircle），避免点在边缘选不中
-    public float planeZ             = 0f;   // 2D物体所在的Z平面
+    [Header("拾取设置")] public LayerMask    pickMask           = ~0;                       // 参与拾取的Layer
+    public                  List<string> draggableTags      = new() { "Card", "Dice" }; // 允许拖拽的Tag（父链任意节点匹配即通过）
+    public                  int          overlapBuffer      = 16;                       // 命中缓存大小
+    public                  float        clickDragThreshold = 8f;                       // 从点击到拖拽的像素阈值
+    public                  float        pickRadius         = 0.1f;                     // 容错半径（OverlapCircle），避免点在边缘选不中
+    public                  float        planeZ;                                        // 2D物体所在的Z平面
 
     [Header("UI 冲突处理")] public bool ignoreWhenPointerOverUI = true;
 
-    [Header("悬停检测性能")]
-    public float hoverPickInterval = 0.03f;
+    [Header("悬停检测性能")] public float hoverPickInterval = 0.03f;
+
     public float hoverMoveThreshold = 1f;
 
-    public bool    useCameraTransparencySort = true;                 // 优先遵循相机的 Transparency Sort Mode / Axis
-    public bool    yAsTopMask                = false;                // 以Y为遮罩（Y越小越“在上面”）
-    public Vector3 customAxis                = new(0, 1, 0);         // 自定义轴
-    public bool    invertAxisOrder           = true;                 // 是否反转轴向排序
+    public           bool            useCameraTransparencySort = true; // 优先遵循相机的 Transparency Sort Mode / Axis
+    public           bool            yAsTopMask;                       // 以Y为遮罩（Y越小越“在上面”）
+    public           Vector3         customAxis       = new(0, 1, 0);  // 自定义轴
+    public           bool            invertAxisOrder  = true;          // 是否反转轴向排序
+    private readonly HashSet<string> _draggableTagSet = new();
+    private readonly List<Component> _pickComponents  = new(32);
+
+    private readonly List<PickHit> _pickHits = new(32);
+    private          float         _activeDragPlaneZ;
+    private          CardCell      _cardCell;
+    private          IClickable    _clickTarget;
+    private          Vector2       _downScreenPos;
+    private          IDraggable    _dragTarget;
 
     private Collider2D[] _hits;
-    private IDraggable   _dragTarget;
-    private IClickable   _clickTarget;
+    private bool         _isDragging;
 
-    private readonly List<PickHit>   _pickHits       = new(32);
-    private readonly List<Component> _pickComponents = new(32);
-    private readonly HashSet<string> _draggableTagSet = new();
-
-    private bool     _isPointerDown;
-    private Vector2  _downScreenPos;
-    private bool     _isDragging;
-    private float    _activeDragPlaneZ;
-    private CardCell _cardCell;
-    private float    _nextHoverPickTime;
-    private Vector2  _lastHoverScreenPos;
+    private bool    _isPointerDown;
+    private Vector2 _lastHoverScreenPos;
+    private float   _nextHoverPickTime;
 
     private Vector2 pointerPos => Input.mousePosition;
-
-    private struct PickHit
-    {
-        public Component Comp;
-        public int       LayerVal;
-        public int       Order;
-        public float     AxisProj;
-        public float     Z;
-        public int       Sibling;
-    }
-
-    public void Init()
-    {
-        if (MainCamera == null) MainCamera = Camera.main;
-        EnsureHitBuffer();
-        RebuildTagCache();
-        _activeDragPlaneZ = planeZ;
-    }
 
     private void Awake()
     {
@@ -68,17 +51,25 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         _activeDragPlaneZ = planeZ;
     }
 
+    private void Update()
+    {
+        HandleMouse();
+        if (!_isDragging && !_isPointerDown)
+            HandleTouch();
+    }
+
     private void OnValidate()
     {
         RebuildTagCache();
         EnsureHitBuffer();
     }
 
-    private void Update()
+    public void Init()
     {
-        HandleMouse();
-        if (!_isDragging && !_isPointerDown)
-            HandleTouch();
+        if (MainCamera == null) MainCamera = Camera.main;
+        EnsureHitBuffer();
+        RebuildTagCache();
+        _activeDragPlaneZ = planeZ;
     }
 
     private void HandleMouse()
@@ -104,16 +95,12 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
                 var dragStartWorldPos = GetWorldPoint(MainCamera, _downScreenPos, _activeDragPlaneZ);
 
                 if (target is CardCell card)
-                {
                     if (card != null && card.owner == BelongTo.Player && !card.draggable2D.IsDragging)
                         SetDrag(card.draggable2D, dragStartWorldPos);
-                }
 
                 if (target is DiceCell dice)
-                {
                     if (dice != null && dice.owner == BelongTo.Player && !dice.draggable2D.IsDragging)
                         SetDrag(dice.draggable2D, dragStartWorldPos);
-                }
             }
         }
 
@@ -136,7 +123,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
             if (_dragTarget != null)
             {
-                _dragTarget.OnDragEnd(GetWorldPoint(MainCamera, up, _activeDragPlaneZ), cancelled: false);
+                _dragTarget.OnDragEnd(GetWorldPoint(MainCamera, up, _activeDragPlaneZ), false);
                 _dragTarget = null;
             }
 
@@ -170,7 +157,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
         var now       = Time.unscaledTime;
         var threshold = Mathf.Max(0f, hoverMoveThreshold);
-        var moved = (_lastHoverScreenPos - pointerPos).sqrMagnitude >= threshold * threshold;
+        var moved     = (_lastHoverScreenPos - pointerPos).sqrMagnitude >= threshold * threshold;
         if (!moved && now < _nextHoverPickTime) return;
 
         _lastHoverScreenPos = pointerPos;
@@ -178,9 +165,9 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
         var world  = GetWorldPoint(MainCamera, pointerPos, planeZ);
         var target = PickTopAllowed(world);
-        if (target is CardCell card &&
-            card.owner == BelongTo.Player &&
-            card.draggable2D != null &&
+        if (target is CardCell card             &&
+            card.owner       == BelongTo.Player &&
+            card.draggable2D != null            &&
             !card.draggable2D.IsDragging)
         {
             if (_cardCell != card)
@@ -235,7 +222,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         if (cam == null) cam = Camera.main;
         if (cam == null) return screenPos;
 
-        var depth = cam.orthographic ? 0f : (planeZ - cam.transform.position.z);
+        var depth = cam.orthographic ? 0f : planeZ - cam.transform.position.z;
         var wp3   = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, depth));
         return new Vector2(wp3.x, wp3.y);
     }
@@ -247,8 +234,8 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         _pickHits.Clear();
         _pickComponents.Clear();
 
-        var buffer = EnsureHitBuffer();
-        var n      = Physics2D.OverlapPointNonAlloc(worldPoint, buffer, pickMask);
+        var buffer    = EnsureHitBuffer();
+        var n         = Physics2D.OverlapPointNonAlloc(worldPoint, buffer, pickMask);
         if (n == 0) n = Physics2D.OverlapCircleNonAlloc(worldPoint, pickRadius, buffer, pickMask);
         if (n <= 0) return _pickComponents;
 
@@ -266,7 +253,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
             var order     = 0;
             var tForOrder = col.transform;
 
-            var sg = col.GetComponentInParent<UnityEngine.Rendering.SortingGroup>();
+            var sg = col.GetComponentInParent<SortingGroup>();
             if (sg != null && sg.isActiveAndEnabled)
             {
                 layerVal  = SortingLayer.GetLayerValueFromID(sg.sortingLayerID);
@@ -294,13 +281,13 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
                 }
             }
 
-            var proj = Vector3.Dot(tForOrder.position, axis);
+            var proj         = Vector3.Dot(tForOrder.position, axis);
             if (invert) proj = -proj;
 
             var z       = tForOrder.position.z;
             var sibling = tForOrder.GetSiblingIndex();
 
-            Component comp = col.GetComponentInParent<CardCell>();
+            Component comp         = col.GetComponentInParent<CardCell>();
             if (comp == null) comp = col.GetComponentInParent<DiceCell>();
             if (comp == null) comp = col.GetComponentInParent<MonoBehaviour>();
             if (comp == null) continue;
@@ -338,7 +325,6 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
     private Vector3 GetTransparencyAxis(Camera cam)
     {
         if (useCameraTransparencySort && cam != null)
-        {
             switch (cam.transparencySortMode)
             {
                 case TransparencySortMode.CustomAxis:
@@ -350,17 +336,18 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
                 default:
                     return Vector3.forward;
             }
-        }
 
         return yAsTopMask
                    ? Vector3.up
-                   : (customAxis.sqrMagnitude > 0.0001f ? customAxis.normalized : Vector3.forward);
+                   : customAxis.sqrMagnitude > 0.0001f
+                       ? customAxis.normalized
+                       : Vector3.forward;
     }
 
     private bool ShouldInvertAxisOrder(Camera cam)
     {
-        if (useCameraTransparencySort &&
-            cam != null &&
+        if (useCameraTransparencySort        &&
+            cam                      != null &&
             cam.transparencySortMode == TransparencySortMode.CustomAxis)
             return invertAxisOrder;
 
@@ -378,5 +365,15 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
             if (string.IsNullOrEmpty(tag)) continue;
             _draggableTagSet.Add(tag);
         }
+    }
+
+    private struct PickHit
+    {
+        public Component Comp;
+        public int       LayerVal;
+        public int       Order;
+        public float     AxisProj;
+        public float     Z;
+        public int       Sibling;
     }
 }

@@ -1,9 +1,12 @@
-﻿using UnityEngine;
+﻿using System;
 using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 public class StartSceneInterface : BaseUI
 {
+    private static readonly                   int[]         DebugRoundPresets = { 100, 300, 1000 };
     [Header("按钮引用")] [SerializeField] private TitleBtn      btnContinue;   // 继续游戏
     [SerializeField]                  private TitleBtn      btnNewGame;    // 开始新游戏
     [SerializeField]                  private TitleBtn      btnSettings;   // 设置
@@ -21,10 +24,20 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private bool          debugEntryVisible = true;
     private                                   bool          _canContinue;
     private                                   bool          _debugButtonsBound;
-    private                                   bool          _loggedMissingMainButtons;
-    private                                   bool          _loggedMissingDebugBindings;
     private                                   bool          _lastSettingsPanelOpen;
-    private static readonly                   int[]         DebugRoundPresets = { 100, 300, 1000 };
+    private                                   bool          _loggedMissingDebugBindings;
+    private                                   bool          _loggedMissingMainButtons;
+
+    private void Update()
+    {
+        if (!isActiveAndEnabled) return;
+        var isOpen = GlobalUIManager?.settingsPanel != null && GlobalUIManager.settingsPanel.IsOpen;
+        if (isOpen != _lastSettingsPanelOpen)
+        {
+            _lastSettingsPanelOpen = isOpen;
+            RefreshSettingsButton();
+        }
+    }
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -71,184 +84,14 @@ public class StartSceneInterface : BaseUI
             btnContinue.Hide();
     }
 
-    #region 按钮回调
-
-    private void OnContinueClicked()
-    {
-        CheckContinueGame();
-        if (!_canContinue)
-        {
-            OnNewGameClicked();
-            return;
-        }
-
-        if (!TryRestoreCharactersFromSave())
-        {
-            Debug.LogWarning("Continue game failed: save is invalid. Fallback to new game.");
-            OnNewGameClicked();
-            return;
-        }
-
-        DataStream.I.BeginResumeFromSave();
-        _flow.LoadScene(AppScene.Game);
-    }
-
-    private void OnNewGameClicked()
-    {
-        DataStream.I.EndResumeFromSave();
-        DataStream.I.DestroyAllCharacterRuntimeObjects();
-        SaveSystemSever.I?.InvalidateContinueSave("new_game", clearActiveChallenge: true, saveImmediately: false);
-        DataStream.I.WorldProgress = new SaveSystemClass.WorldProgressSaveData();
-        SaveSystemSever.I?.MarkDirty();
-        SaveSystemSever.I?.Save(force: true);
-        // 重置游戏数据
-        // GameManager.I.AllGameUseDataSet.ResetToDefault();
-        // 进入选角流程
-        _flow.LoadScene(AppScene.CharacterSelect);
-    }
-
-    private void OnSettingsClicked()
-    {
-        var manager = GlobalUIManager;
-        if (manager == null)
-        {
-            Debug.LogError("[StartUI] GlobalUIManager is missing.");
-            return;
-        }
-
-        manager.EnsureSettingsPanelRuntime();
-        if (manager.settingsPanel == null)
-        {
-            Debug.LogError("[StartUI] InGameSettingsPanel is missing. Check GameSceneInterface prefab wiring.");
-            return;
-        }
-
-        if (manager.settingsPanel.IsOpen)
-            manager.Close(SceneInterfacePanel.SettingsPanel);
-        else
-            manager.ShowPanel(SceneInterfacePanel.SettingsPanel);
-
-        RefreshSettingsButton();
-    }
-
-    private void OnQuitClicked()
-    {
-        // 退出应用
-        Application.Quit();
-    }
-
-    private void OnMetaUnlockClicked()
-    {
-        GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
-        if (_flow == null)
-        {
-            Debug.LogError("[StartUI] SceneFlow is null, cannot open MetaUnlock scene.");
-            return;
-        }
-
-        _flow.LoadScene(AppScene.MetaUnlock);
-    }
-
-    private void OnDebugAutoPlayClicked()
-    {
-        if (!GameManager.IsDebugMode) return;
-        var op = ResolveGameOperation();
-        if (op == null) return;
-        op.EnableAutoPlayForPlayer = !op.EnableAutoPlayForPlayer;
-        RefreshDebugEntryUi();
-        Debug.Log($"[StartUI-Debug] AutoPlayForPlayer = {op.EnableAutoPlayForPlayer}");
-    }
-
-    private void OnDebugAutoContinueClicked()
-    {
-        if (!GameManager.IsDebugMode) return;
-        var op = ResolveGameOperation();
-        if (op == null) return;
-        op.AutoContinueNextRound = !op.AutoContinueNextRound;
-        RefreshDebugEntryUi();
-        Debug.Log($"[StartUI-Debug] AutoContinueNextRound = {op.AutoContinueNextRound}");
-    }
-
-    private void OnDebugMetaStatsClicked()
-    {
-        if (!GameManager.IsDebugMode) return;
-        var ds = DataStream.I;
-        if (ds == null) return;
-        Debug.Log(ds.BuildMetaStatsSummary());
-        Debug.Log(
-                  $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, obsession={Mathf.Max(0, ds.MetaProgress?.TotalObsession ?? 0)}, trophy={Mathf.Max(0, ds.MetaProgress?.Trophies?.Count ?? 0)}");
-        RefreshDebugEntryUi();
-    }
-
-    private void OnDebugRoundPresetClicked()
-    {
-        if (!GameManager.IsDebugMode) return;
-        if (btnDebugRoundPreset == null) return;
-        var op = ResolveGameOperation();
-        if (op == null) return;
-
-        var current = Mathf.Max(0, op.AutoContinueMaxRounds);
-        var next    = DebugRoundPresets[0];
-        for (var i = 0; i < DebugRoundPresets.Length; i++)
-        {
-            if (current != DebugRoundPresets[i]) continue;
-            next = DebugRoundPresets[(i + 1) % DebugRoundPresets.Length];
-            break;
-        }
-
-        op.AutoContinueMaxRounds = next;
-        RefreshDebugEntryUi();
-        Debug.Log($"[StartUI-Debug] AutoContinueMaxRounds = {op.AutoContinueMaxRounds}");
-    }
-
-    private static bool IsValidCharacterSave(SaveSystemClass.CharacterSaveData saveData)
-    {
-        if (saveData == null) return false;
-        return !string.IsNullOrWhiteSpace(saveData.CID) || !string.IsNullOrWhiteSpace(saveData.CharacterName);
-    }
-
-    private static bool CanContinueGame()
-    {
-        if (SaveSystemSever.I == null) return false;
-        return SaveSystemSever.I.HasContinueEntryFlag();
-    }
-
-    private bool TryRestoreCharactersFromSave()
-    {
-        var playerSave = DataStream.I?.PlayerSaveData;
-        var npcSave    = DataStream.I?.NpcSaveData;
-        if (!IsValidCharacterSave(playerSave) || !IsValidCharacterSave(npcSave))
-            return false;
-
-        DataStream.I.DestroyAllCharacterRuntimeObjects();
-        CharacterUtility.CreateCharacterDataBySaveData(playerSave);
-        CharacterUtility.CreateCharacterDataBySaveData(npcSave);
-        return DataStream.I?.Player != null && DataStream.I?.Npc != null;
-    }
-
-    public override void OnSceneExit()
-    {
-        base.OnSceneExit();
-        GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
-        // 解绑事件
-        UnbindButton(btnContinue,   OnContinueClicked);
-        UnbindButton(btnNewGame,    OnNewGameClicked);
-        UnbindButton(btnSettings,   OnSettingsClicked);
-        UnbindButton(btnMetaUnlock, OnMetaUnlockClicked);
-        UnbindButton(btnQuit,       OnQuitClicked);
-        UnbindDebugButtons();
-    }
-
-    #endregion
-
-    private static void BindButton(TitleBtn button, UnityEngine.Events.UnityAction action)
+    private static void BindButton(TitleBtn button, UnityAction action)
     {
         if (button?.self == null) return;
         button.self.onClick.RemoveListener(action);
         button.self.onClick.AddListener(action);
     }
 
-    private static void UnbindButton(TitleBtn button, UnityEngine.Events.UnityAction action)
+    private static void UnbindButton(TitleBtn button, UnityAction action)
     {
         if (button?.self == null) return;
         button.self.onClick.RemoveListener(action);
@@ -485,10 +328,7 @@ public class StartSceneInterface : BaseUI
                 continue;
             }
 
-            if (btnQuit == null && (key.Contains("quit") || key.Contains("exit") || key.Contains("退出")))
-            {
-                btnQuit = btn;
-            }
+            if (btnQuit == null && (key.Contains("quit") || key.Contains("exit") || key.Contains("退出"))) btnQuit = btn;
         }
     }
 
@@ -500,7 +340,7 @@ public class StartSceneInterface : BaseUI
         {
             var tr = all[i];
             if (tr == null) continue;
-            if (!string.Equals(tr.name, objectName, System.StringComparison.Ordinal)) continue;
+            if (!string.Equals(tr.name, objectName, StringComparison.Ordinal)) continue;
             return tr.GetComponent<T>();
         }
 
@@ -522,14 +362,173 @@ public class StartSceneInterface : BaseUI
     }
 #endif
 
-    private void Update()
+    #region 按钮回调
+
+    private void OnContinueClicked()
     {
-        if (!isActiveAndEnabled) return;
-        var isOpen = GlobalUIManager?.settingsPanel != null && GlobalUIManager.settingsPanel.IsOpen;
-        if (isOpen != _lastSettingsPanelOpen)
+        CheckContinueGame();
+        if (!_canContinue)
         {
-            _lastSettingsPanelOpen = isOpen;
-            RefreshSettingsButton();
+            OnNewGameClicked();
+            return;
         }
+
+        if (!TryRestoreCharactersFromSave())
+        {
+            Debug.LogWarning("Continue game failed: save is invalid. Fallback to new game.");
+            OnNewGameClicked();
+            return;
+        }
+
+        DataStream.I.BeginResumeFromSave();
+        _flow.LoadScene(AppScene.Game);
     }
+
+    private void OnNewGameClicked()
+    {
+        DataStream.I.EndResumeFromSave();
+        DataStream.I.DestroyAllCharacterRuntimeObjects();
+        SaveSystemSever.I?.InvalidateContinueSave("new_game", true, false);
+        DataStream.I.WorldProgress = new SaveSystemClass.WorldProgressSaveData();
+        SaveSystemSever.I?.MarkDirty();
+        SaveSystemSever.I?.Save(true);
+        // 重置游戏数据
+        // GameManager.I.AllGameUseDataSet.ResetToDefault();
+        // 进入选角流程
+        _flow.LoadScene(AppScene.CharacterSelect);
+    }
+
+    private void OnSettingsClicked()
+    {
+        var manager = GlobalUIManager;
+        if (manager == null)
+        {
+            Debug.LogError("[StartUI] GlobalUIManager is missing.");
+            return;
+        }
+
+        manager.EnsureSettingsPanelRuntime();
+        if (manager.settingsPanel == null)
+        {
+            Debug.LogError("[StartUI] InGameSettingsPanel is missing. Check GameSceneInterface prefab wiring.");
+            return;
+        }
+
+        if (manager.settingsPanel.IsOpen)
+            manager.Close(SceneInterfacePanel.SettingsPanel);
+        else
+            manager.ShowPanel(SceneInterfacePanel.SettingsPanel);
+
+        RefreshSettingsButton();
+    }
+
+    private void OnQuitClicked()
+    {
+        // 退出应用
+        Application.Quit();
+    }
+
+    private void OnMetaUnlockClicked()
+    {
+        GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
+        if (_flow == null)
+        {
+            Debug.LogError("[StartUI] SceneFlow is null, cannot open MetaUnlock scene.");
+            return;
+        }
+
+        _flow.LoadScene(AppScene.MetaUnlock);
+    }
+
+    private void OnDebugAutoPlayClicked()
+    {
+        if (!GameManager.IsDebugMode) return;
+        var op = ResolveGameOperation();
+        if (op == null) return;
+        op.EnableAutoPlayForPlayer = !op.EnableAutoPlayForPlayer;
+        RefreshDebugEntryUi();
+        Debug.Log($"[StartUI-Debug] AutoPlayForPlayer = {op.EnableAutoPlayForPlayer}");
+    }
+
+    private void OnDebugAutoContinueClicked()
+    {
+        if (!GameManager.IsDebugMode) return;
+        var op = ResolveGameOperation();
+        if (op == null) return;
+        op.AutoContinueNextRound = !op.AutoContinueNextRound;
+        RefreshDebugEntryUi();
+        Debug.Log($"[StartUI-Debug] AutoContinueNextRound = {op.AutoContinueNextRound}");
+    }
+
+    private void OnDebugMetaStatsClicked()
+    {
+        if (!GameManager.IsDebugMode) return;
+        var ds = DataStream.I;
+        if (ds == null) return;
+        Debug.Log(ds.BuildMetaStatsSummary());
+        Debug.Log(
+                  $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, obsession={Mathf.Max(0, ds.MetaProgress?.TotalObsession ?? 0)}, trophy={Mathf.Max(0, ds.MetaProgress?.Trophies?.Count ?? 0)}");
+        RefreshDebugEntryUi();
+    }
+
+    private void OnDebugRoundPresetClicked()
+    {
+        if (!GameManager.IsDebugMode) return;
+        if (btnDebugRoundPreset == null) return;
+        var op = ResolveGameOperation();
+        if (op == null) return;
+
+        var current = Mathf.Max(0, op.AutoContinueMaxRounds);
+        var next    = DebugRoundPresets[0];
+        for (var i = 0; i < DebugRoundPresets.Length; i++)
+        {
+            if (current != DebugRoundPresets[i]) continue;
+            next = DebugRoundPresets[(i + 1) % DebugRoundPresets.Length];
+            break;
+        }
+
+        op.AutoContinueMaxRounds = next;
+        RefreshDebugEntryUi();
+        Debug.Log($"[StartUI-Debug] AutoContinueMaxRounds = {op.AutoContinueMaxRounds}");
+    }
+
+    private static bool IsValidCharacterSave(SaveSystemClass.CharacterSaveData saveData)
+    {
+        if (saveData == null) return false;
+        return !string.IsNullOrWhiteSpace(saveData.CID) || !string.IsNullOrWhiteSpace(saveData.CharacterName);
+    }
+
+    private static bool CanContinueGame()
+    {
+        if (SaveSystemSever.I == null) return false;
+        return SaveSystemSever.I.HasContinueEntryFlag();
+    }
+
+    private bool TryRestoreCharactersFromSave()
+    {
+        var playerSave = DataStream.I?.PlayerSaveData;
+        var npcSave    = DataStream.I?.NpcSaveData;
+        if (!IsValidCharacterSave(playerSave) || !IsValidCharacterSave(npcSave))
+            return false;
+
+        DataStream.I.DestroyAllCharacterRuntimeObjects();
+        CharacterUtility.CreateCharacterDataBySaveData(playerSave);
+        CharacterUtility.CreateCharacterDataBySaveData(npcSave);
+        return DataStream.I?.Player != null && DataStream.I?.Npc != null;
+    }
+
+    public override void OnSceneExit()
+    {
+        base.OnSceneExit();
+        GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
+        // 解绑事件
+        UnbindButton(btnContinue,   OnContinueClicked);
+        UnbindButton(btnNewGame,    OnNewGameClicked);
+        UnbindButton(btnSettings,   OnSettingsClicked);
+        UnbindButton(btnMetaUnlock, OnMetaUnlockClicked);
+        UnbindButton(btnQuit,       OnQuitClicked);
+        UnbindDebugButtons();
+    }
+
+    #endregion
 }

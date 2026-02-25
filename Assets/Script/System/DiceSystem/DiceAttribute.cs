@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -8,13 +8,12 @@ public class DiceAttribute : BaseSystem
 {
     private float          _luckyValue = 0.5f;
     private DiceCell       _parent;
-    private string         _diceUid = Guid.NewGuid().ToString("N");
     public  List<DiceFace> DiceFaces = new();
     public  DiceType       DiceType;
     public  int            Sides;
     public  bool           UnitsPlace;
-    public  Character      Owner { get; private set; }
-    public  string         DiceUid => _diceUid;
+    public  Character      Owner   { get; private set; }
+    public  string         DiceUid { get; private set; } = Guid.NewGuid().ToString("N");
 
     public DiceFace GetValue()
     {
@@ -30,24 +29,23 @@ public class DiceAttribute : BaseSystem
                 // 为了演示效果，我们重新打乱面值 (保持 1-Sides)
                 // 也可以只是重新 GetFaceSkill
             }
+
             // 简单的乱序洗牌 (Shuffle DiceFaces positions or values)
             var values = DiceFaces.Select(f => f.FaceValue).ToList();
-            for (int i = values.Count - 1; i > 0; i--)
+            for (var i = values.Count - 1; i > 0; i--)
             {
-                int r = Random.Range(0, i + 1);
+                var r = Random.Range(0, i + 1);
                 (values[i], values[r]) = (values[r], values[i]);
             }
-            for (int i = 0; i < DiceFaces.Count; i++)
-            {
-                DiceFaces[i].FaceValue = values[i];
-            }
+
+            for (var i = 0; i < DiceFaces.Count; i++) DiceFaces[i].FaceValue = values[i];
         }
 
         var face = DiceFaces[Random.Range(0, DiceFaces.Count)];
         if (face != null && Owner != null && Owner.Attribute.NextDiceBonus > 0)
         {
             var newVal = face.FaceValue + Owner.Attribute.NextDiceBonus;
-            newVal = Math.Min(newVal, Sides);
+            newVal                        = Math.Min(newVal, Sides);
             Owner.Attribute.NextDiceBonus = 0; // 一次性效果
             return DiceFaces.FirstOrDefault(d => d.FaceValue == newVal) ?? face;
         }
@@ -120,7 +118,7 @@ public class DiceAttribute : BaseSystem
 
     public void SetDiceUid(string diceUid)
     {
-        _diceUid = string.IsNullOrWhiteSpace(diceUid) ? Guid.NewGuid().ToString("N") : diceUid;
+        DiceUid = string.IsNullOrWhiteSpace(diceUid) ? Guid.NewGuid().ToString("N") : diceUid;
     }
 
     public SaveSystemClass.DiceInHand ToSaveData(bool includeFaces = true)
@@ -129,7 +127,7 @@ public class DiceAttribute : BaseSystem
 
         var data = new SaveSystemClass.DiceInHand
         {
-            DiceUid  = _diceUid,
+            DiceUid  = DiceUid,
             DiceType = DiceType,
             Faces    = new List<SaveSystemClass.DiceFaceInHand>()
         };
@@ -164,8 +162,8 @@ public class DiceAttribute : BaseSystem
 
     private void EnsureDiceUid()
     {
-        if (string.IsNullOrWhiteSpace(_diceUid))
-            _diceUid = Guid.NewGuid().ToString("N");
+        if (string.IsNullOrWhiteSpace(DiceUid))
+            DiceUid = Guid.NewGuid().ToString("N");
     }
 
     private static SkillData ResolveDiceSkillData(string skillId)
@@ -175,7 +173,6 @@ public class DiceAttribute : BaseSystem
 
         var dicePool = DBTool.AllDiceSkillSkillData;
         if (dicePool != null && dicePool.Count > 0)
-        {
             for (var i = 0; i < dicePool.Count; i++)
             {
                 var data = dicePool[i];
@@ -183,23 +180,22 @@ public class DiceAttribute : BaseSystem
                 if (!string.Equals(data.f_ID, skillId, StringComparison.Ordinal)) continue;
                 return data;
             }
-        }
 
-        return SkillData.FindEntity(d => d != null &&
-                                         string.IsNullOrWhiteSpace(d.f_ID) == false &&
+        return SkillData.FindEntity(d => d != null                          &&
+                                         !string.IsNullOrWhiteSpace(d.f_ID) &&
                                          d.f_ID == skillId);
     }
 
     private void GetFaceSkill()
     {
-        var faceCount = DiceFaces.Count;
+        var faceCount       = DiceFaces.Count;
         var luckyValueToUse = _luckyValue;
 
         // 处理幸运加成 (LuckBonus 每点增加 5% 运气)
         if (Owner?.Attribute != null)
         {
             luckyValueToUse += Owner.Attribute.LuckBonus * 0.05f;
-            luckyValueToUse = Mathf.Clamp(luckyValueToUse, 0f, 1f);
+            luckyValueToUse =  Mathf.Clamp(luckyValueToUse, 0f, 1f);
             if (Owner.Attribute.AllDiceBadThisRound)
                 luckyValueToUse = 0f;
         }
@@ -209,13 +205,9 @@ public class DiceAttribute : BaseSystem
         {
             // MisfortuneImmunity: 25% 概率免除负面效果
             if (Random.value < Owner.Attribute.MisfortuneImmunityRate)
-            {
                 Debug.Log($"{Owner.CharacterName} 触发 [MisfortuneImmunity]，免除了必为坏事的诅咒");
-            }
             else
-            {
                 luckyValueToUse = 0f;
-            }
         }
 
         // 计算好事件和坏事件面数
@@ -223,16 +215,16 @@ public class DiceAttribute : BaseSystem
         var badFaceNum  = (int)Math.Ceiling((1f - luckyValueToUse) * faceCount);
 
         // 处理祝福之光 (坏事转好事)
-        if (Owner?.Attribute != null && Owner.Attribute.ConvertBadToGood && Owner.Attribute.AllDiceBadThisRound == false)
+        if (Owner?.Attribute != null && Owner.Attribute.ConvertBadToGood && !Owner.Attribute.AllDiceBadThisRound)
         {
             goodFaceNum += badFaceNum;
-            badFaceNum = 0;
+            badFaceNum  =  0;
         }
         else if (Owner?.Attribute != null && badFaceNum > 0 && Random.value < Owner.Attribute.MisfortuneImmunityRate)
         {
             // 如果有坏事面，且触发了免除概率
             Debug.Log($"{Owner.CharacterName} 触发 [MisfortuneImmunity]，尝试减少负面骰面");
-            int immuneNum = (int)(badFaceNum * Owner.Attribute.MisfortuneImmunityRate); 
+            var immuneNum = (int)(badFaceNum * Owner.Attribute.MisfortuneImmunityRate);
             // 简单处理：如果触发了，则将一部分坏事转为中性
             // 或者更简单：直接判定一次，如果中了，坏事全部转中性？
             // 需求说“有 25% 概率免除该效果”，这通常指掷出后的结果。
@@ -286,9 +278,7 @@ public class DiceAttribute : BaseSystem
 
 public class DiceFace : BaseSystem
 {
-    private          Skill       _skill;
-
-    private SkillData _skillData;
+    private Skill _skill;
 
     //node 后续可能会引入幸运值之类的设定,当前阶段先随机
     public  bool          hadInit;
@@ -314,11 +304,11 @@ public class DiceFace : BaseSystem
     public int           FaceValue     { get; set; }
     public TriggerEvent  TriggerEvent  { get; private set; }
     public TriggerTiming TriggerTiming { get; private set; }
-    public SkillData     SkillData     => _skillData;
+    public SkillData     SkillData     { get; private set; }
 
     public void InitData(SkillData skillData, DiceAttribute p)
     {
-        _skillData = skillData;
+        SkillData = skillData;
         if (parent == null || parent != p) parent = p;
 
         SkillInit();
@@ -326,13 +316,10 @@ public class DiceFace : BaseSystem
 
     private void SkillInit()
     {
-        if (_skillData != null)
+        if (SkillData != null)
         {
-            _skill = SkillLibrary.GenSKillByCellName(_skillData);
-            if (_skill != null)
-            {
-                _skill.Setup(_skillData, parent.Owner, GlobalEventCenter);
-            }
+            _skill = SkillLibrary.GenSKillByCellName(SkillData);
+            if (_skill != null) _skill.Setup(SkillData, parent.Owner, GlobalEventCenter);
         }
 
         hadInit = true;

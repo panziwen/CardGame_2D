@@ -3,7 +3,6 @@ using System;
 [Serializable]
 public class TableChallengeInfo
 {
-    public CharacterData NpcData;
     public int           StakeRequirement;
     public int           PowerLevel;
     public AILevel       AiLevel;
@@ -13,6 +12,7 @@ public class TableChallengeInfo
     public int           BossPointRequirement;
     public bool          IsDestinyTable;
     public string        DestinyTag = string.Empty;
+    public CharacterData NpcData;
 
     public bool CanChallenge(int playerChips)
     {
@@ -38,19 +38,18 @@ public class TableChallengeInfo
 
 public class CharacterTableParent : OBJ
 {
-    private GameFlow           _gameFlow;
-    private TableChallengeInfo _challengeInfo;
-    private AllGameUseDataSet  _allGameUseDataSet;
     public  CharacterTable     cell;
-    public  TableChallengeInfo ChallengeInfo => _challengeInfo;
+    private AllGameUseDataSet  _allGameUseDataSet;
+    private GameFlow           _gameFlow;
+    public  TableChallengeInfo ChallengeInfo { get; private set; }
 
     public void Connect(TableChallengeInfo info, GameFlow gameFlow, AllGameUseDataSet allGameUseDataSet)
     {
-        _challengeInfo    = info;
-        _gameFlow         = gameFlow;
+        ChallengeInfo      = info;
+        _gameFlow          = gameFlow;
         _allGameUseDataSet = allGameUseDataSet;
         if (cell != null)
-            cell.Init(_challengeInfo, _gameFlow, this, _allGameUseDataSet);
+            cell.Init(ChallengeInfo, _gameFlow, this, _allGameUseDataSet);
     }
 
     // Backward compatibility for old call sites.
@@ -64,16 +63,16 @@ public class CharacterTableParent : OBJ
     {
         var fallback = new TableChallengeInfo
         {
-            NpcData = characterData,
-            StakeRequirement = 100,
-            PowerLevel = 1,
-            AiLevel = AILevel.Junior,
-            RewardMultiplier = 1f,
-            NpcBuyIn = 1000,
-            IsBossTable = false,
+            NpcData              = characterData,
+            StakeRequirement     = 100,
+            PowerLevel           = 1,
+            AiLevel              = AILevel.Junior,
+            RewardMultiplier     = 1f,
+            NpcBuyIn             = 1000,
+            IsBossTable          = false,
             BossPointRequirement = 0,
-            IsDestinyTable = false,
-            DestinyTag = string.Empty
+            IsDestinyTable       = false,
+            DestinyTag           = string.Empty
         };
         Connect(fallback, gameFlow, allGameUseDataSet);
     }

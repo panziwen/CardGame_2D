@@ -23,7 +23,6 @@ public abstract partial class SkillLibrary
 
         var skillClass = GetSkillClassTypeByName(skillData.f_SkillName);
         if (skillClass != null)
-        {
             try
             {
                 var skill = Activator.CreateInstance(skillClass) as Skill;
@@ -33,7 +32,6 @@ public abstract partial class SkillLibrary
             {
                 Debug.LogError($"实例化Skill失败: {skillData.f_SkillName}. Error: {e.Message}");
             }
-        }
 
         return null;
     }
@@ -46,30 +44,20 @@ public abstract partial class SkillLibrary
             return null;
         }
 
-        if (SkillTypeCache.TryGetValue(skillName, out var cachedType))
-        {
-            return cachedType;
-        }
+        if (SkillTypeCache.TryGetValue(skillName, out var cachedType)) return cachedType;
 
         // 先尝试从 SkillLibrary 的内部类中查找
         var result = typeof(SkillLibrary).GetNestedType(skillName,
-                                                        BindingFlags.Public | BindingFlags.NonPublic |
+                                                        BindingFlags.Public   | BindingFlags.NonPublic |
                                                         BindingFlags.Instance | BindingFlags.DeclaredOnly);
 
         // 如果内部类没找到，尝试在当前程序集中查找同名的类
-        if (result == null)
-        {
-            result = Assembly.GetExecutingAssembly().GetType(skillName);
-        }
+        if (result == null) result = Assembly.GetExecutingAssembly().GetType(skillName);
 
         if (result != null)
-        {
             SkillTypeCache[skillName] = result;
-        }
         else
-        {
             Debug.LogError($"对于输入的卡牌名称【{skillName}】，未能找到对应的Skill类！");
-        }
 
         return result;
     }

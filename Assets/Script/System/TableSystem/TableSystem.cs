@@ -1,4 +1,4 @@
-﻿using System;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -6,29 +6,29 @@ using Object = UnityEngine.Object;
 
 public class TableSystem : BaseSystem
 {
-    private readonly List<CardCell>      _allCardCells = new();
-    private          AllGameUseDataSet   _allGameUseDataSet;
-    private          GameOperation       _gameOperation;
-    private          GameState           CurrentState { get; set; } = GameState.NotStarted;
-    private          CharacterAttribute  PlayerAtt       => DataStream.I.PlayerAtt;
-    private          CharacterAttribute  NpcAtt          => DataStream.I.NpcAtt;
-    private          TableView           Table           { get; set; }
-    private          List<CardAttribute> PublicCardCells { get; } = new();
+    private readonly List<CardCell>      _allCardCells     = new();
+    private readonly List<BelongTo>      _lastDealBelongTo = new();
     private readonly List<DiceAttribute> _publicDiceCells  = new();
     private readonly List<DiceAttribute> _usedDiceCells    = new();
-    private readonly List<BelongTo>      _lastDealBelongTo = new();
-    private          BelongTo            LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
+    private          AllGameUseDataSet   _allGameUseDataSet;
+    private          BelongTo            _currentBelong;
+    private          Coroutine           _dealAckFallbackCoroutine;
+    private          int                 _dealAckToken;
+    private          GameOperation       _gameOperation;
+    private          int                 _holeNpcDealt;
+    private          int                 _holePlayerDealt;
+    private          bool                _isDealing;
+    private          Coroutine           _pendingDealWhenTableReadyCoroutine;
+    private          int                 _phaseDealtCount;
 
-    private int      _phaseTargetCount;
-    private int      _phaseDealtCount;
-    private BelongTo _currentBelong;
-    private bool     _isDealing;
-    private int      _holePlayerDealt;
-    private int      _holeNpcDealt;
-    private bool     _waitingDealAck;
-    private int      _dealAckToken;
-    private Coroutine _dealAckFallbackCoroutine;
-    private Coroutine _pendingDealWhenTableReadyCoroutine;
+    private int                 _phaseTargetCount;
+    private bool                _waitingDealAck;
+    private GameState           CurrentState     { get; set; } = GameState.NotStarted;
+    private CharacterAttribute  PlayerAtt        => DataStream.I.PlayerAtt;
+    private CharacterAttribute  NpcAtt           => DataStream.I.NpcAtt;
+    private TableView           Table            { get; set; }
+    private List<CardAttribute> PublicCardCells  { get; } = new();
+    private BelongTo            LastDealBelongTo => _lastDealBelongTo.LastOrDefault();
 
     public void Init(AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
@@ -56,7 +56,7 @@ public class TableSystem : BaseSystem
         foreach (var dice in dices)
         {
             if (dice == null) continue;
-            if (_usedDiceCells.Contains(dice) == false)
+            if (!_usedDiceCells.Contains(dice))
                 _usedDiceCells.Add(dice);
             CreateDiceOBJ(dice);
         }
@@ -81,7 +81,7 @@ public class TableSystem : BaseSystem
         _publicDiceCells.Clear();
         _usedDiceCells.Clear();
         _lastDealBelongTo.Clear();
-        _isDealing = false;
+        _isDealing       = false;
         _holePlayerDealt = 0;
         _holeNpcDealt    = 0;
         _waitingDealAck  = false;
@@ -92,12 +92,8 @@ public class TableSystem : BaseSystem
     private void FlipAllCard()
     {
         if (PublicCardCells.Count < 5)
-        {
             for (var i = PublicCardCells.Count; i < 5; i++)
-            {
                 GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(BelongTo.Public);
-            }
-        }
 
         foreach (var card in _allCardCells.Where(c => c.owner == BelongTo.Public))
         {
@@ -172,7 +168,7 @@ public class TableSystem : BaseSystem
         return false;
     }
 
-    private System.Collections.IEnumerator WaitForTableThenDeal(GameState phase)
+    private IEnumerator WaitForTableThenDeal(GameState phase)
     {
         var timeout = 1.6f;
         while (timeout > 0f && Table == null)
@@ -205,24 +201,22 @@ public class TableSystem : BaseSystem
         if (phase == GameState.DealHoleCards)
             EnsureCleanTableBeforeNewRoundDeal();
 
-        _isDealing       = true;
-        CurrentState     = phase;
-        _phaseDealtCount = 0;
+        _isDealing        = true;
+        CurrentState      = phase;
+        _phaseDealtCount  = 0;
         _phaseTargetCount = GetPhaseTargetCount(phase);
         _lastDealBelongTo.Clear();
-        _currentBelong = BelongTo.No;
+        _currentBelong   = BelongTo.No;
         _holePlayerDealt = 0;
         _holeNpcDealt    = 0;
         _waitingDealAck  = false;
         StopDealAckFallback();
 
         if (PlayerAtt != null) PlayerAtt.HasUsedDice = false;
-        if (NpcAtt != null) NpcAtt.HasUsedDice = false;
+        if (NpcAtt    != null) NpcAtt.HasUsedDice    = false;
 
         if (phase is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
-        {
             GlobalEventCenter.CardSystemBurnCard.Invoke();
-        }
 
         TryDealNext();
     }
@@ -233,7 +227,7 @@ public class TableSystem : BaseSystem
         if (!staleCards && Table != null)
         {
             staleCards |= Table.playerCardBoxParent != null && Table.playerCardBoxParent.CurIndex > 0;
-            staleCards |= Table.npcCardBoxParent != null && Table.npcCardBoxParent.CurIndex > 0;
+            staleCards |= Table.npcCardBoxParent    != null && Table.npcCardBoxParent.CurIndex    > 0;
             staleCards |= Table.publicCardBoxParent != null && Table.publicCardBoxParent.CurIndex > 0;
         }
 
@@ -270,9 +264,7 @@ public class TableSystem : BaseSystem
                 if (PublicCardCells.Count >= GetPublicTargetCount(CurrentState) &&
                     _allCardCells.Where(c => c.owner == BelongTo.Public)
                                  .All(c => (c.IsFaceUp || c.IsConcealedForPlayer) && !c.IsFlipping))
-                {
                     OnDealPhaseFinished();
-                }
 
                 return;
             }
@@ -334,12 +326,11 @@ public class TableSystem : BaseSystem
         {
             if (_phaseDealtCount >= _phaseTargetCount &&
                 CurrentState is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
-            {
                 OnDealPhaseFinished();
-            }
 
             return;
         }
+
         _waitingDealAck = false;
         StopDealAckFallback();
         _phaseDealtCount++;
@@ -352,6 +343,7 @@ public class TableSystem : BaseSystem
                 _holeNpcDealt++;
                 break;
         }
+
         _lastDealBelongTo.Add(_currentBelong);
         TryDealNext();
     }
@@ -377,11 +369,11 @@ public class TableSystem : BaseSystem
             if (_holePlayerDealt >= 2 && _holeNpcDealt >= 2)
                 return BelongTo.No;
 
-            var playerFirst = PlayerAtt == null || NpcAtt == null || PlayerAtt.SelfSaveData.IsDealer;
-            var firstBelong = playerFirst ? BelongTo.Player : BelongTo.Npc;
-            var secondBelong = firstBelong == BelongTo.Player ? BelongTo.Npc : BelongTo.Player;
-            var firstCount = firstBelong == BelongTo.Player ? _holePlayerDealt : _holeNpcDealt;
-            var secondCount = secondBelong == BelongTo.Player ? _holePlayerDealt : _holeNpcDealt;
+            var playerFirst  = PlayerAtt == null || NpcAtt == null || PlayerAtt.SelfSaveData.IsDealer;
+            var firstBelong  = playerFirst ? BelongTo.Player : BelongTo.Npc;
+            var secondBelong = firstBelong  == BelongTo.Player ? BelongTo.Npc : BelongTo.Player;
+            var firstCount   = firstBelong  == BelongTo.Player ? _holePlayerDealt : _holeNpcDealt;
+            var secondCount  = secondBelong == BelongTo.Player ? _holePlayerDealt : _holeNpcDealt;
 
             if (firstCount < 2 && firstCount <= secondCount)
                 return firstBelong;
@@ -466,10 +458,11 @@ public class TableSystem : BaseSystem
                 Table.publicCardBoxParent.SetCell(card);
                 if (card.box != null)
                 {
-                    if (card.Attribute != null && PublicCardCells.Contains(card.Attribute) == false)
+                    if (card.Attribute != null && !PublicCardCells.Contains(card.Attribute))
                         PublicCardCells.Add(card.Attribute);
                     DataStream.I?.SetCardInHand(card.Attribute);
                 }
+
                 break;
         }
     }
@@ -487,12 +480,10 @@ public class TableSystem : BaseSystem
             var publicCards = _allCardCells.Where(c => c.owner == BelongTo.Public).ToList();
             if (publicCards.Count < GetPublicTargetCount(CurrentState) ||
                 publicCards.Any(c => (!c.IsFaceUp && !c.IsConcealedForPlayer) || c.IsFlipping))
-            {
                 return;
-            }
         }
 
-        _isDealing = false;
+        _isDealing      = false;
         _waitingDealAck = false;
         StopDealAckFallback();
 
@@ -514,6 +505,7 @@ public class TableSystem : BaseSystem
             OnOneCardDealt();
             return;
         }
+
         var token = ++_dealAckToken;
         _dealAckFallbackCoroutine = CoroutineHost.I.Run(DealAckFallbackRoutine(token));
     }
@@ -526,7 +518,7 @@ public class TableSystem : BaseSystem
         _dealAckFallbackCoroutine = null;
     }
 
-    private System.Collections.IEnumerator DealAckFallbackRoutine(int token)
+    private IEnumerator DealAckFallbackRoutine(int token)
     {
         yield return new WaitForSeconds(1.15f);
         _dealAckFallbackCoroutine = null;
@@ -617,12 +609,12 @@ public class TableSystem : BaseSystem
 
         ResetCharacterRuntimeCards(PlayerAtt);
         ResetCharacterRuntimeCards(NpcAtt);
-        DataStream.I.PlayerSaveData?.CardInHand?.RemoveAll(c => c == null);
-        DataStream.I.NpcSaveData?.CardInHand?.RemoveAll(c => c == null);
+        DataStream.I.PlayerSaveData?.CardInHand?.RemoveAll(c => c  == null);
+        DataStream.I.NpcSaveData?.CardInHand?.RemoveAll(c => c     == null);
         DataStream.I.CurGameSaveData?.PublicCard?.RemoveAll(c => c == null);
 
-        RestoreOwnerCards(DataStream.I.PlayerSaveData?.CardInHand, BelongTo.Player);
-        RestoreOwnerCards(DataStream.I.NpcSaveData?.CardInHand, BelongTo.Npc);
+        RestoreOwnerCards(DataStream.I.PlayerSaveData?.CardInHand,  BelongTo.Player);
+        RestoreOwnerCards(DataStream.I.NpcSaveData?.CardInHand,     BelongTo.Npc);
         RestoreOwnerCards(DataStream.I.CurGameSaveData?.PublicCard, BelongTo.Public);
         RevealRestoredCards();
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
@@ -666,7 +658,7 @@ public class TableSystem : BaseSystem
         pokerData = null;
         if (saveCard == null) return false;
 
-        var suit = saveCard.Suits.ToString();
+        var suit   = saveCard.Suits.ToString();
         var number = saveCard.Number;
 
         if (number is 0 or 999)
@@ -678,7 +670,7 @@ public class TableSystem : BaseSystem
 
         // Fallback: suit mismatch or legacy value corruption.
         pokerData = DBTool.AllCardNoJoker.FirstOrDefault(d => d.f_Number == number)
-                    ?? DBTool.Joker.FirstOrDefault(d => d.f_Number == number);
+                    ?? DBTool.Joker.FirstOrDefault(d => d.f_Number       == number);
         return pokerData != null;
     }
 
@@ -690,7 +682,7 @@ public class TableSystem : BaseSystem
         {
             case BelongTo.Player:
                 Table.playerCardBoxParent.SetCell(card);
-                if (PlayerAtt != null && PlayerAtt.HandCards.Contains(card.Attribute) == false)
+                if (PlayerAtt != null && !PlayerAtt.HandCards.Contains(card.Attribute))
                 {
                     PlayerAtt.HandCards.Add(card.Attribute);
                     PlayerAtt.allCardsState.Add((card.Attribute.Suit, card.Attribute.NumberInt));
@@ -699,7 +691,7 @@ public class TableSystem : BaseSystem
                 break;
             case BelongTo.Npc:
                 Table.npcCardBoxParent.SetCell(card);
-                if (NpcAtt != null && NpcAtt.HandCards.Contains(card.Attribute) == false)
+                if (NpcAtt != null && !NpcAtt.HandCards.Contains(card.Attribute))
                 {
                     NpcAtt.HandCards.Add(card.Attribute);
                     NpcAtt.allCardsState.Add((card.Attribute.Suit, card.Attribute.NumberInt));
@@ -708,7 +700,7 @@ public class TableSystem : BaseSystem
                 break;
             case BelongTo.Public:
                 Table.publicCardBoxParent.SetCell(card);
-                if (PublicCardCells.Contains(card.Attribute) == false)
+                if (!PublicCardCells.Contains(card.Attribute))
                     PublicCardCells.Add(card.Attribute);
                 break;
         }

@@ -1,5 +1,7 @@
 ﻿using DG.Tweening;
 using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -38,54 +40,56 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
     // Boss badge root and label.
     public RectTransform BossBadgeRoot;
-    public TMP_Text BossBadgeText;
+    public TMP_Text      BossBadgeText;
 
-    // Parent container/controller of this table item.
-    private CharacterTableParent _parent;
+    [Header("Card Style")] [SerializeField]
+    private Color bossTableTint = new(1f, 0.90f, 0.68f, 1f);
 
-    // Current game flow used for scene transition.
-    private GameFlow _gameFlow;
+    [SerializeField] private Color lockedTableTint          = new(0.62f, 0.62f, 0.62f, 1f);
+    [SerializeField] private Color lockedTextColor          = new(0.84f, 0.84f, 0.84f, 1f);
+    [SerializeField] private Color bossPowerColor           = new(1f, 0.74f, 0.30f, 1f);
+    [SerializeField] private Color bossRewardColor          = new(1f, 0.85f, 0.36f, 1f);
+    [SerializeField] private Color lockReasonColor          = new(1f, 0.80f, 0.56f, 1f);
+    [SerializeField] private Color bossBadgeBackgroundColor = new(0.90f, 0.22f, 0.22f, 0.95f);
+    [SerializeField] private Color bossBadgeTextColor       = Color.white;
 
-    // Challenge configuration currently bound to this table.
-    private TableChallengeInfo _challengeInfo;
+    [Header("Hover FX")] [SerializeField] private float hoverScale = 1.03f;
+
+    [SerializeField] private float hoverDuration       = 0.12f;
+    [SerializeField] private Color hoverTableTint      = new(0.78f, 0.92f, 1f, 1f);
+    [SerializeField] private Color hoverLockTextColor  = new(1f, 0.92f, 0.70f, 1f);
+    [SerializeField] private float bossAmbientInterval = 2.2f;
 
     // Injected shared game data set.
     private AllGameUseDataSet _allGameUseDataSet;
+    private Color             _baseNameColor   = Color.white;
+    private Color             _basePowerColor  = Color.white;
+    private Color             _baseRewardColor = Color.white;
+    private Vector3           _baseScale       = Vector3.one;
+    private bool              _baseScaleCached;
+    private Color             _baseStakeColor = Color.white;
+
+    private bool  _baseStyleCached;
+    private Color _baseTableColor = Color.white;
 
     // Cached availability flag for challenge state.
     private bool _canChallenge;
 
-    [Header("Card Style")]
-    [SerializeField] private Color bossTableTint = new Color(1f, 0.90f, 0.68f, 1f);
-    [SerializeField] private Color lockedTableTint = new Color(0.62f, 0.62f, 0.62f, 1f);
-    [SerializeField] private Color lockedTextColor = new Color(0.84f, 0.84f, 0.84f, 1f);
-    [SerializeField] private Color bossPowerColor = new Color(1f, 0.74f, 0.30f, 1f);
-    [SerializeField] private Color bossRewardColor = new Color(1f, 0.85f, 0.36f, 1f);
-    [SerializeField] private Color lockReasonColor = new Color(1f, 0.80f, 0.56f, 1f);
-    [SerializeField] private Color bossBadgeBackgroundColor = new Color(0.90f, 0.22f, 0.22f, 0.95f);
-    [SerializeField] private Color bossBadgeTextColor = Color.white;
-    [Header("Hover FX")]
-    [SerializeField] private float hoverScale = 1.03f;
-    [SerializeField] private float hoverDuration = 0.12f;
-    [SerializeField] private Color hoverTableTint = new Color(0.78f, 0.92f, 1f, 1f);
-    [SerializeField] private Color hoverLockTextColor = new Color(1f, 0.92f, 0.70f, 1f);
-    [SerializeField] private float bossAmbientInterval = 2.2f;
+    // Challenge configuration currently bound to this table.
+    private TableChallengeInfo _challengeInfo;
 
-    private bool _baseStyleCached;
-    private Color _baseTableColor = Color.white;
-    private Color _baseNameColor = Color.white;
-    private Color _baseStakeColor = Color.white;
-    private Color _basePowerColor = Color.white;
-    private Color _baseRewardColor = Color.white;
-    private bool _loggedMissingBindings;
-    private Tween _hoverScaleTween;
-    private Tween _hoverTableColorTween;
-    private Tween _hoverLockTextTween;
-    private Vector3 _baseScale = Vector3.one;
-    private bool _baseScaleCached;
-    private bool _isHovering;
-    private float _lastBossAmbientAt = -999f;
-    private Color _styleTableColor = Color.white;
+    // Current game flow used for scene transition.
+    private GameFlow _gameFlow;
+    private Tween    _hoverLockTextTween;
+    private Tween    _hoverScaleTween;
+    private Tween    _hoverTableColorTween;
+    private bool     _isHovering;
+    private float    _lastBossAmbientAt = -999f;
+    private bool     _loggedMissingBindings;
+
+    // Parent container/controller of this table item.
+    private CharacterTableParent _parent;
+    private Color                _styleTableColor = Color.white;
 
     private void Awake()
     {
@@ -104,49 +108,27 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     private void OnValidate()
     {
         EnsureReferencesAndRuntimeUi();
-        UnityEditor.EditorUtility.SetDirty(this);
+        EditorUtility.SetDirty(this);
     }
 #endif
-
-    [ContextMenu("Auto Setup Missing UI References")]
-    private void AutoSetupMissingUiReferences()
-    {
-        EnsureReferencesAndRuntimeUi();
-#if UNITY_EDITOR
-        UnityEditor.EditorUtility.SetDirty(this);
-        if (gameObject.scene.IsValid())
-            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
-#endif
-    }
-
-    public void Init(TableChallengeInfo info, GameFlow gameFlow, CharacterTableParent parent,
-                     AllGameUseDataSet allGameUseDataSet)
-    {
-        EnsureReferencesAndRuntimeUi();
-        _challengeInfo = info;
-        _parent = parent;
-        _gameFlow = gameFlow;
-        _allGameUseDataSet = allGameUseDataSet;
-        RefreshView();
-    }
 
     public void OnPointerClick(PointerEventData eventData)
     {
         if (_challengeInfo?.NpcData == null || _gameFlow == null) return;
 
-        var playerChips = DataStream.I?.PlayerAtt?.Chips ?? 0; // Current player chips.
-        var bossPoint = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
-        if (_challengeInfo.CanChallenge(playerChips, bossPoint) == false)
+        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0; // Current player chips.
+        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
+        if (!_challengeInfo.CanChallenge(playerChips, bossPoint))
         {
             Debug.LogWarning(
-                $"[Table] Cannot challenge {_challengeInfo.NpcData.f_CharacterName}: chips={playerChips}, bossPoint={bossPoint}, needStake={_challengeInfo.StakeRequirement}, needBoss={_challengeInfo.BossPointRequirement}");
+                             $"[Table] Cannot challenge {_challengeInfo.NpcData.f_CharacterName}: chips={playerChips}, bossPoint={bossPoint}, needStake={_challengeInfo.StakeRequirement}, needBoss={_challengeInfo.BossPointRequirement}");
             return;
         }
 
         gameObject.SetActive(false);
         DataStream.I?.BeginTableChallenge(_challengeInfo);
         var npc = CharacterUtility.CreateCharacter(_challengeInfo.NpcData,
-            false); // Runtime NPC instance for the challenge.
+                                                   false); // Runtime NPC instance for the challenge.
         if (npc == null)
         {
             DataStream.I?.WorldProgress?.ClearChallenge();
@@ -164,29 +146,51 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     public void OnPointerEnter(PointerEventData eventData)
     {
         _isHovering = true;
-        PlayHoverFeedback(enter: true);
+        PlayHoverFeedback(true);
         TryPlayHoverFx();
-        TryPlayBossAmbientFx(force: true);
+        TryPlayBossAmbientFx(true);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
         _isHovering = false;
-        PlayHoverFeedback(enter: false);
+        PlayHoverFeedback(false);
+    }
+
+    [ContextMenu("Auto Setup Missing UI References")]
+    private void AutoSetupMissingUiReferences()
+    {
+        EnsureReferencesAndRuntimeUi();
+#if UNITY_EDITOR
+        EditorUtility.SetDirty(this);
+        if (gameObject.scene.IsValid())
+            EditorSceneManager.MarkSceneDirty(gameObject.scene);
+#endif
+    }
+
+    public void Init(TableChallengeInfo info, GameFlow gameFlow, CharacterTableParent parent,
+                     AllGameUseDataSet  allGameUseDataSet)
+    {
+        EnsureReferencesAndRuntimeUi();
+        _challengeInfo     = info;
+        _parent            = parent;
+        _gameFlow          = gameFlow;
+        _allGameUseDataSet = allGameUseDataSet;
+        RefreshView();
     }
 
     private void RefreshView()
     {
         EnsureReferencesAndRuntimeUi();
         if (_challengeInfo?.NpcData == null) return;
-        if (HasCoreBindings() == false)
+        if (!HasCoreBindings())
         {
             Debug.LogError("[CharacterTable] Core UI bindings are missing. Please rebuild CharacterTableBase prefab bindings.");
             return;
         }
 
-        var playerChips = DataStream.I?.PlayerAtt?.Chips ?? 0; // Current player chips.
-        var bossPoint = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
+        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0; // Current player chips.
+        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
         _canChallenge = _challengeInfo.CanChallenge(playerChips, bossPoint);
 
         if (characterType != null && _allGameUseDataSet != null)
@@ -196,52 +200,34 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         if (CharacterNameText != null)
         {
             var name = _challengeInfo.NpcData.f_CharacterName;
-            if (_challengeInfo.IsDestinyTable && string.IsNullOrWhiteSpace(_challengeInfo.DestinyTag) == false)
+            if (_challengeInfo.IsDestinyTable && !string.IsNullOrWhiteSpace(_challengeInfo.DestinyTag))
                 name = $"{name} [{_challengeInfo.DestinyTag}]";
             CharacterNameText.text = name;
         }
 
-        StakeText.text = $"Stake {_challengeInfo.StakeRequirement}";
-        PowerText.text = $"Pow P{_challengeInfo.PowerLevel} AI{_challengeInfo.AiLevel}";
+        StakeText.text  = $"Stake {_challengeInfo.StakeRequirement}";
+        PowerText.text  = $"Pow P{_challengeInfo.PowerLevel} AI{_challengeInfo.AiLevel}";
         RewardText.text = $"x{_challengeInfo.RewardMultiplier:0.##}";
 
         var lockReason = _canChallenge ? string.Empty : BuildLockReason(playerChips, bossPoint);
 
         ConfigureCoreTexts();
         ApplyCardStyle(lockReason);
-        TryPlayBossAmbientFx(force: false);
+        TryPlayBossAmbientFx(false);
     }
 
     private void ConfigureCoreTexts()
     {
-        if (CharacterNameText != null)
-        {
-            CharacterNameText.raycastTarget = false;
-        }
-        if (StakeText != null)
-        {
-            StakeText.raycastTarget = false;
-        }
+        if (CharacterNameText != null) CharacterNameText.raycastTarget = false;
+        if (StakeText         != null) StakeText.raycastTarget         = false;
 
-        if (PowerText != null)
-        {
-            PowerText.raycastTarget = false;
-        }
+        if (PowerText != null) PowerText.raycastTarget = false;
 
-        if (RewardText != null)
-        {
-            RewardText.raycastTarget = false;
-        }
+        if (RewardText != null) RewardText.raycastTarget = false;
 
-        if (LockText != null)
-        {
-            LockText.raycastTarget = false;
-        }
+        if (LockText != null) LockText.raycastTarget = false;
 
-        if (BossBadgeText != null)
-        {
-            BossBadgeText.raycastTarget = false;
-        }
+        if (BossBadgeText != null) BossBadgeText.raycastTarget = false;
     }
 
     private void EnsureReferencesAndRuntimeUi()
@@ -251,28 +237,28 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
         if (CharacterImage == null)
         {
-            var t = transform.Find("Character");
+            var t                         = transform.Find("Character");
             if (t != null) CharacterImage = t.GetComponent<Image>();
         }
 
         if (TableImage == null)
         {
-            var t = transform.Find("Table");
+            var t                     = transform.Find("Table");
             if (t != null) TableImage = t.GetComponent<Image>();
         }
 
         if (characterType == null)
         {
-            var t = transform.Find("TXT/Image");
+            var t                        = transform.Find("TXT/Image");
             if (t != null) characterType = t.GetComponent<Image>();
         }
 
         CharacterNameText ??= FindTextByName("Text (TMP)");
-        StakeText ??= FindTextByName("StakeText");
-        PowerText ??= FindTextByName("PowerText");
-        RewardText ??= FindTextByName("RewardText");
-        LockText ??= FindTextByName("LockText");
-        BossBadgeText ??= FindTextByName("BossBadgeText");
+        StakeText         ??= FindTextByName("StakeText");
+        PowerText         ??= FindTextByName("PowerText");
+        RewardText        ??= FindTextByName("RewardText");
+        LockText          ??= FindTextByName("LockText");
+        BossBadgeText     ??= FindTextByName("BossBadgeText");
 
         if (LockMask == null)
         {
@@ -294,20 +280,20 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
     private bool HasCoreBindings()
     {
-        return StakeText != null
-               && PowerText != null
+        return StakeText     != null
+               && PowerText  != null
                && RewardText != null
-               && LockText != null
-               && LockMask != null;
+               && LockText   != null
+               && LockMask   != null;
     }
 
     private void ValidateUiBindings()
     {
-        var missing = StakeText == null ||
-                      PowerText == null ||
-                      RewardText == null ||
-                      LockText == null ||
-                      LockMask == null ||
+        var missing = StakeText     == null ||
+                      PowerText     == null ||
+                      RewardText    == null ||
+                      LockText      == null ||
+                      LockMask      == null ||
                       BossBadgeRoot == null ||
                       BossBadgeText == null;
         if (!missing)
@@ -326,11 +312,11 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         if (_baseStyleCached) return;
         _baseStyleCached = true;
 
-        if (TableImage != null) _baseTableColor = TableImage.color;
-        if (CharacterNameText != null) _baseNameColor = CharacterNameText.color;
-        if (StakeText != null) _baseStakeColor = StakeText.color;
-        if (PowerText != null) _basePowerColor = PowerText.color;
-        if (RewardText != null) _baseRewardColor = RewardText.color;
+        if (TableImage        != null) _baseTableColor  = TableImage.color;
+        if (CharacterNameText != null) _baseNameColor   = CharacterNameText.color;
+        if (StakeText         != null) _baseStakeColor  = StakeText.color;
+        if (PowerText         != null) _basePowerColor  = PowerText.color;
+        if (RewardText        != null) _baseRewardColor = RewardText.color;
     }
 
     private string BuildLockReason(int playerChips, int bossPoint)
@@ -346,14 +332,14 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     private void ApplyCardStyle(string lockReason)
     {
         CacheBaseStyleIfNeeded();
-        var isBoss = _challengeInfo != null && _challengeInfo.IsBossTable;
+        var isBoss   = _challengeInfo != null && _challengeInfo.IsBossTable;
         var isLocked = !_canChallenge;
 
         if (BossBadgeRoot != null)
             BossBadgeRoot.gameObject.SetActive(isBoss);
         if (BossBadgeText != null)
         {
-            BossBadgeText.text = "BOSS";
+            BossBadgeText.text  = "BOSS";
             BossBadgeText.color = bossBadgeTextColor;
         }
 
@@ -373,9 +359,9 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         }
 
         SetTextColor(CharacterNameText, isLocked ? lockedTextColor : _baseNameColor);
-        SetTextColor(StakeText, isLocked ? lockedTextColor : _baseStakeColor);
-        SetTextColor(PowerText, isLocked ? lockedTextColor : (isBoss ? bossPowerColor : _basePowerColor));
-        SetTextColor(RewardText, isLocked ? lockedTextColor : (isBoss ? bossRewardColor : _baseRewardColor));
+        SetTextColor(StakeText,         isLocked ? lockedTextColor : _baseStakeColor);
+        SetTextColor(PowerText,         isLocked ? lockedTextColor : isBoss ? bossPowerColor : _basePowerColor);
+        SetTextColor(RewardText,        isLocked ? lockedTextColor : isBoss ? bossRewardColor : _baseRewardColor);
 
         if (LockText != null)
         {
@@ -405,13 +391,15 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         if (TableImage != null)
         {
             var targetColor = enter ? Color.Lerp(_styleTableColor, hoverTableTint, 0.24f) : _styleTableColor;
-            _hoverTableColorTween = TableImage.DOColor(targetColor, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
+            _hoverTableColorTween =
+                TableImage.DOColor(targetColor, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
         }
 
         if (LockText != null && LockText.gameObject.activeSelf)
         {
             var targetLockColor = enter ? hoverLockTextColor : lockReasonColor;
-            _hoverLockTextTween = LockText.DOColor(targetLockColor, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
+            _hoverLockTextTween =
+                LockText.DOColor(targetLockColor, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
             if (enter)
             {
                 UITextTweenFx.Pulse(LockText, 0.12f, 0.16f);
@@ -458,7 +446,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     {
         if (_baseScaleCached) return;
         _baseScaleCached = true;
-        _baseScale = transform.localScale;
+        _baseScale       = transform.localScale;
     }
 
     private void TryPlayHoverFx()

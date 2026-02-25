@@ -6,14 +6,6 @@ using Random = UnityEngine.Random;
 
 public class DiceSystem : BaseSystem
 {
-    private GameOperation       _gameOperation;
-    private CharacterAttribute  PlayerAtt => DataStream.I.PlayerAtt;
-    private CharacterAttribute  NpcAtt    => DataStream.I.NpcAtt;
-    private List<DiceAttribute> PublicDiceCells = new();
-    private List<DiceAttribute> UsedDiceCells   = new();
-    private int                 _totalDiceCreated;
-    private CharacterAttribute  _pendingDiceActor;
-
     // Dice type weights by rarity.
     private static readonly Dictionary<DiceType, float> CommonDiceWeight = new()
     {
@@ -30,10 +22,38 @@ public class DiceSystem : BaseSystem
         { DiceType.D12, 0.65f }, { DiceType.D20, 0.35f }
     };
 
+    private readonly List<DiceAttribute> PublicDiceCells = new();
+    private readonly List<DiceAttribute> UsedDiceCells   = new();
+    private          GameOperation       _gameOperation;
+    private          CharacterAttribute  _pendingDiceActor;
+    private          int                 _totalDiceCreated;
+    private          CharacterAttribute  PlayerAtt => DataStream.I.PlayerAtt;
+    private          CharacterAttribute  NpcAtt    => DataStream.I.NpcAtt;
+
     public void Init(GameOperation gameOperation)
     {
         _gameOperation = gameOperation;
         EventListener();
+    }
+
+    protected sealed override void EventListener()
+    {
+        GlobalEventCenter.StartGameDiceSystemInit.RemoveListener(NewGameInit);
+        GlobalEventCenter.StartGameDiceSystemInit.AddListener(NewGameInit);
+        GlobalEventCenter.GetDiceToCharacter.RemoveListener(GetDiceToCharacter);
+        GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
+        GlobalEventCenter.DrawDice.RemoveListener(DrawDice);
+        GlobalEventCenter.DrawDice.AddListener(DrawDice);
+        GlobalEventCenter.DiceTurn.RemoveListener(CharacterUseDice);
+        GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
+        GlobalEventCenter.DiceSkillEffect.RemoveListener(DiceSkillEffect);
+        GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
+        GlobalEventCenter.TableGetUsedDice.RemoveListener(AddUsedDice);
+        GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
+        GlobalEventCenter.RestoreGameFromSave.RemoveListener(RestoreFromSave);
+        GlobalEventCenter.RestoreGameFromSave.AddListener(RestoreFromSave);
+        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(SyncPublicDicePool);
+        GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(SyncPublicDicePool);
     }
 
     #region DiceInit
@@ -98,7 +118,7 @@ public class DiceSystem : BaseSystem
             DiceRarity.Common   => GetRandomDiceTypeByWeight(GetUnlockedWeight(CommonDiceWeight)),
             DiceRarity.Advanced => GetRandomDiceTypeByWeight(GetUnlockedWeight(AdvancedDiceWeight)),
             DiceRarity.Rare     => GetRandomDiceTypeByWeight(GetUnlockedWeight(RareDiceWeight)),
-            _                   => GetRandomDiceTypeByWeight(GetUnlockedWeight(CommonDiceWeight)),
+            _                   => GetRandomDiceTypeByWeight(GetUnlockedWeight(CommonDiceWeight))
         };
     }
 
@@ -113,7 +133,7 @@ public class DiceSystem : BaseSystem
             DiceType.D12  => 12,
             DiceType.D20  => 20,
             DiceType.D100 => 100,
-            _             => 4,
+            _             => 4
         };
     }
 
@@ -148,10 +168,8 @@ public class DiceSystem : BaseSystem
 
         var result = new Dictionary<DiceType, float>();
         foreach (var pair in source)
-        {
             if (DataStream.I == null || DataStream.I.IsDiceUnlocked(pair.Key))
                 result[pair.Key] = pair.Value;
-        }
 
         if (result.Count > 0)
         {
@@ -219,7 +237,8 @@ public class DiceSystem : BaseSystem
 
     private void GetDiceToCharacter()
     {
-        if (!TryGetRuntimeParticipants("GetDiceToCharacter", out var playerAtt, out var npcAtt, out var player, out var npc))
+        if (!TryGetRuntimeParticipants("GetDiceToCharacter", out var playerAtt, out var npcAtt, out var player,
+                                       out var npc))
             return;
 
         _pendingDiceActor = null;
@@ -331,10 +350,7 @@ public class DiceSystem : BaseSystem
 
     private void RemovePublicDice(List<DiceAttribute> dices)
     {
-        foreach (var dice in dices)
-        {
-            RemovePublicDice(dice);
-        }
+        foreach (var dice in dices) RemovePublicDice(dice);
     }
 
     #endregion
@@ -343,8 +359,8 @@ public class DiceSystem : BaseSystem
 
     private void DiceSkillEffect(DiceSkill skill)
     {
-        var actor = skill?.SkillOwner?.Attribute ?? _pendingDiceActor;
-        var producedTag = LinkageTagType.None;
+        var actor                  = skill?.SkillOwner?.Attribute ?? _pendingDiceActor;
+        var producedTag            = LinkageTagType.None;
         var gainedMomentumFromFace = 0;
         if (actor != null && IsNegativeDiceSkill(skill))
         {
@@ -371,12 +387,13 @@ public class DiceSystem : BaseSystem
             if (onContext != null)
             {
                 onContext.ProducedLinkageTag = producedTag;
-                onContext.LinkageTriggered = producedTag != LinkageTagType.None;
+                onContext.LinkageTriggered   = producedTag != LinkageTagType.None;
                 if (producedTag != LinkageTagType.None)
                     onContext.LinkageNote = $"Dice produces {producedTag}";
                 if (gainedMomentumFromFace > 0)
                     onContext.MomentumDelta += gainedMomentumFromFace;
             }
+
             skill.Trigger(onContext);
             GlobalEventCenter.OnDiceSkillEff.Invoke();
 
@@ -442,10 +459,7 @@ public class DiceSystem : BaseSystem
 
     private void RemovePublicDice(DiceAttribute dice)
     {
-        if (PublicDiceCells.Remove(dice))
-        {
-            SyncPublicDicePool();
-        }
+        if (PublicDiceCells.Remove(dice)) SyncPublicDicePool();
     }
 
     private void CharacterUseDice(CharacterAttribute characterAttribute)
@@ -457,7 +471,7 @@ public class DiceSystem : BaseSystem
         if (characterAttribute.dicePackger == null || characterAttribute.dicePackger.Count == 0)
         {
             characterAttribute.HasUsedDice = true;
-            _pendingDiceActor = null;
+            _pendingDiceActor              = null;
             GlobalEventCenter.TurnActionCompleted.Invoke(characterAttribute);
             return;
         }
@@ -510,20 +524,18 @@ public class DiceSystem : BaseSystem
 
         var publicSave = DataStream.I.CurGameSaveData?.PublicDicePool;
         if (publicSave != null)
-        {
             foreach (var saveDice in publicSave)
             {
                 var dice = CreateDiceAttribute(saveDice);
                 PublicDiceCells.Add(dice);
             }
-        }
 
         RestoreCharacterDice(PlayerAtt, DataStream.I.PlayerSaveData?.DiceInHand, DataStream.I.Player);
-        RestoreCharacterDice(NpcAtt, DataStream.I.NpcSaveData?.DiceInHand, DataStream.I.Npc);
+        RestoreCharacterDice(NpcAtt,    DataStream.I.NpcSaveData?.DiceInHand,    DataStream.I.Npc);
 
         _totalDiceCreated = PublicDiceCells.Count
                             + (PlayerAtt?.dicePackger?.Count ?? 0)
-                            + (NpcAtt?.dicePackger?.Count ?? 0)
+                            + (NpcAtt?.dicePackger?.Count    ?? 0)
                             + UsedDiceCells.Count;
 
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
@@ -532,7 +544,7 @@ public class DiceSystem : BaseSystem
     }
 
     private void RestoreCharacterDice(CharacterAttribute target, List<SaveSystemClass.DiceInHand> saveDice,
-                                      Character owner)
+                                      Character          owner)
     {
         if (target == null) return;
 
@@ -542,11 +554,11 @@ public class DiceSystem : BaseSystem
         for (var i = 0; i < saveDice.Count; i++)
         {
             var diceData = saveDice[i];
-            var dice = CreateDiceAttribute(diceData);
+            var dice     = CreateDiceAttribute(diceData);
             if (owner != null)
                 dice.InitDiceFromSave(owner, diceData);
 
-            var normalized = DataStream.I?.BuildDiceSaveData(dice, includeFaces: true);
+            var normalized = DataStream.I?.BuildDiceSaveData(dice, true);
             if (normalized != null)
                 saveDice[i] = normalized;
 
@@ -571,21 +583,17 @@ public class DiceSystem : BaseSystem
         if (_totalDiceCreated <= 0) return;
 
         var playerCount = PlayerAtt?.dicePackger?.Count ?? 0;
-        var npcCount    = NpcAtt?.dicePackger?.Count ?? 0;
+        var npcCount    = NpcAtt?.dicePackger?.Count    ?? 0;
         var total       = PublicDiceCells.Count + UsedDiceCells.Count + playerCount + npcCount;
 
         var overlapPublicUsed = PublicDiceCells.Intersect(UsedDiceCells).Count();
         if (overlapPublicUsed > 0)
-        {
             Debug.LogWarning(
-                $"[DiceInvariant] overlap detected public/used={overlapPublicUsed} at {source}");
-        }
+                             $"[DiceInvariant] overlap detected public/used={overlapPublicUsed} at {source}");
 
         if (total != _totalDiceCreated)
-        {
             Debug.LogWarning(
-                $"[DiceInvariant] mismatch at {source}. total={total}, expected={_totalDiceCreated}, public={PublicDiceCells.Count}, used={UsedDiceCells.Count}, player={playerCount}, npc={npcCount}");
-        }
+                             $"[DiceInvariant] mismatch at {source}. total={total}, expected={_totalDiceCreated}, public={PublicDiceCells.Count}, used={UsedDiceCells.Count}, player={playerCount}, npc={npcCount}");
     }
 
     private void SyncPublicDicePool()
@@ -598,15 +606,15 @@ public class DiceSystem : BaseSystem
         foreach (var dice in PublicDiceCells)
         {
             if (dice == null) continue;
-            var saveData = DataStream.I.BuildDiceSaveData(dice, includeFaces: true);
+            var saveData = DataStream.I.BuildDiceSaveData(dice, true);
             if (saveData == null) continue;
             pool.Add(saveData);
         }
     }
 
-    private static bool TryGetRuntimeParticipants(string source, out CharacterAttribute playerAtt,
-                                                  out CharacterAttribute npcAtt, out Character player,
-                                                  out Character npc)
+    private static bool TryGetRuntimeParticipants(string                 source, out CharacterAttribute playerAtt,
+                                                  out CharacterAttribute npcAtt, out Character          player,
+                                                  out Character          npc)
     {
         playerAtt = null;
         npcAtt    = null;
@@ -628,30 +636,9 @@ public class DiceSystem : BaseSystem
             return true;
 
         Debug.LogError(
-            $"[DiceSystem] {source} aborted: participant missing. playerAtt={(playerAtt != null)}, npcAtt={(npcAtt != null)}, player={(player != null)}, npc={(npc != null)}");
+                       $"[DiceSystem] {source} aborted: participant missing. playerAtt={playerAtt != null}, npcAtt={npcAtt != null}, player={player != null}, npc={npc != null}");
         return false;
     }
 
     #endregion
-
-    protected sealed override void EventListener()
-    {
-        GlobalEventCenter.StartGameDiceSystemInit.RemoveListener(NewGameInit);
-        GlobalEventCenter.StartGameDiceSystemInit.AddListener(NewGameInit);
-        GlobalEventCenter.GetDiceToCharacter.RemoveListener(GetDiceToCharacter);
-        GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
-        GlobalEventCenter.DrawDice.RemoveListener(DrawDice);
-        GlobalEventCenter.DrawDice.AddListener(DrawDice);
-        GlobalEventCenter.DiceTurn.RemoveListener(CharacterUseDice);
-        GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
-        GlobalEventCenter.DiceSkillEffect.RemoveListener(DiceSkillEffect);
-        GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
-        GlobalEventCenter.TableGetUsedDice.RemoveListener(AddUsedDice);
-        GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
-        GlobalEventCenter.RestoreGameFromSave.RemoveListener(RestoreFromSave);
-        GlobalEventCenter.RestoreGameFromSave.AddListener(RestoreFromSave);
-        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(SyncPublicDicePool);
-        GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(SyncPublicDicePool);
-    }
-
 }

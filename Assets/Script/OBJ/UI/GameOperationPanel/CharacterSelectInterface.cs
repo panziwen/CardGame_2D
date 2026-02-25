@@ -36,10 +36,9 @@ public class CharacterSelectInterface : BaseUI
             if (characterBtn == null) continue;
             characterBtn.Connect(GameFlow);
             characterBtn.Init(data);
-            if (AllCharacter.Contains(characterBtn) == false)
+            if (!AllCharacter.Contains(characterBtn))
                 AllCharacter.Add(characterBtn);
         }
-
     }
 
     public override void OnSceneExit()

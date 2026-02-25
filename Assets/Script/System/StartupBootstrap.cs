@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -12,38 +12,6 @@ public static class StartupBootstrap
 #if UNITY_EDITOR
     // Avoid running bootstrap work during play-mode teardown in Editor.
     private static bool _isExitingPlayMode;
-#endif
-
-#if UNITY_EDITOR
-    [UnityEditor.InitializeOnLoadMethod]
-    private static void InstallEditorPlayModeHook()
-    {
-        UnityEditor.EditorApplication.playModeStateChanged -= HandlePlayModeStateChanged;
-        UnityEditor.EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
-    }
-
-    private static void HandlePlayModeStateChanged(UnityEditor.PlayModeStateChange state)
-    {
-        // During teardown Unity destroys objects aggressively; stop injecting bootstrap work.
-        if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode)
-        {
-            _isExitingPlayMode = true;
-            UninstallSceneHook();
-            return;
-        }
-
-        if (state == UnityEditor.PlayModeStateChange.EnteredPlayMode)
-        {
-            _isExitingPlayMode = false;
-            return;
-        }
-
-        if (state == UnityEditor.PlayModeStateChange.EnteredEditMode)
-        {
-            _isExitingPlayMode = false;
-            UninstallSceneHook();
-        }
-    }
 #endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -69,7 +37,7 @@ public static class StartupBootstrap
     {
         if (ShouldSkipRuntimeBootstrap()) return;
         if (_sceneHookInstalled) return;
-        _sceneHookInstalled = true;
+        _sceneHookInstalled      =  true;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -78,7 +46,7 @@ public static class StartupBootstrap
     {
         if (!_sceneHookInstalled) return;
         SceneManager.sceneLoaded -= OnSceneLoaded;
-        _sceneHookInstalled = false;
+        _sceneHookInstalled      =  false;
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -105,8 +73,8 @@ public static class StartupBootstrap
         if (!scene.IsValid() || !scene.isLoaded) return;
 
         var sceneEventSystems = FindEventSystemsInScene(scene);
-        var ddolEventSystems = FindEventSystemsInDontDestroyOnLoad();
-        var movedFromDdol = false;
+        var ddolEventSystems  = FindEventSystemsInDontDestroyOnLoad();
+        var movedFromDdol     = false;
 
         EventSystem primary = null;
         if (sceneEventSystems.Count > 0)
@@ -155,11 +123,9 @@ public static class StartupBootstrap
         }
 
         if (movedFromDdol || disabledSceneDuplicates > 0 || disabledDdolDuplicates > 0)
-        {
             Debug.LogWarning(
-                $"[Bootstrap] EventSystem normalized in {scene.name}: movedFromDDOL={movedFromDdol}, " +
-                $"disabledSceneDup={disabledSceneDuplicates}, disabledDDOLDup={disabledDdolDuplicates}");
-        }
+                             $"[Bootstrap] EventSystem normalized in {scene.name}: movedFromDDOL={movedFromDdol}, " +
+                             $"disabledSceneDup={disabledSceneDuplicates}, disabledDDOLDup={disabledDdolDuplicates}");
     }
 
     private static bool ShouldSkipRuntimeBootstrap()
@@ -167,7 +133,7 @@ public static class StartupBootstrap
         if (!Application.isPlaying) return true;
 #if UNITY_EDITOR
         if (_isExitingPlayMode) return true;
-        if (!UnityEditor.EditorApplication.isPlaying) return true;
+        if (!EditorApplication.isPlaying) return true;
 #endif
         return false;
     }
@@ -177,7 +143,8 @@ public static class StartupBootstrap
         var result = new List<EventSystem>(2);
         if (!scene.IsValid() || !scene.isLoaded) return result;
 
-        var allEventSystems = UObject.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var allEventSystems =
+            UObject.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (var i = 0; i < allEventSystems.Length; i++)
         {
             var eventSystem = allEventSystems[i];
@@ -192,7 +159,8 @@ public static class StartupBootstrap
     private static List<EventSystem> FindEventSystemsInDontDestroyOnLoad()
     {
         var result = new List<EventSystem>(2);
-        var allEventSystems = UObject.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var allEventSystems =
+            UObject.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (var i = 0; i < allEventSystems.Length; i++)
         {
             var eventSystem = allEventSystems[i];
@@ -225,12 +193,44 @@ public static class StartupBootstrap
             return;
         }
 
-        var go = new GameObject("MainCamera");
+        var go  = new GameObject("MainCamera");
         var cam = go.AddComponent<Camera>();
-        go.tag = "MainCamera";
-        cam.clearFlags = CameraClearFlags.SolidColor;
+        go.tag              = "MainCamera";
+        cam.clearFlags      = CameraClearFlags.SolidColor;
         cam.backgroundColor = Color.black;
         UObject.DontDestroyOnLoad(go);
         Debug.LogWarning("[Bootstrap] Auto-created MainCamera.");
     }
+
+#if UNITY_EDITOR
+    [InitializeOnLoadMethod]
+    private static void InstallEditorPlayModeHook()
+    {
+        EditorApplication.playModeStateChanged -= HandlePlayModeStateChanged;
+        EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
+    }
+
+    private static void HandlePlayModeStateChanged(PlayModeStateChange state)
+    {
+        // During teardown Unity destroys objects aggressively; stop injecting bootstrap work.
+        if (state == PlayModeStateChange.ExitingPlayMode)
+        {
+            _isExitingPlayMode = true;
+            UninstallSceneHook();
+            return;
+        }
+
+        if (state == PlayModeStateChange.EnteredPlayMode)
+        {
+            _isExitingPlayMode = false;
+            return;
+        }
+
+        if (state == PlayModeStateChange.EnteredEditMode)
+        {
+            _isExitingPlayMode = false;
+            UninstallSceneHook();
+        }
+    }
+#endif
 }

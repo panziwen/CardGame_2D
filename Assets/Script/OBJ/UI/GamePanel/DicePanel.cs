@@ -1,6 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -18,13 +18,14 @@ public class DicePanel : BaseUI
     [FormerlySerializedAs("\u53D6\u6D88Btn")]
     public TitleBtn CancelBtn;
 
-    [Header("Dice Detail")]
-    [SerializeField] private TMP_Text diceDetailText;
+    [Header("Dice Detail")] [SerializeField]
+    private TMP_Text diceDetailText;
+
     [SerializeField] private TMP_Text diceBlockedReasonText;
     [SerializeField] private TMP_Text diceSummaryText;
-    [SerializeField] private int      diceFacePreviewCount       = 2;
-    [SerializeField] private int      rerollMomentumCost         = 1;
-    private bool _loggedMissingDiceSummaryBinding;
+    [SerializeField] private int      diceFacePreviewCount = 2;
+    [SerializeField] private int      rerollMomentumCost   = 1;
+    private                  bool     _loggedMissingDiceSummaryBinding;
 
     private DiceAttribute curDice;
 
@@ -104,11 +105,11 @@ public class DicePanel : BaseUI
 
     private void RefreshDiceDetailAndState()
     {
-        var blockedReason = GetUseBlockedReason();
+        var blockedReason       = GetUseBlockedReason();
         var rerollBlockedReason = GetRerollBlockedReason();
         if (diceBlockedReasonText != null)
         {
-            diceBlockedReasonText.text = BuildActionHint(blockedReason, rerollBlockedReason);
+            diceBlockedReasonText.text          = BuildActionHint(blockedReason, rerollBlockedReason);
             diceBlockedReasonText.raycastTarget = false;
         }
 
@@ -120,7 +121,7 @@ public class DicePanel : BaseUI
         var detail = BuildDiceDetail(curDice);
         if (diceDetailText != null)
         {
-            diceDetailText.text = detail;
+            diceDetailText.text          = detail;
             diceDetailText.raycastTarget = false;
         }
 
@@ -173,9 +174,9 @@ public class DicePanel : BaseUI
 
     private string GetUseBlockedReason()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
-        if (player == null) return "Unavailable: player runtime missing.";
+        if (player              == null) return "Unavailable: player runtime missing.";
         if (ds.CurrentTurnPhase != TurnPhaseExternal.Dice) return "Unavailable: not in dice phase.";
         if (!ds.IsCurrentTurnActor(player)) return "Unavailable: not your turn.";
         if (player.HasUsedDice) return "Unavailable: dice already used this round.";
@@ -186,9 +187,9 @@ public class DicePanel : BaseUI
 
     private string GetRerollBlockedReason()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
-        if (player == null) return "player runtime missing.";
+        if (player              == null) return "player runtime missing.";
         if (ds.CurrentTurnPhase != TurnPhaseExternal.Dice) return "not in dice phase.";
         if (!ds.IsCurrentTurnActor(player)) return "not your turn.";
         if (player.HasUsedDice) return "dice already used this round.";
@@ -229,12 +230,12 @@ public class DicePanel : BaseUI
                       .Where(face => face != null)
                       .Take(Mathf.Max(1, diceFacePreviewCount))
                       .Select(face =>
-                              {
-                                  var skill = face.SkillData;
-                                  if (skill == null || string.IsNullOrWhiteSpace(skill.f_SkillName))
-                                      return $"{face.FaceValue}:Neutral";
-                                  return $"{face.FaceValue}:{ClampSkillName(skill.f_SkillName)}";
-                              });
+                      {
+                          var skill = face.SkillData;
+                          if (skill == null || string.IsNullOrWhiteSpace(skill.f_SkillName))
+                              return $"{face.FaceValue}:Neutral";
+                          return $"{face.FaceValue}:{ClampSkillName(skill.f_SkillName)}";
+                      });
 
         sb.Append("  Preview:").Append(string.Join(" | ", preview));
         return sb.ToString();

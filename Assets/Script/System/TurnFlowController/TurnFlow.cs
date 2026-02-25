@@ -4,21 +4,21 @@ using UnityEngine;
 
 public class TurnFlow : BaseSystem
 {
-    private static TurnFlow _active;
+    private static TurnFlow      _active;
+    private        bool          _firtBet;
+    private        GameOperation _gameOperation;
 
     private TurnPhaseExternal _turnPhaseExternal;
-    private CharacterAttribute PlayerAtt => DataStream.I.PlayerAtt;
-    private CharacterAttribute NpcAtt    => DataStream.I.NpcAtt;
+    private Coroutine         _turnTimeoutCoroutine;
+    private bool              _turnTimeoutPaused;
+    private float             _turnTimeoutRemainingSeconds = -1f;
+    private int               _turnTimeoutStamp;
+    private float             _turnTimeoutTotalSeconds;
+    private bool              _turnTimeoutUiActive;
 
     private CharacterAttribute curCharacterAtt;
-    private bool               _firtBet;
-    private Coroutine          _turnTimeoutCoroutine;
-    private int                _turnTimeoutStamp;
-    private GameOperation      _gameOperation;
-    private float              _turnTimeoutRemainingSeconds = -1f;
-    private float              _turnTimeoutTotalSeconds     = 0f;
-    private bool               _turnTimeoutPaused;
-    private bool               _turnTimeoutUiActive;
+    private CharacterAttribute PlayerAtt => DataStream.I.PlayerAtt;
+    private CharacterAttribute NpcAtt    => DataStream.I.NpcAtt;
 
     public static bool TryGetTurnTimeoutUiState(out float remainingSeconds, out float totalSeconds, out bool paused)
     {
@@ -43,7 +43,7 @@ public class TurnFlow : BaseSystem
 
     public void Init(GameOperation gameOperation = null)
     {
-        _active = this;
+        _active        = this;
         _gameOperation = gameOperation;
         EventListener();
     }
@@ -51,11 +51,11 @@ public class TurnFlow : BaseSystem
     private void SetCurTurn(TurnPhaseExternal turnPhaseExternal)
     {
         if (turnPhaseExternal is TurnPhaseExternal.Betting &&
-            PlayerAtt != null &&
-            NpcAtt != null &&
-            PlayerAtt.HasActed &&
-            NpcAtt.HasActed &&
-            _firtBet == false)
+            PlayerAtt != null                              &&
+            NpcAtt    != null                              &&
+            PlayerAtt.HasActed                             &&
+            NpcAtt.HasActed                                &&
+            !_firtBet)
         {
             _firtBet = true;
             DataStream.I.CurGameSaveData.ResetBettingRound();
@@ -71,12 +71,10 @@ public class TurnFlow : BaseSystem
 
         var resolvedByRules  = GetCurCharacter(_turnPhaseExternal);
         var resolvedByResume = ResolveResumeTurnActor(_turnPhaseExternal);
-        curCharacterAtt      = resolvedByResume ?? resolvedByRules;
+        curCharacterAtt = resolvedByResume ?? resolvedByRules;
         if (resolvedByResume != null && resolvedByRules != null && resolvedByResume != resolvedByRules)
-        {
             Debug.LogWarning(
-                $"[TurnFlow] Resume actor override applied: saved={resolvedByResume.CharacterName}, rules={resolvedByRules.CharacterName}, phase={_turnPhaseExternal}");
-        }
+                             $"[TurnFlow] Resume actor override applied: saved={resolvedByResume.CharacterName}, rules={resolvedByRules.CharacterName}, phase={_turnPhaseExternal}");
 
         StartTurn();
     }
@@ -173,7 +171,7 @@ public class TurnFlow : BaseSystem
 
     private bool TryAutoCompleteUnavailableDiceTurn(CharacterAttribute actor)
     {
-        if (actor == null) return false;
+        if (actor              == null) return false;
         if (_turnPhaseExternal != TurnPhaseExternal.Dice) return false;
 
         if (actor.HasUsedDice || actor.ActionType is ActionType.Fold or ActionType.AllIn)
@@ -211,10 +209,8 @@ public class TurnFlow : BaseSystem
     {
         StopTurnTimeout();
         if (curCharacterAtt != characterAttribute)
-        {
             Debug.LogWarning(
-                $"Turn callback mismatch: expected={curCharacterAtt?.CharacterName}, actual={characterAttribute?.CharacterName}.");
-        }
+                             $"Turn callback mismatch: expected={curCharacterAtt?.CharacterName}, actual={characterAttribute?.CharacterName}.");
 
         EmitSkillTiming(characterAttribute, TriggerTiming.OnTurnEnd);
         MarkSaveDirty();
@@ -231,7 +227,7 @@ public class TurnFlow : BaseSystem
     {
         StopTurnTimeout();
         var op = ResolveGameOperation();
-        if (op == null || !op.EnableTurnTimeoutAutoAction) return;
+        if (op    == null || !op.EnableTurnTimeoutAutoAction) return;
         if (actor == null || !actor.IsPlayer) return;
         if (phase is not (TurnPhaseExternal.Betting or TurnPhaseExternal.Dice)) return;
         if (op.EnableAutoPlayForPlayer) return;
@@ -258,7 +254,7 @@ public class TurnFlow : BaseSystem
 
     private IEnumerator TurnTimeoutRoutine(CharacterAttribute actor, TurnPhaseExternal phase, int stamp, float timeout)
     {
-        var op = ResolveGameOperation();
+        var op      = ResolveGameOperation();
         var elapsed = 0f;
 
         while (elapsed < timeout)
@@ -273,9 +269,9 @@ public class TurnFlow : BaseSystem
                 continue;
             }
 
-            _turnTimeoutPaused = false;
-            elapsed += Time.unscaledDeltaTime;
-            _turnTimeoutRemainingSeconds = Mathf.Max(0f, timeout - elapsed);
+            _turnTimeoutPaused           =  false;
+            elapsed                      += Time.unscaledDeltaTime;
+            _turnTimeoutRemainingSeconds =  Mathf.Max(0f, timeout - elapsed);
             yield return null;
         }
 
@@ -284,7 +280,7 @@ public class TurnFlow : BaseSystem
 
         _turnTimeoutRemainingSeconds = 0f;
         _turnTimeoutPaused           = false;
-        _turnTimeoutCoroutine = null;
+        _turnTimeoutCoroutine        = null;
         ExecuteTimeoutAction(actor, phase, op);
     }
 
@@ -298,7 +294,7 @@ public class TurnFlow : BaseSystem
 
     private bool IsTurnTimeoutStillValid(CharacterAttribute actor, TurnPhaseExternal phase, int stamp)
     {
-        if (stamp != _turnTimeoutStamp) return false;
+        if (stamp        != _turnTimeoutStamp) return false;
         if (DataStream.I == null) return false;
         if (curCharacterAtt == null || curCharacterAtt != actor) return false;
         if (!DataStream.I.IsCurrentTurnActor(actor)) return false;
@@ -307,17 +303,17 @@ public class TurnFlow : BaseSystem
         return phase switch
         {
             TurnPhaseExternal.Betting => !actor.HasActed,
-            TurnPhaseExternal.Dice => !actor.HasUsedDice,
-            _ => false
+            TurnPhaseExternal.Dice    => !actor.HasUsedDice,
+            _                         => false
         };
     }
 
     private static bool ShouldPauseTurnTimeout(GameOperation op)
     {
-        if (op == null || !op.PauseTurnTimeoutWhileSettingsOpen) return false;
+        if (op == null                                  || !op.PauseTurnTimeoutWhileSettingsOpen) return false;
         if (!GlobalUIManager.TryGetExisting(out var ui) || ui == null) return false;
-        if (ui.settingsPanel != null && ui.settingsPanel.IsOpen) return true;
-        return ui.continuePanel != null && ui.continuePanel.IsOpen;
+        if (ui.settingsPanel                                  != null && ui.settingsPanel.IsOpen) return true;
+        return ui.continuePanel                               != null && ui.continuePanel.IsOpen;
     }
 
     private void ExecuteTimeoutAction(CharacterAttribute actor, TurnPhaseExternal phase, GameOperation op)
@@ -346,7 +342,7 @@ public class TurnFlow : BaseSystem
             if (actor.Self != null)
             {
                 var enemyBet = actor.Enemy != null ? actor.Enemy.CurrentBet : 0;
-                var toCall = Mathf.Max(0, enemyBet - actor.CurrentBet);
+                var toCall   = Mathf.Max(0, enemyBet - actor.CurrentBet);
                 if (toCall > 0)
                     GlobalEventCenter.BettingSystemFold.Invoke(actor.Self);
                 else
@@ -419,12 +415,12 @@ public class TurnFlow : BaseSystem
                 if (PlayerAtt.HasActed && NpcAtt.HasActed && PlayerAtt.CurrentBet == NpcAtt.CurrentBet)
                 {
                     Debug.Log(
-                        $"Betting completed: PlayerActed={PlayerAtt.HasActed}, NpcActed={NpcAtt.HasActed}, PlayerBet={PlayerAtt.CurrentBet}, NpcBet={NpcAtt.CurrentBet}");
+                              $"Betting completed: PlayerActed={PlayerAtt.HasActed}, NpcActed={NpcAtt.HasActed}, PlayerBet={PlayerAtt.CurrentBet}, NpcBet={NpcAtt.CurrentBet}");
                     return null;
                 }
 
                 if (PlayerAtt.CurrentBet < maxBet) return PlayerAtt;
-                if (NpcAtt.CurrentBet < maxBet) return NpcAtt;
+                if (NpcAtt.CurrentBet    < maxBet) return NpcAtt;
 
                 if (!PlayerAtt.HasActed || !NpcAtt.HasActed)
                 {
@@ -490,7 +486,7 @@ public class TurnFlow : BaseSystem
     {
         var ds = DataStream.I;
         if (ds == null || !ds.IsResumingGame) return null;
-        if (ds.CurGameSaveData == null) return null;
+        if (ds.CurGameSaveData                == null) return null;
         if (ds.CurGameSaveData.SavedTurnPhase != phase) return null;
 
         var role = SaveSystemClass.CurGameSaveData.NormalizeTurnActorRole(ds.CurGameSaveData.SavedTurnActorRole);
@@ -535,6 +531,7 @@ public class TurnFlow : BaseSystem
     private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)
     {
         if (characterAttribute?.Self == null) return;
-        SkillFlow.EmitSkillTiming(timing, SkillSourceType.System, characterAttribute.Self, characterAttribute.Self.Enemy);
+        SkillFlow.EmitSkillTiming(timing, SkillSourceType.System, characterAttribute.Self,
+                                  characterAttribute.Self.Enemy);
     }
 }

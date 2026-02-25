@@ -18,19 +18,19 @@ public static class CharacterTablePrefabAutoWire
     {
         if (SessionState.GetBool(SessionKey, false)) return;
         SessionState.SetBool(SessionKey, true);
-        EnsurePrefabWired(logWhenDone: false);
+        EnsurePrefabWired(false);
     }
 
     [MenuItem("Tools/UI/CharacterTable/Rebuild CharacterTableBase Bindings")]
     private static void RebuildNow()
     {
-        EnsurePrefabWired(logWhenDone: true);
+        EnsurePrefabWired(true);
     }
 
     // Batchmode entry point.
     public static void RebuildCharacterTableBaseBindingsBatch()
     {
-        EnsurePrefabWired(logWhenDone: true);
+        EnsurePrefabWired(true);
     }
 
     private static void EnsurePrefabWired(bool logWhenDone)

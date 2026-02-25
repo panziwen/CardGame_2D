@@ -7,37 +7,32 @@ using Random = UnityEngine.Random;
 
 public sealed class FxStressProbe : MonoBehaviour
 {
-    private enum ProbeTriggerSource
-    {
-        Startup,
-        Hotkey,
-        Manual
-    }
+    private static readonly Func<long> ManagedAllocReader = BuildManagedAllocReader();
 
-    [Header("Refs")]
-    [SerializeField] private AllGameUseDataSet dataSet;
-    [SerializeField] private Transform[]       anchors;
+    [Header("Refs")] [SerializeField] private AllGameUseDataSet dataSet;
 
-    [Header("Trigger")]
-    [SerializeField, Min(1)]     private int     triggerCount    = 240;
-    [SerializeField, Min(0.01f)] private float   triggerInterval = 0.03f;
-    [SerializeField, Min(0)]     private int     warmupCount     = 60;
-    [SerializeField]             private bool    runOnStart;
-    [SerializeField]             private KeyCode triggerHotkey   = KeyCode.F8;
+    [SerializeField] private Transform[] anchors;
 
-    [Header("Safety")]
-    [SerializeField] private bool requireGameManagerDebugMode = true;
+    [Header("Trigger")] [SerializeField] [Min(1)]
+    private int triggerCount = 240;
+
+    [SerializeField] [Min(0.01f)] private float   triggerInterval = 0.03f;
+    [SerializeField] [Min(0)]     private int     warmupCount     = 60;
+    [SerializeField]              private bool    runOnStart;
+    [SerializeField]              private KeyCode triggerHotkey = KeyCode.F8;
+
+    [Header("Safety")] [SerializeField] private bool requireGameManagerDebugMode = true;
+
     [SerializeField] private bool allowManualTriggerWithoutDebug;
     [SerializeField] private bool logBlockedTrigger = true;
 
-    [Header("GC Metrics")]
-    [SerializeField, Min(1)] private int sampleEveryNTriggers = 4;
-    [SerializeField, Min(1)] private int allocSpikeThresholdKb = 192;
+    [Header("GC Metrics")] [SerializeField] [Min(1)]
+    private int sampleEveryNTriggers = 4;
 
-    private static readonly Func<long> ManagedAllocReader = BuildManagedAllocReader();
+    [SerializeField] [Min(1)] private int allocSpikeThresholdKb = 192;
 
     private readonly List<GameObject> fxPrefabs = new();
-    private Coroutine                 running;
+    private          Coroutine        running;
 
     private void Awake()
     {
@@ -109,14 +104,14 @@ public sealed class FxStressProbe : MonoBehaviour
 
         var anchorList   = BuildAnchors();
         var threshold    = allocSpikeThresholdKb * 1024L;
-        var sampleStep   = Mathf.Max(1, sampleEveryNTriggers);
-        var loopCount    = Mathf.Max(1, triggerCount);
-        var warmupLoops  = Mathf.Max(0, warmupCount);
+        var sampleStep   = Mathf.Max(1,     sampleEveryNTriggers);
+        var loopCount    = Mathf.Max(1,     triggerCount);
+        var warmupLoops  = Mathf.Max(0,     warmupCount);
         var waitInterval = Mathf.Max(0.01f, triggerInterval);
         var wait         = new WaitForSecondsRealtime(waitInterval);
 
         Debug.Log(
-            $"[FxStressProbe] Start warmup={warmupLoops}, count={loopCount}, interval={waitInterval:0.###}, fx={fxPrefabs.Count}, anchors={anchorList.Length}.");
+                  $"[FxStressProbe] Start warmup={warmupLoops}, count={loopCount}, interval={waitInterval:0.###}, fx={fxPrefabs.Count}, anchors={anchorList.Length}.");
 
         for (var i = 0; i < warmupLoops; i++)
         {
@@ -143,8 +138,8 @@ public sealed class FxStressProbe : MonoBehaviour
 
             if ((i + 1) % sampleStep == 0)
             {
-                var currentBytes = ManagedAllocReader();
-                var delta = currentBytes - beforeBytes;
+                var currentBytes      = ManagedAllocReader();
+                var delta             = currentBytes - beforeBytes;
                 if (delta < 0L) delta = 0L;
                 if (delta > maxDelta)
                     maxDelta = delta;
@@ -161,13 +156,13 @@ public sealed class FxStressProbe : MonoBehaviour
         }
 
         var gc0Delta   = Mathf.Max(0, GC.CollectionCount(0) - beforeGc0);
-        var avgDeltaKb = sampleCount > 0 ? (totalDelta / (float)sampleCount) / 1024f : 0f;
+        var avgDeltaKb = sampleCount > 0 ? totalDelta / (float)sampleCount / 1024f : 0f;
         Debug.Log(
-            "[FxStressProbe] Done. " +
-            $"gen0Collections+={gc0Delta}, " +
-            $"avgAllocDelta={avgDeltaKb:0.0}KB, " +
-            $"maxAllocDelta={maxDelta / 1024f:0.0}KB, " +
-            $"spikes(>{allocSpikeThresholdKb}KB)={spikeCount}/{Mathf.Max(1, sampleCount)}.");
+                  "[FxStressProbe] Done. "                    +
+                  $"gen0Collections+={gc0Delta}, "            +
+                  $"avgAllocDelta={avgDeltaKb:0.0}KB, "       +
+                  $"maxAllocDelta={maxDelta / 1024f:0.0}KB, " +
+                  $"spikes(>{allocSpikeThresholdKb}KB)={spikeCount}/{Mathf.Max(1, sampleCount)}.");
 
         running = null;
     }
@@ -176,13 +171,9 @@ public sealed class FxStressProbe : MonoBehaviour
     {
         var list = new List<Transform>(8);
         if (anchors != null)
-        {
             for (var i = 0; i < anchors.Length; i++)
-            {
                 if (anchors[i] != null)
                     list.Add(anchors[i]);
-            }
-        }
 
         if (list.Count == 0)
             list.Add(transform);
@@ -232,9 +223,9 @@ public sealed class FxStressProbe : MonoBehaviour
         {
             var method = typeof(GC).GetMethod("GetAllocatedBytesForCurrentThread",
                                               BindingFlags.Public | BindingFlags.Static,
-                                              binder: null,
-                                              types: Type.EmptyTypes,
-                                              modifiers: null);
+                                              null,
+                                              Type.EmptyTypes,
+                                              null);
             if (method != null && method.ReturnType == typeof(long))
             {
                 var del = Delegate.CreateDelegate(typeof(Func<long>), method) as Func<long>;
@@ -248,5 +239,12 @@ public sealed class FxStressProbe : MonoBehaviour
         }
 
         return () => GC.GetTotalMemory(false);
+    }
+
+    private enum ProbeTriggerSource
+    {
+        Startup,
+        Hotkey,
+        Manual
     }
 }

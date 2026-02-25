@@ -4,8 +4,6 @@ using UnityEngine.Events;
 
 public class BettingRaise : BaseUI
 {
-    private Character self => DataStream.I.Player;
-
     [SerializeField] private TMP_Text txt;
     [SerializeField] private TitleBtn Add;
     [SerializeField] private TitleBtn Sub;
@@ -15,14 +13,16 @@ public class BettingRaise : BaseUI
     [SerializeField] private TitleBtn Confirm;
     [SerializeField] private TitleBtn Back;
 
-    [Header("Raise Hints")]
-    [SerializeField] private TMP_Text raiseRuleText;
+    [Header("Raise Hints")] [SerializeField]
+    private TMP_Text raiseRuleText;
+
     [SerializeField] private TMP_Text raiseReasonText;
     [SerializeField] private TMP_Text raiseSummaryText;
+    private                  int      _curBet;
+    private                  bool     _loggedMissingRaiseSummaryBinding;
 
-    private int _minBet;
-    private int _curBet;
-    private bool _loggedMissingRaiseSummaryBinding;
+    private int       _minBet;
+    private Character self => DataStream.I.Player;
 
     private bool CanRaiseNow()
     {
@@ -51,13 +51,13 @@ public class BettingRaise : BaseUI
     protected override void Init()
     {
         base.Init();
-        RebindButton(Add, AddEvent);
-        RebindButton(Sub, SubEvent);
-        RebindButton(QuickAdd10, QuickAdd10Event);
-        RebindButton(QuickAdd50, QuickAdd50Event);
+        RebindButton(Add,         AddEvent);
+        RebindButton(Sub,         SubEvent);
+        RebindButton(QuickAdd10,  QuickAdd10Event);
+        RebindButton(QuickAdd50,  QuickAdd50Event);
         RebindButton(QuickAdd100, QuickAdd100Event);
-        RebindButton(Confirm, ConfirmEvent);
-        RebindButton(Back, BackEvent);
+        RebindButton(Confirm,     ConfirmEvent);
+        RebindButton(Back,        BackEvent);
         SetBet();
     }
 
@@ -97,9 +97,20 @@ public class BettingRaise : BaseUI
         UpdateRaiseUI();
     }
 
-    private void QuickAdd10Event() => QuickAddEvent(10);
-    private void QuickAdd50Event() => QuickAddEvent(50);
-    private void QuickAdd100Event() => QuickAddEvent(100);
+    private void QuickAdd10Event()
+    {
+        QuickAddEvent(10);
+    }
+
+    private void QuickAdd50Event()
+    {
+        QuickAddEvent(50);
+    }
+
+    private void QuickAdd100Event()
+    {
+        QuickAddEvent(100);
+    }
 
     private void QuickAddEvent(int amount)
     {
@@ -163,21 +174,21 @@ public class BettingRaise : BaseUI
 
     private void UpdateRaiseHint()
     {
-        var toCall = GetToCall();
+        var toCall   = GetToCall();
         var minRaise = Mathf.Max(1, DataStream.I?.CurGameSaveData?.MinRaise ?? 1);
         var maxRaise = Mathf.Max(0, GetMaxRaiseAmount());
-        var rule = $"ToCall: {toCall} | MinRaise: {minRaise} | MaxRaise: {maxRaise}";
-        var reason = CanRaiseNow() ? "Raise available." : BuildCannotRaiseReason();
+        var rule     = $"ToCall: {toCall} | MinRaise: {minRaise} | MaxRaise: {maxRaise}";
+        var reason   = CanRaiseNow() ? "Raise available." : BuildCannotRaiseReason();
 
         if (raiseRuleText != null)
         {
-            raiseRuleText.text = rule;
+            raiseRuleText.text          = rule;
             raiseRuleText.raycastTarget = false;
         }
 
         if (raiseReasonText != null)
         {
-            raiseReasonText.text = reason;
+            raiseReasonText.text          = reason;
             raiseReasonText.raycastTarget = false;
         }
 
@@ -193,7 +204,7 @@ public class BettingRaise : BaseUI
             if (raiseSummaryText != null)
             {
                 raiseSummaryText.gameObject.SetActive(true);
-                raiseSummaryText.text = $"{rule}\n{reason}";
+                raiseSummaryText.text          = $"{rule}\n{reason}";
                 raiseSummaryText.raycastTarget = false;
             }
         }
@@ -201,7 +212,7 @@ public class BettingRaise : BaseUI
 
     private string BuildCannotRaiseReason()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
         if (self == null || self.Enemy == null || player == null) return "Unavailable: runtime actor missing.";
         if (ds.CurrentTurnPhase != TurnPhaseExternal.Betting) return "Unavailable: not in betting phase.";

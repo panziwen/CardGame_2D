@@ -5,12 +5,12 @@ using Object = UnityEngine.Object;
 public static class CharacterUtility
 {
     private static AllGameUseDataSet _allGameUseDataSet;
-    private static GameOperation _gameOperation;
+    private static GameOperation     _gameOperation;
 
     public static void Init(AllGameUseDataSet allGameUseDataSet, GameOperation gameOperation)
     {
         _allGameUseDataSet = allGameUseDataSet;
-        _gameOperation = gameOperation;
+        _gameOperation     = gameOperation;
     }
 
     public static Character CreateCharacter(CharacterData data, bool isPlayer)
@@ -45,13 +45,9 @@ public static class CharacterUtility
 
         var data = DBTool.AllCharacterData.Find(d => d.f_CharacterName == characterName);
         if (data != null)
-        {
             CreateCharacter(data, data.IsPlayer());
-        }
         else
-        {
             Debug.LogException(new Exception($"Character data not found by name: {characterName}"));
-        }
     }
 
     public static void CreateCharacterDataByID(string characterID)
@@ -64,13 +60,9 @@ public static class CharacterUtility
 
         var data = DBTool.AllCharacterData.Find(d => d.f_CID == characterID);
         if (data != null)
-        {
             CreateCharacter(data, data.IsPlayer());
-        }
         else
-        {
             Debug.LogException(new Exception($"Character data not found by id: {characterID}"));
-        }
     }
 
     public static void CreateCharacterDataBySaveData(SaveSystemClass.CharacterSaveData saveData)
@@ -82,10 +74,11 @@ public static class CharacterUtility
         }
 
         var characterData = DBTool.AllCharacterData.Find(d => d.f_CharacterName == saveData.CharacterName) ??
-                            DBTool.AllCharacterData.Find(d => d.f_CID == saveData.CID);
+                            DBTool.AllCharacterData.Find(d => d.f_CID           == saveData.CID);
         if (characterData == null)
         {
-            Debug.LogException(new Exception($"No character data matched save: CID={saveData.CID}, Name={saveData.CharacterName}"));
+            Debug.LogException(new
+                                   Exception($"No character data matched save: CID={saveData.CID}, Name={saveData.CharacterName}"));
             return;
         }
 
@@ -100,7 +93,7 @@ public static class CharacterUtility
         characterPrefab.CharacterInit(characterData, _gameOperation);
 
         // Continue mode: keep loaded save values (chips/history/etc.) and only bind runtime object.
-        DataStream.I.SetCharacter(characterPrefab, overwriteSaveData: false, forceSave: false);
+        DataStream.I.SetCharacter(characterPrefab, false, false);
         characterPrefab.Attribute.Init(saveData);
     }
 }

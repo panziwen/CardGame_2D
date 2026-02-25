@@ -4,7 +4,20 @@ using UnityEngine;
 
 public class AudioSystem : BaseSystem
 {
-    private static AudioSystem _instance;
+    private const    string                        PREF_MUSIC_VOL = "Audio_MusicVolume";
+    private const    string                        PREF_SFX_VOL   = "Audio_SFXVolume";
+    private const    string                        PREF_MUTE      = "Audio_IsMuted";
+    private static   AudioSystem                   _instance;
+    private readonly Dictionary<string, AudioClip> _clipCache = new();
+    private          bool                          _isMuted;
+    private          Coroutine                     _musicFadeCoroutine;
+
+    private AudioSource _musicSource;
+
+    private float             _musicVolume = 1f;
+    private AudioSystemRunner _runner;
+    private AudioSource       _sfxSource;
+    private float             _sfxVolume = 1f;
 
     public static AudioSystem Instance
     {
@@ -14,19 +27,6 @@ public class AudioSystem : BaseSystem
             return _instance;
         }
     }
-
-    private AudioSource                   _musicSource;
-    private AudioSource                   _sfxSource;
-    private AudioSystemRunner             _runner;
-    private Dictionary<string, AudioClip> _clipCache = new Dictionary<string, AudioClip>();
-
-    private       float     _musicVolume = 1f;
-    private       float     _sfxVolume   = 1f;
-    private       bool      _isMuted     = false;
-    private       Coroutine _musicFadeCoroutine;
-    private const string    PREF_MUSIC_VOL = "Audio_MusicVolume";
-    private const string    PREF_SFX_VOL   = "Audio_SFXVolume";
-    private const string    PREF_MUTE      = "Audio_IsMuted";
 
     // 纭繚杩愯鍣ㄥ瓨鍦紙鍦ㄩ渶瑕佹椂鍒涘缓甯︽湁 AudioSource 鐨?GameObject锛?
     public void Init()
@@ -107,8 +107,8 @@ public class AudioSystem : BaseSystem
 
     private IEnumerator FadeToClip(AudioClip newClip, float duration)
     {
-        float startVol = _musicSource.volume;
-        float t        = 0f;
+        var startVol = _musicSource.volume;
+        var t        = 0f;
 
         if (duration <= 0f)
         {
@@ -144,8 +144,8 @@ public class AudioSystem : BaseSystem
 
     private IEnumerator FadeOutAndStop(float duration)
     {
-        float startVol = _musicSource.volume;
-        float t        = 0f;
+        var startVol = _musicSource.volume;
+        var t        = 0f;
         while (t < duration)
         {
             t                   += Time.deltaTime;
@@ -184,7 +184,18 @@ public class AudioSystem : BaseSystem
     }
 
     // 璇诲彇鐘舵€?
-    public float GetMusicVolume() => _musicVolume;
-    public float GetSFXVolume()   => _sfxVolume;
-    public bool  IsMuted()        => _isMuted;
+    public float GetMusicVolume()
+    {
+        return _musicVolume;
+    }
+
+    public float GetSFXVolume()
+    {
+        return _sfxVolume;
+    }
+
+    public bool IsMuted()
+    {
+        return _isMuted;
+    }
 }

@@ -89,13 +89,9 @@ public class UITransition : BaseUI
 
             var flow = ResolveSceneFlow();
             if (flow != null)
-            {
                 flow.NotifySceneReady();
-            }
             else
-            {
                 Debug.LogError("[UITransition] SceneFlow is null when FadeOut completed.");
-            }
 
             _curOP = null;
         }
@@ -103,13 +99,9 @@ public class UITransition : BaseUI
         {
             var flow = ResolveSceneFlow();
             if (flow != null && CoroutineHost.I != null)
-            {
                 CoroutineHost.I.Run(flow.DoLoad());
-            }
             else
-            {
                 Debug.LogError("[UITransition] SceneFlow/CoroutineHost is null when FadeIn completed.");
-            }
         }
     }
 

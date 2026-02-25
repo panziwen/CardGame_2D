@@ -52,11 +52,11 @@ public class CustomEvent
     private class HandlerEntry
     {
         public readonly Action Handler;
-        public int Remaining; // -1 = infinite
+        public          int    Remaining; // -1 = infinite
 
         public HandlerEntry(Action handler, int times)
         {
-            Handler = handler;
+            Handler   = handler;
             Remaining = times;
         }
     }

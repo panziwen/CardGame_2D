@@ -36,17 +36,17 @@ public static class BettingTerminology
     {
         return reason switch
         {
-            BettingRejectReason.InvalidActor         => "invalid_actor",
-            BettingRejectReason.OutsideBettingPhase  => "outside_betting_phase",
-            BettingRejectReason.NotCurrentActor      => "not_current_actor",
-            BettingRejectReason.AlreadyActed         => "already_acted",
-            BettingRejectReason.InactiveActorState   => "inactive_actor_state",
-            BettingRejectReason.EnemyAlreadyFolded   => "enemy_already_folded",
-            BettingRejectReason.CheckRequiresCall    => "check_requires_call",
-            BettingRejectReason.OnlyCallRestricted   => "only_call_restricted",
-            BettingRejectReason.NoRaiseCapacity      => "no_raise_capacity",
-            BettingRejectReason.NoAllInChips         => "no_allin_chips",
-            _                                        => "none"
+            BettingRejectReason.InvalidActor        => "invalid_actor",
+            BettingRejectReason.OutsideBettingPhase => "outside_betting_phase",
+            BettingRejectReason.NotCurrentActor     => "not_current_actor",
+            BettingRejectReason.AlreadyActed        => "already_acted",
+            BettingRejectReason.InactiveActorState  => "inactive_actor_state",
+            BettingRejectReason.EnemyAlreadyFolded  => "enemy_already_folded",
+            BettingRejectReason.CheckRequiresCall   => "check_requires_call",
+            BettingRejectReason.OnlyCallRestricted  => "only_call_restricted",
+            BettingRejectReason.NoRaiseCapacity     => "no_raise_capacity",
+            BettingRejectReason.NoAllInChips        => "no_allin_chips",
+            _                                       => "none"
         };
     }
 
@@ -54,26 +54,26 @@ public static class BettingTerminology
     {
         return reason switch
         {
-            BettingRejectReason.InvalidActor         => "actor is null or missing enemy/attribute",
-            BettingRejectReason.OutsideBettingPhase  => "action attempted outside betting phase",
-            BettingRejectReason.NotCurrentActor      => "actor is not the current turn actor",
-            BettingRejectReason.AlreadyActed         => "actor has already acted",
-            BettingRejectReason.InactiveActorState   => "actor state is Fold/All-In",
-            BettingRejectReason.EnemyAlreadyFolded   => "enemy already folded",
-            BettingRejectReason.CheckRequiresCall    => "toCall > 0, check is invalid",
-            BettingRejectReason.OnlyCallRestricted   => "OnlyCall state forbids Raise/All-In",
-            BettingRejectReason.NoRaiseCapacity      => "not enough stack to complete raise",
-            BettingRejectReason.NoAllInChips         => "no chips left for all-in",
-            _                                        => "none"
+            BettingRejectReason.InvalidActor        => "actor is null or missing enemy/attribute",
+            BettingRejectReason.OutsideBettingPhase => "action attempted outside betting phase",
+            BettingRejectReason.NotCurrentActor     => "actor is not the current turn actor",
+            BettingRejectReason.AlreadyActed        => "actor has already acted",
+            BettingRejectReason.InactiveActorState  => "actor state is Fold/All-In",
+            BettingRejectReason.EnemyAlreadyFolded  => "enemy already folded",
+            BettingRejectReason.CheckRequiresCall   => "toCall > 0, check is invalid",
+            BettingRejectReason.OnlyCallRestricted  => "OnlyCall state forbids Raise/All-In",
+            BettingRejectReason.NoRaiseCapacity     => "not enough stack to complete raise",
+            BettingRejectReason.NoAllInChips        => "no chips left for all-in",
+            _                                       => "none"
         };
     }
 
     public static string BuildRejectMessage(Character character, ActionType actionType, BettingRejectReason reason,
-                                            string extra = "")
+                                            string    extra = "")
     {
         var actorName = character == null ? "Unknown" : character.CharacterName;
-        var code = RejectReasonToCode(reason);
-        var text = RejectReasonToText(reason);
+        var code      = RejectReasonToCode(reason);
+        var text      = RejectReasonToText(reason);
         if (string.IsNullOrWhiteSpace(extra))
             return $"[Betting] REJECT actor={actorName}, action={actionType.ToTerm()}, reason={code} ({text})";
         return
@@ -102,7 +102,8 @@ public class BettingSystem : BaseSystem
         EventListener();
     }
 
-    private static void LogReject(Character character, ActionType actionType, BettingRejectReason reason, string extra = "")
+    private static void LogReject(Character character, ActionType actionType, BettingRejectReason reason,
+                                  string    extra = "")
     {
         Debug.LogWarning(BettingTerminology.BuildRejectMessage(character, actionType, reason, extra));
         BattleAnalyticsSystem.I?.ReportActionReject("Betting", BettingTerminology.RejectReasonToCode(reason));
@@ -115,9 +116,9 @@ public class BettingSystem : BaseSystem
 
     private static bool IsValidActor(Character character)
     {
-        return character != null &&
-               character.Attribute != null &&
-               character.Enemy != null &&
+        return character                 != null &&
+               character.Attribute       != null &&
+               character.Enemy           != null &&
                character.Enemy.Attribute != null;
     }
 
@@ -171,7 +172,7 @@ public class BettingSystem : BaseSystem
     {
         if (character?.Attribute == null) return;
         character.WantToBet = 0;
-        EmitBettingSkillTiming(character, TriggerTiming.OnBettingAction, character.ActionType);
+        EmitBettingSkillTiming(character, TriggerTiming.OnBettingAction,    character.ActionType);
         EmitBettingSkillTiming(character, TriggerTiming.AfterBettingAction, character.ActionType);
         GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
     }
@@ -197,6 +198,7 @@ public class BettingSystem : BaseSystem
                 Debug.Log("[RuleModifier] Proc_ForceBet: Not enough chips to force bet, folding instead.");
                 Fold(character);
             }
+
             return;
         }
 
@@ -211,11 +213,12 @@ public class BettingSystem : BaseSystem
             {
                 LogReject(character, ActionType.Check, BettingRejectReason.CheckRequiresCall, $"toCall={toCall}");
             }
+
             return;
         }
 
         var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
-        character.HasActed = true;
+        character.HasActed   = true;
         character.ActionType = ActionType.Check;
         ctx?.TryGainMomentum(1, "Check");
         ctx?.AddLinkageTag(LinkageTagType.Guard);
@@ -254,14 +257,14 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
+        var ctx       = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
         var intended  = diff;
         var actualBet = Math.Min(intended, character.Chips);
 
         LogAction(character, ActionType.Call,
                   $"attempt intended={intended}, actualBet={actualBet}, beforeChips={character.Chips}");
 
-        character.LastBetAmount = actualBet; // 记录本次下注，供错位时空回溯
+        character.LastBetAmount = actualBet;                        // 记录本次下注，供错位时空回溯
         var contributed = character.Attribute.CommitBet(actualBet); // 实际贡献（考虑 all-in 或受限筹码）
         if (contributed > 0)
             DataStream.I.CurGameSaveData.AddToPot(contributed);
@@ -276,7 +279,7 @@ public class BettingSystem : BaseSystem
         if (character.Attribute.LinkageArchetype == LinkageArchetypeType.Control)
             ctx?.AddLinkageTag(LinkageTagType.Insight);
         if (character.Attribute.LinkageArchetype == LinkageArchetypeType.Comeback &&
-            character.Attribute.IsBehindByRatio(0.3f))
+            character.Attribute.IsBehindByRatio())
             ctx?.TryGainMomentum(1, "ComebackCall", ignoreRoundCap: true);
         if (character.ActionType == ActionType.AllIn)
         {
@@ -308,14 +311,15 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        var minRaise     = Math.Max(1, DataStream.I.CurGameSaveData.MinRaise);
-        var desiredRaise = Math.Max(0, character.WantToBet);
+        var minRaise        = Math.Max(1, DataStream.I.CurGameSaveData.MinRaise);
+        var desiredRaise    = Math.Max(0, character.WantToBet);
         var maxRaiseByStack = Mathf.Max(0, character.Chips - toCall);
         if (maxRaiseByStack <= 0)
         {
             Call(character);
             return;
         }
+
         if (maxRaiseByStack < minRaise)
         {
             LogReject(character, ActionType.Raise, BettingRejectReason.NoRaiseCapacity,
@@ -328,8 +332,8 @@ public class BettingSystem : BaseSystem
         // 注意：这里需要知道“初始值”，通常是 Data.f_Chips
         if (character.Attribute.RaiseLimitMultiplier > 1.0f)
         {
-             // 逻辑：如果已经达到了原本的上限（这里并没有明确的单回合下注上限逻辑，通常德州扑克中上限是自身筹码）
-             // 假设这里指的是加注额度的调整。
+            // 逻辑：如果已经达到了原本的上限（这里并没有明确的单回合下注上限逻辑，通常德州扑克中上限是自身筹码）
+            // 假设这里指的是加注额度的调整。
         }
 
         var raiseAmount = Mathf.Clamp(Math.Max(desiredRaise, minRaise), minRaise, maxRaiseByStack);
@@ -337,7 +341,7 @@ public class BettingSystem : BaseSystem
 
         if (totalToBet > 0)
         {
-            var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
+            var ctx       = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
             var actualBet = Math.Min(totalToBet, character.Chips);
             LogAction(character, ActionType.Raise,
                       $"attempt totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
@@ -348,8 +352,8 @@ public class BettingSystem : BaseSystem
                 DataStream.I.CurGameSaveData.AddToPot(contributed);
 
             // 更新本轮最高下注（按德州扑克最小加注规则）
-            var prevRoundBet = DataStream.I.CurGameSaveData.CurrentBet;
-            var newRoundBet  = character.CurrentBet;
+            var prevRoundBet      = DataStream.I.CurGameSaveData.CurrentBet;
+            var newRoundBet       = character.CurrentBet;
             var increasedRoundBet = newRoundBet > prevRoundBet;
             if (newRoundBet > prevRoundBet)
             {
@@ -374,7 +378,7 @@ public class BettingSystem : BaseSystem
                     case LinkageArchetypeType.Control:
                         ctx?.AddLinkageTag(LinkageTagType.Insight);
                         break;
-                    case LinkageArchetypeType.Comeback when character.Attribute.IsBehindByRatio(0.3f):
+                    case LinkageArchetypeType.Comeback when character.Attribute.IsBehindByRatio():
                         ctx?.AddLinkageTag(LinkageTagType.Guard);
                         break;
                 }
@@ -408,14 +412,12 @@ public class BettingSystem : BaseSystem
         // [RuleModifier] Proc_NoRaise: 禁加注轮 (禁止主动加注性质的 All-in)
         // 允许跟注性质的 All-in (当筹码不足以 Call 时)
         if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Proc_NoRaise"))
-        {
             if (character.Chips > toCall)
             {
                 Debug.Log("[RuleModifier] Proc_NoRaise: Aggressive All-in blocked, falling back to Call.");
                 Call(character);
                 return;
             }
-        }
 
         if (character.Attribute.OnlyCall && character.Chips > toCall)
         {
@@ -448,8 +450,8 @@ public class BettingSystem : BaseSystem
             var newRoundBet  = character.CurrentBet;
             if (newRoundBet > prevRoundBet)
             {
-                var minRaise   = DataStream.I.CurGameSaveData.MinRaise;
-                var raiseSize  = newRoundBet - prevRoundBet;
+                var minRaise    = DataStream.I.CurGameSaveData.MinRaise;
+                var raiseSize   = newRoundBet - prevRoundBet;
                 var isFullRaise = raiseSize >= minRaise;
                 DataStream.I.CurGameSaveData.UpdateCurrentBet(newRoundBet, isFullRaise);
 
@@ -520,7 +522,7 @@ public class BettingSystem : BaseSystem
     private void Dealer()
     {
         // 使用 Unity 的随机系统在 [0, 1] 中随机选择一个庄家
-        if (PlayerAtt.SelfSaveData.IsDealer == false && NpcAtt.SelfSaveData.IsDealer == false)
+        if (!PlayerAtt.SelfSaveData.IsDealer && !NpcAtt.SelfSaveData.IsDealer)
         {
             var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
             SetDealer(isPlayerDealer);
@@ -571,13 +573,13 @@ public class BettingSystem : BaseSystem
             smallBlind = SmallBlind;
         }
 
-        int finalSmallBlind = smallBlindPlayer.IsLuckyMoment ? 0 : smallBlind;
-        int finalBigBlind = bigBlindPlayer.IsLuckyMoment ? 0 : bigBlind;
+        var finalSmallBlind = smallBlindPlayer.IsLuckyMoment ? 0 : smallBlind;
+        var finalBigBlind   = bigBlindPlayer.IsLuckyMoment ? 0 : bigBlind;
         smallBlindPlayer.IsLuckyMoment = false;
-        bigBlindPlayer.IsLuckyMoment = false;
+        bigBlindPlayer.IsLuckyMoment   = false;
 
         smallBlindPlayer.LastBetAmount = finalSmallBlind;
-        bigBlindPlayer.LastBetAmount = finalBigBlind;
+        bigBlindPlayer.LastBetAmount   = finalBigBlind;
         var smallContrib = smallBlindPlayer.CommitBet(finalSmallBlind);
         var bigContrib   = bigBlindPlayer.CommitBet(finalBigBlind);
         if (smallContrib > 0) DataStream.I.CurGameSaveData.AddToPot(smallContrib);
@@ -621,6 +623,7 @@ public class BettingSystem : BaseSystem
     private SkillTriggerContext EmitBettingSkillTiming(Character character, TriggerTiming timing, ActionType actionType)
     {
         if (character == null) return null;
-        return SkillFlow.EmitSkillTiming(timing, SkillSourceType.Betting, character, character.Enemy, bettingAction: actionType);
+        return SkillFlow.EmitSkillTiming(timing, SkillSourceType.Betting, character, character.Enemy,
+                                         bettingAction: actionType);
     }
 }

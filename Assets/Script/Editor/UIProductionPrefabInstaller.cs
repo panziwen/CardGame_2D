@@ -10,11 +10,11 @@ using UObj = UnityEngine.Object;
 [InitializeOnLoad]
 public static class UIProductionPrefabInstaller
 {
-    private const string PrefabPath = "Assets/Resources/Prefab/UI/GameSceneInterface.prefab";
+    private const string PrefabPath        = "Assets/Resources/Prefab/UI/GameSceneInterface.prefab";
     private const string AutoRunSessionKey = "CardGame.UI.NotInGameLoadout.AutoRun";
-    private const string MenuPath = "Tools/CardGame/UI/Apply Production UI Wiring";
-    private const string MenuPathLoadout = "Tools/CardGame/UI/Complete NotInGame Loadout Prefab";
-    private const string MenuPathStyle = "Tools/CardGame/UI/Apply Settings Style To All UI Prefabs";
+    private const string MenuPath          = "Tools/CardGame/UI/Apply Production UI Wiring";
+    private const string MenuPathLoadout   = "Tools/CardGame/UI/Complete NotInGame Loadout Prefab";
+    private const string MenuPathStyle     = "Tools/CardGame/UI/Apply Settings Style To All UI Prefabs";
 
     static UIProductionPrefabInstaller()
     {
@@ -71,46 +71,58 @@ public static class UIProductionPrefabInstaller
 
             var template = root.GetComponentInChildren<TextMeshProUGUI>(true);
 
-            var loadoutPanel = EnsureImagePanel(ui.transform, "PreBattleLoadoutPanel",
-                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-24f, 0f), new Vector2(560f, 500f), new Color(0.06f, 0.10f, 0.18f, 0.94f));
+            var loadoutPanel = EnsureImagePanel(ui.transform,            "PreBattleLoadoutPanel",
+                                                new Vector2(1f,   0.5f), new Vector2(1f,   0.5f), new Vector2(1f, 0.5f),
+                                                new Vector2(-24f, 0f),   new Vector2(560f, 500f),
+                                                new Color(0.06f, 0.10f, 0.18f, 0.94f));
             loadoutPanel.gameObject.SetActive(false);
 
-            var loadoutTitle = EnsureTmpText(loadoutPanel, "LoadoutTitleText", template, 28f, TextAlignmentOptions.Midline,
-                new Vector2(0f, 0.86f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(12f, 0f), new Vector2(-12f, -4f), "Pre-Battle Loadout");
-            var loadoutCharacter = EnsureTmpText(loadoutPanel, "LoadoutCharacterText", template, 22f, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 0.66f), new Vector2(1f, 0.86f), new Vector2(0f, 1f),
-                new Vector2(16f, -4f), new Vector2(-16f, 0f), "Character: not selected");
-            var loadoutDice = EnsureTmpText(loadoutPanel, "LoadoutDiceText", template, 20f, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 0.46f), new Vector2(1f, 0.66f), new Vector2(0f, 1f),
-                new Vector2(16f, -4f), new Vector2(-16f, 0f), "Dice Focus: -");
-            var loadoutMagic = EnsureTmpText(loadoutPanel, "LoadoutMagicText", template, 20f, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 0.26f), new Vector2(1f, 0.46f), new Vector2(0f, 1f),
-                new Vector2(16f, -4f), new Vector2(-16f, 0f), "Magic Focus: -");
-            var loadoutHint = EnsureTmpText(loadoutPanel, "LoadoutHintText", template, 18f, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 0.13f), new Vector2(1f, 0.26f), new Vector2(0f, 1f),
-                new Vector2(16f, -2f), new Vector2(-16f, 0f), "Select character then start.");
+            var loadoutTitle = EnsureTmpText(loadoutPanel, "LoadoutTitleText", template, 28f,
+                                             TextAlignmentOptions.Midline,
+                                             new Vector2(0f,  0.86f), new Vector2(1f,   1f),  new Vector2(0.5f, 0.5f),
+                                             new Vector2(12f, 0f),    new Vector2(-12f, -4f), "Pre-Battle Loadout");
+            var loadoutCharacter = EnsureTmpText(loadoutPanel, "LoadoutCharacterText", template, 22f,
+                                                 TextAlignmentOptions.TopLeft,
+                                                 new Vector2(0f,  0.66f), new Vector2(1f,   0.86f), new Vector2(0f, 1f),
+                                                 new Vector2(16f, -4f),   new Vector2(-16f, 0f),
+                                                 "Character: not selected");
+            var loadoutDice = EnsureTmpText(loadoutPanel, "LoadoutDiceText", template, 20f,
+                                            TextAlignmentOptions.TopLeft,
+                                            new Vector2(0f,  0.46f), new Vector2(1f,   0.66f), new Vector2(0f, 1f),
+                                            new Vector2(16f, -4f),   new Vector2(-16f, 0f),    "Dice Focus: -");
+            var loadoutMagic = EnsureTmpText(loadoutPanel, "LoadoutMagicText", template, 20f,
+                                             TextAlignmentOptions.TopLeft,
+                                             new Vector2(0f,  0.26f), new Vector2(1f,   0.46f), new Vector2(0f, 1f),
+                                             new Vector2(16f, -4f),   new Vector2(-16f, 0f),    "Magic Focus: -");
+            var loadoutHint = EnsureTmpText(loadoutPanel, "LoadoutHintText", template, 18f,
+                                            TextAlignmentOptions.TopLeft,
+                                            new Vector2(0f,  0.13f), new Vector2(1f,   0.26f), new Vector2(0f, 1f),
+                                            new Vector2(16f, -2f),   new Vector2(-16f, 0f),
+                                            "Select character then start.");
 
-            var loadoutPrevDiceBtn = EnsureTitleBtn(loadoutPanel, "LoadoutPrevDiceBtn", template, "< Dice",
-                new Vector2(0.03f, 0.04f), new Vector2(0.17f, 0.12f), UIRuntimeTheme.ButtonNeutralColor);
-            var loadoutNextDiceBtn = EnsureTitleBtn(loadoutPanel, "LoadoutNextDiceBtn", template, "Dice >",
-                new Vector2(0.18f, 0.04f), new Vector2(0.32f, 0.12f), UIRuntimeTheme.ButtonSuccessColor);
+            var loadoutPrevDiceBtn = EnsureTitleBtn(loadoutPanel,              "LoadoutPrevDiceBtn", template, "< Dice",
+                                                    new Vector2(0.03f, 0.04f), new Vector2(0.17f, 0.12f),
+                                                    UIRuntimeTheme.ButtonNeutralColor);
+            var loadoutNextDiceBtn = EnsureTitleBtn(loadoutPanel,              "LoadoutNextDiceBtn", template, "Dice >",
+                                                    new Vector2(0.18f, 0.04f), new Vector2(0.32f, 0.12f),
+                                                    UIRuntimeTheme.ButtonSuccessColor);
             var loadoutPrevMagicBtn = EnsureTitleBtn(loadoutPanel, "LoadoutPrevMagicBtn", template, "< Magic",
-                new Vector2(0.34f, 0.04f), new Vector2(0.50f, 0.12f), UIRuntimeTheme.ButtonNeutralColor);
+                                                     new Vector2(0.34f, 0.04f), new Vector2(0.50f, 0.12f),
+                                                     UIRuntimeTheme.ButtonNeutralColor);
             var loadoutNextMagicBtn = EnsureTitleBtn(loadoutPanel, "LoadoutNextMagicBtn", template, "Magic >",
-                new Vector2(0.51f, 0.04f), new Vector2(0.67f, 0.12f), UIRuntimeTheme.ButtonPrimaryColor);
+                                                     new Vector2(0.51f, 0.04f), new Vector2(0.67f, 0.12f),
+                                                     UIRuntimeTheme.ButtonPrimaryColor);
             var loadoutStartWorldBtn = EnsureTitleBtn(loadoutPanel, "LoadoutStartWorldBtn", template, "Enter World",
-                new Vector2(0.69f, 0.04f), new Vector2(0.97f, 0.12f), UIRuntimeTheme.ButtonSuccessColor);
+                                                      new Vector2(0.69f, 0.04f), new Vector2(0.97f, 0.12f),
+                                                      UIRuntimeTheme.ButtonSuccessColor);
 
             var backFromMetaBtn = FindByName<TitleBtn>(ui.transform, "BackFromMetaBtn");
-            var metaPanel = FindByName<RectTransform>(ui.transform, "MetaUnlockPanel");
+            var metaPanel       = FindByName<RectTransform>(ui.transform, "MetaUnlockPanel");
             metaPanel ??= FindByName<RectTransform>(ui.transform, "MetaUnlockPanel_Auto");
             if (backFromMetaBtn == null && metaPanel != null)
-            {
-                backFromMetaBtn = EnsureTitleBtn(metaPanel, "BackFromMetaBtn", template, "Back",
-                    new Vector2(0.84f, 0.80f), new Vector2(0.98f, 0.96f), UIRuntimeTheme.ButtonDangerColor);
-            }
+                backFromMetaBtn = EnsureTitleBtn(metaPanel,                 "BackFromMetaBtn", template, "Back",
+                                                 new Vector2(0.84f, 0.80f), new Vector2(0.98f, 0.96f),
+                                                 UIRuntimeTheme.ButtonDangerColor);
 
             SetSerializedRefs(ui, new Dictionary<string, UObj>
             {
@@ -187,17 +199,17 @@ public static class UIProductionPrefabInstaller
             return false;
 
         var so = new SerializedObject(ui);
-        return IsMissingRef(so, "backFromMetaBtn") ||
+        return IsMissingRef(so, "backFromMetaBtn")           ||
                IsMissingRef(so, "preBattleLoadoutPanelRoot") ||
-               IsMissingRef(so, "loadoutTitleText") ||
-               IsMissingRef(so, "loadoutCharacterText") ||
-               IsMissingRef(so, "loadoutDiceText") ||
-               IsMissingRef(so, "loadoutMagicText") ||
-               IsMissingRef(so, "loadoutHintText") ||
-               IsMissingRef(so, "loadoutPrevDiceBtn") ||
-               IsMissingRef(so, "loadoutNextDiceBtn") ||
-               IsMissingRef(so, "loadoutPrevMagicBtn") ||
-               IsMissingRef(so, "loadoutNextMagicBtn") ||
+               IsMissingRef(so, "loadoutTitleText")          ||
+               IsMissingRef(so, "loadoutCharacterText")      ||
+               IsMissingRef(so, "loadoutDiceText")           ||
+               IsMissingRef(so, "loadoutMagicText")          ||
+               IsMissingRef(so, "loadoutHintText")           ||
+               IsMissingRef(so, "loadoutPrevDiceBtn")        ||
+               IsMissingRef(so, "loadoutNextDiceBtn")        ||
+               IsMissingRef(so, "loadoutPrevMagicBtn")       ||
+               IsMissingRef(so, "loadoutNextMagicBtn")       ||
                IsMissingRef(so, "loadoutStartWorldBtn");
     }
 
@@ -218,87 +230,91 @@ public static class UIProductionPrefabInstaller
         var existing = FindByName<RectTransform>(parent, name);
         if (existing != null) return existing;
 
-        var go = new GameObject(name, typeof(RectTransform));
+        var go   = new GameObject(name, typeof(RectTransform));
         var rect = go.GetComponent<RectTransform>();
         rect.SetParent(parent, false);
         rect.localScale = Vector3.one;
         return rect;
     }
 
-    private static RectTransform EnsureImagePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
-        Vector2 anchoredPos, Vector2 sizeDelta, Color color)
+    private static RectTransform EnsureImagePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
+                                                  Vector2   pivot,
+                                                  Vector2   anchoredPos, Vector2 sizeDelta, Color color)
     {
         var rect = EnsureRect(parent, name);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
+        rect.anchorMin        = anchorMin;
+        rect.anchorMax        = anchorMax;
+        rect.pivot            = pivot;
         rect.anchoredPosition = anchoredPos;
-        rect.sizeDelta = sizeDelta;
+        rect.sizeDelta        = sizeDelta;
 
         if (rect.GetComponent<CanvasRenderer>() == null)
             rect.gameObject.AddComponent<CanvasRenderer>();
-        var image = rect.GetComponent<Image>();
+        var image                = rect.GetComponent<Image>();
         if (image == null) image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
+        image.color         = color;
         image.raycastTarget = true;
         return rect;
     }
 
-    private static TMP_Text EnsureTmpText(Transform parent, string name, TMP_Text template, float fontSize, TextAlignmentOptions alignment,
-        Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 offsetMin, Vector2 offsetMax, string defaultText)
+    private static TMP_Text EnsureTmpText(Transform parent, string name, TMP_Text template, float fontSize,
+                                          TextAlignmentOptions alignment,
+                                          Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 offsetMin,
+                                          Vector2 offsetMax, string defaultText)
     {
         var rect = EnsureRect(parent, name);
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
+        rect.pivot     = pivot;
         rect.offsetMin = offsetMin;
         rect.offsetMax = offsetMax;
 
         if (rect.GetComponent<CanvasRenderer>() == null)
             rect.gameObject.AddComponent<CanvasRenderer>();
-        var text = rect.GetComponent<TextMeshProUGUI>();
+        var text               = rect.GetComponent<TextMeshProUGUI>();
         if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
 
         if (template != null)
         {
-            text.font = template.font;
+            text.font               = template.font;
             text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color = template.color;
+            text.color              = template.color;
         }
         else
         {
             text.color = UIRuntimeTheme.TextColor;
         }
 
-        text.fontSize = fontSize;
-        text.alignment = alignment;
+        text.fontSize           = fontSize;
+        text.alignment          = alignment;
         text.enableWordWrapping = true;
-        text.raycastTarget = false;
+        text.raycastTarget      = false;
         if (string.IsNullOrWhiteSpace(text.text))
             text.text = defaultText;
         return text;
     }
 
-    private static TitleBtn EnsureTitleBtn(Transform parent, string name, TMP_Text template, string label, Vector2 anchorMin,
-        Vector2 anchorMax, Color color)
+    private static TitleBtn EnsureTitleBtn(Transform parent, string name, TMP_Text template, string label,
+                                           Vector2   anchorMin,
+                                           Vector2   anchorMax, Color color)
     {
         var rect = EnsureRect(parent, name);
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
-        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.pivot     = new Vector2(0.5f, 0.5f);
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
 
         if (rect.GetComponent<CanvasRenderer>() == null)
             rect.gameObject.AddComponent<CanvasRenderer>();
-        var image = rect.GetComponent<Image>();
+        var image                = rect.GetComponent<Image>();
         if (image == null) image = rect.gameObject.AddComponent<Image>();
         image.color = color;
 
-        var button = rect.GetComponent<Button>();
+        var button                 = rect.GetComponent<Button>();
         if (button == null) button = rect.gameObject.AddComponent<Button>();
 
-        var titleBtn = rect.GetComponent<TitleBtn>();
+        var titleBtn                   = rect.GetComponent<TitleBtn>();
         if (titleBtn == null) titleBtn = rect.gameObject.AddComponent<TitleBtn>();
         titleBtn.self = button;
         titleBtn.Text = EnsureButtonText(rect, template, label);
@@ -317,30 +333,30 @@ public static class UIProductionPrefabInstaller
 
         textRect.anchorMin = Vector2.zero;
         textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(4f, 2f);
+        textRect.offsetMin = new Vector2(4f,  2f);
         textRect.offsetMax = new Vector2(-4f, -2f);
 
         if (textRect.GetComponent<CanvasRenderer>() == null)
             textRect.gameObject.AddComponent<CanvasRenderer>();
-        var text = textRect.GetComponent<TextMeshProUGUI>();
+        var text               = textRect.GetComponent<TextMeshProUGUI>();
         if (text == null) text = textRect.gameObject.AddComponent<TextMeshProUGUI>();
 
         if (template != null)
         {
-            text.font = template.font;
+            text.font               = template.font;
             text.fontSharedMaterial = template.fontSharedMaterial;
-            text.color = template.color;
+            text.color              = template.color;
         }
         else
         {
             text.color = UIRuntimeTheme.TextColor;
         }
 
-        text.text = label;
-        text.fontSize = 20f;
-        text.alignment = TextAlignmentOptions.Midline;
+        text.text               = label;
+        text.fontSize           = 20f;
+        text.alignment          = TextAlignmentOptions.Midline;
         text.enableWordWrapping = false;
-        text.raycastTarget = false;
+        text.raycastTarget      = false;
         return text;
     }
 
@@ -354,7 +370,7 @@ public static class UIProductionPrefabInstaller
         {
             var tr = all[i];
             if (tr == null) continue;
-            if (!string.Equals(tr.name, objectName, System.StringComparison.Ordinal)) continue;
+            if (!string.Equals(tr.name, objectName, StringComparison.Ordinal)) continue;
             return tr.GetComponent<T>();
         }
 

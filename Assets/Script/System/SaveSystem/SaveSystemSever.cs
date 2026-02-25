@@ -8,86 +8,56 @@ using UnityEngine;
 
 public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 {
-    public string SaveSlotData      = "SaveData/Slot_0";
-    public string LegacyGameData    = "SaveData/CurGameSaveData";
-    public string LegacyPlayerData  = "SaveData/PlayerCharacter";
-    public string LegacyNpcData     = "SaveData/NpcCharacter";
-    public string LegacyGameSetting = "SaveData/GameSetting";
-    public string LegacyWorldData   = "SaveData/WorldProgress";
-    public string LegacyMetaData    = "SaveData/MetaProgress";
-
-    private const string SnapshotKey      = "SaveSnapshot";
-    private const string BattleShardKey   = "BattleShard";
-    private const string WorldProgressKey = "WorldProgress";
-    private const string MetaProgressKey  = "MetaProgress";
-    private const string GameSettingKey   = "GameSetting";
-    private const string SaveHeaderKey    = "SaveHeader";
-    private const int    SplitFormatVer   = 1;
-    private const int    MinSnapshotVer   = 1;
-    private const int    CurSnapshotVer   = SaveSystemClass.SaveSnapshot.CurrentVersion;
-
-    private enum SaveDataSource
-    {
-        None = 0,
-        Split,
-        SplitBackup,
-        Snapshot,
-        LegacySplit
-    }
-
-    [Serializable]
-    private class BattleShard
-    {
-        public int                               Version = SplitFormatVer;
-        public string                            SavedAt;
-        public SaveSystemClass.CurGameSaveData   CurGameSaveData = new();
-        public SaveSystemClass.CharacterSaveData PlayerSaveData  = new();
-        public SaveSystemClass.CharacterSaveData NpcSaveData     = new();
-
-        public void EnsureValid()
-        {
-            CurGameSaveData ??= new SaveSystemClass.CurGameSaveData();
-            PlayerSaveData  ??= new SaveSystemClass.CharacterSaveData();
-            NpcSaveData     ??= new SaveSystemClass.CharacterSaveData();
-            CurGameSaveData.PlayerSaveData = PlayerSaveData;
-            CurGameSaveData.NpcSaveData    = NpcSaveData;
-        }
-    }
-
-    [Serializable]
-    private class SaveHeader
-    {
-        public int    FormatVersion;
-        public string SavedAt;
-        public string SnapshotId;
-        public string IntegrityHash;
-        public bool   HasBattle;
-        public bool   HasWorld;
-        public bool   HasMeta;
-        public bool   HasSetting;
-        public bool   IsContinueValid;
-    }
+    private const    string    SnapshotKey       = "SaveSnapshot";
+    private const    string    BattleShardKey    = "BattleShard";
+    private const    string    WorldProgressKey  = "WorldProgress";
+    private const    string    MetaProgressKey   = "MetaProgress";
+    private const    string    GameSettingKey    = "GameSetting";
+    private const    string    SaveHeaderKey     = "SaveHeader";
+    private const    int       SplitFormatVer    = 1;
+    private const    int       MinSnapshotVer    = 1;
+    private const    int       CurSnapshotVer    = SaveSystemClass.SaveSnapshot.CurrentVersion;
+    public           string    SaveSlotData      = "SaveData/Slot_0";
+    public           string    LegacyGameData    = "SaveData/CurGameSaveData";
+    public           string    LegacyPlayerData  = "SaveData/PlayerCharacter";
+    public           string    LegacyNpcData     = "SaveData/NpcCharacter";
+    public           string    LegacyGameSetting = "SaveData/GameSetting";
+    public           string    LegacyWorldData   = "SaveData/WorldProgress";
+    public           string    LegacyMetaData    = "SaveData/MetaProgress";
+    private readonly object    _saveLock         = new();
+    private          Coroutine _autoSaveRoutine;
 
     private GameOperation _gameOperation;
-    private Coroutine     _autoSaveRoutine;
-    private bool          _isSaving;
     private bool          _isDirty = true;
-    private readonly object _saveLock = new();
+    private bool          _isSaving;
 
-    private string SlotBasePath     => Path.Combine(Application.persistentDataPath, SaveSlotData);
-    private string SlotDirectory    => SlotBasePath;
-    private string BattlePath       => Path.Combine(SlotDirectory, "Battle.es3");
-    private string WorldPath        => Path.Combine(SlotDirectory, "World.es3");
-    private string MetaPath         => Path.Combine(SlotDirectory, "Meta.es3");
-    private string SettingPath      => Path.Combine(SlotDirectory, "Setting.es3");
-    private string HeaderPath       => Path.Combine(SlotDirectory, "Header.es3");
-    private string BattleBackupPath => Path.Combine(SlotDirectory, "Battle.bak.es3");
-    private string WorldBackupPath  => Path.Combine(SlotDirectory, "World.bak.es3");
-    private string MetaBackupPath   => Path.Combine(SlotDirectory, "Meta.bak.es3");
+    private string SlotBasePath      => Path.Combine(Application.persistentDataPath, SaveSlotData);
+    private string SlotDirectory     => SlotBasePath;
+    private string BattlePath        => Path.Combine(SlotDirectory, "Battle.es3");
+    private string WorldPath         => Path.Combine(SlotDirectory, "World.es3");
+    private string MetaPath          => Path.Combine(SlotDirectory, "Meta.es3");
+    private string SettingPath       => Path.Combine(SlotDirectory, "Setting.es3");
+    private string HeaderPath        => Path.Combine(SlotDirectory, "Header.es3");
+    private string BattleBackupPath  => Path.Combine(SlotDirectory, "Battle.bak.es3");
+    private string WorldBackupPath   => Path.Combine(SlotDirectory, "World.bak.es3");
+    private string MetaBackupPath    => Path.Combine(SlotDirectory, "Meta.bak.es3");
     private string SettingBackupPath => Path.Combine(SlotDirectory, "Setting.bak.es3");
-    private string HeaderBackupPath => Path.Combine(SlotDirectory, "Header.bak.es3");
-    private string SnapshotPath     => SlotBasePath + ".es3";
-    private string SnapshotDataPath => Path.Combine(Application.dataPath, SaveSlotData + ".es3");
+    private string HeaderBackupPath  => Path.Combine(SlotDirectory, "Header.bak.es3");
+    private string SnapshotPath      => SlotBasePath + ".es3";
+    private string SnapshotDataPath  => Path.Combine(Application.dataPath, SaveSlotData + ".es3");
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (!pauseStatus) return;
+        Save(true);
+    }
+
+    protected override void OnApplicationQuit()
+    {
+        base.OnApplicationQuit();
+        if (DataStream.TryGetExisting(out var ds) && ds != null)
+            Save(true);
+    }
 
     public void Connect(GameOperation gameOperation)
     {
@@ -110,19 +80,6 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             StartAutoSaveLoop();
         else
             StopAutoSaveLoop();
-    }
-
-    private void OnApplicationPause(bool pauseStatus)
-    {
-        if (!pauseStatus) return;
-        Save(force: true);
-    }
-
-    protected override void OnApplicationQuit()
-    {
-        base.OnApplicationQuit();
-        if (DataStream.TryGetExisting(out var ds) && ds != null)
-            Save(force: true);
     }
 
     public void MarkDirty()
@@ -172,7 +129,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         ds.WorldProgress.ContinueEntryEnabled = enabled;
         MarkDirty();
         if (saveImmediately)
-            Save(force: true);
+            Save(true);
     }
 
     public bool AbandonActiveChallenge(string reason = "", bool saveImmediately = true)
@@ -181,20 +138,21 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             return false;
 
         var hadActiveChallenge = ds.WorldProgress != null && ds.WorldProgress.HasActiveChallenge;
-        InvalidateContinueSave(reason, clearActiveChallenge: true, saveImmediately: saveImmediately);
+        InvalidateContinueSave(reason, true, saveImmediately);
         return hadActiveChallenge;
     }
 
-    public void InvalidateContinueSave(string reason = "", bool clearActiveChallenge = true, bool saveImmediately = true)
+    public void InvalidateContinueSave(string reason          = "", bool clearActiveChallenge = true,
+                                       bool   saveImmediately = true)
     {
         if (!TryGetDataStream(out var ds) || ds == null)
             return;
 
-        ds.CurGameSaveData ??= new SaveSystemClass.CurGameSaveData();
-        ds.PlayerSaveData ??= new SaveSystemClass.CharacterSaveData();
-        ds.NpcSaveData ??= new SaveSystemClass.CharacterSaveData();
-        ds.WorldProgress ??= new SaveSystemClass.WorldProgressSaveData();
-        ds.WorldProgress.ContinueEntryEnabled = false;
+        ds.CurGameSaveData                    ??= new SaveSystemClass.CurGameSaveData();
+        ds.PlayerSaveData                     ??= new SaveSystemClass.CharacterSaveData();
+        ds.NpcSaveData                        ??= new SaveSystemClass.CharacterSaveData();
+        ds.WorldProgress                      ??= new SaveSystemClass.WorldProgressSaveData();
+        ds.WorldProgress.ContinueEntryEnabled =   false;
 
         ds.CurGameSaveData.Init();
         ds.CurGameSaveData.SetSavedGameState(GameState.NotStarted);
@@ -214,7 +172,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
         MarkDirty();
         if (saveImmediately)
-            Save(force: true);
+            Save(true);
 
         if (!string.IsNullOrWhiteSpace(reason))
             Debug.Log($"[SaveSystem] Continue save invalidated ({reason}).");
@@ -295,7 +253,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
                 if (source != SaveDataSource.Split)
                 {
-                    Save(force: true);
+                    Save(true);
                     Debug.Log($"[SaveSystem] Migrated save data to split format. source={source}");
                 }
 
@@ -306,7 +264,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             defaultSnapshot.EnsureValid();
             ApplySnapshot(defaultSnapshot);
             _isDirty = true;
-            Save(force: true);
+            Save(true);
         }
         catch (Exception e)
         {
@@ -315,18 +273,18 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             fallback.EnsureValid();
             ApplySnapshot(fallback);
             _isDirty = true;
-            Save(force: true);
+            Save(true);
         }
     }
 
     private bool WriteSplitSnapshot(SaveSystemClass.SaveSnapshot snapshot)
     {
-        snapshot ??= new SaveSystemClass.SaveSnapshot();
-        snapshot.Version = CurSnapshotVer;
+        snapshot         ??= new SaveSystemClass.SaveSnapshot();
+        snapshot.Version =   CurSnapshotVer;
         snapshot.EnsureValid();
 
-        var savedAt = DateTime.Now.ToString("O");
-        var snapshotId = Guid.NewGuid().ToString("N");
+        var savedAt       = DateTime.Now.ToString("O");
+        var snapshotId    = Guid.NewGuid().ToString("N");
         var integrityHash = BuildIntegrityHash(snapshot);
         var battle = new BattleShard
         {
@@ -352,17 +310,21 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
         try
         {
-            SaveAtomic(BattleShardKey,   battle,                                                                  BattlePath);
-            SaveAtomic(WorldProgressKey, snapshot.WorldProgress ?? new SaveSystemClass.WorldProgressSaveData(), WorldPath);
-            SaveAtomic(MetaProgressKey,  snapshot.MetaProgress  ?? new SaveSystemClass.MetaProgressSaveData(),  MetaPath);
-            SaveAtomic(GameSettingKey,   snapshot.GameSetting   ?? new SaveSystemClass.GameSettingSaveData(),   SettingPath);
-            SaveAtomic(SaveHeaderKey,    header,                                                                 HeaderPath);
+            SaveAtomic(BattleShardKey, battle, BattlePath);
+            SaveAtomic(WorldProgressKey, snapshot.WorldProgress ?? new SaveSystemClass.WorldProgressSaveData(),
+                       WorldPath);
+            SaveAtomic(MetaProgressKey, snapshot.MetaProgress ?? new SaveSystemClass.MetaProgressSaveData(), MetaPath);
+            SaveAtomic(GameSettingKey,  snapshot.GameSetting ?? new SaveSystemClass.GameSettingSaveData(), SettingPath);
+            SaveAtomic(SaveHeaderKey,   header, HeaderPath);
 
-            SaveAtomic(BattleShardKey,   battle,                                                                  BattleBackupPath);
-            SaveAtomic(WorldProgressKey, snapshot.WorldProgress ?? new SaveSystemClass.WorldProgressSaveData(), WorldBackupPath);
-            SaveAtomic(MetaProgressKey,  snapshot.MetaProgress  ?? new SaveSystemClass.MetaProgressSaveData(),  MetaBackupPath);
-            SaveAtomic(GameSettingKey,   snapshot.GameSetting   ?? new SaveSystemClass.GameSettingSaveData(),   SettingBackupPath);
-            SaveAtomic(SaveHeaderKey,    header,                                                                 HeaderBackupPath);
+            SaveAtomic(BattleShardKey, battle, BattleBackupPath);
+            SaveAtomic(WorldProgressKey, snapshot.WorldProgress ?? new SaveSystemClass.WorldProgressSaveData(),
+                       WorldBackupPath);
+            SaveAtomic(MetaProgressKey, snapshot.MetaProgress ?? new SaveSystemClass.MetaProgressSaveData(),
+                       MetaBackupPath);
+            SaveAtomic(GameSettingKey, snapshot.GameSetting ?? new SaveSystemClass.GameSettingSaveData(),
+                       SettingBackupPath);
+            SaveAtomic(SaveHeaderKey, header, HeaderBackupPath);
             return true;
         }
         catch (Exception e)
@@ -406,18 +368,19 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         try
         {
             snapshot.CurGameSaveData ??= new SaveSystemClass.CurGameSaveData();
-            snapshot.PlayerSaveData ??= new SaveSystemClass.CharacterSaveData();
-            snapshot.NpcSaveData ??= new SaveSystemClass.CharacterSaveData();
+            snapshot.PlayerSaveData  ??= new SaveSystemClass.CharacterSaveData();
+            snapshot.NpcSaveData     ??= new SaveSystemClass.CharacterSaveData();
             // Canonicalize key runtime refs to avoid hash drift caused by object reference aliasing.
             snapshot.CurGameSaveData.PlayerSaveData = snapshot.PlayerSaveData;
-            snapshot.CurGameSaveData.NpcSaveData = snapshot.NpcSaveData;
-            var json = JsonUtility.ToJson(snapshot, prettyPrint: false);
-            var bytes = Encoding.UTF8.GetBytes(json);
+            snapshot.CurGameSaveData.NpcSaveData    = snapshot.NpcSaveData;
+            var    json  = JsonUtility.ToJson(snapshot, false);
+            var    bytes = Encoding.UTF8.GetBytes(json);
             byte[] hash;
             using (var sha = SHA256.Create())
             {
                 hash = sha.ComputeHash(bytes);
             }
+
             var sb = new StringBuilder(hash.Length * 2);
             for (var i = 0; i < hash.Length; i++)
                 sb.Append(hash[i].ToString("x2"));
@@ -464,14 +427,14 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         }
 
         if (TryLoadSplitInternal(BattleBackupPath, WorldBackupPath, MetaBackupPath, SettingBackupPath, HeaderBackupPath,
-                                 "split-backup", out snapshot))
+                                 "split-backup",   out snapshot))
         {
             fromBackup = true;
             return true;
         }
 
         fromBackup = false;
-        snapshot = null;
+        snapshot   = null;
         return false;
     }
 
@@ -492,9 +455,9 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             CurGameSaveData = battle.CurGameSaveData,
             PlayerSaveData  = battle.PlayerSaveData,
             NpcSaveData     = battle.NpcSaveData,
-            GameSetting     = LoadOptional(GameSettingKey, settingPath, new SaveSystemClass.GameSettingSaveData()),
-            WorldProgress   = LoadOptional(WorldProgressKey, worldPath, new SaveSystemClass.WorldProgressSaveData()),
-            MetaProgress    = LoadOptional(MetaProgressKey, metaPath, new SaveSystemClass.MetaProgressSaveData())
+            GameSetting     = LoadOptional(GameSettingKey,   settingPath, new SaveSystemClass.GameSettingSaveData()),
+            WorldProgress   = LoadOptional(WorldProgressKey, worldPath,   new SaveSystemClass.WorldProgressSaveData()),
+            MetaProgress    = LoadOptional(MetaProgressKey,  metaPath,    new SaveSystemClass.MetaProgressSaveData())
         };
 
         SaveHeader header = null;
@@ -518,7 +481,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     private bool TryLoadSnapshotFile(string path, out SaveSystemClass.SaveSnapshot snapshot)
     {
         snapshot = null;
-        if (string.IsNullOrWhiteSpace(path) || File.Exists(path) == false) return false;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;
 
         try
         {
@@ -558,20 +521,20 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         var worldPath   = Path.Combine(basePath, LegacyWorldData   + ".es3");
         var metaPath    = Path.Combine(basePath, LegacyMetaData    + ".es3");
 
-        var hasAnyFile = File.Exists(gamePath) || File.Exists(playerPath) || File.Exists(npcPath) ||
-                         File.Exists(settingPath) || File.Exists(worldPath) || File.Exists(metaPath);
+        var hasAnyFile = File.Exists(gamePath)    || File.Exists(playerPath) || File.Exists(npcPath) ||
+                         File.Exists(settingPath) || File.Exists(worldPath)  || File.Exists(metaPath);
         if (!hasAnyFile)
         {
             snapshot = null;
             return false;
         }
 
-        TryLoadLegacyObject("CurGameSaveData", gamePath, out SaveSystemClass.CurGameSaveData gameData);
-        TryLoadLegacyObject("PlayerCharacter", playerPath, out SaveSystemClass.CharacterSaveData playerData);
-        TryLoadLegacyObject("NpcCharacter", npcPath, out SaveSystemClass.CharacterSaveData npcData);
-        TryLoadLegacyObject("GameSetting", settingPath, out SaveSystemClass.GameSettingSaveData gameSetting);
-        TryLoadLegacyObject(WorldProgressKey, worldPath, out SaveSystemClass.WorldProgressSaveData worldData);
-        TryLoadLegacyObject(MetaProgressKey, metaPath, out SaveSystemClass.MetaProgressSaveData metaData);
+        TryLoadLegacyObject("CurGameSaveData", gamePath,    out SaveSystemClass.CurGameSaveData gameData);
+        TryLoadLegacyObject("PlayerCharacter", playerPath,  out SaveSystemClass.CharacterSaveData playerData);
+        TryLoadLegacyObject("NpcCharacter",    npcPath,     out SaveSystemClass.CharacterSaveData npcData);
+        TryLoadLegacyObject("GameSetting",     settingPath, out SaveSystemClass.GameSettingSaveData gameSetting);
+        TryLoadLegacyObject(WorldProgressKey,  worldPath,   out SaveSystemClass.WorldProgressSaveData worldData);
+        TryLoadLegacyObject(MetaProgressKey,   metaPath,    out SaveSystemClass.MetaProgressSaveData metaData);
 
         snapshot.CurGameSaveData = gameData    ?? new SaveSystemClass.CurGameSaveData();
         snapshot.PlayerSaveData  = playerData  ?? new SaveSystemClass.CharacterSaveData();
@@ -588,7 +551,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     private static bool TryLoadLegacyObject<T>(string key, string path, out T data) where T : class
     {
         data = null;
-        if (File.Exists(path) == false) return false;
+        if (!File.Exists(path)) return false;
 
         try
         {
@@ -605,7 +568,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     private static bool TryLoadObject<T>(string key, string path, out T data) where T : class
     {
         data = null;
-        if (File.Exists(path) == false) return false;
+        if (!File.Exists(path)) return false;
 
         try
         {
@@ -638,7 +601,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     {
         var now = DateTime.Now;
         SyncCharacterRuntimeStateToSaveData(ds.PlayerAtt, ds.PlayerSaveData);
-        SyncCharacterRuntimeStateToSaveData(ds.NpcAtt, ds.NpcSaveData);
+        SyncCharacterRuntimeStateToSaveData(ds.NpcAtt,    ds.NpcSaveData);
 
         var playerSave = CloneCharacterSaveDataForContinue(ds.PlayerSaveData);
         var npcSave    = CloneCharacterSaveDataForContinue(ds.NpcSaveData);
@@ -670,62 +633,60 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         source ??= new SaveSystemClass.CharacterSaveData();
         var clone = new SaveSystemClass.CharacterSaveData
         {
-            CharacterName     = source.CharacterName,
-            CID               = source.CID,
-            History           = source.History != null ? new List<string>(source.History) : new List<string>(),
-            CardInHand        = new List<SaveSystemClass.CardInHand>(), // Continue does not persist intra-round hand cards.
-            DiceInHand        = CloneDiceList(source.DiceInHand),
-            Chips             = Mathf.Max(0, source.Chips),
-            IsDealer          = source.IsDealer,
-            Score             = source.Score,
-            ActionType        = source.ActionType,
-            HasActed          = source.HasActed,
-            HasUsedDice       = source.HasUsedDice,
-            CurrentBet        = Mathf.Max(0, source.CurrentBet),
+            CharacterName = source.CharacterName,
+            CID = source.CID,
+            History = source.History != null ? new List<string>(source.History) : new List<string>(),
+            CardInHand = new List<SaveSystemClass.CardInHand>(), // Continue does not persist intra-round hand cards.
+            DiceInHand = CloneDiceList(source.DiceInHand),
+            Chips = Mathf.Max(0, source.Chips),
+            IsDealer = source.IsDealer,
+            Score = source.Score,
+            ActionType = source.ActionType,
+            HasActed = source.HasActed,
+            HasUsedDice = source.HasUsedDice,
+            CurrentBet = Mathf.Max(0, source.CurrentBet),
             RoundContribution = Mathf.Max(0, source.RoundContribution),
-            LastBetAmount     = Mathf.Max(0, source.LastBetAmount),
+            LastBetAmount = Mathf.Max(0, source.LastBetAmount),
             BigJokerBoostUsedThisBattleCount = Mathf.Max(0, source.BigJokerBoostUsedThisBattleCount),
-            Momentum          = 0,
+            Momentum = 0,
             RoundMomentumGain = 0,
-            LinkageTags       = new List<LinkageTagType>()
+            LinkageTags = new List<LinkageTagType>()
         };
         return clone;
     }
 
     private static SaveSystemClass.CurGameSaveData CloneCurGameSaveDataForContinue(
-        SaveSystemClass.CurGameSaveData source,
+        SaveSystemClass.CurGameSaveData   source,
         SaveSystemClass.CharacterSaveData playerSave,
         SaveSystemClass.CharacterSaveData npcSave,
-        DateTime now)
+        DateTime                          now)
     {
         source ??= new SaveSystemClass.CurGameSaveData();
         var clone = new SaveSystemClass.CurGameSaveData
         {
-            Time              = now.ToString("yy-MM-dd HH:mm:ss"),
-            PlayerSaveData    = playerSave,
-            NpcSaveData       = npcSave,
-            BigBlind          = Mathf.Max(0, source.BigBlind),
-            SmallBlind        = Mathf.Max(0, source.SmallBlind),
-            MainPot           = 0,
-            CurrentBet        = 0,
-            LastBet           = 0,
-            LastRaiseSize     = 0,
-            SavedGameState    = GameState.NotStarted,
-            SavedTurnPhase    = TurnPhaseExternal.None,
+            Time               = now.ToString("yy-MM-dd HH:mm:ss"),
+            PlayerSaveData     = playerSave,
+            NpcSaveData        = npcSave,
+            BigBlind           = Mathf.Max(0, source.BigBlind),
+            SmallBlind         = Mathf.Max(0, source.SmallBlind),
+            MainPot            = 0,
+            CurrentBet         = 0,
+            LastBet            = 0,
+            LastRaiseSize      = 0,
+            SavedGameState     = GameState.NotStarted,
+            SavedTurnPhase     = TurnPhaseExternal.None,
             SavedTurnActorRole = SaveSystemClass.CurGameSaveData.TurnActorRoleNone,
-            PublicCard        = new List<SaveSystemClass.CardInHand>(), // Continue does not restore public cards.
-            PublicDicePool    = CloneDiceList(source.PublicDicePool),
-            SidePot           = new Dictionary<string, int>()
+            PublicCard         = new List<SaveSystemClass.CardInHand>(), // Continue does not restore public cards.
+            PublicDicePool     = CloneDiceList(source.PublicDicePool),
+            SidePot            = new Dictionary<string, int>()
         };
 
         if (source.SidePot != null)
-        {
             foreach (var pair in source.SidePot)
             {
                 if (string.IsNullOrWhiteSpace(pair.Key)) continue;
                 clone.SidePot[pair.Key] = 0;
             }
-        }
 
         return clone;
     }
@@ -755,7 +716,6 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         };
 
         if (source.Faces != null)
-        {
             for (var i = 0; i < source.Faces.Count; i++)
             {
                 var face = source.Faces[i];
@@ -766,7 +726,6 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
                     SkillId   = face.SkillId
                 });
             }
-        }
 
         return clone;
     }
@@ -790,7 +749,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         saveData.SetLinkageState(0, 0);
     }
 
-    private static void SyncCharacterRuntimeStateToSaveData(CharacterAttribute attribute,
+    private static void SyncCharacterRuntimeStateToSaveData(CharacterAttribute                attribute,
                                                             SaveSystemClass.CharacterSaveData saveData)
     {
         if (attribute == null || saveData == null) return;
@@ -842,7 +801,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         if (snapshot.Version < 7)
         {
             snapshot.CurGameSaveData.SavedTurnActorRole = SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
-            snapshot.Version = 7;
+            snapshot.Version                            = 7;
         }
 
         if (snapshot.Version < 8)
@@ -900,11 +859,12 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             // Ensure momentum and round momentum are sane and clamp to allowed range.
             if (snapshot.PlayerSaveData != null)
             {
-                snapshot.PlayerSaveData.Momentum = Mathf.Clamp(snapshot.PlayerSaveData.Momentum, 0, CharacterAttribute.MaxMomentum);
+                snapshot.PlayerSaveData.Momentum =
+                    Mathf.Clamp(snapshot.PlayerSaveData.Momentum, 0, CharacterAttribute.MaxMomentum);
                 snapshot.PlayerSaveData.RoundMomentumGain = Mathf.Max(0, snapshot.PlayerSaveData.RoundMomentumGain);
                 if (snapshot.PlayerSaveData.LinkageTags == null)
                     snapshot.PlayerSaveData.LinkageTags = new List<LinkageTagType>();
-                var usedP = new HashSet<LinkageTagType>();
+                var usedP    = new HashSet<LinkageTagType>();
                 var cleanedP = new List<LinkageTagType>();
                 for (var i = 0; i < snapshot.PlayerSaveData.LinkageTags.Count; i++)
                 {
@@ -912,16 +872,18 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
                     if (t == LinkageTagType.None) continue;
                     if (usedP.Add(t)) cleanedP.Add(t);
                 }
+
                 snapshot.PlayerSaveData.LinkageTags = cleanedP;
             }
 
             if (snapshot.NpcSaveData != null)
             {
-                snapshot.NpcSaveData.Momentum = Mathf.Clamp(snapshot.NpcSaveData.Momentum, 0, CharacterAttribute.MaxMomentum);
+                snapshot.NpcSaveData.Momentum =
+                    Mathf.Clamp(snapshot.NpcSaveData.Momentum, 0, CharacterAttribute.MaxMomentum);
                 snapshot.NpcSaveData.RoundMomentumGain = Mathf.Max(0, snapshot.NpcSaveData.RoundMomentumGain);
                 if (snapshot.NpcSaveData.LinkageTags == null)
                     snapshot.NpcSaveData.LinkageTags = new List<LinkageTagType>();
-                var usedN = new HashSet<LinkageTagType>();
+                var usedN    = new HashSet<LinkageTagType>();
                 var cleanedN = new List<LinkageTagType>();
                 for (var i = 0; i < snapshot.NpcSaveData.LinkageTags.Count; i++)
                 {
@@ -929,6 +891,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
                     if (t == LinkageTagType.None) continue;
                     if (usedN.Add(t)) cleanedN.Add(t);
                 }
+
                 snapshot.NpcSaveData.LinkageTags = cleanedN;
             }
 
@@ -939,7 +902,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         {
             if (snapshot.WorldProgress != null)
             {
-                var legacyCanContinue = snapshot.WorldProgress.HasActiveChallenge &&
+                var legacyCanContinue = snapshot.WorldProgress.HasActiveChallenge     &&
                                         IsValidCharacterSave(snapshot.PlayerSaveData) &&
                                         IsValidCharacterSave(snapshot.NpcSaveData);
                 if (legacyCanContinue)
@@ -955,7 +918,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         if (snapshot?.CurGameSaveData == null)
             return;
 
-        var source = snapshot.CurGameSaveData.SidePot ?? new Dictionary<string, int>();
+        var source     = snapshot.CurGameSaveData.SidePot ?? new Dictionary<string, int>();
         var normalized = new Dictionary<string, int>(StringComparer.Ordinal);
 
         foreach (var pair in source)
@@ -988,12 +951,14 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     {
         if (snapshot?.CurGameSaveData == null) return;
 
-        var game = snapshot.CurGameSaveData;
+        var game            = snapshot.CurGameSaveData;
         var publicCardCount = game.PublicCard?.Count ?? 0;
-        var hasBattleRuntimeState = HasBattleRuntimeState(game, snapshot.PlayerSaveData, snapshot.NpcSaveData, publicCardCount);
+        var hasBattleRuntimeState =
+            HasBattleRuntimeState(game, snapshot.PlayerSaveData, snapshot.NpcSaveData, publicCardCount);
         var hasHoleCards = HasCompleteHoleCards(snapshot.PlayerSaveData, snapshot.NpcSaveData);
-        game.SavedGameState = NormalizeSavedGameState(game.SavedGameState, publicCardCount, hasBattleRuntimeState, hasHoleCards);
-        game.SavedTurnPhase = NormalizeSavedTurnPhase(game.SavedGameState, game.SavedTurnPhase,
+        game.SavedGameState =
+            NormalizeSavedGameState(game.SavedGameState, publicCardCount, hasBattleRuntimeState, hasHoleCards);
+        game.SavedTurnPhase = NormalizeSavedTurnPhase(game.SavedGameState,     game.SavedTurnPhase,
                                                       snapshot.PlayerSaveData, snapshot.NpcSaveData);
 
         if (game.SavedTurnPhase == TurnPhaseExternal.None)
@@ -1009,11 +974,13 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     }
 
     private static GameState NormalizeSavedGameState(GameState saved, int publicCardCount, bool hasBattleRuntimeState,
-                                                     bool hasHoleCards)
+                                                     bool      hasHoleCards)
     {
         var normalized = saved switch
         {
-            GameState.NotStarted    => hasBattleRuntimeState ? InferStateByPublicCardCount(publicCardCount) : GameState.NotStarted,
+            GameState.NotStarted => hasBattleRuntimeState
+                                        ? InferStateByPublicCardCount(publicCardCount)
+                                        : GameState.NotStarted,
             GameState.StartRound    => hasHoleCards ? GameState.PreFlopBetting : GameState.StartRound,
             GameState.DealHoleCards => hasHoleCards ? GameState.PreFlopBetting : GameState.StartRound,
             GameState.DealFlop      => GameState.FlopBetting,
@@ -1025,11 +992,13 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         };
 
         if (!hasHoleCards &&
-            normalized is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
+            normalized is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting
+                          or GameState.RiverBetting or GameState.Showdown)
             return GameState.StartRound;
 
         if (publicCardCount == 0 &&
-            normalized is GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
+            normalized is GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting
+                          or GameState.Showdown)
             return GameState.PreFlopBetting;
         if (publicCardCount <= 3 && normalized is GameState.TurnBetting or GameState.RiverBetting or GameState.Showdown)
             return GameState.FlopBetting;
@@ -1045,21 +1014,21 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
                                              SaveSystemClass.CharacterSaveData npcSaveData)
     {
         var playerCount = playerSaveData?.CardInHand?.Count ?? 0;
-        var npcCount    = npcSaveData?.CardInHand?.Count ?? 0;
+        var npcCount    = npcSaveData?.CardInHand?.Count    ?? 0;
         return playerCount >= 2 && npcCount >= 2;
     }
 
-    private static bool HasBattleRuntimeState(SaveSystemClass.CurGameSaveData gameSaveData,
+    private static bool HasBattleRuntimeState(SaveSystemClass.CurGameSaveData   gameSaveData,
                                               SaveSystemClass.CharacterSaveData playerSaveData,
                                               SaveSystemClass.CharacterSaveData npcSaveData,
-                                              int publicCardCount)
+                                              int                               publicCardCount)
     {
         if (gameSaveData == null) return false;
         if (publicCardCount > 0) return true;
         if (gameSaveData.BigBlind > 0 || gameSaveData.SmallBlind > 0) return true;
         if (gameSaveData.MainPot > 0 || gameSaveData.CurrentBet > 0 || gameSaveData.LastBet > 0) return true;
         if ((playerSaveData?.CurrentBet ?? 0) > 0 || (npcSaveData?.CurrentBet ?? 0) > 0) return true;
-        if ((playerSaveData?.HasActed ?? false) || (npcSaveData?.HasActed ?? false)) return true;
+        if ((playerSaveData?.HasActed    ?? false) || (npcSaveData?.HasActed ?? false)) return true;
         if ((playerSaveData?.HasUsedDice ?? false) || (npcSaveData?.HasUsedDice ?? false)) return true;
         return false;
     }
@@ -1092,13 +1061,13 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             return TurnPhaseExternal.Betting;
 
         var playerUsedDice = playerSaveData?.HasUsedDice ?? false;
-        var npcUsedDice    = npcSaveData?.HasUsedDice ?? false;
+        var npcUsedDice    = npcSaveData?.HasUsedDice    ?? false;
         return playerUsedDice && npcUsedDice ? TurnPhaseExternal.Betting : TurnPhaseExternal.Dice;
     }
 
-    private static string InferSavedTurnActorRole(TurnPhaseExternal phase,
-                                                   SaveSystemClass.CharacterSaveData playerSaveData,
-                                                   SaveSystemClass.CharacterSaveData npcSaveData)
+    private static string InferSavedTurnActorRole(TurnPhaseExternal                 phase,
+                                                  SaveSystemClass.CharacterSaveData playerSaveData,
+                                                  SaveSystemClass.CharacterSaveData npcSaveData)
     {
         if (phase == TurnPhaseExternal.None || playerSaveData == null || npcSaveData == null)
             return SaveSystemClass.CurGameSaveData.TurnActorRoleNone;
@@ -1135,7 +1104,8 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
     private static bool IsTurnDrivenState(GameState state)
     {
-        return state is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting;
+        return state is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting
+                        or GameState.RiverBetting;
     }
 
     private void EnsureSaveDirectory()
@@ -1164,8 +1134,8 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         var worldPath   = Path.Combine(basePath, LegacyWorldData   + ".es3");
         var metaPath    = Path.Combine(basePath, LegacyMetaData    + ".es3");
 
-        return File.Exists(gamePath) || File.Exists(playerPath) || File.Exists(npcPath) ||
-               File.Exists(settingPath) || File.Exists(worldPath) || File.Exists(metaPath);
+        return File.Exists(gamePath)    || File.Exists(playerPath) || File.Exists(npcPath) ||
+               File.Exists(settingPath) || File.Exists(worldPath)  || File.Exists(metaPath);
     }
 
     public static bool ValidateContinueSnapshot(SaveSystemClass.SaveSnapshot snapshot, out string reason)
@@ -1184,6 +1154,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             reason = "character_identity_invalid";
             return false;
         }
+
         if (!IsSaneCharacterRuntimeState(snapshot.PlayerSaveData) ||
             !IsSaneCharacterRuntimeState(snapshot.NpcSaveData))
         {
@@ -1297,7 +1268,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
     private static bool IsSaneCharacterRuntimeState(SaveSystemClass.CharacterSaveData saveData)
     {
-        if (saveData == null) return false;
+        if (saveData       == null) return false;
         if (saveData.Chips < 0) return false;
         if (saveData.CurrentBet < 0 || saveData.RoundContribution < 0 || saveData.LastBetAmount < 0) return false;
         if (saveData.BigJokerBoostUsedThisBattleCount < 0) return false;
@@ -1318,5 +1289,47 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
         }
 
         return true;
+    }
+
+    private enum SaveDataSource
+    {
+        None = 0,
+        Split,
+        SplitBackup,
+        Snapshot,
+        LegacySplit
+    }
+
+    [Serializable]
+    private class BattleShard
+    {
+        public int                               Version = SplitFormatVer;
+        public string                            SavedAt;
+        public SaveSystemClass.CurGameSaveData   CurGameSaveData = new();
+        public SaveSystemClass.CharacterSaveData PlayerSaveData  = new();
+        public SaveSystemClass.CharacterSaveData NpcSaveData     = new();
+
+        public void EnsureValid()
+        {
+            CurGameSaveData                ??= new SaveSystemClass.CurGameSaveData();
+            PlayerSaveData                 ??= new SaveSystemClass.CharacterSaveData();
+            NpcSaveData                    ??= new SaveSystemClass.CharacterSaveData();
+            CurGameSaveData.PlayerSaveData =   PlayerSaveData;
+            CurGameSaveData.NpcSaveData    =   NpcSaveData;
+        }
+    }
+
+    [Serializable]
+    private class SaveHeader
+    {
+        public int    FormatVersion;
+        public string SavedAt;
+        public string SnapshotId;
+        public string IntegrityHash;
+        public bool   HasBattle;
+        public bool   HasWorld;
+        public bool   HasMeta;
+        public bool   HasSetting;
+        public bool   IsContinueValid;
     }
 }

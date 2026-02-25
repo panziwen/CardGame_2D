@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -21,7 +19,7 @@ public partial class SkillLibrary
 
         protected bool IsOwnerContext(SkillTriggerContext context, TriggerTiming timing)
         {
-            if (context == null || Owner == null) return false;
+            if (context           == null || Owner                     == null) return false;
             return context.Timing == timing && context.SourceCharacter == Owner;
         }
 
@@ -65,7 +63,7 @@ public partial class SkillLibrary
         {
             if (RemoveWeakestHandCard(target, out _))
             {
-                DrawHandCard(target, 1);
+                DrawHandCard(target);
                 return true;
             }
 
@@ -76,7 +74,7 @@ public partial class SkillLibrary
         {
             if (RemoveRandomHandCard(target, out _))
             {
-                DrawHandCard(target, 1);
+                DrawHandCard(target);
                 return true;
             }
 
@@ -88,18 +86,12 @@ public partial class SkillLibrary
     {
         protected override void OnInit()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.DiceTurn.AddListener(OnDiceTurn);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.DiceTurn.AddListener(OnDiceTurn);
         }
 
         private void OnDiceTurn(CharacterAttribute attr)
         {
-            if (attr == Owner?.Attribute && attr.IsFirstDiceInRound)
-            {
-                Execute();
-            }
+            if (attr == Owner?.Attribute && attr.IsFirstDiceInRound) Execute();
         }
 
         protected override void OnEffect()
@@ -114,10 +106,7 @@ public partial class SkillLibrary
 
         protected override void OnUnload()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.DiceTurn.RemoveListener(OnDiceTurn);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.DiceTurn.RemoveListener(OnDiceTurn);
         }
     }
 
@@ -125,10 +114,7 @@ public partial class SkillLibrary
     {
         protected override void OnInit()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.CharacterAfterNewTurnReset.AddListener(OnNewRound);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.CharacterAfterNewTurnReset.AddListener(OnNewRound);
         }
 
         private void OnNewRound()
@@ -150,10 +136,7 @@ public partial class SkillLibrary
 
         protected override void OnUnload()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.CharacterAfterNewTurnReset.RemoveListener(OnNewRound);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.CharacterAfterNewTurnReset.RemoveListener(OnNewRound);
         }
     }
 
@@ -161,18 +144,12 @@ public partial class SkillLibrary
     {
         protected override void OnInit()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.PlaceBet.AddListener(OnPlaceBet);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.PlaceBet.AddListener(OnPlaceBet);
         }
 
         private void OnPlaceBet(CharacterAttribute attr)
         {
-            if (attr == Owner?.Attribute)
-            {
-                Execute();
-            }
+            if (attr == Owner?.Attribute) Execute();
         }
 
         protected override void OnEffect()
@@ -193,10 +170,7 @@ public partial class SkillLibrary
 
         protected override void OnUnload()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.PlaceBet.RemoveListener(OnPlaceBet);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.PlaceBet.RemoveListener(OnPlaceBet);
         }
     }
 
@@ -204,25 +178,19 @@ public partial class SkillLibrary
     {
         protected override void OnInit()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.TableCallCard.AddListener(OnTableCallCard);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.TableCallCard.AddListener(OnTableCallCard);
         }
 
         private void OnTableCallCard(GameState state)
         {
             // 在发 Flop, Turn, River 之前尝试触发
-            if (state == GameState.DealHoleCards || state == GameState.DealFlop || state == GameState.DealTurn)
-            {
-                Execute();
-            }
+            if (state == GameState.DealHoleCards || state == GameState.DealFlop ||
+                state == GameState.DealTurn) Execute();
         }
 
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null && !Owner.Attribute.FutureGlimpseTriggered)
-            {
                 if (Random.value < 0.1f)
                 {
                     Owner.Attribute.FutureGlimpseTriggered = true;
@@ -231,15 +199,11 @@ public partial class SkillLibrary
                     // 假设 GlobalEventCenter 有相关事件，或者直接修改状态
                     // Owner.Attribute.LoseVision = false; // 确保没有失去视野
                 }
-            }
         }
 
         protected override void OnUnload()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.TableCallCard.RemoveListener(OnTableCallCard);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.TableCallCard.RemoveListener(OnTableCallCard);
         }
     }
 
@@ -301,32 +265,24 @@ public partial class SkillLibrary
     {
         protected override void OnInit()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.DiceTurn.AddListener(OnDiceTurn);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.DiceTurn.AddListener(OnDiceTurn);
         }
 
         private void OnDiceTurn(CharacterAttribute attr)
         {
-            if (attr == Owner?.Attribute)
-            {
-                Execute();
-            }
+            if (attr == Owner?.Attribute) Execute();
         }
 
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null && Owner.Enemy?.Attribute != null)
-            {
                 if (Random.value < 0.15f) // 假设基础 15% 概率
                 {
-                    int stolen = 50; // 假设偷 50 筹码
+                    var stolen = 50; // 假设偷 50 筹码
                     Owner.Enemy.Attribute.Event.CharacterModifyChips.Invoke(-stolen);
                     Owner.Attribute.Event.CharacterModifyChips.Invoke(stolen);
                     Debug.Log($"{Owner.CharacterName} 偷取了 {Owner.Enemy.CharacterName} 的 {stolen} 筹码");
                 }
-            }
         }
     }
 
@@ -334,18 +290,12 @@ public partial class SkillLibrary
     {
         protected override void OnInit()
         {
-            if (GlobalEventCenter != null)
-            {
-                GlobalEventCenter.DiceTurn.AddListener(OnDiceTurn);
-            }
+            if (GlobalEventCenter != null) GlobalEventCenter.DiceTurn.AddListener(OnDiceTurn);
         }
 
         private void OnDiceTurn(CharacterAttribute attr)
         {
-            if (attr == Owner?.Attribute)
-            {
-                Execute();
-            }
+            if (attr == Owner?.Attribute) Execute();
         }
 
         protected override void OnEffect()
@@ -353,9 +303,9 @@ public partial class SkillLibrary
             if (Owner?.Attribute != null && Owner.Enemy?.Attribute != null)
             {
                 // 逻辑：随机交换部分筹码
-                int   totalChips = Owner.Attribute.Chips + Owner.Enemy.Attribute.Chips;
-                float ratio      = Random.Range(0.4f, 0.6f);
-                int   newChips   = (int)(totalChips * ratio);
+                var totalChips = Owner.Attribute.Chips + Owner.Enemy.Attribute.Chips;
+                var ratio      = Random.Range(0.4f, 0.6f);
+                var newChips   = (int)(totalChips * ratio);
                 Owner.Attribute.Chips       = newChips;
                 Owner.Enemy.Attribute.Chips = totalChips - newChips;
                 Debug.Log($"{Owner.CharacterName} 触发 [ChaosRedistribution]，重新分配筹码");
@@ -377,8 +327,8 @@ public partial class SkillLibrary
 
     public class RoundCalculator : BaseCharacterSkill // 具备利用每轮结束后所有玩家筹码和牌局情况的特殊技能。                  
     {
-        private int _roundStartSelfChips;
         private int _roundStartEnemyChips;
+        private int _roundStartSelfChips;
 
         protected override void OnInit()
         {
@@ -392,7 +342,7 @@ public partial class SkillLibrary
         private void OnSkillTrigger(SkillTriggerContext context)
         {
             if (!IsOwnerContext(context, TriggerTiming.OnRoundStart)) return;
-            _roundStartSelfChips  = Owner?.Attribute?.Chips ?? 0;
+            _roundStartSelfChips  = Owner?.Attribute?.Chips        ?? 0;
             _roundStartEnemyChips = Owner?.Enemy?.Attribute?.Chips ?? 0;
         }
 
@@ -404,7 +354,7 @@ public partial class SkillLibrary
 
         protected override void OnEffect()
         {
-            var selfDelta  = Owner.Attribute.Chips - _roundStartSelfChips;
+            var selfDelta  = Owner.Attribute.Chips       - _roundStartSelfChips;
             var enemyDelta = Owner.Enemy.Attribute.Chips - _roundStartEnemyChips;
 
             if (selfDelta < enemyDelta)
@@ -460,7 +410,7 @@ public partial class SkillLibrary
 
             if (Random.value > 0.45f) return;
 
-            var floorReward = Mathf.Max(10, ResolveBigBlindSafe() / 2);
+            var floorReward = Mathf.Max(10,          ResolveBigBlindSafe() / 2);
             var rebate      = Mathf.Max(floorReward, Mathf.RoundToInt(Owner.Attribute.LastBetAmount * 0.2f));
             Owner.Attribute.Event.CharacterModifyChips.Invoke(rebate);
             Debug.Log($"{Owner.CharacterName} 触发 [ArcaneProfit]：魔法回利 +{rebate}");
@@ -490,14 +440,12 @@ public partial class SkillLibrary
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
-            {
                 // 逻辑：每局有 15% 概率获得一张鬼牌
                 if (Random.value < 0.15f)
                 {
                     Owner.Attribute.ExtraJokerCount += 1;
                     Debug.Log($"{Owner.CharacterName} 触发 [FieldController]，获得鬼牌");
                 }
-            }
         }
     }
 
@@ -547,8 +495,8 @@ public partial class SkillLibrary
                     return;
                 }
                 default:
-                    Owner.Attribute.NextDiceBonus += 1;
-                    Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.2f);
+                    Owner.Attribute.NextDiceBonus          += 1;
+                    Owner.Attribute.MisfortuneImmunityRate =  Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.2f);
                     Debug.Log($"{Owner.CharacterName} 触发 [ProfitSelection]：强化下一次骰子并提升负面免疫");
                     return;
             }
@@ -567,7 +515,7 @@ public partial class SkillLibrary
         {
             if (Owner?.Attribute != null && Owner.Enemy?.Attribute != null)
             {
-                int stolen = 100;
+                var stolen = 100;
                 Owner.Enemy.Attribute.Event.CharacterModifyChips.Invoke(-stolen);
                 Owner.Attribute.Event.CharacterModifyChips.Invoke(stolen);
                 Debug.Log($"{Owner.CharacterName} 触发 [GrandTheft]，偷取 100 筹码");
@@ -593,7 +541,7 @@ public partial class SkillLibrary
         {
             if (Owner?.Attribute != null && Owner.Enemy?.Attribute != null)
             {
-                int reduce = 30;
+                var reduce = 30;
                 Owner.Enemy.Attribute.Event.CharacterModifyChips.Invoke(-reduce);
                 Debug.Log($"{Owner.CharacterName} 触发 [DiceSuppression]，对手筹码 -30");
             }
@@ -618,7 +566,7 @@ public partial class SkillLibrary
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
 
-            var upgradedSelf = ReplaceWeakestHandCard(Owner);
+            var upgradedSelf   = ReplaceWeakestHandCard(Owner);
             var disturbedEnemy = Random.value < 0.5f && ReplaceRandomHandCard(Owner.Enemy);
 
             if (upgradedSelf)
@@ -702,11 +650,11 @@ public partial class SkillLibrary
 
             if (!RemoveRandomHandCard(Owner.Enemy, out var stolenCard)) return;
 
-            DrawHandCard(Owner, 1);
+            DrawHandCard(Owner);
             var chips = Mathf.Max(10, ResolveBigBlindSafe() / 4);
             Owner.Attribute.Event.CharacterModifyChips.Invoke(chips);
             Debug.Log(
-                $"{Owner.CharacterName} 触发 [CardBurglar]：偷走对手一张牌({stolenCard?.Suit}-{stolenCard?.NumberInt})，并获得筹码 +{chips}");
+                      $"{Owner.CharacterName} 触发 [CardBurglar]：偷走对手一张牌({stolenCard?.Suit}-{stolenCard?.NumberInt})，并获得筹码 +{chips}");
         }
 
         protected override void OnUnload()
@@ -736,7 +684,7 @@ public partial class SkillLibrary
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
 
             var affectSelf = Random.value < 0.5f;
-            var changed = affectSelf ? ReplaceRandomHandCard(Owner) : ReplaceRandomHandCard(Owner.Enemy);
+            var changed    = affectSelf ? ReplaceRandomHandCard(Owner) : ReplaceRandomHandCard(Owner.Enemy);
 
             if (changed)
                 Owner.Attribute.LuckBonus += 1;
@@ -788,7 +736,7 @@ public partial class SkillLibrary
 
         protected override void OnEffect()
         {
-            if (Owner?.Attribute == null) return;
+            if (Owner?.Attribute      == null) return;
             if (Owner.Attribute.Chips <= _roundStartChips) return;
 
             var recover = Mathf.Max(ResolveBigBlindSafe() / 2,
@@ -825,7 +773,7 @@ public partial class SkillLibrary
 
             if (_usedThisRound || context?.SourceCharacter != Owner) return;
             if (context.Timing != TriggerTiming.OnBettingAction) return;
-            if (Random.value > 0.35f) return;
+            if (Random.value   > 0.35f) return;
             Execute();
         }
 
@@ -838,7 +786,7 @@ public partial class SkillLibrary
             var payout = Mathf.Max(ResolveBigBlindSafe(), soldCard.NumberInt * 5);
             Owner.Attribute.Event.CharacterModifyChips.Invoke(payout);
             Debug.Log(
-                $"{Owner.CharacterName} 触发 [ShadowTrade]：出售 {soldCard.Suit}-{soldCard.NumberInt}，获得筹码 +{payout}");
+                      $"{Owner.CharacterName} 触发 [ShadowTrade]：出售 {soldCard.Suit}-{soldCard.NumberInt}，获得筹码 +{payout}");
         }
 
         protected override void OnUnload()
@@ -879,10 +827,7 @@ public partial class SkillLibrary
             if (Owner?.Enemy?.Attribute != null)
             {
                 var card = Owner.Enemy.Attribute.HandCards.FirstOrDefault();
-                if (card != null)
-                {
-                    Debug.Log($"{Owner.CharacterName} 窥视到对手的一张牌: {card.Suit} {card.NumberInt}");
-                }
+                if (card != null) Debug.Log($"{Owner.CharacterName} 窥视到对手的一张牌: {card.Suit} {card.NumberInt}");
             }
         }
     }
@@ -938,8 +883,8 @@ public partial class SkillLibrary
 
     public class RuleBender : BaseCharacterSkill // 多次使用魔法牌来改变游戏规则，拥有多面骰子来调整战局。                      
     {
-        private bool _pendingRoundStart;
         private bool _pendingDiceSkill;
+        private bool _pendingRoundStart;
 
         protected override void OnInit()
         {
@@ -983,9 +928,9 @@ public partial class SkillLibrary
 
             if (_pendingDiceSkill)
             {
-                _pendingDiceSkill = false;
-                Owner.Attribute.ConvertBadToGood = true;
-                Owner.Attribute.NextDiceBonus += 1;
+                _pendingDiceSkill                =  false;
+                Owner.Attribute.ConvertBadToGood =  true;
+                Owner.Attribute.NextDiceBonus    += 1;
                 Debug.Log($"{Owner.CharacterName} 触发 [RuleBender]：骰子规则扭转，负面转正面并获得额外点数");
             }
         }
@@ -1016,7 +961,7 @@ public partial class SkillLibrary
             if (Owner?.Attribute != null && Owner.Enemy?.Attribute != null)
             {
                 // 简单的筹码交换逻辑
-                int myChips = Owner.Attribute.Chips;
+                var myChips = Owner.Attribute.Chips;
                 Owner.Attribute.Chips       = Owner.Enemy.Attribute.Chips;
                 Owner.Enemy.Attribute.Chips = myChips;
                 Debug.Log($"{Owner.CharacterName} 触发 [ResourceSwap]，交换双方筹码");

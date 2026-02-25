@@ -5,26 +5,18 @@ using UnityEngine.UI;
 
 public class StatusIconStrip : MonoBehaviour
 {
-    [SerializeField] private RectTransform iconRoot;
-    [SerializeField] private RectTransform iconItemTemplate;
-    [SerializeField] private int           maxVisibleIcons = 8;
-    [SerializeField] private bool          showEmptyPlaceholder = false;
-    [SerializeField] private string        emptyLabel = "-";
-    [SerializeField] private Color         fallbackIconColor = new(0.28f, 0.28f, 0.28f, 0.78f);
-    [SerializeField] private Color         iconTextColor = Color.white;
+    [SerializeField] private RectTransform  iconRoot;
+    [SerializeField] private RectTransform  iconItemTemplate;
+    [SerializeField] private int            maxVisibleIcons = 8;
+    [SerializeField] private bool           showEmptyPlaceholder;
+    [SerializeField] private string         emptyLabel        = "-";
+    [SerializeField] private Color          fallbackIconColor = new(0.28f, 0.28f, 0.28f, 0.78f);
+    [SerializeField] private Color          iconTextColor     = Color.white;
+    private readonly         List<IconItem> _items            = new();
 
     private HorizontalLayoutGroup _layout;
-    private readonly List<IconItem> _items = new();
-    private bool _loggedMissingLayout;
-    private bool _loggedMissingTemplate;
-
-    private sealed class IconItem
-    {
-        public RectTransform  Rect;
-        public Image          Bg;
-        public TextMeshProUGUI Text;
-        public LayoutElement  Layout;
-    }
+    private bool                  _loggedMissingLayout;
+    private bool                  _loggedMissingTemplate;
 
     private void Awake()
     {
@@ -42,8 +34,8 @@ public class StatusIconStrip : MonoBehaviour
         if (iconRoot == null) return;
 
         var tokenCount = tokens?.Count ?? 0;
-        var showCount = Mathf.Min(tokenCount, Mathf.Max(1, maxVisibleIcons));
-        var overflow = Mathf.Max(0, tokenCount - showCount);
+        var showCount  = Mathf.Min(tokenCount, Mathf.Max(1, maxVisibleIcons));
+        var overflow   = Mathf.Max(0, tokenCount - showCount);
 
         var requiredCount = showCount + (overflow > 0 ? 1 : 0);
         if (requiredCount == 0 && showEmptyPlaceholder)
@@ -117,18 +109,18 @@ public class StatusIconStrip : MonoBehaviour
             bg.raycastTarget = false;
 
         var layout = itemRect.GetComponent<LayoutElement>();
-        var text = itemRect.GetComponentInChildren<TextMeshProUGUI>(true);
+        var text   = itemRect.GetComponentInChildren<TextMeshProUGUI>(true);
         if (text != null)
         {
             text.raycastTarget = false;
-            text.text = string.Empty;
+            text.text          = string.Empty;
         }
 
         return new IconItem
         {
-            Rect = itemRect,
-            Bg = bg,
-            Text = text,
+            Rect   = itemRect,
+            Bg     = bg,
+            Text   = text,
             Layout = layout
         };
     }
@@ -158,11 +150,19 @@ public class StatusIconStrip : MonoBehaviour
         label ??= "-";
         if (item.Text != null)
         {
-            item.Text.text = label;
+            item.Text.text  = label;
             item.Text.color = iconTextColor;
         }
 
         if (item.Bg != null)
             item.Bg.color = bgColor;
+    }
+
+    private sealed class IconItem
+    {
+        public Image           Bg;
+        public LayoutElement   Layout;
+        public RectTransform   Rect;
+        public TextMeshProUGUI Text;
     }
 }

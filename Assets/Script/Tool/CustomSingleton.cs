@@ -1,3 +1,4 @@
+using UnityEditor;
 using UnityEngine;
 
 internal static class SingletonSessionState
@@ -19,11 +20,11 @@ internal static class SingletonSessionState
 
 public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
 {
-    private static T _instance;
+    private static          T      _instance;
     private static readonly object _lock = new();
-    private static bool _isShuttingDown;
-    private static bool _quitHookRegistered;
-    private static int _knownSessionToken = int.MinValue;
+    private static          bool   _isShuttingDown;
+    private static          bool   _quitHookRegistered;
+    private static          int    _knownSessionToken = int.MinValue;
 
     public static T I
     {
@@ -45,7 +46,7 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
                 if (_isShuttingDown)
                     return null;
 
-                _instance = Object.FindFirstObjectByType<T>(FindObjectsInactive.Include);
+                _instance = FindFirstObjectByType<T>(FindObjectsInactive.Include);
                 if (!IsValid(_instance))
                 {
                     if (!Application.isPlaying || ShouldBlockAutoCreate())
@@ -65,13 +66,11 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
                         {
                             var go = _instance.gameObject;
                             if (Application.isPlaying &&
-                                go != null &&
-                                go.scene.IsValid() &&
-                                go.scene.isLoaded &&
+                                go != null            &&
+                                go.scene.IsValid()    &&
+                                go.scene.isLoaded     &&
                                 go.scene.name != "DontDestroyOnLoad")
-                            {
                                 DontDestroyOnLoad(_instance.gameObject);
-                            }
                         }
 
                         singleton.__init__();
@@ -83,11 +82,11 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
         }
     }
 
-    public static bool TryGetExisting(out T instance)
+    protected virtual bool ShouldUseDontDestroyOnLoad => true;
+
+    protected virtual void OnDestroy()
     {
-        EnsureSessionState();
-        instance = IsValid(_instance) ? _instance : null;
-        return instance != null;
+        if (_instance == this) _instance = null;
     }
 
     protected virtual void OnApplicationQuit()
@@ -95,19 +94,16 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
         _isShuttingDown = true;
     }
 
-    protected virtual void OnDestroy()
+    public static bool TryGetExisting(out T instance)
     {
-        if (_instance == this)
-        {
-            _instance = null;
-        }
+        EnsureSessionState();
+        instance = IsValid(_instance) ? _instance : null;
+        return instance != null;
     }
 
     protected virtual void __init__()
     {
     }
-
-    protected virtual bool ShouldUseDontDestroyOnLoad => true;
 
     public virtual string PrName()
     {
@@ -125,8 +121,8 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
         if (_knownSessionToken == currentToken) return;
 
         _knownSessionToken = currentToken;
-        _instance = null;
-        _isShuttingDown = false;
+        _instance          = null;
+        _isShuttingDown    = false;
 
         RegisterQuitHook();
     }
@@ -136,8 +132,8 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
         if (_isShuttingDown) return true;
 
 #if UNITY_EDITOR
-        if (!UnityEditor.EditorApplication.isPlaying ||
-            UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode == false)
+        if (!EditorApplication.isPlaying ||
+            !EditorApplication.isPlayingOrWillChangePlaymode)
             return true;
 #endif
         return false;
@@ -146,7 +142,7 @@ public abstract class CustomSingleton<T> : MonoBehaviour where T : Component
     private static void RegisterQuitHook()
     {
         if (_quitHookRegistered) return;
-        _quitHookRegistered = true;
+        _quitHookRegistered  =  true;
         Application.quitting += OnApplicationQuitting;
     }
 

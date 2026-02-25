@@ -10,10 +10,7 @@ public static class ToolBag
     public static Sprite GetCharacterImage(string iconName)
     {
         var sprites = Resources.LoadAll<Sprite>($"{CharacterVerticalPaintingPath}{iconName}");
-        if (sprites.Length == 0 || sprites == null)
-        {
-            return Resources.Load<Sprite>($"{CharacterIconPath}Default");
-        }
+        if (sprites.Length == 0 || sprites == null) return Resources.Load<Sprite>($"{CharacterIconPath}Default");
 
         return sprites.FirstOrDefault(sprite => sprite.name == iconName);
     }
@@ -21,10 +18,7 @@ public static class ToolBag
     public static Sprite GetCharacterHeadImage(string iconName)
     {
         var sprites = Resources.LoadAll<Sprite>($"{CharacterHeadPath}{iconName}_Head");
-        if (sprites.Length == 0 || sprites == null)
-        {
-            return Resources.Load<Sprite>($"{CharacterIconPath}Default_Head");
-        }
+        if (sprites.Length == 0 || sprites == null) return Resources.Load<Sprite>($"{CharacterIconPath}Default_Head");
 
         return sprites.FirstOrDefault(sprite => sprite.name == $"{iconName}_Head");
     }

@@ -47,7 +47,7 @@ public class SkillVfxSystem : BaseSystem
         var prefab = ResolveEffectPrefab(context);
         if (prefab == null) return;
 
-        if (TryResolveEmitTransform(context, out var position, out var parent) == false) return;
+        if (!TryResolveEmitTransform(context, out var position, out var parent)) return;
         EffectPool.Play(prefab, position, Quaternion.identity, parent);
     }
 
@@ -113,7 +113,7 @@ public class SkillVfxSystem : BaseSystem
         {
             var camera = Camera.main;
             var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
-            position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, dist));
+            position   = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, dist));
             position.z = 0f;
             return true;
         }
@@ -180,7 +180,7 @@ public class SkillVfxSystem : BaseSystem
         {
             var camera = Camera.main;
             var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
-            position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.55f, dist));
+            position   = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.55f, dist));
             position.z = 0f;
             return true;
         }
@@ -212,7 +212,7 @@ public class SkillVfxSystem : BaseSystem
         {
             var camera = Camera.main;
             var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
-            position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.86f, dist));
+            position   = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.86f, dist));
             position.z = 0f;
             return true;
         }
@@ -246,7 +246,7 @@ public class SkillVfxSystem : BaseSystem
         {
             var camera = Camera.main;
             var dist   = camera.orthographic ? 0f : Mathf.Abs(camera.transform.position.z);
-            position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, dist));
+            position   = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, dist));
             position.z = 0f;
             return true;
         }

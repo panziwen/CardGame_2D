@@ -1,8 +1,9 @@
 public abstract class BaseSystem
 {
-    private static readonly EventCenter FallbackEventCenter = new();
-    public             GlobalUIManager GlobalUIManager   => GlobalUIManager.I;
-    public             EventCenter     GlobalEventCenter
+    private static readonly EventCenter     FallbackEventCenter = new();
+    public                  GlobalUIManager GlobalUIManager => GlobalUIManager.I;
+
+    public EventCenter GlobalEventCenter
     {
         get
         {
@@ -11,5 +12,6 @@ public abstract class BaseSystem
             return FallbackEventCenter;
         }
     }
-    protected abstract void            EventListener();
+
+    protected abstract void EventListener();
 }

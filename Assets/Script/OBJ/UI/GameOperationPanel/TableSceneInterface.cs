@@ -2,28 +2,29 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class TableSceneInterface : BaseUI
 {
-    private readonly List<CharacterTableParent> _allCharacterTable = new();
-    private const float LayoutPaddingX = 120f;
-    private const float LayoutPaddingY = 90f;
-    private const float LayoutExtraSpacing = 28f;
-    private const int   LayoutMaxTry = 120;
-    private const float LayoutFallbackRadiusStep = 140f;
-    private const float ReservedTopHudHeight = 130f;
-    private const float ReservedPlayerHudWidth = 520f;
-    private const float ReservedPlayerHudHeight = 360f;
-    private const float ReservedMetaPanelWidth = 640f;
-    private const float ReservedMetaPanelHeight = 240f;
-    private const float ReservedTopLeftNoSpawnWidth = 620f;
+    private const float LayoutPaddingX               = 120f;
+    private const float LayoutPaddingY               = 90f;
+    private const float LayoutExtraSpacing           = 28f;
+    private const int   LayoutMaxTry                 = 120;
+    private const float LayoutFallbackRadiusStep     = 140f;
+    private const float ReservedTopHudHeight         = 130f;
+    private const float ReservedPlayerHudWidth       = 520f;
+    private const float ReservedPlayerHudHeight      = 360f;
+    private const float ReservedMetaPanelWidth       = 640f;
+    private const float ReservedMetaPanelHeight      = 240f;
+    private const float ReservedTopLeftNoSpawnWidth  = 620f;
     private const float ReservedTopLeftNoSpawnHeight = 430f;
 
-    private const int MinTableCount = 3;
-    private const int MaxTableCount = 5;
-    private const int MaxSameStakeCount = 2;
-    private const int MaxPowerFiveCount = 1;
+    private const           int MinTableCount = 3;
+    private const           int MaxTableCount = 5;
+    private const           int MaxSameStakeCount = 2;
+    private const           int MaxPowerFiveCount = 1;
     private static readonly int[] StakeLadder = { 100, 300, 600, 1000, 1500, 2500, 4000, 5000, 8000 };
+    private readonly        List<CharacterTableParent> _allCharacterTable = new();
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -42,7 +43,7 @@ public class TableSceneInterface : BaseUI
             Debug.Log($"[World] {bankruptResult}");
 
         var playerChips = DataStream.I?.PlayerAtt?.Chips ?? 0;
-        var progress = DataStream.I?.WorldProgress;
+        var progress    = DataStream.I?.WorldProgress;
         if (progress == null)
         {
             progress = new SaveSystemClass.WorldProgressSaveData();
@@ -52,7 +53,7 @@ public class TableSceneInterface : BaseUI
         if (progress.ChapterTerminalReached)
         {
             Debug.Log(
-                $"[Table] Chapter terminal reached at chapter {Mathf.Max(1, progress.ChapterTerminalAt)}. No new table offers will be generated.");
+                      $"[Table] Chapter terminal reached at chapter {Mathf.Max(1, progress.ChapterTerminalAt)}. No new table offers will be generated.");
             return;
         }
 
@@ -60,7 +61,7 @@ public class TableSceneInterface : BaseUI
             progress.BossPointThreshold = 100;
 
         var enableBossTable = progress.IsBossUnlocked;
-        var tableCount      = UnityEngine.Random.Range(MinTableCount, MaxTableCount + 1);
+        var tableCount      = Random.Range(MinTableCount, MaxTableCount + 1);
         var normalCount     = enableBossTable ? Mathf.Max(2, tableCount - 1) : tableCount;
         var offers          = GenerateTableOffers(allNpc, normalCount, playerChips);
 
@@ -87,16 +88,17 @@ public class TableSceneInterface : BaseUI
             if (offer == null || offer.NpcData == null) continue;
             var characterTable = Instantiate(dataSet.CharacterTableBase, transform, false);
             characterTable.Connect(offer, GameFlow, dataSet);
-            if (_allCharacterTable.Contains(characterTable) == false)
+            if (!_allCharacterTable.Contains(characterTable))
                 _allCharacterTable.Add(characterTable);
         }
+
         LayoutTableObjects();
 
         var offerText = string.Join(" | ",
                                     offers.Select(o =>
                                                       $"{o.NpcData.f_CharacterName}:{o.StakeRequirement}/P{o.PowerLevel}{(o.IsBossTable ? "-BOSS" : string.Empty)}{(o.IsDestinyTable ? $"-{o.DestinyTag}" : string.Empty)}"));
         Debug.Log(
-            $"[Table] Refreshed tables={offers.Count}, chips={playerChips}, boss={progress.BossPoint}/{progress.BossPointThreshold}, bossPause={progress.BossUnlockPauseMatches}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, offers={offerText}");
+                  $"[Table] Refreshed tables={offers.Count}, chips={playerChips}, boss={progress.BossPoint}/{progress.BossPointThreshold}, bossPause={progress.BossUnlockPauseMatches}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, offers={offerText}");
     }
 
     public override void OnSceneExit()
@@ -108,10 +110,8 @@ public class TableSceneInterface : BaseUI
     private void ClearAllTables()
     {
         foreach (var table in _allCharacterTable)
-        {
             if (table != null)
                 Destroy(table.gameObject);
-        }
 
         _allCharacterTable.Clear();
     }
@@ -133,15 +133,15 @@ public class TableSceneInterface : BaseUI
     private void LayoutAsUI(RectTransform parentRect)
     {
         var placed = new List<(Vector2 pos, Vector2 size)>();
-        var halfW = Mathf.Max(200f, parentRect.rect.width * 0.5f - LayoutPaddingX);
-        var halfH = Mathf.Max(140f, parentRect.rect.height * 0.5f - LayoutPaddingY);
+        var halfW  = Mathf.Max(200f, parentRect.rect.width  * 0.5f - LayoutPaddingX);
+        var halfH  = Mathf.Max(140f, parentRect.rect.height * 0.5f - LayoutPaddingY);
 
         var ordered = _allCharacterTable
-            .Where(t => t != null)
-            .OrderBy(t => t.ChallengeInfo?.IsBossTable == true ? 1 : 0)
-            .ThenBy(t => t.ChallengeInfo?.StakeRequirement ?? int.MaxValue)
-            .ThenBy(t => t.ChallengeInfo?.PowerLevel ?? int.MaxValue)
-            .ToList();
+                      .Where(t => t != null)
+                      .OrderBy(t => t.ChallengeInfo?.IsBossTable == true ? 1 : 0)
+                      .ThenBy(t => t.ChallengeInfo?.StakeRequirement ?? int.MaxValue)
+                      .ThenBy(t => t.ChallengeInfo?.PowerLevel       ?? int.MaxValue)
+                      .ToList();
 
         if (ordered.Count == 0) return;
 
@@ -149,26 +149,26 @@ public class TableSceneInterface : BaseUI
         var bosses  = ordered.Where(t => t.ChallengeInfo?.IsBossTable == true).ToList();
 
         var safeLeft   = -halfW + Mathf.Max(ReservedMetaPanelWidth, ReservedTopLeftNoSpawnWidth) + 88f;
-        var safeRight  = halfW - 120f;
+        var safeRight  = halfW  - 120f;
         var safeBottom = -halfH + 110f;
-        var safeTop    = halfH - ReservedTopHudHeight - 96f;
+        var safeTop    = halfH  - ReservedTopHudHeight - 96f;
         if (safeRight - safeLeft < 180f)
         {
-            safeLeft = -halfW + 120f;
-            safeRight = halfW - 120f;
+            safeLeft  = -halfW + 120f;
+            safeRight = halfW  - 120f;
         }
 
         if (safeTop - safeBottom < 180f)
         {
             safeBottom = -halfH + 120f;
-            safeTop = halfH - 120f;
+            safeTop    = halfH  - 120f;
         }
 
         var nonBossTargets = BuildCompactTargets(nonBoss, safeLeft, safeRight, safeBottom, safeTop);
         for (var i = 0; i < nonBoss.Count; i++)
         {
             var table = nonBoss[i];
-            var rt = table.transform as RectTransform;
+            var rt    = table.transform as RectTransform;
             if (rt == null)
             {
                 PlaceTableLocal(table.transform, ResolveTableSize(table), nonBossTargets[i], placed, halfW, halfH);
@@ -182,13 +182,14 @@ public class TableSceneInterface : BaseUI
         for (var i = 0; i < bosses.Count; i++)
         {
             var table = bosses[i];
-            var rt = table.transform as RectTransform;
-            var size = rt != null ? ResolveRectSize(rt) : ResolveTableSize(table);
+            var rt    = table.transform as RectTransform;
+            var size  = rt != null ? ResolveRectSize(rt) : ResolveTableSize(table);
             var ratio = (i + 1f) / (bosses.Count + 1f);
             var target = new Vector2(
-                safeRight - size.x * 0.52f - 18f,
-                Mathf.Lerp(safeTop - size.y * 0.48f - 24f, safeBottom + size.y * 0.55f + 50f, ratio * 0.48f)
-            );
+                                     safeRight - size.x * 0.52f - 18f,
+                                     Mathf.Lerp(safeTop - size.y * 0.48f - 24f, safeBottom + size.y * 0.55f + 50f,
+                                                ratio * 0.48f)
+                                    );
             if (rt != null)
                 PlaceTableUi(rt, target, placed, halfW, halfH);
             else
@@ -198,17 +199,17 @@ public class TableSceneInterface : BaseUI
 
     private static List<Vector2> BuildCompactTargets(
         List<CharacterTableParent> tables,
-        float safeLeft,
-        float safeRight,
-        float safeBottom,
-        float safeTop)
+        float                      safeLeft,
+        float                      safeRight,
+        float                      safeBottom,
+        float                      safeTop)
     {
         var result = new List<Vector2>();
         if (tables == null || tables.Count == 0)
             return result;
 
         var areaW = Mathf.Max(260f, safeRight - safeLeft);
-        var areaH = Mathf.Max(220f, safeTop - safeBottom);
+        var areaH = Mathf.Max(220f, safeTop   - safeBottom);
 
         var maxW = 240f;
         var maxH = 300f;
@@ -223,8 +224,8 @@ public class TableSceneInterface : BaseUI
         var cellH = maxH + LayoutExtraSpacing + 8f;
 
         var count = tables.Count;
-        var cols = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(count)), 1, count);
-        var rows = Mathf.CeilToInt((float)count / cols);
+        var cols  = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(count)), 1, count);
+        var rows  = Mathf.CeilToInt((float)count / cols);
 
         while (cols > 1 && (cols - 1) * cellW > areaW)
         {
@@ -238,13 +239,13 @@ public class TableSceneInterface : BaseUI
             rows = Mathf.CeilToInt((float)count / cols);
         }
 
-        var centerX = Mathf.Lerp(safeLeft, safeRight, 0.6f);
-        var centerY = Mathf.Lerp(safeBottom, safeTop, 0.42f);
+        var centerX = Mathf.Lerp(safeLeft,   safeRight, 0.6f);
+        var centerY = Mathf.Lerp(safeBottom, safeTop,   0.42f);
 
         var naturalStepX = cols <= 1 ? 0f : areaW / (cols - 1f);
         var naturalStepY = rows <= 1 ? 0f : areaH / (rows - 1f);
-        var stepX = cols <= 1 ? 0f : Mathf.Clamp(naturalStepX, cellW, cellW * 1.35f);
-        var stepY = rows <= 1 ? 0f : Mathf.Clamp(naturalStepY, cellH, cellH * 1.28f);
+        var stepX        = cols <= 1 ? 0f : Mathf.Clamp(naturalStepX, cellW, cellW * 1.35f);
+        var stepY        = rows <= 1 ? 0f : Mathf.Clamp(naturalStepY, cellH, cellH * 1.28f);
 
         var totalW = stepX * (cols - 1f);
         var totalH = stepY * (rows - 1f);
@@ -281,32 +282,32 @@ public class TableSceneInterface : BaseUI
 
     private static Vector3 RandomInsideBox(float halfW, float halfH)
     {
-        return new Vector3(UnityEngine.Random.Range(-halfW, halfW),
-                           UnityEngine.Random.Range(-halfH, halfH),
+        return new Vector3(Random.Range(-halfW, halfW),
+                           Random.Range(-halfH, halfH),
                            0f);
     }
 
     private static void PlaceTableUi(
-        RectTransform rt,
-        Vector2 target,
+        RectTransform                     rt,
+        Vector2                           target,
         List<(Vector2 pos, Vector2 size)> placed,
-        float halfW,
-        float halfH)
+        float                             halfW,
+        float                             halfH)
     {
-        var size = ResolveRectSize(rt);
+        var size   = ResolveRectSize(rt);
         var chosen = ClampInsideBounds(target, size, halfW, halfH);
-        var found = !HasOverlap(chosen, size, placed) && !OverlapsReservedUiZones(chosen, size, halfW, halfH);
+        var found  = !HasOverlap(chosen, size, placed) && !OverlapsReservedUiZones(chosen, size, halfW, halfH);
 
         for (var i = 0; i < LayoutMaxTry && !found; i++)
         {
-            var radius = 30f + i * 7f;
-            var angle = (i * 47f) * Mathf.Deg2Rad;
-            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            var radius    = 30f + i * 7f;
+            var angle     = i                                               * 47f * Mathf.Deg2Rad;
+            var offset    = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
             var candidate = ClampInsideBounds(target + offset, size, halfW, halfH);
             if (HasOverlap(candidate, size, placed)) continue;
             if (OverlapsReservedUiZones(candidate, size, halfW, halfH)) continue;
             chosen = candidate;
-            found = true;
+            found  = true;
         }
 
         if (!found)
@@ -317,28 +318,28 @@ public class TableSceneInterface : BaseUI
     }
 
     private static void PlaceTableLocal(
-        Transform tr,
-        Vector2 size,
-        Vector2 target,
+        Transform                         tr,
+        Vector2                           size,
+        Vector2                           target,
         List<(Vector2 pos, Vector2 size)> placed,
-        float halfW,
-        float halfH)
+        float                             halfW,
+        float                             halfH)
     {
         if (tr == null) return;
 
         var chosen = ClampInsideBounds(target, size, halfW, halfH);
-        var found = !HasOverlap(chosen, size, placed) && !OverlapsReservedUiZones(chosen, size, halfW, halfH);
+        var found  = !HasOverlap(chosen, size, placed) && !OverlapsReservedUiZones(chosen, size, halfW, halfH);
 
         for (var i = 0; i < LayoutMaxTry && !found; i++)
         {
-            var radius = 30f + i * 7f;
-            var angle = (i * 47f) * Mathf.Deg2Rad;
-            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            var radius    = 30f + i * 7f;
+            var angle     = i                                               * 47f * Mathf.Deg2Rad;
+            var offset    = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
             var candidate = ClampInsideBounds(target + offset, size, halfW, halfH);
             if (HasOverlap(candidate, size, placed)) continue;
             if (OverlapsReservedUiZones(candidate, size, halfW, halfH)) continue;
             chosen = candidate;
-            found = true;
+            found  = true;
         }
 
         if (!found)
@@ -367,8 +368,8 @@ public class TableSceneInterface : BaseUI
             return ResolveRectSize(rootRect);
 
         var panelRect = table.cell != null && table.cell.canvas != null
-            ? table.cell.canvas.transform as RectTransform
-            : null;
+                            ? table.cell.canvas.transform as RectTransform
+                            : null;
 
         if (panelRect != null)
             return ResolveRectSize(panelRect);
@@ -381,16 +382,16 @@ public class TableSceneInterface : BaseUI
         var clampHalfW = Mathf.Max(80f, halfW - size.x * 0.5f);
         var clampHalfH = Mathf.Max(80f, halfH - size.y * 0.5f);
         return new Vector2(
-            Mathf.Clamp(center.x, -clampHalfW, clampHalfW),
-            Mathf.Clamp(center.y, -clampHalfH, clampHalfH)
-        );
+                           Mathf.Clamp(center.x, -clampHalfW, clampHalfW),
+                           Mathf.Clamp(center.y, -clampHalfH, clampHalfH)
+                          );
     }
 
     private static bool HasOverlap(Vector2 candidate, Vector2 size, List<(Vector2 pos, Vector2 size)> placed)
     {
         for (var i = 0; i < placed.Count; i++)
         {
-            var p = placed[i];
+            var p        = placed[i];
             var overlapX = Mathf.Abs(candidate.x - p.pos.x) < (size.x + p.size.x) * 0.5f + LayoutExtraSpacing;
             var overlapY = Mathf.Abs(candidate.y - p.pos.y) < (size.y + p.size.y) * 0.5f + LayoutExtraSpacing;
             if (overlapX && overlapY) return true;
@@ -402,26 +403,26 @@ public class TableSceneInterface : BaseUI
     private static bool OverlapsReservedUiZones(Vector2 center, Vector2 size, float halfW, float halfH)
     {
         var halfSize = size * 0.5f;
-        var min = center - halfSize;
-        var max = center + halfSize;
+        var min      = center - halfSize;
+        var max      = center + halfSize;
 
         // Top world HUD strip.
         var topMin = new Vector2(-halfW, halfH - ReservedTopHudHeight);
-        var topMax = new Vector2(halfW, halfH);
+        var topMax = new Vector2(halfW,  halfH);
         if (RectOverlap(min, max, topMin, topMax)) return true;
 
         // Top-left player icon/info block.
         var playerMin = new Vector2(-halfW, halfH - ReservedPlayerHudHeight);
-        var playerMax = new Vector2(-halfW + ReservedPlayerHudWidth, halfH);
+        var playerMax = new Vector2(-halfW        + ReservedPlayerHudWidth, halfH);
         if (RectOverlap(min, max, playerMin, playerMax)) return true;
 
         // Additional guard to keep NPC tables away from the whole top-left HUD area.
         var topLeftGuardMin = new Vector2(-halfW, halfH - ReservedTopLeftNoSpawnHeight);
-        var topLeftGuardMax = new Vector2(-halfW + ReservedTopLeftNoSpawnWidth, halfH);
+        var topLeftGuardMax = new Vector2(-halfW        + ReservedTopLeftNoSpawnWidth, halfH);
         if (RectOverlap(min, max, topLeftGuardMin, topLeftGuardMax)) return true;
 
         // Bottom-left meta unlock panel block.
-        var metaMin = new Vector2(-halfW, -halfH);
+        var metaMin = new Vector2(-halfW,                          -halfH);
         var metaMax = new Vector2(-halfW + ReservedMetaPanelWidth, -halfH + ReservedMetaPanelHeight);
         if (RectOverlap(min, max, metaMin, metaMax)) return true;
 
@@ -437,26 +438,26 @@ public class TableSceneInterface : BaseUI
 
     private static Vector2 BuildFallbackPos(int index)
     {
-        var layer = index / 8;
-        var ring  = index % 8;
-        var angle = ring * 45f * Mathf.Deg2Rad;
-        var radius = (1 + layer) * LayoutFallbackRadiusStep;
+        var layer  = index                  / 8;
+        var ring   = index                  % 8;
+        var angle  = ring                   * 45f * Mathf.Deg2Rad;
+        var radius = (1 + layer)            * LayoutFallbackRadiusStep;
         return new Vector2(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius);
     }
 
     private static List<TableChallengeInfo> GenerateTableOffers(List<CharacterData> allNpc, int tableCount,
                                                                 int                 playerChips)
     {
-        var offers      = new List<TableChallengeInfo>();
-        var stakeCount  = new Dictionary<int, int>();
-        var usedNpc     = new HashSet<string>();
-        var powerMap    = BuildNpcPowerMap(allNpc);
+        var offers         = new List<TableChallengeInfo>();
+        var stakeCount     = new Dictionary<int, int>();
+        var usedNpc        = new HashSet<string>();
+        var powerMap       = BuildNpcPowerMap(allNpc);
         var playerRefChips = Mathf.Max(StakeLadder[0], playerChips);
 
         var seedStakes = new List<int>
         {
-            GetClosestStake(Mathf.RoundToInt(playerRefChips * 0.6f), true),
-            GetClosestStake(playerRefChips, true),
+            GetClosestStake(Mathf.RoundToInt(playerRefChips * 0.6f),  true),
+            GetClosestStake(playerRefChips,                           true),
             GetClosestStake(Mathf.RoundToInt(playerRefChips * 1.35f), false)
         };
 
@@ -471,7 +472,7 @@ public class TableSceneInterface : BaseUI
         {
             guard++;
             var randomStake = PickStakeForPlayer(playerRefChips, stakeCount);
-            if (TryAddOffer(offers, allNpc, powerMap, usedNpc, stakeCount, randomStake, playerChips) == false)
+            if (!TryAddOffer(offers, allNpc, powerMap, usedNpc, stakeCount, randomStake, playerChips))
                 continue;
         }
 
@@ -479,16 +480,16 @@ public class TableSceneInterface : BaseUI
         return offers;
     }
 
-    private static void EnsureAffordableTable(List<TableChallengeInfo> offers, List<CharacterData> allNpc,
-                                              Dictionary<string, int> powerMap, HashSet<string> usedNpc,
-                                              Dictionary<int, int>    stakeCount, int playerChips)
+    private static void EnsureAffordableTable(List<TableChallengeInfo> offers,     List<CharacterData> allNpc,
+                                              Dictionary<string, int>  powerMap,   HashSet<string>     usedNpc,
+                                              Dictionary<int, int>     stakeCount, int                 playerChips)
     {
         if (offers == null || offers.Count == 0) return;
         if (playerChips < StakeLadder[0]) return;
         if (offers.Any(o => o != null && o.StakeRequirement <= playerChips)) return;
 
         var affordableStake = GetClosestStake(playerChips, true);
-        var replace = offers.OrderByDescending(o => o.StakeRequirement).FirstOrDefault();
+        var replace         = offers.OrderByDescending(o => o.StakeRequirement).FirstOrDefault();
         if (replace == null) return;
 
         offers.Remove(replace);
@@ -499,8 +500,9 @@ public class TableSceneInterface : BaseUI
             offers.Add(replace);
     }
 
-    private static void TryAppendBossOffer(List<TableChallengeInfo> offers, SaveSystemClass.WorldProgressSaveData progress,
-                                           int                     playerChips)
+    private static void TryAppendBossOffer(List<TableChallengeInfo>              offers,
+                                           SaveSystemClass.WorldProgressSaveData progress,
+                                           int                                   playerChips)
     {
         if (offers == null || progress == null) return;
         if (!progress.IsBossUnlocked) return;
@@ -512,7 +514,7 @@ public class TableSceneInterface : BaseUI
             return;
         }
 
-        var bossNpc = bossPool[UnityEngine.Random.Range(0, bossPool.Count)];
+        var bossNpc = bossPool[Random.Range(0, bossPool.Count)];
         if (bossNpc == null) return;
 
         var baseStake = GetClosestStake(Mathf.RoundToInt(Mathf.Max(1200, playerChips * 1.2f)), false);
@@ -533,7 +535,8 @@ public class TableSceneInterface : BaseUI
         offers.Add(info);
     }
 
-    private static void TryAppendDestinyOffer(List<TableChallengeInfo> offers, List<CharacterData> allNpc, int playerChips)
+    private static void TryAppendDestinyOffer(List<TableChallengeInfo> offers, List<CharacterData> allNpc,
+                                              int                      playerChips)
     {
         if (offers == null || allNpc == null || allNpc.Count == 0) return;
         var meta = DataStream.I?.MetaProgress;
@@ -549,31 +552,31 @@ public class TableSceneInterface : BaseUI
         // Keep world readability: at most one destiny table per refresh.
         if (offers.Any(o => o != null && o.IsDestinyTable)) return;
 
-        var chosenTag = availableTags[UnityEngine.Random.Range(0, availableTags.Count)];
-        var npc = allNpc[UnityEngine.Random.Range(0, allNpc.Count)];
+        var chosenTag = availableTags[Random.Range(0, availableTags.Count)];
+        var npc       = allNpc[Random.Range(0,        allNpc.Count)];
         if (npc == null) return;
 
         var stake = GetClosestStake(Mathf.RoundToInt(Mathf.Max(600, playerChips * 1.15f)), false);
         var info = new TableChallengeInfo
         {
-            NpcData = npc,
-            StakeRequirement = Mathf.Max(300, stake),
-            PowerLevel = 4,
-            AiLevel = AILevel.Senior,
-            RewardMultiplier = 1.9f,
-            NpcBuyIn = CalculateNpcBuyIn(Mathf.Max(300, stake), 4),
-            IsBossTable = false,
+            NpcData              = npc,
+            StakeRequirement     = Mathf.Max(300, stake),
+            PowerLevel           = 4,
+            AiLevel              = AILevel.Senior,
+            RewardMultiplier     = 1.9f,
+            NpcBuyIn             = CalculateNpcBuyIn(Mathf.Max(300, stake), 4),
+            IsBossTable          = false,
             BossPointRequirement = 0,
-            IsDestinyTable = true,
-            DestinyTag = chosenTag
+            IsDestinyTable       = true,
+            DestinyTag           = chosenTag
         };
 
         offers.Add(info);
     }
 
-    private static bool TryAddOffer(List<TableChallengeInfo> offers, List<CharacterData> allNpc,
-                                    Dictionary<string, int> powerMap, HashSet<string> usedNpc,
-                                    Dictionary<int, int>    stakeCount, int stake, int playerChips)
+    private static bool TryAddOffer(List<TableChallengeInfo> offers,     List<CharacterData> allNpc,
+                                    Dictionary<string, int>  powerMap,   HashSet<string>     usedNpc,
+                                    Dictionary<int, int>     stakeCount, int                 stake, int playerChips)
     {
         if (allNpc == null || allNpc.Count == 0) return false;
         if (stake <= 0) return false;
@@ -583,25 +586,25 @@ public class TableSceneInterface : BaseUI
             return false;
 
         var power = RollPowerLevel(stake, playerChips, offers.Count(o => o.PowerLevel >= 5));
-        var npc = PickNpcForPower(allNpc, powerMap, power, usedNpc);
+        var npc   = PickNpcForPower(allNpc, powerMap, power, usedNpc);
         if (npc == null) return false;
 
-        var tierIndex = Array.IndexOf(StakeLadder, stake);
+        var tierIndex                = Array.IndexOf(StakeLadder, stake);
         if (tierIndex < 0) tierIndex = 0;
-        var rewardMultiplier = CalculateRewardMultiplier(tierIndex, power);
+        var rewardMultiplier         = CalculateRewardMultiplier(tierIndex, power);
 
         var info = new TableChallengeInfo
         {
-            NpcData           = npc,
-            StakeRequirement  = stake,
-            PowerLevel        = power,
-            AiLevel           = MapPowerToAiLevel(power),
-            RewardMultiplier  = rewardMultiplier,
-            NpcBuyIn          = CalculateNpcBuyIn(stake, power),
-            IsBossTable       = false,
+            NpcData              = npc,
+            StakeRequirement     = stake,
+            PowerLevel           = power,
+            AiLevel              = MapPowerToAiLevel(power),
+            RewardMultiplier     = rewardMultiplier,
+            NpcBuyIn             = CalculateNpcBuyIn(stake, power),
+            IsBossTable          = false,
             BossPointRequirement = 0,
-            IsDestinyTable = false,
-            DestinyTag = string.Empty
+            IsDestinyTable       = false,
+            DestinyTag           = string.Empty
         };
 
         offers.Add(info);
@@ -613,16 +616,16 @@ public class TableSceneInterface : BaseUI
 
     private static int PickStakeForPlayer(int playerRefChips, Dictionary<int, int> stakeCount)
     {
-        var weights = new List<(int stake, float weight)>();
+        var weights  = new List<(int stake, float weight)>();
         var refValue = Mathf.Max(StakeLadder[0], playerRefChips);
-        var meta = DataStream.I?.MetaProgress;
+        var meta     = DataStream.I?.MetaProgress;
         if (meta != null)
         {
-            var madness = meta.GetObsession(ObsessionType.Madness);
+            var madness     = meta.GetObsession(ObsessionType.Madness);
             var rationality = meta.GetObsession(ObsessionType.Rationality);
-            var broken = meta.GetObsession(ObsessionType.Broken);
-            var bias = 1f + madness * 0.012f + broken * 0.008f - rationality * 0.012f;
-            refValue = Mathf.RoundToInt(refValue * Mathf.Clamp(bias, 0.7f, 1.55f));
+            var broken      = meta.GetObsession(ObsessionType.Broken);
+            var bias        = 1f + madness * 0.012f + broken * 0.008f - rationality * 0.012f;
+            refValue = Mathf.RoundToInt(refValue                                    * Mathf.Clamp(bias, 0.7f, 1.55f));
         }
 
         foreach (var stake in StakeLadder)
@@ -637,7 +640,7 @@ public class TableSceneInterface : BaseUI
         }
 
         if (weights.Count == 0)
-            return StakeLadder[UnityEngine.Random.Range(0, StakeLadder.Length)];
+            return StakeLadder[Random.Range(0, StakeLadder.Length)];
 
         return WeightedPickStake(weights);
     }
@@ -665,7 +668,7 @@ public class TableSceneInterface : BaseUI
 
     private static int RollPowerLevel(int stake, int playerChips, int powerFiveCount)
     {
-        var ratio = stake / (float)Mathf.Max(StakeLadder[0], playerChips);
+        var ratio   = stake / (float)Mathf.Max(StakeLadder[0], playerChips);
         var weights = new List<(int power, float weight)>();
 
         if (ratio <= 0.7f)
@@ -697,18 +700,18 @@ public class TableSceneInterface : BaseUI
         var meta = DataStream.I?.MetaProgress;
         if (meta != null && weights.Count > 0)
         {
-            var madness = meta.GetObsession(ObsessionType.Madness);
+            var madness     = meta.GetObsession(ObsessionType.Madness);
             var rationality = meta.GetObsession(ObsessionType.Rationality);
-            var deceit = meta.GetObsession(ObsessionType.Deceit);
-            var unyielding = meta.GetObsession(ObsessionType.Unyielding);
+            var deceit      = meta.GetObsession(ObsessionType.Deceit);
+            var unyielding  = meta.GetObsession(ObsessionType.Unyielding);
 
             for (var i = 0; i < weights.Count; i++)
             {
-                var item = weights[i];
-                var w = item.weight;
-                if (item.power >= 4) w *= 1f + madness * 0.015f + unyielding * 0.010f;
-                if (item.power <= 2) w *= 1f + rationality * 0.015f;
-                if (item.power is 3 or 4) w *= 1f + deceit * 0.010f;
+                var item                    = weights[i];
+                var w                       = item.weight;
+                if (item.power >= 4) w      *= 1f + madness     * 0.015f + unyielding * 0.010f;
+                if (item.power <= 2) w      *= 1f + rationality * 0.015f;
+                if (item.power is 3 or 4) w *= 1f + deceit      * 0.010f;
                 weights[i] = (item.power, Mathf.Clamp(w, 0.01f, 8f));
             }
         }
@@ -717,16 +720,18 @@ public class TableSceneInterface : BaseUI
         return WeightedPickPower(weights);
     }
 
-    private static CharacterData PickNpcForPower(List<CharacterData> allNpc, Dictionary<string, int> powerMap, int targetPower,
+    private static CharacterData PickNpcForPower(List<CharacterData> allNpc, Dictionary<string, int> powerMap,
+                                                 int                 targetPower,
                                                  HashSet<string>     usedNpc)
     {
         if (allNpc == null || allNpc.Count == 0) return null;
 
         var ordered = allNpc.OrderBy(npc => Mathf.Abs(GetNpcPower(powerMap, npc) - targetPower))
-                            .ThenBy(_ => UnityEngine.Random.value)
+                            .ThenBy(_ => Random.value)
                             .ToList();
 
-        var unused = ordered.FirstOrDefault(npc => string.IsNullOrWhiteSpace(npc.f_CID) || usedNpc.Contains(npc.f_CID) == false);
+        var unused =
+            ordered.FirstOrDefault(npc => string.IsNullOrWhiteSpace(npc.f_CID) || !usedNpc.Contains(npc.f_CID));
         return unused ?? ordered.FirstOrDefault();
     }
 
@@ -760,7 +765,7 @@ public class TableSceneInterface : BaseUI
         if (npc == null) return 3;
         if (npc.IsBoss()) return 5;
 
-        var text = $"{npc.f_Dis} {npc.f_PositiveEffect}".ToLowerInvariant();
+        var text  = $"{npc.f_Dis} {npc.f_PositiveEffect}".ToLowerInvariant();
         var score = 2;
 
         if (ContainsAny(text, "control", "combo", "exchange", "strategy", "strateg"))
@@ -817,9 +822,9 @@ public class TableSceneInterface : BaseUI
             total += Mathf.Max(0f, item.weight);
 
         if (total <= 0f)
-            return weighted[UnityEngine.Random.Range(0, weighted.Count)].value;
+            return weighted[Random.Range(0, weighted.Count)].value;
 
-        var roll = UnityEngine.Random.value * total;
+        var roll = Random.value * total;
         var acc  = 0f;
         foreach (var item in weighted)
         {
@@ -840,9 +845,9 @@ public class TableSceneInterface : BaseUI
             total += Mathf.Max(0f, item.weight);
 
         if (total <= 0f)
-            return weighted[UnityEngine.Random.Range(0, weighted.Count)].stake;
+            return weighted[Random.Range(0, weighted.Count)].stake;
 
-        var roll = UnityEngine.Random.value * total;
+        var roll = Random.value * total;
         var acc  = 0f;
         foreach (var item in weighted)
         {

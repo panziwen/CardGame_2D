@@ -5,10 +5,12 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using JetBrains.Annotations;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
 
 
 public static class CSharpExpand
@@ -146,7 +148,7 @@ public static class CSharpExpand
     public static void OnlyAdd<T>([NotNull] this List<T> original, T target)
     {
         // IList 拓展方法，属于IList的方法，直接调用即可，确保唯一性
-        if (original.Contains(target) == false) original.Add(target);
+        if (!original.Contains(target)) original.Add(target);
     }
 
     /// <summary>
@@ -349,7 +351,7 @@ public static class CSharpExpand
     /// <typeparam name="T"></typeparam>
     public static void AddExceptNull(this List<string> original, string target)
     {
-        original.Add(target, data => string.IsNullOrEmpty(target) == false);
+        original.Add(target, data => !string.IsNullOrEmpty(target));
     }
 
     /// <summary>
@@ -360,7 +362,7 @@ public static class CSharpExpand
     /// <typeparam name="T"></typeparam>
     public static void OnlyAddExceptNull(this List<string> original, string target)
     {
-        if (string.IsNullOrEmpty(target) == false) original.OnlyAdd(target);
+        if (!string.IsNullOrEmpty(target)) original.OnlyAdd(target);
     }
 
     public static bool StringDataEquals(this List<string> original, List<string> target)
@@ -435,7 +437,7 @@ public static class CSharpExpand
                 if (o.Equals(except))
                     findExcept = true;
 
-            if (findExcept == false) result.Add(o);
+            if (!findExcept) result.Add(o);
         }
 
         return result;
@@ -451,7 +453,7 @@ public static class CSharpExpand
     {
         var result = new List<T>();
         foreach (var o in original)
-            if (exceptCondition(o) == false)
+            if (!exceptCondition(o))
                 result.Add(o);
 
         return result;
@@ -512,7 +514,7 @@ public static class CSharpExpand
     /// <returns></returns>
     public static T GetLast<T>(this List<T> original) where T : class
     {
-        return GetFromLast(original, 0);
+        return original.GetFromLast(0);
     }
 
 
@@ -766,7 +768,7 @@ public static class CSharpExpand
         }
 
 #if UNITY_EDITOR
-        var useDeferredDestroy = UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode;
+        var useDeferredDestroy = EditorApplication.isPlayingOrWillChangePlaymode;
 #else
         var useDeferredDestroy = Application.isPlaying;
 #endif
@@ -814,7 +816,7 @@ public static class CSharpExpand
     {
         var list = new List<T>();
         for (var i = 0; i < original.childCount; i++)
-            if (list.Contains(original.GetChild(i).GetComponent<T>()) == false)
+            if (!list.Contains(original.GetChild(i).GetComponent<T>()))
                 list.Add(original.GetChild(i).GetComponent<T>());
 
         return list;
@@ -825,7 +827,7 @@ public static class CSharpExpand
         var temp = new List<Transform>();
         for (var i = 0; i < original.parent.childCount; i++)
         {
-            if (original.parent.GetChild(i).gameObject.activeSelf == false) continue;
+            if (!original.parent.GetChild(i).gameObject.activeSelf) continue;
 
             temp.Add(original.parent.GetChild(i));
         }
@@ -918,7 +920,7 @@ public static class CSharpExpand
     {
         var temp = "";
         for (var i = original.Length - 1; i >= 0; i--)
-            if ((original[i] >= 48 && original[i] <= 57) == false)
+            if (!(original[i] >= 48 && original[i] <= 57))
                 temp += original[i];
 
         return temp;
@@ -947,7 +949,7 @@ public static class CSharpExpand
                 continue;
             }
 
-            if (result.ContainsKey(group.Key) == false) result.Add(group.Key, new List<T>());
+            if (!result.ContainsKey(group.Key)) result.Add(group.Key, new List<T>());
 
             result[group.Key].Add(data);
         }
@@ -983,7 +985,7 @@ public static class CSharpExpand
         if (original == null || original.Count <= 1) return original;
         for (var i = original.Count - 1; i > 0; i--)
         {
-            var j = UnityEngine.Random.Range(0, i + 1);
+            var j = Random.Range(0, i + 1);
             (original[i], original[j]) = (original[j], original[i]);
         }
 
@@ -1013,7 +1015,7 @@ public static class CSharpExpand
     public static T GetRandomElement<T>(this List<T> original)
     {
         if (original.IsNullOrEmpty()) return default;
-        var randomValue = UnityEngine.Random.Range(0, original.Count);
+        var randomValue = Random.Range(0, original.Count);
         return original[randomValue];
     }
 
@@ -1221,12 +1223,12 @@ public static class CSharpExpand
     {
         var navMeshData = NavMesh.CalculateTriangulation();
 
-        var t = UnityEngine.Random.Range(0, navMeshData.indices.Length - 3);
+        var t = Random.Range(0, navMeshData.indices.Length - 3);
 
         // 利用插值取三个点构成的三角形内的随机点
         var point = Vector3.Lerp(navMeshData.vertices[navMeshData.indices[t]],
-                                 navMeshData.vertices[navMeshData.indices[t + 1]], UnityEngine.Random.value);
-        point = Vector3.Lerp(point, navMeshData.vertices[navMeshData.indices[t + 2]], UnityEngine.Random.value);
+                                 navMeshData.vertices[navMeshData.indices[t + 1]], Random.value);
+        point = Vector3.Lerp(point, navMeshData.vertices[navMeshData.indices[t + 2]], Random.value);
 
         return point;
     }
@@ -1263,10 +1265,8 @@ public static class CSharpExpand
         var min = -dis / 2;
         var max = dis  / 2;
         if (randomSeed == 0)
-        {
-            return new Vector3(UnityEngine.Random.Range(min.x, max.x), UnityEngine.Random.Range(min.y, max.y),
-                               UnityEngine.Random.Range(min.z, max.z));
-        }
+            return new Vector3(Random.Range(min.x, max.x), Random.Range(min.y, max.y),
+                               Random.Range(min.z, max.z));
 
         var seededRandom = new System.Random(randomSeed);
         return new Vector3(
@@ -1280,10 +1280,8 @@ public static class CSharpExpand
         var min = bounds.min;
         var max = bounds.max;
         if (randomSeed == 0)
-        {
-            return new Vector3(UnityEngine.Random.Range(min.x, max.x), UnityEngine.Random.Range(min.y, max.y),
-                               UnityEngine.Random.Range(min.z, max.z));
-        }
+            return new Vector3(Random.Range(min.x, max.x), Random.Range(min.y, max.y),
+                               Random.Range(min.z, max.z));
 
         var seededRandom = new System.Random(randomSeed);
         return new Vector3(
@@ -1409,7 +1407,7 @@ public static class CSharpExpand
                     continue;
                 }
 
-                if (_SceneTypeMap.ContainsKey(component.GetType()) == false)
+                if (!_SceneTypeMap.ContainsKey(component.GetType()))
                     _SceneTypeMap.Add(component.GetType(), new List<Component>());
 
                 _SceneTypeMap[component.GetType()].Add(component);
@@ -1421,7 +1419,7 @@ public static class CSharpExpand
 
     public static void AddSceneTypeMap(Type type, Component ins)
     {
-        if (_SceneTypeMap.ContainsKey(type) == false) _SceneTypeMap.Add(type, new List<Component>());
+        if (!_SceneTypeMap.ContainsKey(type)) _SceneTypeMap.Add(type, new List<Component>());
 
         _SceneTypeMap[type].Add(ins);
     }
@@ -1527,18 +1525,15 @@ public static class CSharpExpand
 
 public static class StringExpand
 {
-    public static Dictionary<string, LocalizationData> DictionaryKey = new Dictionary<string, LocalizationData>();
-    public static Dictionary<string, LocalizationData> DictionaryZh  = new Dictionary<string, LocalizationData>();
-    public static Dictionary<string, LocalizationData> DictionaryEn  = new Dictionary<string, LocalizationData>();
+    public static Dictionary<string, LocalizationData> DictionaryKey = new();
+    public static Dictionary<string, LocalizationData> DictionaryZh  = new();
+    public static Dictionary<string, LocalizationData> DictionaryEn  = new();
 
     public static string Trans(this string origin)
     {
-        if (string.IsNullOrEmpty(origin))
-        {
-            return origin;
-        }
+        if (string.IsNullOrEmpty(origin)) return origin;
 
-        var key   = DBTool.LocalizationDatas.Find(d => d.f_Key == origin);
+        var key = DBTool.LocalizationDatas.Find(d => d.f_Key == origin);
         if (key != null)
         {
             DictionaryKey.Add(origin, key);

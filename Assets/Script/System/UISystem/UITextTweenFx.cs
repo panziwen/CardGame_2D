@@ -19,8 +19,8 @@ public static class UITextTweenFx
         if (text == null) return;
         text.DOKill();
         var baseColor = text.color;
-        var sequence = DOTween.Sequence();
+        var sequence  = DOTween.Sequence();
         sequence.Append(text.DOColor(flashColor, duration * 0.5f));
-        sequence.Append(text.DOColor(baseColor, duration * 0.5f));
+        sequence.Append(text.DOColor(baseColor,  duration * 0.5f));
     }
 }

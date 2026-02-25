@@ -8,19 +8,19 @@ using UnityEngine;
 
 public class GameFlow : BaseSystem
 {
-    private CustomEvent ChangeGameState = new();
-    private GameOperation _gameOperation;
+    private readonly CustomEvent ChangeGameState = new();
 
     // 记录触发 SomeOneAllIn 时的原始阶段，用于决定接下来应该发哪些公共牌
-    private GameState _allInOriginState = GameState.NotStarted;
-    private int       _phaseStamp;
-    private int       _phaseCompletedStamp = -1;
-    private bool      _resumeDispatching;
-    private Coroutine _endRoundFailSafeCoroutine;
-    private int       _roundStartPlayerChips;
-    private int       _roundStartNpcChips;
-    private int       _roundSequence;
-    private bool      _hasRoundStartSnapshot;
+    private GameState     _allInOriginState = GameState.NotStarted;
+    private Coroutine     _endRoundFailSafeCoroutine;
+    private GameOperation _gameOperation;
+    private bool          _hasRoundStartSnapshot;
+    private int           _phaseCompletedStamp = -1;
+    private int           _phaseStamp;
+    private bool          _resumeDispatching;
+    private int           _roundSequence;
+    private int           _roundStartNpcChips;
+    private int           _roundStartPlayerChips;
 
     public void Init(GameOperation gameOperation)
     {
@@ -72,13 +72,9 @@ public class GameFlow : BaseSystem
                 break;
             case TurnPhaseExternal.Dice:
                 if (NeedsDiceSubPhase(DataStream.I.CurrentState))
-                {
                     GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Betting);
-                }
                 else
-                {
                     CompleteCurrentPhase("TurnEnd.Dice");
-                }
                 break;
             case TurnPhaseExternal.None:
             default:
@@ -106,9 +102,9 @@ public class GameFlow : BaseSystem
     private static bool IsTurnDrivenState(GameState state)
     {
         return state is GameState.PreFlopBetting
-            or GameState.FlopBetting
-            or GameState.TurnBetting
-            or GameState.RiverBetting;
+                        or GameState.FlopBetting
+                        or GameState.TurnBetting
+                        or GameState.RiverBetting;
     }
 
     private static bool HasAnyFolded()
@@ -116,7 +112,7 @@ public class GameFlow : BaseSystem
         var player = DataStream.I?.PlayerAtt;
         var npc    = DataStream.I?.NpcAtt;
         return (player != null && player.ActionType == ActionType.Fold) ||
-               (npc != null && npc.ActionType == ActionType.Fold);
+               (npc    != null && npc.ActionType    == ActionType.Fold);
     }
 
     private void ForceEndRoundByFold()
@@ -147,8 +143,8 @@ public class GameFlow : BaseSystem
     private void StartGame()
     {
         StopEndRoundFailSafe();
-        _phaseStamp          = 0;
-        _phaseCompletedStamp = -1;
+        _phaseStamp            = 0;
+        _phaseCompletedStamp   = -1;
         _roundStartPlayerChips = 0;
         _roundStartNpcChips    = 0;
         _roundSequence         = Mathf.Max(0, DataStream.I?.WorldProgress?.LastRoundIndex ?? 0);
@@ -162,14 +158,14 @@ public class GameFlow : BaseSystem
     private void ResumeGame()
     {
         StopEndRoundFailSafe();
-        _phaseStamp          = 0;
-        _phaseCompletedStamp = -1;
+        _phaseStamp            = 0;
+        _phaseCompletedStamp   = -1;
         _roundStartPlayerChips = 0;
         _roundStartNpcChips    = 0;
         _roundSequence         = Mathf.Max(0, DataStream.I?.WorldProgress?.LastRoundIndex ?? 0);
         _hasRoundStartSnapshot = false;
 
-        ConnectCharacter(resetTable: false);
+        ConnectCharacter(false);
         PrepareResumeAsNewRound();
         DataStream.I.CurrentState = GameState.NotStarted;
         DataStream.I.CurGameSaveData.SetSavedGameState(GameState.NotStarted);
@@ -188,15 +184,15 @@ public class GameFlow : BaseSystem
         if (game == null) return;
 
         game.PublicCard?.Clear();
-        game.MainPot = 0;
-        game.CurrentBet = 0;
-        game.LastBet = 0;
+        game.MainPot       = 0;
+        game.CurrentBet    = 0;
+        game.LastBet       = 0;
         game.LastRaiseSize = 0;
         game.SetSavedTurnPhase(TurnPhaseExternal.None);
         game.SetSavedTurnActorRole(SaveSystemClass.CurGameSaveData.TurnActorRoleNone);
 
         var playerSave = ds.PlayerSaveData;
-        var npcSave = ds.NpcSaveData;
+        var npcSave    = ds.NpcSaveData;
         if (playerSave != null)
         {
             playerSave.CardInHand?.Clear();
@@ -219,7 +215,7 @@ public class GameFlow : BaseSystem
 
     private void OnRestoreGameFromSave()
     {
-        if (DataStream.I == null || DataStream.I.IsResumingGame == false)
+        if (DataStream.I == null || !DataStream.I.IsResumingGame)
             return;
         if (_resumeDispatching) return;
         _resumeDispatching = true;
@@ -231,7 +227,7 @@ public class GameFlow : BaseSystem
         yield return null;
         _resumeDispatching = false;
 
-        if (DataStream.I == null || DataStream.I.IsResumingGame == false)
+        if (DataStream.I == null || !DataStream.I.IsResumingGame)
             yield break;
         GlobalEventCenter.BettingSystemNewGameInit.Invoke();
         DataStream.I.EndResumeFromSave();
@@ -308,9 +304,9 @@ public class GameFlow : BaseSystem
             GameState.Showdown       => to == GameState.EndRound,
             GameState.EndRound       => to == GameState.StartRound,
             GameState.SomeOneAllIn => to is GameState.DealFlop
-                                           or GameState.DealTurn
-                                           or GameState.DealRiver
-                                           or GameState.Showdown,
+                                            or GameState.DealTurn
+                                            or GameState.DealRiver
+                                            or GameState.Showdown,
             _ => false
         };
     }
@@ -319,7 +315,7 @@ public class GameFlow : BaseSystem
     {
         _phaseStamp++;
         DataStream.I.CurGameSaveData.SetSavedGameState(DataStream.I.CurrentState);
-        if (IsTurnDrivenState(DataStream.I.CurrentState) == false)
+        if (!IsTurnDrivenState(DataStream.I.CurrentState))
         {
             DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
             DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
@@ -360,14 +356,14 @@ public class GameFlow : BaseSystem
         if (RuleModifierManager.I != null && !DataStream.I.IsResumingGame)
         {
             // 获取当前Act与是否是Boss
-            int act = 1;
-            bool isBoss = false;
+            var act    = 1;
+            var isBoss = false;
             if (DataStream.I.WorldProgress != null)
             {
-                act = DataStream.I.WorldProgress.Chapter;
+                act    = DataStream.I.WorldProgress.Chapter;
                 isBoss = DataStream.I.WorldProgress.CurrentIsBoss;
             }
-            
+
             RuleModifierManager.I.GenerateRules(act, isBoss);
         }
 
@@ -393,12 +389,12 @@ public class GameFlow : BaseSystem
         }
 
         var hasPlayer = ds.PlayerAtt != null;
-        var hasNpc    = ds.NpcAtt != null;
+        var hasNpc    = ds.NpcAtt    != null;
         if (hasPlayer && hasNpc)
             return true;
 
         Debug.LogWarning(
-            $"[GameFlow] StartRound aborted: missing participant(s). playerReady={hasPlayer}, npcReady={hasNpc}");
+                         $"[GameFlow] StartRound aborted: missing participant(s). playerReady={hasPlayer}, npcReady={hasNpc}");
 
         if (!hasPlayer)
         {
@@ -494,7 +490,7 @@ public class GameFlow : BaseSystem
         CaptureRoundEndSnapshot();
         GlobalEventCenter.GameFlowEndRound.Invoke();
 
-        var shouldBackToWorld = DataStream.I != null && DataStream.I.CanContinueThisGame == false;
+        var shouldBackToWorld = DataStream.I != null && !DataStream.I.CanContinueThisGame;
         if (shouldBackToWorld)
         {
             HandleBattleFinishedAndProgress();
@@ -506,7 +502,7 @@ public class GameFlow : BaseSystem
             var chapterTerminalReached = progress != null && progress.ChapterTerminalReached;
             var jumpToStartOnTerminal = _gameOperation == null || _gameOperation.ReturnToStartOnChapterTerminal;
             var targetScene = chapterTerminalReached && jumpToStartOnTerminal ? AppScene.Start : AppScene.World;
-            SaveSystemSever.I?.Save(force: true);
+            SaveSystemSever.I?.Save(true);
             GlobalUIManager.SceneFlow.LoadScene(targetScene);
             return;
         }
@@ -535,18 +531,18 @@ public class GameFlow : BaseSystem
         var progress = DataStream.I.WorldProgress;
         var winner   = draw ? "Draw" : playerWin ? player.CharacterName : npc.CharacterName;
         Debug.Log(
-            $"[Progress] BattleEnd winner={winner}, chips={player.Chips}/{npc.Chips}, bossPoint={progress.BossPoint}/{progress.BossPointThreshold}, chapter={progress.Chapter}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, bossPause={progress.BossUnlockPauseMatches}");
+                  $"[Progress] BattleEnd winner={winner}, chips={player.Chips}/{npc.Chips}, bossPoint={progress.BossPoint}/{progress.BossPointThreshold}, chapter={progress.Chapter}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, bossPause={progress.BossUnlockPauseMatches}");
         if (progress.ChapterTerminalReached)
             Debug.Log($"[Progress] Chapter terminal reached at chapter {Mathf.Max(1, progress.ChapterTerminalAt)}.");
 
         if (SaveSystemSever.I != null)
-            SaveSystemSever.I.Save(force: true);
+            SaveSystemSever.I.Save(true);
     }
 
     private void EmitRoundSkillTiming(TriggerTiming timing)
     {
         EmitSkillTiming(DataStream.I.PlayerAtt, timing);
-        EmitSkillTiming(DataStream.I.NpcAtt, timing);
+        EmitSkillTiming(DataStream.I.NpcAtt,    timing);
     }
 
     private static void ResetRoundLinkageState()
@@ -558,9 +554,9 @@ public class GameFlow : BaseSystem
 
     private static void PrepareStreetLinkageState()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
-        var npc = ds?.NpcAtt;
+        var npc    = ds?.NpcAtt;
         player?.ResetLinkageForNewStreet();
         npc?.ResetLinkageForNewStreet();
         ValidateStreetLinkageReset(player);
@@ -573,7 +569,7 @@ public class GameFlow : BaseSystem
         if (actor == null) return;
 
         var momentumResetOk = actor.RoundMomentumGain == 0;
-        var tagsCleared = actor.LinkageTags == null || actor.LinkageTags.Count == 0;
+        var tagsCleared     = actor.LinkageTags == null || actor.LinkageTags.Count == 0;
         BattleAnalyticsSystem.I?.ReportStreetResetValidation(actor, momentumResetOk, tagsCleared);
 
         if (momentumResetOk && tagsCleared) return;
@@ -595,21 +591,22 @@ public class GameFlow : BaseSystem
         if (player == null || npc == null) return;
 
         var playerChips = Mathf.Max(0, player.Chips);
-        var npcChips = Mathf.Max(0, npc.Chips);
+        var npcChips    = Mathf.Max(0, npc.Chips);
         if (playerChips == npcChips) return;
 
         var leader = playerChips > npcChips ? player : npc;
-        var lagger = leader == player ? npc : player;
+        var lagger = leader      == player ? npc : player;
 
         var leaderChips = Mathf.Max(1, leader.Chips);
-        var gapRatio = (leaderChips - Mathf.Max(0, lagger.Chips)) / (float)leaderChips;
+        var gapRatio    = (leaderChips - Mathf.Max(0, lagger.Chips)) / (float)leaderChips;
         if (gapRatio <= 0.30f) return;
 
-        var ctx = SkillFlow.EmitSkillTiming(TriggerTiming.OnRoundStart, SkillSourceType.System, lagger?.Self, lagger?.Self?.Enemy);
+        var ctx = SkillFlow.EmitSkillTiming(TriggerTiming.OnRoundStart, SkillSourceType.System, lagger?.Self,
+                                            lagger?.Self?.Enemy);
         if (ctx != null)
         {
             if (!ctx.AddLinkageTag(LinkageTagType.Guard)) return;
-            ctx.LinkageTriggered = true;
+            ctx.LinkageTriggered   = true;
             ctx.ProducedLinkageTag = LinkageTagType.Guard;
         }
         else
@@ -623,7 +620,8 @@ public class GameFlow : BaseSystem
     private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)
     {
         if (characterAttribute?.Self == null) return;
-        SkillFlow.EmitSkillTiming(timing, SkillSourceType.System, characterAttribute.Self, characterAttribute.Self.Enemy);
+        SkillFlow.EmitSkillTiming(timing, SkillSourceType.System, characterAttribute.Self,
+                                  characterAttribute.Self.Enemy);
     }
 
     private void StartEndRoundFailSafe()
@@ -646,7 +644,7 @@ public class GameFlow : BaseSystem
         yield return new WaitForSeconds(1.2f);
         _endRoundFailSafeCoroutine = null;
 
-        if (DataStream.I == null) yield break;
+        if (DataStream.I              == null) yield break;
         if (DataStream.I.CurrentState != GameState.EndRound) yield break;
         if (!DataStream.I.CanContinueThisGame) yield break;
 
@@ -669,45 +667,45 @@ public class GameFlow : BaseSystem
     private void CaptureRoundStartSnapshot()
     {
         var player = DataStream.I?.PlayerAtt;
-        var npc = DataStream.I?.NpcAtt;
+        var npc    = DataStream.I?.NpcAtt;
         if (player == null || npc == null)
             return;
 
         _roundStartPlayerChips = player.Chips;
-        _roundStartNpcChips = npc.Chips;
-        _roundSequence = Mathf.Max(1, _roundSequence + 1);
+        _roundStartNpcChips    = npc.Chips;
+        _roundSequence         = Mathf.Max(1, _roundSequence + 1);
         _hasRoundStartSnapshot = true;
     }
 
     private void CaptureRoundEndSnapshot()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
-        var npc = ds?.NpcAtt;
-        var wp = ds?.WorldProgress;
+        var npc    = ds?.NpcAtt;
+        var wp     = ds?.WorldProgress;
         if (player == null || npc == null || wp == null)
             return;
 
         if (!_hasRoundStartSnapshot)
         {
             _roundStartPlayerChips = player.Chips;
-            _roundStartNpcChips = npc.Chips;
-            _roundSequence = Mathf.Max(_roundSequence, wp.LastRoundIndex);
+            _roundStartNpcChips    = npc.Chips;
+            _roundSequence         = Mathf.Max(_roundSequence, wp.LastRoundIndex);
         }
 
         var playerDelta = player.Chips - _roundStartPlayerChips;
-        var npcDelta = npc.Chips - _roundStartNpcChips;
+        var npcDelta    = npc.Chips    - _roundStartNpcChips;
 
         wp.LastRoundPlayerChipDelta = playerDelta;
-        wp.LastRoundNpcChipDelta = npcDelta;
-        wp.LastRoundIndex = Mathf.Max(1, _roundSequence);
+        wp.LastRoundNpcChipDelta    = npcDelta;
+        wp.LastRoundIndex           = Mathf.Max(1, _roundSequence);
 
         var draw = playerDelta == npcDelta;
-        wp.LastBattleDraw = draw;
+        wp.LastBattleDraw      = draw;
         wp.LastBattlePlayerWin = !draw && playerDelta > npcDelta;
-        wp.LastBattleWasBoss = wp.CurrentIsBoss;
-        wp.LastBattleStake = wp.CurrentStake;
-        wp.LastBattlePower = wp.CurrentPower;
+        wp.LastBattleWasBoss   = wp.CurrentIsBoss;
+        wp.LastBattleStake     = wp.CurrentStake;
+        wp.LastBattlePower     = wp.CurrentPower;
 
         _hasRoundStartSnapshot = false;
         SaveSystemSever.I?.MarkDirty();
@@ -719,57 +717,59 @@ public class GameFlow : BaseSystem
 
 public class BattleAnalyticsSystem : BaseSystem
 {
-    public static BattleAnalyticsSystem I { get; private set; }
-
-    private GameOperation _gameOperation;
-    private readonly Dictionary<TriggerTiming, int> _triggerCount = new();
-    private readonly Dictionary<TriggerTiming, int> _currentRoundTriggerCount = new();
+    private const    int TriggerTopCount = 8;
+    private const    int ActionTopCount = 8;
+    private const    int LongRoundTurnActionThreshold = 24;
     private readonly Dictionary<ActionType, int> _currentRoundActionCount = new();
-    private readonly Dictionary<string, int> _npcBetActionCount = new();
-    private readonly Dictionary<AILevel, int> _npcDiceTurnByLevel = new();
-    private readonly Dictionary<AILevel, int> _npcDiceUseByLevel = new();
-    private int  _sessionRoundCount;
-    private int  _playerRoundWinCount;
-    private int  _npcRoundWinCount;
-    private int  _drawRoundCount;
-    private int  _roundStartPlayerChips;
-    private int  _roundStartNpcChips;
-    private int  _currentRoundTurnActions;
-    private int  _currentRoundSkillTriggers;
-    private int  _currentRoundLinkageCount;
-    private int  _sumRoundTurnActions;
-    private int  _sumRoundSkillTriggers;
-    private int  _sumRoundLinkageCount;
-    private int  _sumRoundMainPot;
-    private int  _sessionLongRoundCount;
-    private int  _sessionBigJokerUseCount;
-    private int  _sessionBigJokerOverLimitRoundCount;
-    private int  _sessionStreetResetViolationCount;
-    private int  _currentRoundPlayerDelta;
-    private int  _currentRoundNpcDelta;
-    private int  _currentRoundBigJokerCount;
-    private int  _currentRoundStreetResetViolationCount;
-    private bool _autoContinueQueued;
-    private bool _currentRoundBigJokerOverLimitMarked;
-    private readonly Dictionary<string, int> _currentRoundLinkageSourceCount = new();
-    private readonly Dictionary<string, int> _sessionLinkageSourceCount = new();
-    private readonly Dictionary<string, int> _sessionFailureReasonCount = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string> _currentRoundLinkageNoteBySource = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _currentRoundFailureReasonCount = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<string> _lastRoundKeyLinkages = new();
-    private readonly List<string> _lastRoundRecapLines = new();
-    private readonly List<string> _lastRoundFailureReasons = new();
-    private string _roundMetricsCsvPath = string.Empty;
-    private string _sessionMetricsCsvPath = string.Empty;
-    private bool _csvReady;
 
-    private const int TriggerTopCount = 8;
-    private const int ActionTopCount  = 8;
-    private const int LongRoundTurnActionThreshold = 24;
+    private readonly Dictionary<string, string>
+        _currentRoundLinkageNoteBySource = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly Dictionary<string, int>        _currentRoundLinkageSourceCount = new();
+    private readonly Dictionary<TriggerTiming, int> _currentRoundTriggerCount = new();
+    private readonly List<string>                   _lastRoundFailureReasons = new();
+    private readonly List<string>                   _lastRoundKeyLinkages = new();
+    private readonly List<string>                   _lastRoundRecapLines = new();
+    private readonly Dictionary<string, int>        _npcBetActionCount = new();
+    private readonly Dictionary<AILevel, int>       _npcDiceTurnByLevel = new();
+    private readonly Dictionary<AILevel, int>       _npcDiceUseByLevel = new();
+    private readonly Dictionary<string, int>        _sessionFailureReasonCount = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int>        _sessionLinkageSourceCount = new();
+    private readonly Dictionary<TriggerTiming, int> _triggerCount = new();
+    private          bool                           _autoContinueQueued;
+    private          bool                           _csvReady;
+    private          int                            _currentRoundBigJokerCount;
+    private          bool                           _currentRoundBigJokerOverLimitMarked;
+    private          int                            _currentRoundLinkageCount;
+    private          int                            _currentRoundNpcDelta;
+    private          int                            _currentRoundPlayerDelta;
+    private          int                            _currentRoundSkillTriggers;
+    private          int                            _currentRoundStreetResetViolationCount;
+    private          int                            _currentRoundTurnActions;
+    private          int                            _drawRoundCount;
+
+    private       GameOperation         _gameOperation;
+    private       int                   _npcRoundWinCount;
+    private       int                   _playerRoundWinCount;
+    private       string                _roundMetricsCsvPath = string.Empty;
+    private       int                   _roundStartNpcChips;
+    private       int                   _roundStartPlayerChips;
+    private       int                   _sessionBigJokerOverLimitRoundCount;
+    private       int                   _sessionBigJokerUseCount;
+    private       int                   _sessionLongRoundCount;
+    private       string                _sessionMetricsCsvPath = string.Empty;
+    private       int                   _sessionRoundCount;
+    private       int                   _sessionStreetResetViolationCount;
+    private       int                   _sumRoundLinkageCount;
+    private       int                   _sumRoundMainPot;
+    private       int                   _sumRoundSkillTriggers;
+    private       int                   _sumRoundTurnActions;
+    public static BattleAnalyticsSystem I { get; private set; }
 
     public void Init(GameOperation gameOperation)
     {
-        I = this;
+        I              = this;
         _gameOperation = gameOperation;
         ConfigureCsvExport();
         EventListener();
@@ -781,7 +781,7 @@ public class BattleAnalyticsSystem : BaseSystem
             return Array.Empty<string>();
 
         var count = Mathf.Min(take, _lastRoundKeyLinkages.Count);
-        var copy = new string[count];
+        var copy  = new string[count];
         for (var i = 0; i < count; i++)
             copy[i] = _lastRoundKeyLinkages[i];
         return copy;
@@ -793,7 +793,7 @@ public class BattleAnalyticsSystem : BaseSystem
             return Array.Empty<string>();
 
         var count = Mathf.Min(take, _lastRoundRecapLines.Count);
-        var copy = new string[count];
+        var copy  = new string[count];
         for (var i = 0; i < count; i++)
             copy[i] = _lastRoundRecapLines[i];
         return copy;
@@ -805,7 +805,7 @@ public class BattleAnalyticsSystem : BaseSystem
             return Array.Empty<string>();
 
         var count = Mathf.Min(take, _lastRoundFailureReasons.Count);
-        var copy = new string[count];
+        var copy  = new string[count];
         for (var i = 0; i < count; i++)
             copy[i] = _lastRoundFailureReasons[i];
         return copy;
@@ -849,19 +849,20 @@ public class BattleAnalyticsSystem : BaseSystem
         _currentRoundSkillTriggers++;
         IncrementCounter(_currentRoundTriggerCount, context.Timing);
 
-        if (context.Timing == TriggerTiming.OnRoundStart && context.SourceCharacter != null && context.SourceCharacter.IsPlayer)
+        if (context.Timing == TriggerTiming.OnRoundStart && context.SourceCharacter != null &&
+            context.SourceCharacter.IsPlayer)
         {
             _sessionRoundCount++;
-            _roundStartPlayerChips = DataStream.I?.PlayerAtt?.Chips ?? 0;
-            _roundStartNpcChips    = DataStream.I?.NpcAtt?.Chips ?? 0;
-            _currentRoundTurnActions   = 0;
-            _currentRoundSkillTriggers = 1;
-            _currentRoundLinkageCount  = 0;
-            _currentRoundPlayerDelta   = 0;
-            _currentRoundNpcDelta      = 0;
-            _currentRoundBigJokerCount = 0;
+            _roundStartPlayerChips                 = DataStream.I?.PlayerAtt?.Chips ?? 0;
+            _roundStartNpcChips                    = DataStream.I?.NpcAtt?.Chips    ?? 0;
+            _currentRoundTurnActions               = 0;
+            _currentRoundSkillTriggers             = 1;
+            _currentRoundLinkageCount              = 0;
+            _currentRoundPlayerDelta               = 0;
+            _currentRoundNpcDelta                  = 0;
+            _currentRoundBigJokerCount             = 0;
             _currentRoundStreetResetViolationCount = 0;
-            _currentRoundBigJokerOverLimitMarked = false;
+            _currentRoundBigJokerOverLimitMarked   = false;
             _currentRoundTriggerCount.Clear();
             _currentRoundActionCount.Clear();
             _currentRoundLinkageSourceCount.Clear();
@@ -877,7 +878,7 @@ public class BattleAnalyticsSystem : BaseSystem
     {
         if (context == null) return;
 
-        var linkageObserved = context.LinkageTriggered ||
+        var linkageObserved = context.LinkageTriggered                          ||
                               context.ProducedLinkageTag != LinkageTagType.None ||
                               context.ConsumedLinkageTag != LinkageTagType.None;
         if (!linkageObserved)
@@ -892,7 +893,7 @@ public class BattleAnalyticsSystem : BaseSystem
         var source = BuildLinkageSourceKey(context);
         if (string.IsNullOrWhiteSpace(source)) return;
         IncrementCounter(_currentRoundLinkageSourceCount, source);
-        IncrementCounter(_sessionLinkageSourceCount, source);
+        IncrementCounter(_sessionLinkageSourceCount,      source);
         if (!_currentRoundLinkageNoteBySource.ContainsKey(source))
         {
             var note = NormalizeRecapNote(context.LinkageNote);
@@ -931,13 +932,8 @@ public class BattleAnalyticsSystem : BaseSystem
 
         var phase = DataStream.I?.CurrentTurnPhase ?? TurnPhaseExternal.None;
         if (phase == TurnPhaseExternal.Betting)
-        {
             IncrementCounter(_npcBetActionCount, $"{actor.Self.AILevel}:{actor.ActionType}");
-        }
-        else if (phase == TurnPhaseExternal.Dice)
-        {
-            IncrementCounter(_npcDiceTurnByLevel, actor.Self.AILevel);
-        }
+        else if (phase == TurnPhaseExternal.Dice) IncrementCounter(_npcDiceTurnByLevel, actor.Self.AILevel);
     }
 
     private void OnTableGetUsedDice(List<DiceAttribute> diceList)
@@ -947,7 +943,7 @@ public class BattleAnalyticsSystem : BaseSystem
         foreach (var dice in diceList)
         {
             var owner = dice?.Owner;
-            if (owner == null || owner.IsNpc == false) continue;
+            if (owner == null || !owner.IsNpc) continue;
             IncrementCounter(_npcDiceUseByLevel, owner.AILevel);
         }
     }
@@ -963,10 +959,10 @@ public class BattleAnalyticsSystem : BaseSystem
 
     private void TrackBigJokerUsage(SkillTriggerContext context)
     {
-        if (context == null) return;
+        if (context            == null) return;
         if (context.SourceType != SkillSourceType.Joker) return;
-        if (context.JokerKind != JokerKind.Big) return;
-        if (context.Timing != TriggerTiming.OnJokerCardPlayed) return;
+        if (context.JokerKind  != JokerKind.Big) return;
+        if (context.Timing     != TriggerTiming.OnJokerCardPlayed) return;
 
         _currentRoundBigJokerCount++;
         _sessionBigJokerUseCount++;
@@ -976,7 +972,7 @@ public class BattleAnalyticsSystem : BaseSystem
         _currentRoundBigJokerOverLimitMarked = true;
         _sessionBigJokerOverLimitRoundCount++;
         Debug.LogWarning(
-            $"[RoundMetrics] Big joker over-limit detected: count={_currentRoundBigJokerCount}, round={_sessionRoundCount}");
+                         $"[RoundMetrics] Big joker over-limit detected: count={_currentRoundBigJokerCount}, round={_sessionRoundCount}");
     }
 
     private static void IncrementCounter<T>(Dictionary<T, int> map, T key)
@@ -1022,8 +1018,8 @@ public class BattleAnalyticsSystem : BaseSystem
 
     private void ConfigureCsvExport()
     {
-        _csvReady = false;
-        _roundMetricsCsvPath = string.Empty;
+        _csvReady              = false;
+        _roundMetricsCsvPath   = string.Empty;
         _sessionMetricsCsvPath = string.Empty;
 
         var op = _gameOperation;
@@ -1039,22 +1035,22 @@ public class BattleAnalyticsSystem : BaseSystem
 
         var folder = Path.Combine(Application.persistentDataPath, dirName);
         Directory.CreateDirectory(folder);
-        _roundMetricsCsvPath = Path.Combine(folder, $"{prefix}_round.csv");
+        _roundMetricsCsvPath   = Path.Combine(folder, $"{prefix}_round.csv");
         _sessionMetricsCsvPath = Path.Combine(folder, $"{prefix}_session.csv");
-        _csvReady = true;
+        _csvReady              = true;
     }
 
     private void ExportRoundMetricsCsv()
     {
         if (!_csvReady) return;
 
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
-        var npc = ds?.NpcAtt;
-        var wp = ds?.WorldProgress;
+        var npc    = ds?.NpcAtt;
+        var wp     = ds?.WorldProgress;
 
         var winner = "draw";
-        if (_currentRoundPlayerDelta > _currentRoundNpcDelta) winner = "player";
+        if (_currentRoundPlayerDelta   > _currentRoundNpcDelta) winner    = "player";
         else if (_currentRoundNpcDelta > _currentRoundPlayerDelta) winner = "npc";
 
         var isLongRound = _currentRoundTurnActions > LongRoundTurnActionThreshold ? 1 : 0;
@@ -1065,13 +1061,13 @@ public class BattleAnalyticsSystem : BaseSystem
                                Csv(DateTime.Now.ToString("O")),
                                _sessionRoundCount.ToString(),
                                Csv(winner),
-                               Mathf.Max(1, wp?.Chapter ?? 1).ToString(),
+                               Mathf.Max(1, wp?.Chapter      ?? 1).ToString(),
                                Mathf.Max(0, wp?.CurrentStake ?? 0).ToString(),
-                               Mathf.Clamp(wp?.CurrentPower ?? 1, 1, 5).ToString(),
-                               (wp != null && wp.CurrentIsBoss ? "1" : "0"),
+                               Mathf.Clamp(wp?.CurrentPower  ?? 1, 1, 5).ToString(),
+                               wp != null && wp.CurrentIsBoss ? "1" : "0",
                                Csv(wp?.CurrentAiLevel.ToString() ?? string.Empty),
-                               Mathf.Max(0, player?.Chips ?? 0).ToString(),
-                               Mathf.Max(0, npc?.Chips ?? 0).ToString(),
+                               Mathf.Max(0, player?.Chips        ?? 0).ToString(),
+                               Mathf.Max(0, npc?.Chips           ?? 0).ToString(),
                                _currentRoundPlayerDelta.ToString(),
                                _currentRoundNpcDelta.ToString(),
                                Mathf.Max(0, ds?.CurGameSaveData?.MainPot ?? 0).ToString(),
@@ -1084,21 +1080,21 @@ public class BattleAnalyticsSystem : BaseSystem
                                Csv(BuildTopCounterSummary(_currentRoundLinkageSourceCount, 3)),
                                Csv(BuildTopCounterSummary(_currentRoundFailureReasonCount, 2)));
 
-        AppendCsvLine(_roundMetricsCsvPath, header, line, append: _gameOperation?.MetricsCsvAppend ?? true);
+        AppendCsvLine(_roundMetricsCsvPath, header, line, _gameOperation?.MetricsCsvAppend ?? true);
     }
 
     private void ExportSessionMetricsCsv(string reason)
     {
         if (!_csvReady) return;
 
-        var rounds = Mathf.Max(1, _sessionRoundCount);
-        var playerWinRate = _playerRoundWinCount * 100f / rounds;
-        var npcWinRate = _npcRoundWinCount * 100f / rounds;
-        var drawRate = _drawRoundCount * 100f / rounds;
-        var avgActions = _sumRoundTurnActions / (float)rounds;
-        var avgTriggers = _sumRoundSkillTriggers / (float)rounds;
-        var avgLinkage = _sumRoundLinkageCount / (float)rounds;
-        var avgPot = _sumRoundMainPot / (float)rounds;
+        var rounds        = Mathf.Max(1, _sessionRoundCount);
+        var playerWinRate = _playerRoundWinCount * 100f   / rounds;
+        var npcWinRate    = _npcRoundWinCount    * 100f   / rounds;
+        var drawRate      = _drawRoundCount      * 100f   / rounds;
+        var avgActions    = _sumRoundTurnActions          / (float)rounds;
+        var avgTriggers   = _sumRoundSkillTriggers        / (float)rounds;
+        var avgLinkage    = _sumRoundLinkageCount         / (float)rounds;
+        var avgPot        = _sumRoundMainPot              / (float)rounds;
         var longRoundRate = _sessionLongRoundCount * 100f / rounds;
 
         var mp = DataStream.I?.MetaProgress;
@@ -1126,19 +1122,20 @@ public class BattleAnalyticsSystem : BaseSystem
                                Csv(BuildTopCounterSummary(_sessionLinkageSourceCount, 6)),
                                Csv(BuildTopCounterSummary(_sessionFailureReasonCount, 6)),
                                Mathf.Max(0, mp?.TotalTableSelected ?? 0).ToString(),
-                               Mathf.Max(0, mp?.TotalTableSettled ?? 0).ToString(),
-                               Mathf.Max(0, mp?.TotalTableWin ?? 0).ToString(),
-                               Mathf.Max(0, mp?.TotalTableLose ?? 0).ToString(),
-                               Mathf.Max(0, mp?.TotalTableDraw ?? 0).ToString());
+                               Mathf.Max(0, mp?.TotalTableSettled  ?? 0).ToString(),
+                               Mathf.Max(0, mp?.TotalTableWin      ?? 0).ToString(),
+                               Mathf.Max(0, mp?.TotalTableLose     ?? 0).ToString(),
+                               Mathf.Max(0, mp?.TotalTableDraw     ?? 0).ToString());
 
-        AppendCsvLine(_sessionMetricsCsvPath, header, line, append: _gameOperation?.MetricsCsvAppend ?? true);
+        AppendCsvLine(_sessionMetricsCsvPath, header, line, _gameOperation?.MetricsCsvAppend ?? true);
     }
 
     private static string Csv(string value)
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;
         var escaped = value.Replace("\"", "\"\"");
-        var hasSpecial = escaped.Contains(",") || escaped.Contains("\"") || escaped.Contains("\n") || escaped.Contains("\r");
+        var hasSpecial = escaped.Contains(",") || escaped.Contains("\"") || escaped.Contains("\n") ||
+                         escaped.Contains("\r");
         return hasSpecial ? $"\"{escaped}\"" : escaped;
     }
 
@@ -1225,7 +1222,7 @@ public class BattleAnalyticsSystem : BaseSystem
             return "Unknown";
 
         return raw.Replace("MagicCard", "Magic")
-                  .Replace("DiceSkill", "Dice")
+                  .Replace("DiceSkill",        "Dice")
                   .Replace("CharacterAbility", "Character");
     }
 
@@ -1233,11 +1230,11 @@ public class BattleAnalyticsSystem : BaseSystem
     {
         return tag switch
         {
-            LinkageTagType.Insight => "INS",
+            LinkageTagType.Insight  => "INS",
             LinkageTagType.Pressure => "PRS",
-            LinkageTagType.Chaos => "CHS",
-            LinkageTagType.Guard => "GRD",
-            _ => "UNK"
+            LinkageTagType.Chaos    => "CHS",
+            LinkageTagType.Guard    => "GRD",
+            _                       => "UNK"
         };
     }
 
@@ -1268,11 +1265,11 @@ public class BattleAnalyticsSystem : BaseSystem
             (note.IndexOf("miss", StringComparison.OrdinalIgnoreCase) >= 0 ||
              note.IndexOf("need", StringComparison.OrdinalIgnoreCase) >= 0 ||
              note.IndexOf("fail", StringComparison.OrdinalIgnoreCase) >= 0 ||
-             note.IndexOf("不足", StringComparison.OrdinalIgnoreCase) >= 0))
+             note.IndexOf("不足",   StringComparison.OrdinalIgnoreCase) >= 0))
             return $"{context.SourceType}:{note}";
 
-        if (context.SourceType == SkillSourceType.MagicCard &&
-            context.ConsumedLinkageTag == LinkageTagType.None &&
+        if (context.SourceType         == SkillSourceType.MagicCard &&
+            context.ConsumedLinkageTag == LinkageTagType.None       &&
             context.ProducedLinkageTag == LinkageTagType.None)
             return "MagicCard:no matching linkage tag.";
 
@@ -1300,7 +1297,7 @@ public class BattleAnalyticsSystem : BaseSystem
         if (player == null || npc == null) return;
 
         var playerDelta = player.Chips - _roundStartPlayerChips;
-        var npcDelta    = npc.Chips - _roundStartNpcChips;
+        var npcDelta    = npc.Chips    - _roundStartNpcChips;
         _currentRoundPlayerDelta = playerDelta;
         _currentRoundNpcDelta    = npcDelta;
 
@@ -1314,10 +1311,10 @@ public class BattleAnalyticsSystem : BaseSystem
 
     private string BuildRoundSummary()
     {
-        var player = DataStream.I?.PlayerAtt;
-        var npc    = DataStream.I?.NpcAtt;
+        var player      = DataStream.I?.PlayerAtt;
+        var npc         = DataStream.I?.NpcAtt;
         var playerChips = player?.Chips ?? 0;
-        var npcChips    = npc?.Chips ?? 0;
+        var npcChips    = npc?.Chips    ?? 0;
         var pot         = Mathf.Max(0, DataStream.I?.CurGameSaveData?.MainPot ?? 0);
 
         var sb = new StringBuilder();
@@ -1350,7 +1347,7 @@ public class BattleAnalyticsSystem : BaseSystem
         if (!IsCurrentRoundLong()) return;
         _sessionLongRoundCount++;
         Debug.LogWarning(
-            $"[RoundMetrics] Long round risk detected: turnActions={_currentRoundTurnActions}, threshold={LongRoundTurnActionThreshold}");
+                         $"[RoundMetrics] Long round risk detected: turnActions={_currentRoundTurnActions}, threshold={LongRoundTurnActionThreshold}");
     }
 
     private string BuildRoundImpactSummary()
@@ -1431,14 +1428,14 @@ public class BattleAnalyticsSystem : BaseSystem
 
     private string BuildSessionSummary()
     {
-        var rounds = Mathf.Max(1, _sessionRoundCount);
-        var playerWinRate = _playerRoundWinCount * 100f / rounds;
-        var npcWinRate    = _npcRoundWinCount * 100f / rounds;
-        var drawRate      = _drawRoundCount * 100f / rounds;
-        var avgActions    = _sumRoundTurnActions   / (float)rounds;
-        var avgTriggers   = _sumRoundSkillTriggers / (float)rounds;
-        var avgLinkage    = _sumRoundLinkageCount  / (float)rounds;
-        var avgPot        = _sumRoundMainPot       / (float)rounds;
+        var rounds        = Mathf.Max(1, _sessionRoundCount);
+        var playerWinRate = _playerRoundWinCount * 100f   / rounds;
+        var npcWinRate    = _npcRoundWinCount    * 100f   / rounds;
+        var drawRate      = _drawRoundCount      * 100f   / rounds;
+        var avgActions    = _sumRoundTurnActions          / (float)rounds;
+        var avgTriggers   = _sumRoundSkillTriggers        / (float)rounds;
+        var avgLinkage    = _sumRoundLinkageCount         / (float)rounds;
+        var avgPot        = _sumRoundMainPot              / (float)rounds;
         var longRoundRate = _sessionLongRoundCount * 100f / rounds;
 
         var sb = new StringBuilder();
@@ -1491,7 +1488,8 @@ public class BattleAnalyticsSystem : BaseSystem
 
                 var rate = turns > 0 ? used * 100f / turns : 0f;
                 if (!first) sb.Append("|");
-                sb.Append(level).Append(":").Append(used).Append("/").Append(turns).Append("(").Append(rate.ToString("F1")).Append("%)");
+                sb.Append(level).Append(":").Append(used).Append("/").Append(turns).Append("(")
+                  .Append(rate.ToString("F1")).Append("%)");
                 first = false;
             }
         }

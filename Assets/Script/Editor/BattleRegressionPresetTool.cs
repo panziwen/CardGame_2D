@@ -8,13 +8,22 @@ public static class BattleRegressionPresetTool
     private const string GameOperationAssetPath = "Assets/Resources/DataSet/GameOperation.asset";
 
     [MenuItem("Tools/CardGame/Regression/Prepare 100 Rounds")]
-    public static void Prepare100() => ApplyPreset(100);
+    public static void Prepare100()
+    {
+        ApplyPreset(100);
+    }
 
     [MenuItem("Tools/CardGame/Regression/Prepare 300 Rounds")]
-    public static void Prepare300() => ApplyPreset(300);
+    public static void Prepare300()
+    {
+        ApplyPreset(300);
+    }
 
     [MenuItem("Tools/CardGame/Regression/Prepare 1000 Rounds")]
-    public static void Prepare1000() => ApplyPreset(1000);
+    public static void Prepare1000()
+    {
+        ApplyPreset(1000);
+    }
 
     [MenuItem("Tools/CardGame/Regression/Disable Auto Regression")]
     public static void DisableRegression()
@@ -47,7 +56,7 @@ public static class BattleRegressionPresetTool
         EditorUtility.SetDirty(op);
         AssetDatabase.SaveAssets();
         Debug.Log(
-            $"[RegressionPreset] Prepared {rounds} rounds. Start PlayMode to run. CSV prefix={op.MetricsCsvFilePrefix}{(reuseExistingPrefix ? " (resume append)" : string.Empty)}");
+                  $"[RegressionPreset] Prepared {rounds} rounds. Start PlayMode to run. CSV prefix={op.MetricsCsvFilePrefix}{(reuseExistingPrefix ? " (resume append)" : string.Empty)}");
     }
 
     private static GameOperation LoadGameOperation()

@@ -12,25 +12,25 @@ public enum SkillSourceType
 
 public class SkillTriggerContext
 {
-    public TriggerTiming   Timing          { get; set; } = TriggerTiming.None;
-    public SkillSourceType SourceType      { get; set; } = SkillSourceType.None;
-    public Character       SourceCharacter { get; set; }
-    public Character       TargetCharacter { get; set; }
-    public CardCell        SourceCard      { get; set; }
-    public PokerData       BurnedCard      { get; set; }
-    public DiceSkill       DiceSkill       { get; set; }
-    public JokerKind       JokerKind       { get; set; } = JokerKind.None;
-    public ActionType      BettingAction   { get; set; } = ActionType.None;
-    public GameState       GameState       { get; set; } = GameState.NotStarted;
-    public bool            LinkageTriggered { get; set; }
+    public TriggerTiming   Timing             { get; set; } = TriggerTiming.None;
+    public SkillSourceType SourceType         { get; set; } = SkillSourceType.None;
+    public Character       SourceCharacter    { get; set; }
+    public Character       TargetCharacter    { get; set; }
+    public CardCell        SourceCard         { get; set; }
+    public PokerData       BurnedCard         { get; set; }
+    public DiceSkill       DiceSkill          { get; set; }
+    public JokerKind       JokerKind          { get; set; } = JokerKind.None;
+    public ActionType      BettingAction      { get; set; } = ActionType.None;
+    public GameState       GameState          { get; set; } = GameState.NotStarted;
+    public bool            LinkageTriggered   { get; set; }
     public LinkageTagType  ProducedLinkageTag { get; set; } = LinkageTagType.None;
     public LinkageTagType  ConsumedLinkageTag { get; set; } = LinkageTagType.None;
-    public int             MomentumDelta { get; set; }
-    public string          LinkageNote { get; set; } = string.Empty;
+    public int             MomentumDelta      { get; set; }
+    public string          LinkageNote        { get; set; } = string.Empty;
 
     private CharacterAttribute ResolveLinkageOwner(Character preferred = null)
     {
-        if (preferred?.Attribute != null) return preferred.Attribute;
+        if (preferred?.Attribute       != null) return preferred.Attribute;
         if (SourceCharacter?.Attribute != null) return SourceCharacter.Attribute;
         return TargetCharacter?.Attribute;
     }
@@ -60,9 +60,10 @@ public class SkillTriggerContext
         var ok = owner.TryConsumeLinkageTag(tag);
         if (ok)
         {
-            LinkageTriggered = true;
+            LinkageTriggered   = true;
             ConsumedLinkageTag = tag;
         }
+
         return ok;
     }
 
@@ -71,9 +72,10 @@ public class SkillTriggerContext
         var ok = ResolveLinkageOwner(preferred)?.TryGainMomentum(amount, reason, ignoreRoundCap) ?? false;
         if (ok)
         {
-            LinkageTriggered = true;
-            MomentumDelta += amount;
+            LinkageTriggered =  true;
+            MomentumDelta    += amount;
         }
+
         return ok;
     }
 
@@ -82,14 +84,15 @@ public class SkillTriggerContext
         var ok = ResolveLinkageOwner(preferred)?.TrySpendMomentum(amount, reason) ?? false;
         if (ok)
         {
-            LinkageTriggered = true;
-            MomentumDelta -= amount;
+            LinkageTriggered =  true;
+            MomentumDelta    -= amount;
         }
+
         return ok;
     }
 
     public static SkillTriggerContext Create(TriggerTiming timing, SkillSourceType sourceType = SkillSourceType.None,
-                                             Character sourceCharacter = null)
+                                             Character     sourceCharacter = null)
     {
         var gameState = DataStream.I != null ? DataStream.I.CurrentState : GameState.NotStarted;
         return new SkillTriggerContext
@@ -105,21 +108,21 @@ public class SkillTriggerContext
     {
         return new SkillTriggerContext
         {
-            Timing          = Timing,
-            SourceType      = SourceType,
-            SourceCharacter = SourceCharacter,
-            TargetCharacter = TargetCharacter,
-            SourceCard      = SourceCard,
-            BurnedCard      = BurnedCard,
-            DiceSkill       = DiceSkill,
-            JokerKind       = JokerKind,
-            BettingAction   = BettingAction,
-            GameState       = GameState,
-            LinkageTriggered = LinkageTriggered,
+            Timing             = Timing,
+            SourceType         = SourceType,
+            SourceCharacter    = SourceCharacter,
+            TargetCharacter    = TargetCharacter,
+            SourceCard         = SourceCard,
+            BurnedCard         = BurnedCard,
+            DiceSkill          = DiceSkill,
+            JokerKind          = JokerKind,
+            BettingAction      = BettingAction,
+            GameState          = GameState,
+            LinkageTriggered   = LinkageTriggered,
             ProducedLinkageTag = ProducedLinkageTag,
             ConsumedLinkageTag = ConsumedLinkageTag,
-            MomentumDelta = MomentumDelta,
-            LinkageNote = LinkageNote
+            MomentumDelta      = MomentumDelta,
+            LinkageNote        = LinkageNote
         };
     }
 }
@@ -129,15 +132,15 @@ public static class SkillFlow
     private static EventCenter GlobalEventCenter => DataStream.I?.EventCenter;
 
     public static SkillTriggerContext EmitSkillTiming(
-        TriggerTiming timing,
-        SkillSourceType sourceType = SkillSourceType.None,
-        Character sourceCharacter = null,
-        Character targetCharacter = null,
-        CardCell sourceCard = null,
-        DiceSkill diceSkill = null,
-        JokerKind jokerKind = JokerKind.None,
-        ActionType bettingAction = ActionType.None,
-        PokerData burnedCard = null)
+        TriggerTiming   timing,
+        SkillSourceType sourceType      = SkillSourceType.None,
+        Character       sourceCharacter = null,
+        Character       targetCharacter = null,
+        CardCell        sourceCard      = null,
+        DiceSkill       diceSkill       = null,
+        JokerKind       jokerKind       = JokerKind.None,
+        ActionType      bettingAction   = ActionType.None,
+        PokerData       burnedCard      = null)
     {
         var eventCenter = GlobalEventCenter;
         if (eventCenter == null) return null;
@@ -156,7 +159,7 @@ public static class SkillFlow
         return context;
     }
 
-    public static void EmitCardPlayStart(CardType cardType, Character sourceCharacter, CardCell sourceCard = null,
+    public static void EmitCardPlayStart(CardType  cardType, Character sourceCharacter, CardCell sourceCard = null,
                                          Character targetCharacter = null, JokerKind jokerKind = JokerKind.None)
     {
         var eventCenter = GlobalEventCenter;
@@ -165,10 +168,10 @@ public static class SkillFlow
         eventCenter.OnAnyCardPlayed.Invoke();
         EmitSkillTiming(TriggerTiming.OnCardPlayed, SkillSourceType.Card, sourceCharacter, targetCharacter, sourceCard,
                         jokerKind: jokerKind);
-        InvokeCardLifecycleEvent(cardType, isEnd: false);
+        InvokeCardLifecycleEvent(cardType, false);
     }
 
-    public static void EmitCardPlayEnd(CardType cardType, Character sourceCharacter, CardCell sourceCard = null,
+    public static void EmitCardPlayEnd(CardType  cardType, Character sourceCharacter, CardCell sourceCard = null,
                                        Character targetCharacter = null, JokerKind jokerKind = JokerKind.None)
     {
         var eventCenter = GlobalEventCenter;
@@ -184,17 +187,16 @@ public static class SkillFlow
         };
 
         if (endTiming != TriggerTiming.None)
-        {
             EmitSkillTiming(endTiming, ResolveCardSourceType(cardType), sourceCharacter, targetCharacter, sourceCard,
                             jokerKind: jokerKind);
-        }
 
-        InvokeCardLifecycleEvent(cardType, isEnd: true);
+        InvokeCardLifecycleEvent(cardType, true);
     }
 
-    public static SkillTriggerContext EmitCardSpecificTiming(CardType cardType, Character sourceCharacter,
-                                                             CardCell sourceCard = null, Character targetCharacter = null,
-                                                             JokerKind jokerKind = JokerKind.None)
+    public static SkillTriggerContext EmitCardSpecificTiming(CardType  cardType, Character sourceCharacter,
+                                                             CardCell  sourceCard      = null,
+                                                             Character targetCharacter = null,
+                                                             JokerKind jokerKind       = JokerKind.None)
     {
         var timing = cardType switch
         {

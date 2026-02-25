@@ -1,141 +1,52 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class DataStream : CustomSingleton<DataStream>
 {
-    public GameState          CurrentState = GameState.NotStarted;
-    public EventCenter        EventCenter  = new EventCenter();
-    public CharacterAttribute CurrentTurnActor { get; private set; }
-    public TurnPhaseExternal  CurrentTurnPhase { get; private set; } = TurnPhaseExternal.None;
-    public bool               IsResumingGame { get; private set; }
-    public Character          Player;
-    public CharacterAttribute PlayerAtt => Player?.Attribute;
-    public Character          Npc;
-    public CharacterAttribute NpcAtt => Npc?.Attribute;
+    public GameState CurrentState = GameState.NotStarted;
+    public Character Player;
+    public Character Npc;
+
+    [HideInInspector] public SaveSystemClass.CurGameSaveData       CurGameSaveData = new();
+    [HideInInspector] public SaveSystemClass.CharacterSaveData     _playerSaveData;
+    [HideInInspector] public SaveSystemClass.CharacterSaveData     _npcSaveData;
+    [HideInInspector] public SaveSystemClass.GameSettingSaveData   GameSetting   = new();
+    [HideInInspector] public SaveSystemClass.WorldProgressSaveData WorldProgress = new();
+    [HideInInspector] public SaveSystemClass.MetaProgressSaveData  MetaProgress  = new();
+
+    private readonly RoundBehaviorTracker _roundBehavior = new();
+    private          GameOperation        _gameOperation;
+    private          int                  _playerFoldStreak;
+    private          int                  _playerLoseStreak;
+    private          int                  _playerWinStreak;
+    public           EventCenter          EventCenter = new();
+    public           CharacterAttribute   CurrentTurnActor { get; private set; }
+    public           TurnPhaseExternal    CurrentTurnPhase { get; private set; } = TurnPhaseExternal.None;
+    public           bool                 IsResumingGame   { get; private set; }
+    public           CharacterAttribute   PlayerAtt        => Player?.Attribute;
+    public           CharacterAttribute   NpcAtt           => Npc?.Attribute;
 
     public List<(Suits suit, int number)> publicCardsState =>
         CurGameSaveData.PublicCard.Select(o => (o.Suits, o.Number)).ToList();
 
     public bool CanContinueThisGame =>
-        PlayerAtt != null &&
-        NpcAtt != null &&
+        PlayerAtt       != null                     &&
+        NpcAtt          != null                     &&
         PlayerAtt.Chips >= CurGameSaveData.BigBlind &&
-        NpcAtt.Chips >= CurGameSaveData.BigBlind;
+        NpcAtt.Chips    >= CurGameSaveData.BigBlind;
 
     public bool NextState =>
-        PlayerAtt != null &&
-        NpcAtt != null &&
+        PlayerAtt != null  &&
+        NpcAtt    != null  &&
         PlayerAtt.HasActed &&
-        NpcAtt.HasActed &&
+        NpcAtt.HasActed    &&
         PlayerAtt.CurrentBet == NpcAtt.CurrentBet;
 
     public int CharacterCount => (PlayerAtt != null ? 1 : 0) + (NpcAtt != null ? 1 : 0);
-
-    [HideInInspector] public SaveSystemClass.CurGameSaveData CurGameSaveData = new();
-    [HideInInspector] public SaveSystemClass.CharacterSaveData _playerSaveData;
-    [HideInInspector] public SaveSystemClass.CharacterSaveData _npcSaveData;
-    [HideInInspector] public SaveSystemClass.GameSettingSaveData GameSetting = new();
-    [HideInInspector] public SaveSystemClass.WorldProgressSaveData WorldProgress = new();
-    [HideInInspector] public SaveSystemClass.MetaProgressSaveData MetaProgress = new();
-    private GameOperation _gameOperation;
-
-    private sealed class RoundBehaviorTracker
-    {
-        public bool Initialized;
-        public int StartPlayerChips;
-        public int StartNpcChips;
-        public int PlayerAllInActions;
-        public int PlayerRaiseActions;
-        public bool PlayerAttemptedBluff;
-        public bool PlayerFolded;
-
-        public void Reset(int playerChips, int npcChips)
-        {
-            Initialized = true;
-            StartPlayerChips = Mathf.Max(0, playerChips);
-            StartNpcChips = Mathf.Max(0, npcChips);
-            PlayerAllInActions = 0;
-            PlayerRaiseActions = 0;
-            PlayerAttemptedBluff = false;
-            PlayerFolded = false;
-        }
-    }
-
-    public sealed class MetaUnlockRequirement
-    {
-        public int Madness;
-        public int Deceit;
-        public int Paranoia;
-        public int Rationality;
-        public int Unyielding;
-        public int Persistence;
-        public int Broken;
-        public int Luck;
-        public int Arrogance;
-        public int TotalObsession;
-        public int TrophyCount;
-        public int AllInCount;
-        public int BluffSuccessCount;
-        public int ComebackCount;
-        public int BankruptcyCount;
-
-        public bool IsSatisfied(SaveSystemClass.MetaProgressSaveData meta)
-        {
-            if (meta == null) return false;
-            if (meta.GetObsession(ObsessionType.Madness) < Madness) return false;
-            if (meta.GetObsession(ObsessionType.Deceit) < Deceit) return false;
-            if (meta.GetObsession(ObsessionType.Paranoia) < Paranoia) return false;
-            if (meta.GetObsession(ObsessionType.Rationality) < Rationality) return false;
-            if (meta.GetObsession(ObsessionType.Unyielding) < Unyielding) return false;
-            if (meta.GetObsession(ObsessionType.Persistence) < Persistence) return false;
-            if (meta.GetObsession(ObsessionType.Broken) < Broken) return false;
-            if (meta.GetObsession(ObsessionType.Luck) < Luck) return false;
-            if (meta.GetObsession(ObsessionType.Arrogance) < Arrogance) return false;
-            if (meta.TotalObsession < TotalObsession) return false;
-            if ((meta.Trophies?.Count ?? 0) < TrophyCount) return false;
-            if (meta.TotalAllInActions < AllInCount) return false;
-            if (meta.TotalBluffSuccess < BluffSuccessCount) return false;
-            if (meta.TotalComebackWins < ComebackCount) return false;
-            if (meta.TotalBankruptTriggered < BankruptcyCount) return false;
-            return true;
-        }
-
-        public string BuildNeedText(SaveSystemClass.MetaProgressSaveData meta)
-        {
-            if (meta == null) return "Need progress";
-            var needs = new List<string>();
-            AppendNeed(needs, "狂气", meta.GetObsession(ObsessionType.Madness), Madness);
-            AppendNeed(needs, "欺诈", meta.GetObsession(ObsessionType.Deceit), Deceit);
-            AppendNeed(needs, "偏执", meta.GetObsession(ObsessionType.Paranoia), Paranoia);
-            AppendNeed(needs, "理性", meta.GetObsession(ObsessionType.Rationality), Rationality);
-            AppendNeed(needs, "不屈", meta.GetObsession(ObsessionType.Unyielding), Unyielding);
-            AppendNeed(needs, "执着", meta.GetObsession(ObsessionType.Persistence), Persistence);
-            AppendNeed(needs, "破碎", meta.GetObsession(ObsessionType.Broken), Broken);
-            AppendNeed(needs, "幸运", meta.GetObsession(ObsessionType.Luck), Luck);
-            AppendNeed(needs, "傲慢", meta.GetObsession(ObsessionType.Arrogance), Arrogance);
-            AppendNeed(needs, "总执念", meta.TotalObsession, TotalObsession);
-            AppendNeed(needs, "战利品", meta.Trophies?.Count ?? 0, TrophyCount);
-            AppendNeed(needs, "AllIn", meta.TotalAllInActions, AllInCount);
-            AppendNeed(needs, "诈唬成功", meta.TotalBluffSuccess, BluffSuccessCount);
-            AppendNeed(needs, "逆转", meta.TotalComebackWins, ComebackCount);
-            AppendNeed(needs, "破产", meta.TotalBankruptTriggered, BankruptcyCount);
-            return needs.Count <= 0 ? "OK" : $"Need {string.Join(" ", needs)}";
-        }
-
-        private static void AppendNeed(List<string> needs, string label, int current, int required)
-        {
-            if (required <= 0) return;
-            if (current >= required) return;
-            needs.Add($"{label}{required - current}");
-        }
-    }
-
-    private readonly RoundBehaviorTracker _roundBehavior = new();
-    private int _playerFoldStreak = 0;
-    private int _playerWinStreak = 0;
-    private int _playerLoseStreak = 0;
 
     public SaveSystemClass.CharacterSaveData PlayerSaveData
     {
@@ -161,10 +72,8 @@ public class DataStream : CustomSingleton<DataStream>
     {
         _gameOperation = gameOperation;
         if (CurGameSaveData.ActiveRuleIds != null && CurGameSaveData.ActiveRuleIds.Count > 0)
-        {
             if (RuleModifierManager.I != null)
                 RuleModifierManager.I.RestoreRulesFromSave();
-        }
         EventListener();
     }
 
@@ -218,22 +127,22 @@ public class DataStream : CustomSingleton<DataStream>
 
     public bool IsTutorialCompleted()
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         return MetaProgress != null && MetaProgress.TutorialCompleted;
     }
 
     public int GetTutorialStage()
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         return Mathf.Max(0, MetaProgress?.TutorialStage ?? 0);
     }
 
     public bool SetTutorialProgress(int stage, bool completed, bool forceSave = false)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (MetaProgress == null) return false;
 
-        var safeStage = Mathf.Max(0, stage);
+        var safeStage     = Mathf.Max(0, stage);
         var safeCompleted = completed || MetaProgress.TutorialCompleted || safeStage >= 4;
         if (safeCompleted)
             safeStage = Mathf.Max(4, safeStage);
@@ -242,28 +151,28 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress.TutorialStage != safeStage)
         {
             MetaProgress.TutorialStage = safeStage;
-            changed = true;
+            changed                    = true;
         }
 
         if (MetaProgress.TutorialCompleted != safeCompleted)
         {
             MetaProgress.TutorialCompleted = safeCompleted;
-            changed = true;
+            changed                        = true;
         }
 
         if (!changed) return false;
 
         MarkSaveDirty();
         if (forceSave && SaveSystemSever.I != null)
-            SaveSystemSever.I.Save(force: true);
+            SaveSystemSever.I.Save(true);
         return true;
     }
 
     public void ResetTutorialProgress(bool forceSave = false)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (MetaProgress == null) return;
-        SetTutorialProgress(0, completed: false, forceSave: forceSave);
+        SetTutorialProgress(0, false, forceSave);
     }
 
     public void CreateCharacterSaveData(bool isPlayer)
@@ -298,7 +207,7 @@ public class DataStream : CustomSingleton<DataStream>
         SyncCharacterHistory();
         MarkSaveDirty();
         if (forceSave && SaveSystemSever.I != null)
-            SaveSystemSever.I.Save(force: true);
+            SaveSystemSever.I.Save(true);
     }
 
     public void ApplyLoadedSaveData(SaveSystemClass.SaveSnapshot snapshot)
@@ -307,17 +216,17 @@ public class DataStream : CustomSingleton<DataStream>
         snapshot.EnsureValid();
 
         CurGameSaveData = snapshot.CurGameSaveData ?? new SaveSystemClass.CurGameSaveData();
-        PlayerSaveData  = snapshot.PlayerSaveData ?? new SaveSystemClass.CharacterSaveData();
-        NpcSaveData     = snapshot.NpcSaveData ?? new SaveSystemClass.CharacterSaveData();
-        GameSetting     = snapshot.GameSetting ?? new SaveSystemClass.GameSettingSaveData();
-        WorldProgress   = snapshot.WorldProgress ?? new SaveSystemClass.WorldProgressSaveData();
-        MetaProgress    = snapshot.MetaProgress ?? new SaveSystemClass.MetaProgressSaveData();
+        PlayerSaveData  = snapshot.PlayerSaveData  ?? new SaveSystemClass.CharacterSaveData();
+        NpcSaveData     = snapshot.NpcSaveData     ?? new SaveSystemClass.CharacterSaveData();
+        GameSetting     = snapshot.GameSetting     ?? new SaveSystemClass.GameSettingSaveData();
+        WorldProgress   = snapshot.WorldProgress   ?? new SaveSystemClass.WorldProgressSaveData();
+        MetaProgress    = snapshot.MetaProgress    ?? new SaveSystemClass.MetaProgressSaveData();
 
         CurGameSaveData.PlayerSaveData = PlayerSaveData;
         CurGameSaveData.NpcSaveData    = NpcSaveData;
         CurrentState                   = CurGameSaveData.SavedGameState;
         CurrentTurnPhase               = CurGameSaveData.SavedTurnPhase;
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         ResetRoundBehaviorFromRuntime();
     }
 
@@ -325,21 +234,21 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (info == null || info.NpcData == null) return;
         WorldProgress ??= new SaveSystemClass.WorldProgressSaveData();
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (WorldProgress.ChapterTerminalReached)
         {
             Debug.LogWarning("[Progress] Challenge start blocked: chapter terminal has been reached.");
             return;
         }
 
-        WorldProgress.HasActiveChallenge = true;
-        WorldProgress.CurrentNpcCID      = info.NpcData.f_CID;
-        WorldProgress.CurrentNpcName     = info.NpcData.f_CharacterName;
-        WorldProgress.CurrentStake       = Mathf.Max(0, info.StakeRequirement);
-        WorldProgress.CurrentPower       = Mathf.Clamp(info.PowerLevel, 1, 5);
-        WorldProgress.CurrentRewardMult  = Mathf.Max(1f, info.RewardMultiplier);
-        WorldProgress.CurrentIsBoss      = info.IsBossTable;
-        WorldProgress.CurrentAiLevel     = info.AiLevel;
+        WorldProgress.HasActiveChallenge     = true;
+        WorldProgress.CurrentNpcCID          = info.NpcData.f_CID;
+        WorldProgress.CurrentNpcName         = info.NpcData.f_CharacterName;
+        WorldProgress.CurrentStake           = Mathf.Max(0, info.StakeRequirement);
+        WorldProgress.CurrentPower           = Mathf.Clamp(info.PowerLevel, 1, 5);
+        WorldProgress.CurrentRewardMult      = Mathf.Max(1f, info.RewardMultiplier);
+        WorldProgress.CurrentIsBoss          = info.IsBossTable;
+        WorldProgress.CurrentAiLevel         = info.AiLevel;
         WorldProgress.LastBankruptResolution = string.Empty;
         RecordTableSelection(WorldProgress.CurrentStake, WorldProgress.CurrentPower, WorldProgress.CurrentIsBoss);
         MarkSaveDirty();
@@ -354,22 +263,22 @@ public class DataStream : CustomSingleton<DataStream>
         if (player.Chips >= minStake) return string.Empty;
 
         WorldProgress ??= new SaveSystemClass.WorldProgressSaveData();
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         MetaProgress.TotalBankruptTriggered++;
         UpdateDestinyFlags();
 
         if (!WorldProgress.LowSecurityUsedThisChapter)
         {
             var before = player.Chips;
-            player.Chips = minStake;
+            player.Chips                             = minStake;
             WorldProgress.LowSecurityUsedThisChapter = true;
             WorldProgress.LowSecurityPenaltyMatches  = Mathf.Max(WorldProgress.LowSecurityPenaltyMatches, 2);
-            WorldProgress.BossUnlockPauseMatches     = Mathf.Max(WorldProgress.BossUnlockPauseMatches, 2);
-            WorldProgress.LastBankruptResolution      = "LowSecurity";
+            WorldProgress.BossUnlockPauseMatches     = Mathf.Max(WorldProgress.BossUnlockPauseMatches,    2);
+            WorldProgress.LastBankruptResolution     = "LowSecurity";
             MetaProgress.TotalLowSecurityTriggered++;
             UpdateDestinyFlags();
             MarkSaveDirty();
-            SaveSystemSever.I?.Save(force: true);
+            SaveSystemSever.I?.Save(true);
             if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
                 Debug.Log(BuildMetaStatsSummary());
             return $"LowSecurity activated: chips {before} -> {player.Chips}, penaltyMatches=2.";
@@ -377,8 +286,8 @@ public class DataStream : CustomSingleton<DataStream>
 
         var chapterBefore = WorldProgress.Chapter;
         WorldProgress.ChapterRestartCount++;
-        WorldProgress.BossPoint              = 0;
-        WorldProgress.BossPointThreshold     = Mathf.Max(100, 100 + (WorldProgress.Chapter - 1) * 20);
+        WorldProgress.BossPoint                  = 0;
+        WorldProgress.BossPointThreshold         = Mathf.Max(100, 100 + (WorldProgress.Chapter - 1) * 20);
         WorldProgress.LowSecurityUsedThisChapter = false;
         WorldProgress.LowSecurityPenaltyMatches  = 0;
         WorldProgress.BossUnlockPauseMatches     = 0;
@@ -387,7 +296,7 @@ public class DataStream : CustomSingleton<DataStream>
         UpdateDestinyFlags();
         player.Chips = Mathf.Max(minStake, 300);
         MarkSaveDirty();
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.Save(true);
         if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildMetaStatsSummary());
         return $"ChapterRestart triggered: chapter={chapterBefore}, chips reset to {player.Chips}.";
@@ -396,16 +305,16 @@ public class DataStream : CustomSingleton<DataStream>
     public void CompleteTableChallenge(bool playerWin, bool draw)
     {
         WorldProgress ??= new SaveSystemClass.WorldProgressSaveData();
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (!WorldProgress.HasActiveChallenge)
             return;
 
-        var chapterBefore = Mathf.Max(1, WorldProgress.Chapter);
+        var chapterBefore                    = Mathf.Max(1, WorldProgress.Chapter);
         var chapterTerminalReachedThisBattle = false;
 
         var baseGain = Mathf.Max(6,
-                                 Mathf.RoundToInt(WorldProgress.CurrentStake / 150f +
-                                                  WorldProgress.CurrentPower * 4f +
+                                 Mathf.RoundToInt(WorldProgress.CurrentStake      / 150f +
+                                                  WorldProgress.CurrentPower      * 4f   +
                                                   WorldProgress.CurrentRewardMult * 2f));
 
         var delta = 0;
@@ -429,8 +338,8 @@ public class DataStream : CustomSingleton<DataStream>
                 WorldProgress.BossWinCount++;
                 WorldProgress.BossPointThreshold = Mathf.Clamp(WorldProgress.BossPointThreshold + 20, 100, 9999);
                 WorldProgress.LowSecurityUsedThisChapter = false;
-                WorldProgress.LowSecurityPenaltyMatches  = 0;
-                WorldProgress.BossUnlockPauseMatches     = 0;
+                WorldProgress.LowSecurityPenaltyMatches = 0;
+                WorldProgress.BossUnlockPauseMatches = 0;
             }
             else if (!draw)
             {
@@ -449,8 +358,8 @@ public class DataStream : CustomSingleton<DataStream>
             delta = Mathf.Max(1, Mathf.RoundToInt(delta * 0.5f));
 
         var before = WorldProgress.BossPoint;
-        WorldProgress.BossPoint = Mathf.Max(0, before + delta);
-        WorldProgress.LastBossPointDelta = WorldProgress.BossPoint - before;
+        WorldProgress.BossPoint           = Mathf.Max(0, before + delta);
+        WorldProgress.LastBossPointDelta  = WorldProgress.BossPoint - before;
         WorldProgress.LastBattlePlayerWin = playerWin;
         WorldProgress.LastBattleDraw      = draw;
         WorldProgress.LastBattleWasBoss   = WorldProgress.CurrentIsBoss;
@@ -460,13 +369,14 @@ public class DataStream : CustomSingleton<DataStream>
         WorldProgress.LastChapterTo       = Mathf.Max(1, WorldProgress.Chapter);
 
         if (WorldProgress.LowSecurityPenaltyMatches > 0) WorldProgress.LowSecurityPenaltyMatches--;
-        if (WorldProgress.BossUnlockPauseMatches > 0) WorldProgress.BossUnlockPauseMatches--;
+        if (WorldProgress.BossUnlockPauseMatches    > 0) WorldProgress.BossUnlockPauseMatches--;
 
         var trophySummary = GrantBattleTrophyIfNeeded(playerWin, chapterBefore);
         if (!string.IsNullOrWhiteSpace(trophySummary))
             MetaProgress.LastBattleTrophySummary = trophySummary;
 
-        RecordTableSettlement(WorldProgress.CurrentStake, WorldProgress.CurrentPower, WorldProgress.CurrentIsBoss, playerWin,
+        RecordTableSettlement(WorldProgress.CurrentStake, WorldProgress.CurrentPower, WorldProgress.CurrentIsBoss,
+                              playerWin,
                               draw);
         TryAutoUnlockByCurrency();
         if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
@@ -474,10 +384,8 @@ public class DataStream : CustomSingleton<DataStream>
 
         WorldProgress.ClearChallenge();
         if (chapterTerminalReachedThisBattle)
-        {
             Debug.Log(
-                $"[Progress] Chapter terminal reached at chapter {WorldProgress.ChapterTerminalAt}. World challenge generation will stop.");
-        }
+                      $"[Progress] Chapter terminal reached at chapter {WorldProgress.ChapterTerminalAt}. World challenge generation will stop.");
 
         MarkSaveDirty();
     }
@@ -501,7 +409,7 @@ public class DataStream : CustomSingleton<DataStream>
                 break;
             }
 
-            if (preferred != null && (pool.Count == 1 || UnityEngine.Random.value < 0.45f))
+            if (preferred != null && (pool.Count == 1 || Random.value < 0.45f))
                 return preferred;
         }
 
@@ -518,13 +426,13 @@ public class DataStream : CustomSingleton<DataStream>
         if (!restrictByUnlock)
             return allMagic;
 
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (MetaProgress.UnlockedMagicSkillIds == null || MetaProgress.UnlockedMagicSkillIds.Count == 0)
             return allMagic;
 
         var unlocked = new HashSet<string>(MetaProgress.UnlockedMagicSkillIds);
-        var result = allMagic.FindAll(d => d != null &&
-                                           string.IsNullOrWhiteSpace(d.f_ID) == false &&
+        var result = allMagic.FindAll(d => d != null                          &&
+                                           !string.IsNullOrWhiteSpace(d.f_ID) &&
                                            unlocked.Contains(d.f_ID));
         return result.Count > 0 ? result : allMagic;
     }
@@ -535,7 +443,7 @@ public class DataStream : CustomSingleton<DataStream>
         if (!restrictByUnlock)
             return true;
 
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (MetaProgress.UnlockedDiceTypes == null || MetaProgress.UnlockedDiceTypes.Count == 0)
             return true;
 
@@ -545,7 +453,7 @@ public class DataStream : CustomSingleton<DataStream>
     public bool TryUnlockCharacter(string cid, bool autoUnlock = false)
     {
         if (string.IsNullOrWhiteSpace(cid)) return false;
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (MetaProgress.UnlockedCharacterCids.Contains(cid)) return false;
 
         var requirement = GetCharacterUnlockRequirement(cid);
@@ -562,7 +470,7 @@ public class DataStream : CustomSingleton<DataStream>
     public bool TryUnlockMagicSkill(string skillId, bool autoUnlock = false)
     {
         if (string.IsNullOrWhiteSpace(skillId)) return false;
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (MetaProgress.UnlockedMagicSkillIds.Contains(skillId)) return false;
 
         var requirement = GetMagicUnlockRequirement(skillId);
@@ -577,7 +485,7 @@ public class DataStream : CustomSingleton<DataStream>
 
     public bool TryUnlockDiceType(DiceType diceType, bool autoUnlock = false)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         var key = diceType.ToString();
         if (MetaProgress.UnlockedDiceTypes.Contains(key)) return false;
 
@@ -596,9 +504,9 @@ public class DataStream : CustomSingleton<DataStream>
         var op = _gameOperation;
         if (op == null || !op.EnableAutoUnlockByCurrency) return;
 
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
 
-        var unlocked = false;
+        var       unlocked           = false;
         const int maxUnlockPerBattle = 3;
         for (var i = 0; i < maxUnlockPerBattle; i++)
         {
@@ -638,7 +546,7 @@ public class DataStream : CustomSingleton<DataStream>
 
     public string BuildMetaStatsSummary()
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         var total = Mathf.Max(0, MetaProgress.TotalTableSettled);
         var bankruptRate = total > 0
                                ? MetaProgress.TotalBankruptTriggered * 100f / total
@@ -652,12 +560,12 @@ public class DataStream : CustomSingleton<DataStream>
         for (var p = 1; p <= 5; p++)
         {
             var settled = 0;
-            var win = 0;
+            var win     = 0;
             foreach (var stat in MetaProgress.TableStats)
             {
                 if (stat == null || stat.Power != p) continue;
                 settled += stat.Settled;
-                win += stat.Win;
+                win     += stat.Win;
             }
 
             if (settled <= 0) continue;
@@ -665,7 +573,7 @@ public class DataStream : CustomSingleton<DataStream>
             powerSegments.Add($"P{p}:{win}/{settled}({rate:F1}%)");
         }
 
-        var sb = new System.Text.StringBuilder();
+        var sb = new StringBuilder();
         sb.Append("[MetaStats] ");
         sb.Append($"selected={MetaProgress.TotalTableSelected}, ");
         sb.Append($"settled={MetaProgress.TotalTableSettled}, ");
@@ -684,14 +592,14 @@ public class DataStream : CustomSingleton<DataStream>
 
     public string BuildObsessionSummary()
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (MetaProgress?.Obsession == null) return "执念 -";
         return MetaProgress.Obsession.ToSummary();
     }
 
     public int GetObsessionValue(ObsessionType type)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         return MetaProgress?.GetObsession(type) ?? 0;
     }
 
@@ -700,17 +608,18 @@ public class DataStream : CustomSingleton<DataStream>
         var req = new MetaUnlockRequirement();
         if (string.IsNullOrWhiteSpace(cid)) return req;
 
-        var data = DBTool.AllCharacterData?.FirstOrDefault(d => d != null && string.Equals(d.f_CID, cid, StringComparison.Ordinal));
+        var data = DBTool.AllCharacterData?.FirstOrDefault(d => d != null &&
+                                                                string.Equals(d.f_CID, cid, StringComparison.Ordinal));
         if (data == null) return req;
         if (data.IsBoss())
         {
-            req.TrophyCount = 1;
+            req.TrophyCount    = 1;
             req.TotalObsession = 20;
             return req;
         }
 
-        var source = data.IsPlayer() ? DBTool.AllPlayerData : DBTool.AllNpcData;
-        var index = ResolveCharacterOrderIndex(source, cid);
+        var source           = data.IsPlayer() ? DBTool.AllPlayerData : DBTool.AllNpcData;
+        var index            = ResolveCharacterOrderIndex(source, cid);
         if (index < 0) index = 0;
 
         if (data.IsPlayer())
@@ -718,10 +627,10 @@ public class DataStream : CustomSingleton<DataStream>
             req.TotalObsession = 6 + index * 4;
             switch (index % 4)
             {
-                case 0: req.Rationality = 4 + index * 2; break;
-                case 1: req.Madness = 4 + index * 2; break;
-                case 2: req.Deceit = 4 + index * 2; break;
-                default: req.Unyielding = 4 + index * 2; break;
+                case 0:  req.Rationality = 4 + index * 2; break;
+                case 1:  req.Madness     = 4 + index * 2; break;
+                case 2:  req.Deceit      = 4 + index * 2; break;
+                default: req.Unyielding  = 4 + index * 2; break;
             }
         }
         else
@@ -729,10 +638,10 @@ public class DataStream : CustomSingleton<DataStream>
             req.TotalObsession = 5 + index * 4;
             switch (index % 4)
             {
-                case 0: req.Paranoia = 4 + index * 2; break;
-                case 1: req.Broken = 4 + index * 2; break;
-                case 2: req.Persistence = 4 + index * 2; break;
-                default: req.Luck = 4 + index * 2; break;
+                case 0:  req.Paranoia    = 4 + index * 2; break;
+                case 1:  req.Broken      = 4 + index * 2; break;
+                case 2:  req.Persistence = 4 + index * 2; break;
+                default: req.Luck        = 4 + index * 2; break;
             }
         }
 
@@ -746,30 +655,30 @@ public class DataStream : CustomSingleton<DataStream>
         if (string.IsNullOrWhiteSpace(skillId)) return req;
 
         var all = DBTool.AllMagicSkillSkillData?
-            .Where(d => d != null && string.IsNullOrWhiteSpace(d.f_ID) == false)
-            .OrderBy(d => d.f_ID)
-            .ToList();
+                        .Where(d => d != null && !string.IsNullOrWhiteSpace(d.f_ID))
+                        .OrderBy(d => d.f_ID)
+                        .ToList();
         if (all == null || all.Count <= 0) return req;
 
-        var index = all.FindIndex(d => string.Equals(d.f_ID, skillId, StringComparison.Ordinal));
+        var index            = all.FindIndex(d => string.Equals(d.f_ID, skillId, StringComparison.Ordinal));
         if (index < 0) index = 0;
 
         req.TotalObsession = 8 + index * 2;
         switch (index % 4)
         {
             case 0:
-                req.Deceit = 3 + index;
+                req.Deceit            = 3 + index;
                 req.BluffSuccessCount = 1 + index / 3;
                 break;
             case 1:
                 req.Rationality = 3 + index;
                 break;
             case 2:
-                req.Luck = 3 + index;
+                req.Luck       = 3 + index;
                 req.AllInCount = 1 + index / 4;
                 break;
             default:
-                req.Madness = 3 + index;
+                req.Madness    = 3 + index;
                 req.AllInCount = 2 + index / 3;
                 break;
         }
@@ -784,23 +693,23 @@ public class DataStream : CustomSingleton<DataStream>
         switch (diceType)
         {
             case DiceType.D8:
-                req.Madness = 10;
-                req.AllInCount = 3;
+                req.Madness        = 10;
+                req.AllInCount     = 3;
                 req.TotalObsession = 12;
                 break;
             case DiceType.D10:
-                req.Deceit = 10;
+                req.Deceit            = 10;
                 req.BluffSuccessCount = 3;
-                req.TotalObsession = 18;
+                req.TotalObsession    = 18;
                 break;
             case DiceType.D12:
-                req.Unyielding = 12;
-                req.ComebackCount = 2;
+                req.Unyielding     = 12;
+                req.ComebackCount  = 2;
                 req.TotalObsession = 24;
                 break;
             case DiceType.D20:
-                req.Broken = 12;
-                req.TrophyCount = 1;
+                req.Broken         = 12;
+                req.TrophyCount    = 1;
                 req.TotalObsession = 32;
                 break;
         }
@@ -810,27 +719,27 @@ public class DataStream : CustomSingleton<DataStream>
 
     public bool CanUnlockCharacter(string cid, out string needText)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         var req = GetCharacterUnlockRequirement(cid);
-        var ok = req.IsSatisfied(MetaProgress);
+        var ok  = req.IsSatisfied(MetaProgress);
         needText = req.BuildNeedText(MetaProgress);
         return ok;
     }
 
     public bool CanUnlockMagicSkill(string skillId, out string needText)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         var req = GetMagicUnlockRequirement(skillId);
-        var ok = req.IsSatisfied(MetaProgress);
+        var ok  = req.IsSatisfied(MetaProgress);
         needText = req.BuildNeedText(MetaProgress);
         return ok;
     }
 
     public bool CanUnlockDiceType(DiceType diceType, out string needText)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         var req = GetDiceUnlockRequirement(diceType);
-        var ok = req.IsSatisfied(MetaProgress);
+        var ok  = req.IsSatisfied(MetaProgress);
         needText = req.BuildNeedText(MetaProgress);
         return ok;
     }
@@ -839,22 +748,22 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (source == null || source.Count <= 0 || string.IsNullOrWhiteSpace(cid)) return -1;
         var ordered = source
-            .Where(d => d != null && string.IsNullOrWhiteSpace(d.f_CID) == false && !d.IsBoss())
-            .OrderBy(d => d.f_CID)
-            .Select(d => d.f_CID)
-            .ToList();
+                      .Where(d => d != null && !string.IsNullOrWhiteSpace(d.f_CID) && !d.IsBoss())
+                      .OrderBy(d => d.f_CID)
+                      .Select(d => d.f_CID)
+                      .ToList();
         return ordered.FindIndex(id => string.Equals(id, cid, StringComparison.Ordinal));
     }
 
     private void SyncCharacterHistory()
     {
         AddHistoryIfMissing(PlayerSaveData, NpcSaveData);
-        AddHistoryIfMissing(NpcSaveData, PlayerSaveData);
+        AddHistoryIfMissing(NpcSaveData,    PlayerSaveData);
     }
 
     private void RecordTableSelection(int stake, int power, bool isBoss)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         var stat = GetOrCreateTableStat(stake, power, isBoss);
         stat.Selected++;
         MetaProgress.TotalTableSelected++;
@@ -865,7 +774,7 @@ public class DataStream : CustomSingleton<DataStream>
 
     private void RecordTableSettlement(int stake, int power, bool isBoss, bool playerWin, bool draw)
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         var stat = GetOrCreateTableStat(stake, power, isBoss);
         stat.Settled++;
         MetaProgress.TotalTableSettled++;
@@ -895,9 +804,9 @@ public class DataStream : CustomSingleton<DataStream>
         var safePower = Mathf.Clamp(power, 1, 5);
         MetaProgress.TableStats ??= new List<SaveSystemClass.MetaProgressSaveData.TableBattleStat>();
 
-        var find = MetaProgress.TableStats.FirstOrDefault(s => s != null &&
-                                                               s.Stake == safeStake &&
-                                                               s.Power == safePower &&
+        var find = MetaProgress.TableStats.FirstOrDefault(s => s        != null      &&
+                                                               s.Stake  == safeStake &&
+                                                               s.Power  == safePower &&
                                                                s.IsBoss == isBoss);
         if (find != null) return find;
 
@@ -917,13 +826,12 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress == null)
         {
             MetaProgress = new SaveSystemClass.MetaProgressSaveData();
-            changed = true;
+            changed      = true;
         }
 
         MetaProgress.EnsureValid();
 
         if (MetaProgress.UnlockedCharacterCids.Count == 0 && DBTool.AllCharacterData != null)
-        {
             foreach (var data in DBTool.AllCharacterData)
             {
                 if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
@@ -933,7 +841,6 @@ public class DataStream : CustomSingleton<DataStream>
                 MetaProgress.UnlockedCharacterCids.Add(data.f_CID);
                 changed = true;
             }
-        }
 
         if (MetaProgress.UnlockedDiceTypes.Count == 0)
         {
@@ -946,9 +853,9 @@ public class DataStream : CustomSingleton<DataStream>
         {
             var defaultCount = Mathf.Max(1, _gameOperation?.DefaultInitialMagicUnlockCount ?? 8);
             foreach (var data in DBTool.AllMagicSkillSkillData
-                         .Where(d => d != null && string.IsNullOrWhiteSpace(d.f_ID) == false)
-                         .OrderBy(d => d.f_ID)
-                         .Take(defaultCount))
+                                       .Where(d => d != null && !string.IsNullOrWhiteSpace(d.f_ID))
+                                       .OrderBy(d => d.f_ID)
+                                       .Take(defaultCount))
             {
                 if (MetaProgress.UnlockedMagicSkillIds.Contains(data.f_ID)) continue;
                 MetaProgress.UnlockedMagicSkillIds.Add(data.f_ID);
@@ -962,15 +869,15 @@ public class DataStream : CustomSingleton<DataStream>
         if (ApplyCharacterUnlockFlagsToDatabase())
             changed = true;
 
-        var oldMad = MetaProgress.DestinyMadTableUnlocked;
+        var oldMad   = MetaProgress.DestinyMadTableUnlocked;
         var oldCheat = MetaProgress.DestinyCheaterDuelUnlocked;
-        var oldDebt = MetaProgress.DestinyDebtTableUnlocked;
-        var oldFate = MetaProgress.DestinyFateTableUnlocked;
+        var oldDebt  = MetaProgress.DestinyDebtTableUnlocked;
+        var oldFate  = MetaProgress.DestinyFateTableUnlocked;
         UpdateDestinyFlags();
-        if (oldMad != MetaProgress.DestinyMadTableUnlocked ||
+        if (oldMad   != MetaProgress.DestinyMadTableUnlocked    ||
             oldCheat != MetaProgress.DestinyCheaterDuelUnlocked ||
-            oldDebt != MetaProgress.DestinyDebtTableUnlocked ||
-            oldFate != MetaProgress.DestinyFateTableUnlocked)
+            oldDebt  != MetaProgress.DestinyDebtTableUnlocked   ||
+            oldFate  != MetaProgress.DestinyFateTableUnlocked)
             changed = true;
 
         if (changed && markDirtyIfChanged)
@@ -986,18 +893,17 @@ public class DataStream : CustomSingleton<DataStream>
         bool HasUnlocked(Predicate<CharacterData> filter)
         {
             return DBTool.AllCharacterData.Any(d =>
-                                                   d != null &&
-                                                   filter(d) &&
-                                                   string.IsNullOrWhiteSpace(d.f_CID) == false &&
+                                                   d != null                           &&
+                                                   filter(d)                           &&
+                                                   !string.IsNullOrWhiteSpace(d.f_CID) &&
                                                    MetaProgress.UnlockedCharacterCids.Contains(d.f_CID));
         }
 
         if (!HasUnlocked(d => d.IsPlayer()))
         {
-            var firstPlayer = DBTool.AllCharacterData.FirstOrDefault(d => d != null &&
-                                                                           d.IsPlayer() &&
-                                                                           string.IsNullOrWhiteSpace(d.f_CID) ==
-                                                                           false);
+            var firstPlayer = DBTool.AllCharacterData.FirstOrDefault(d => d != null    &&
+                                                                          d.IsPlayer() &&
+                                                                          !string.IsNullOrWhiteSpace(d.f_CID));
             if (firstPlayer != null)
             {
                 MetaProgress.UnlockedCharacterCids.Add(firstPlayer.f_CID);
@@ -1008,9 +914,8 @@ public class DataStream : CustomSingleton<DataStream>
         if (!HasUnlocked(d => d.IsNpc()))
         {
             var firstNpc = DBTool.AllCharacterData.FirstOrDefault(d => d != null &&
-                                                                        d.IsNpc() &&
-                                                                        string.IsNullOrWhiteSpace(d.f_CID) ==
-                                                                        false);
+                                                                       d.IsNpc() &&
+                                                                       !string.IsNullOrWhiteSpace(d.f_CID));
             if (firstNpc != null)
             {
                 MetaProgress.UnlockedCharacterCids.Add(firstNpc.f_CID);
@@ -1026,7 +931,7 @@ public class DataStream : CustomSingleton<DataStream>
         if (DBTool.AllCharacterData == null || DBTool.AllCharacterData.Count == 0)
             return false;
 
-        var changed = false;
+        var changed  = false;
         var unlocked = new HashSet<string>(MetaProgress.UnlockedCharacterCids ?? new List<string>());
         foreach (var data in DBTool.AllCharacterData)
         {
@@ -1035,7 +940,7 @@ public class DataStream : CustomSingleton<DataStream>
             var shouldUnlock = unlocked.Contains(data.f_CID);
             if (data.f_Unlocked == shouldUnlock) continue;
             data.f_Unlocked = shouldUnlock;
-            changed = true;
+            changed         = true;
         }
 
         return changed;
@@ -1045,14 +950,14 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (DBTool.AllPlayerData == null || DBTool.AllPlayerData.Count == 0) return false;
 
-        var next = DBTool.AllPlayerData.Where(d => d != null &&
-                                                   string.IsNullOrWhiteSpace(d.f_CID) == false &&
-                                                   MetaProgress.UnlockedCharacterCids.Contains(d.f_CID) == false)
+        var next = DBTool.AllPlayerData.Where(d => d != null                           &&
+                                                   !string.IsNullOrWhiteSpace(d.f_CID) &&
+                                                   !MetaProgress.UnlockedCharacterCids.Contains(d.f_CID))
                          .OrderBy(d => d.f_CID)
                          .FirstOrDefault();
         if (next == null) return false;
 
-        if (!TryUnlockCharacter(next.f_CID, autoUnlock: true)) return false;
+        if (!TryUnlockCharacter(next.f_CID, true)) return false;
         Debug.Log($"[Meta] Auto unlock player: {next.f_CharacterName} (persona requirement satisfied)");
         return true;
     }
@@ -1061,14 +966,14 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (DBTool.AllNpcData == null || DBTool.AllNpcData.Count == 0) return false;
 
-        var next = DBTool.AllNpcData.Where(d => d != null &&
-                                                string.IsNullOrWhiteSpace(d.f_CID) == false &&
-                                                MetaProgress.UnlockedCharacterCids.Contains(d.f_CID) == false)
-                        .OrderBy(d => d.f_CID)
-                        .FirstOrDefault();
+        var next = DBTool.AllNpcData.Where(d => d != null                           &&
+                                                !string.IsNullOrWhiteSpace(d.f_CID) &&
+                                                !MetaProgress.UnlockedCharacterCids.Contains(d.f_CID))
+                         .OrderBy(d => d.f_CID)
+                         .FirstOrDefault();
         if (next == null) return false;
 
-        if (!TryUnlockCharacter(next.f_CID, autoUnlock: true)) return false;
+        if (!TryUnlockCharacter(next.f_CID, true)) return false;
         Debug.Log($"[Meta] Auto unlock npc: {next.f_CharacterName} (persona requirement satisfied)");
         return true;
     }
@@ -1077,15 +982,14 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (DBTool.AllMagicSkillSkillData == null || DBTool.AllMagicSkillSkillData.Count == 0) return false;
 
-        var next = DBTool.AllMagicSkillSkillData.Where(d => d != null &&
-                                                            string.IsNullOrWhiteSpace(d.f_ID) == false &&
-                                                            MetaProgress.UnlockedMagicSkillIds.Contains(d.f_ID) ==
-                                                            false)
-                        .OrderBy(d => d.f_ID)
-                        .FirstOrDefault();
+        var next = DBTool.AllMagicSkillSkillData.Where(d => d != null                          &&
+                                                            !string.IsNullOrWhiteSpace(d.f_ID) &&
+                                                            !MetaProgress.UnlockedMagicSkillIds.Contains(d.f_ID))
+                         .OrderBy(d => d.f_ID)
+                         .FirstOrDefault();
         if (next == null) return false;
 
-        if (!TryUnlockMagicSkill(next.f_ID, autoUnlock: true)) return false;
+        if (!TryUnlockMagicSkill(next.f_ID, true)) return false;
         Debug.Log($"[Meta] Auto unlock magic: {next.f_SkillName} (persona requirement satisfied)");
         return true;
     }
@@ -1097,7 +1001,7 @@ public class DataStream : CustomSingleton<DataStream>
         foreach (var dice in order)
         {
             if (MetaProgress.UnlockedDiceTypes.Contains(dice.ToString())) continue;
-            if (!TryUnlockDiceType(dice, autoUnlock: true)) return false;
+            if (!TryUnlockDiceType(dice, true)) return false;
             Debug.Log($"[Meta] Auto unlock dice: {dice} (persona requirement satisfied)");
             return true;
         }
@@ -1105,7 +1009,8 @@ public class DataStream : CustomSingleton<DataStream>
         return false;
     }
 
-    private static void AddHistoryIfMissing(SaveSystemClass.CharacterSaveData source, SaveSystemClass.CharacterSaveData target)
+    private static void AddHistoryIfMissing(SaveSystemClass.CharacterSaveData source,
+                                            SaveSystemClass.CharacterSaveData target)
     {
         if (source == null || target == null || string.IsNullOrWhiteSpace(target.CharacterName)) return;
         if (source.History.Contains(target.CharacterName)) return;
@@ -1118,23 +1023,23 @@ public class DataStream : CustomSingleton<DataStream>
         if (WorldProgress == null || MetaProgress == null) return string.Empty;
         if (!WorldProgress.CurrentIsBoss) return string.Empty;
 
-        var bossCid = WorldProgress.CurrentNpcCID ?? string.Empty;
+        var bossCid  = WorldProgress.CurrentNpcCID  ?? string.Empty;
         var bossName = WorldProgress.CurrentNpcName ?? bossCid;
         if (string.IsNullOrWhiteSpace(bossCid))
             return string.Empty;
 
         MetaProgress.Trophies ??= new List<SaveSystemClass.MetaProgressSaveData.BattleTrophy>();
-        var chapter = Mathf.Max(1, chapterBefore);
+        var chapter  = Mathf.Max(1, chapterBefore);
         var trophyId = $"boss_{chapter}_{bossCid}";
         if (MetaProgress.Trophies.Any(t => t != null && string.Equals(t.TrophyId, trophyId, StringComparison.Ordinal)))
             return string.Empty;
 
         MetaProgress.Trophies.Add(new SaveSystemClass.MetaProgressSaveData.BattleTrophy
         {
-            TrophyId = trophyId,
+            TrophyId   = trophyId,
             TrophyName = string.IsNullOrWhiteSpace(bossName) ? $"Chapter {chapter} Trophy" : $"{bossName} Trophy",
-            BossCid = bossCid,
-            Chapter = chapter,
+            BossCid    = bossCid,
+            Chapter    = chapter,
             ObtainedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
         });
         MarkSaveDirty();
@@ -1167,7 +1072,7 @@ public class DataStream : CustomSingleton<DataStream>
 
     private void OnTurnStartForBehavior(TurnPhaseExternal phase)
     {
-        if (phase != TurnPhaseExternal.Betting) return;
+        if (phase        != TurnPhaseExternal.Betting) return;
         if (CurrentState != GameState.PreFlopBetting) return;
         ResetRoundBehaviorFromRuntime();
     }
@@ -1200,7 +1105,7 @@ public class DataStream : CustomSingleton<DataStream>
     private void RecordPlayerBettingAction(Character actor, ActionType actionType)
     {
         if (actor == null || !actor.IsPlayer) return;
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         EnsureRoundBehaviorInitialized();
 
         switch (actionType)
@@ -1224,22 +1129,23 @@ public class DataStream : CustomSingleton<DataStream>
 
     private void OnGameFlowEndRoundForBehavior()
     {
-        EnsureMetaProgressInitialized(markDirtyIfChanged: false);
+        EnsureMetaProgressInitialized(false);
         if (MetaProgress == null) return;
 
         EnsureRoundBehaviorInitialized();
 
-        var gainMap = new Dictionary<ObsessionType, int>();
-        var gainReasons = new List<string>();
-        var winner = CurGameSaveData?.LastRoundWinner ?? HeadsUpSettlementWinner.Draw;
-        var playerWinRound = winner == HeadsUpSettlementWinner.Player;
+        var gainMap         = new Dictionary<ObsessionType, int>();
+        var gainReasons     = new List<string>();
+        var winner          = CurGameSaveData?.LastRoundWinner ?? HeadsUpSettlementWinner.Draw;
+        var playerWinRound  = winner == HeadsUpSettlementWinner.Player;
         var playerLoseRound = winner == HeadsUpSettlementWinner.Npc;
-        var drawRound = winner == HeadsUpSettlementWinner.Draw;
+        var drawRound       = winner == HeadsUpSettlementWinner.Draw;
 
         if (_roundBehavior.PlayerAllInActions > 0)
         {
             var add = _roundBehavior.PlayerAllInActions * 3;
-            AddGain(gainMap, ObsessionType.Madness, add, $"All-in x{_roundBehavior.PlayerAllInActions} (+{add}狂气)", gainReasons);
+            AddGain(gainMap, ObsessionType.Madness, add, $"All-in x{_roundBehavior.PlayerAllInActions} (+{add}狂气)",
+                    gainReasons);
         }
 
         if (_roundBehavior.PlayerAttemptedBluff)
@@ -1286,7 +1192,7 @@ public class DataStream : CustomSingleton<DataStream>
         }
         else
         {
-            _playerWinStreak = 0;
+            _playerWinStreak  = 0;
             _playerLoseStreak = 0;
         }
 
@@ -1309,7 +1215,7 @@ public class DataStream : CustomSingleton<DataStream>
             MetaProgress.TotalBigHandLosses++;
         }
 
-        MetaProgress.LastBattleObsessionGain = 0;
+        MetaProgress.LastBattleObsessionGain    = 0;
         MetaProgress.LastBattleObsessionSummary = "执念变化: -";
         if (gainMap.Count > 0)
         {
@@ -1331,13 +1237,14 @@ public class DataStream : CustomSingleton<DataStream>
         MarkSaveDirty();
     }
 
-    private static void AddGain(Dictionary<ObsessionType, int> map, ObsessionType type, int amount, string reason, List<string> reasons)
+    private static void AddGain(Dictionary<ObsessionType, int> map, ObsessionType type, int amount, string reason,
+                                List<string>                   reasons)
     {
         if (map == null || amount <= 0) return;
         if (!map.ContainsKey(type))
             map[type] = 0;
         map[type] += amount;
-        if (reasons != null && string.IsNullOrWhiteSpace(reason) == false)
+        if (reasons != null && !string.IsNullOrWhiteSpace(reason))
             reasons.Add(reason);
     }
 
@@ -1411,7 +1318,7 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (dice == null) return;
 
-        CurGameSaveData.PublicDicePool.Add(BuildDiceSaveData(dice, includeFaces: true));
+        CurGameSaveData.PublicDicePool.Add(BuildDiceSaveData(dice));
 
         MarkSaveDirty();
     }
@@ -1434,7 +1341,7 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (dice == null) return;
         var diceList = player ? PlayerSaveData.DiceInHand : NpcSaveData.DiceInHand;
-        diceList.Add(BuildDiceSaveData(dice, includeFaces: true));
+        diceList.Add(BuildDiceSaveData(dice));
 
         MarkSaveDirty();
     }
@@ -1464,7 +1371,8 @@ public class DataStream : CustomSingleton<DataStream>
         return data;
     }
 
-    private static SaveSystemClass.DiceInHand FindDiceSaveData(List<SaveSystemClass.DiceInHand> saveList, DiceAttribute runtimeDice)
+    private static SaveSystemClass.DiceInHand FindDiceSaveData(List<SaveSystemClass.DiceInHand> saveList,
+                                                               DiceAttribute                    runtimeDice)
     {
         if (saveList == null || saveList.Count == 0 || runtimeDice == null)
             return null;
@@ -1472,8 +1380,8 @@ public class DataStream : CustomSingleton<DataStream>
         var runtimeUid = runtimeDice.DiceUid;
         if (!string.IsNullOrWhiteSpace(runtimeUid))
         {
-            var byUid = saveList.FirstOrDefault(d => d != null &&
-                                                     string.IsNullOrWhiteSpace(d.DiceUid) == false &&
+            var byUid = saveList.FirstOrDefault(d => d != null                             &&
+                                                     !string.IsNullOrWhiteSpace(d.DiceUid) &&
                                                      string.Equals(d.DiceUid, runtimeUid, StringComparison.Ordinal));
             if (byUid != null)
                 return byUid;
@@ -1488,7 +1396,7 @@ public class DataStream : CustomSingleton<DataStream>
 
         if (Npc != null)
         {
-            UnityEngine.Object.Destroy(Npc.gameObject);
+            Destroy(Npc.gameObject);
             Npc = null;
         }
 
@@ -1500,14 +1408,14 @@ public class DataStream : CustomSingleton<DataStream>
     {
         if (Player != null)
         {
-            UnityEngine.Object.Destroy(Player.gameObject);
+            Destroy(Player.gameObject);
             Player = null;
         }
 
         DestroyNpcRuntimeObject();
-        CurrentTurnActor  = null;
-        CurrentTurnPhase  = TurnPhaseExternal.None;
-        IsResumingGame    = false;
+        CurrentTurnActor = null;
+        CurrentTurnPhase = TurnPhaseExternal.None;
+        IsResumingGame   = false;
     }
 
     private void EventListener()
@@ -1540,5 +1448,96 @@ public class DataStream : CustomSingleton<DataStream>
         CurGameSaveData.Init();
         ResetRoundBehaviorFromRuntime();
         MarkSaveDirty();
+    }
+
+    private sealed class RoundBehaviorTracker
+    {
+        public bool Initialized;
+        public int  PlayerAllInActions;
+        public bool PlayerAttemptedBluff;
+        public bool PlayerFolded;
+        public int  PlayerRaiseActions;
+        public int  StartNpcChips;
+        public int  StartPlayerChips;
+
+        public void Reset(int playerChips, int npcChips)
+        {
+            Initialized          = true;
+            StartPlayerChips     = Mathf.Max(0, playerChips);
+            StartNpcChips        = Mathf.Max(0, npcChips);
+            PlayerAllInActions   = 0;
+            PlayerRaiseActions   = 0;
+            PlayerAttemptedBluff = false;
+            PlayerFolded         = false;
+        }
+    }
+
+    public sealed class MetaUnlockRequirement
+    {
+        public int AllInCount;
+        public int Arrogance;
+        public int BankruptcyCount;
+        public int BluffSuccessCount;
+        public int Broken;
+        public int ComebackCount;
+        public int Deceit;
+        public int Luck;
+        public int Madness;
+        public int Paranoia;
+        public int Persistence;
+        public int Rationality;
+        public int TotalObsession;
+        public int TrophyCount;
+        public int Unyielding;
+
+        public bool IsSatisfied(SaveSystemClass.MetaProgressSaveData meta)
+        {
+            if (meta                                         == null) return false;
+            if (meta.GetObsession(ObsessionType.Madness)     < Madness) return false;
+            if (meta.GetObsession(ObsessionType.Deceit)      < Deceit) return false;
+            if (meta.GetObsession(ObsessionType.Paranoia)    < Paranoia) return false;
+            if (meta.GetObsession(ObsessionType.Rationality) < Rationality) return false;
+            if (meta.GetObsession(ObsessionType.Unyielding)  < Unyielding) return false;
+            if (meta.GetObsession(ObsessionType.Persistence) < Persistence) return false;
+            if (meta.GetObsession(ObsessionType.Broken)      < Broken) return false;
+            if (meta.GetObsession(ObsessionType.Luck)        < Luck) return false;
+            if (meta.GetObsession(ObsessionType.Arrogance)   < Arrogance) return false;
+            if (meta.TotalObsession                          < TotalObsession) return false;
+            if ((meta.Trophies?.Count ?? 0)                  < TrophyCount) return false;
+            if (meta.TotalAllInActions                       < AllInCount) return false;
+            if (meta.TotalBluffSuccess                       < BluffSuccessCount) return false;
+            if (meta.TotalComebackWins                       < ComebackCount) return false;
+            if (meta.TotalBankruptTriggered                  < BankruptcyCount) return false;
+            return true;
+        }
+
+        public string BuildNeedText(SaveSystemClass.MetaProgressSaveData meta)
+        {
+            if (meta == null) return "Need progress";
+            var needs = new List<string>();
+            AppendNeed(needs, "狂气",    meta.GetObsession(ObsessionType.Madness),     Madness);
+            AppendNeed(needs, "欺诈",    meta.GetObsession(ObsessionType.Deceit),      Deceit);
+            AppendNeed(needs, "偏执",    meta.GetObsession(ObsessionType.Paranoia),    Paranoia);
+            AppendNeed(needs, "理性",    meta.GetObsession(ObsessionType.Rationality), Rationality);
+            AppendNeed(needs, "不屈",    meta.GetObsession(ObsessionType.Unyielding),  Unyielding);
+            AppendNeed(needs, "执着",    meta.GetObsession(ObsessionType.Persistence), Persistence);
+            AppendNeed(needs, "破碎",    meta.GetObsession(ObsessionType.Broken),      Broken);
+            AppendNeed(needs, "幸运",    meta.GetObsession(ObsessionType.Luck),        Luck);
+            AppendNeed(needs, "傲慢",    meta.GetObsession(ObsessionType.Arrogance),   Arrogance);
+            AppendNeed(needs, "总执念",   meta.TotalObsession,                          TotalObsession);
+            AppendNeed(needs, "战利品",   meta.Trophies?.Count ?? 0,                    TrophyCount);
+            AppendNeed(needs, "AllIn", meta.TotalAllInActions,                       AllInCount);
+            AppendNeed(needs, "诈唬成功",  meta.TotalBluffSuccess,                       BluffSuccessCount);
+            AppendNeed(needs, "逆转",    meta.TotalComebackWins,                       ComebackCount);
+            AppendNeed(needs, "破产",    meta.TotalBankruptTriggered,                  BankruptcyCount);
+            return needs.Count <= 0 ? "OK" : $"Need {string.Join(" ", needs)}";
+        }
+
+        private static void AppendNeed(List<string> needs, string label, int current, int required)
+        {
+            if (required <= 0) return;
+            if (current  >= required) return;
+            needs.Add($"{label}{required - current}");
+        }
     }
 }

@@ -7,6 +7,232 @@ using UnityEngine;
 [Searchable]
 public class GameOperation : CusScriptableObject
 {
+    private static GameOperation _instance;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int Operations = 5;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int PlayerPokerCount = 2;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int NpcPokerCount = 2;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int MaxMagicCardCount = 3;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int MagicCardUsePerBettingTurn = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int DealFlopPublicPokerLimit = 3;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int OtherPublicPokerLimit = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public float maxAngle = 60f; // 左右卡牌的最大角度（总共是 maxAngle * 2）
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public float CardDuration = 0.3f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
+    public float JokerDrawChance = 0.12f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public bool UseSeparatePublicJokerChance;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
+    public float PublicJokerDrawChance = 0.12f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
+    public float BigJokerRate = 0.45f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int JokerPityDraws = 8;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public bool UseSeparatePublicJokerPity;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")]
+    public int PublicJokerPityDraws = 8;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
+    public int SmallJokerUsePerRoundLimit = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
+    public int BigJokerUsePerRoundLimit = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
+    public int SmallJokerEffectTriggerCount = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
+    public int BigJokerEffectTriggerCount = 2;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
+    public int SmallJokerMomentumCost = 2;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
+    public int BigJokerMomentumCost = 4;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
+    public int PublicSmallJokerPerRoundLimit = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
+    public int PublicBigJokerPerRoundLimit = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/DiceCell")]
+    public int DiceInitCount = 3;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/DiceCell")]
+    public float DiceRollTime = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/DiceCell")]
+    public float DiceVisualRecycleDelay = 0.18f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/DiceCell")]
+    public int PublicPoolDiceMinCount = 3;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Animation")]
+    public Vector2 DealStartPos;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/SaveSystem")]
+    public float AutoSaveTime = 60f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public bool EnableAutoPlayForPlayer;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public bool AutoContinueNextRound;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")] [MinValue(0)]
+    public int AutoContinueMaxRounds = 100;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")] [MinValue(0f)]
+    public float AutoContinueDelay = 0.15f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public bool EnableRoundMetricsLog = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public bool EnableMetricsCsvExport = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public bool MetricsCsvAppend = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public string MetricsCsvDirectoryName = "BattleMetrics";
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public string MetricsCsvFilePrefix = "battle_metrics";
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow")]
+    public bool EnableTurnTimeoutAutoAction = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow")] [MinValue(0.5f)]
+    public float TurnTimeoutSeconds = 15f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow")]
+    public bool PauseTurnTimeoutWhileSettingsOpen = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow")]
+    public bool TurnTimeoutControlPlayerByAI = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow")]
+    public bool EnableTutorialGuide = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/FX")]
+    public bool EnableVfx = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/FX")]
+    public bool EnableTextFx = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
+    public int MaxChapterCount;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress")]
+    public bool ReturnToStartOnChapterTerminal = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress")]
+    public bool EnableAutoUnlockByCurrency = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress")]
+    public bool RestrictMagicByUnlock = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress")]
+    public bool RestrictDiceByUnlock = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(1)]
+    public int DefaultInitialMagicUnlockCount = 8;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/AISystem")]
+    public bool EnableAIDecisionLog;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/AISystem")]
+    public AIProfileTuning JuniorAI = AIProfileTuning.CreateJunior();
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/AISystem")]
+    public AIProfileTuning IntermediateAI = AIProfileTuning.CreateIntermediate();
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/AISystem")]
+    public AIProfileTuning SeniorAI = AIProfileTuning.CreateSenior();
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/AISystem")]
+    public AIProfileTuning BossAI = AIProfileTuning.CreateBoss();
+
+    public static GameOperation I
+    {
+        get
+        {
+            if (_instance == null) _instance = Resources.Load<GameOperation>("DataSet/GameOperation");
+
+            return _instance;
+        }
+    }
+
+    public AIProfileTuning GetAIProfile(AILevel level)
+    {
+        return level switch
+        {
+            AILevel.Junior       => JuniorAI       ?? AIProfileTuning.CreateJunior(),
+            AILevel.Intermediate => IntermediateAI ?? AIProfileTuning.CreateIntermediate(),
+            AILevel.Senior       => SeniorAI       ?? AIProfileTuning.CreateSenior(),
+            AILevel.Boss         => BossAI         ?? AIProfileTuning.CreateBoss(),
+            _                    => IntermediateAI ?? AIProfileTuning.CreateIntermediate()
+        };
+    }
+
+    public void ApplyManualFlowMode()
+    {
+        EnableAutoPlayForPlayer = false;
+        AutoContinueNextRound   = false;
+        // Manual flow should only disable regression automation, not core turn countdown.
+        EnableTurnTimeoutAutoAction  = true;
+        TurnTimeoutControlPlayerByAI = false;
+        EnableRoundMetricsLog        = false;
+        EnableMetricsCsvExport       = false;
+        MetricsCsvFilePrefix         = "battle_metrics";
+    }
+
+    public void ApplyRegressionFlowMode(int rounds, string csvPrefix)
+    {
+        EnableAutoPlayForPlayer      = true;
+        AutoContinueNextRound        = true;
+        AutoContinueMaxRounds        = Mathf.Max(1, rounds);
+        AutoContinueDelay            = 0.05f;
+        EnableRoundMetricsLog        = true;
+        EnableMetricsCsvExport       = true;
+        EnableTurnTimeoutAutoAction  = true;
+        TurnTimeoutControlPlayerByAI = true;
+
+        // Regression samples should append into the same csv for a run prefix.
+        MetricsCsvAppend        = true;
+        MetricsCsvDirectoryName = "BattleMetrics";
+
+        if (!string.IsNullOrWhiteSpace(csvPrefix))
+            MetricsCsvFilePrefix = csvPrefix.Trim();
+    }
+
     [Serializable]
     public class AIProfileTuning
     {
@@ -88,231 +314,5 @@ public class GameOperation : CusScriptableObject
                 JokerUseBaseChance = 0.4f
             };
         }
-    }
-
-    private static GameOperation _instance;
-
-    public static GameOperation I
-    {
-        get
-        {
-            if (_instance == null) _instance = Resources.Load<GameOperation>("DataSet/GameOperation");
-
-            return _instance;
-        }
-    }
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int Operations = 5;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int PlayerPokerCount = 2;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int NpcPokerCount = 2;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int MaxMagicCardCount = 3;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int MagicCardUsePerBettingTurn = 1;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int DealFlopPublicPokerLimit = 3;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int OtherPublicPokerLimit = 1;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public float maxAngle = 60f; // 左右卡牌的最大角度（总共是 maxAngle * 2）
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public float CardDuration = 0.3f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
-    public float JokerDrawChance = 0.12f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public bool UseSeparatePublicJokerChance = false;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
-    public float PublicJokerDrawChance = 0.12f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [Range(0f, 1f)]
-    public float BigJokerRate = 0.45f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int JokerPityDraws = 8;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public bool UseSeparatePublicJokerPity = false;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")]
-    public int PublicJokerPityDraws = 8;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
-    public int SmallJokerUsePerRoundLimit = 1;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
-    public int BigJokerUsePerRoundLimit = 1;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
-    public int SmallJokerEffectTriggerCount = 1;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(1)]
-    public int BigJokerEffectTriggerCount = 2;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
-    public int SmallJokerMomentumCost = 2;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
-    public int BigJokerMomentumCost = 4;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
-    public int PublicSmallJokerPerRoundLimit = 1;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/CardCell")] [MinValue(0)]
-    public int PublicBigJokerPerRoundLimit = 1;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
-    public int DiceInitCount = 3;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
-    public float DiceRollTime = 1f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
-    public float DiceVisualRecycleDelay = 0.18f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/DiceCell")]
-    public int PublicPoolDiceMinCount = 3;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Animation")]
-    public Vector2 DealStartPos = new Vector2();
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/SaveSystem")]
-    public float AutoSaveTime = 60f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    public bool EnableAutoPlayForPlayer = false;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    public bool AutoContinueNextRound = false;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")] [MinValue(0)]
-    public int AutoContinueMaxRounds = 100;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")] [MinValue(0f)]
-    public float AutoContinueDelay = 0.15f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    public bool EnableRoundMetricsLog = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    public bool EnableMetricsCsvExport = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    public bool MetricsCsvAppend = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    public string MetricsCsvDirectoryName = "BattleMetrics";
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Debug")]
-    public string MetricsCsvFilePrefix = "battle_metrics";
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
-    public bool EnableTurnTimeoutAutoAction = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")] [MinValue(0.5f)]
-    public float TurnTimeoutSeconds = 15f;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
-    public bool PauseTurnTimeoutWhileSettingsOpen = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
-    public bool TurnTimeoutControlPlayerByAI = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/Flow")]
-    public bool EnableTutorialGuide = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/FX")]
-    public bool EnableVfx = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/FX")]
-    public bool EnableTextFx = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(0)]
-    public int MaxChapterCount = 0;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    public bool ReturnToStartOnChapterTerminal = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    public bool EnableAutoUnlockByCurrency = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    public bool RestrictMagicByUnlock = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")]
-    public bool RestrictDiceByUnlock = true;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(1)]
-    public int DefaultInitialMagicUnlockCount = 8;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/AISystem")]
-    public bool EnableAIDecisionLog = false;
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/AISystem")]
-    public AIProfileTuning JuniorAI = AIProfileTuning.CreateJunior();
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/AISystem")]
-    public AIProfileTuning IntermediateAI = AIProfileTuning.CreateIntermediate();
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/AISystem")]
-    public AIProfileTuning SeniorAI = AIProfileTuning.CreateSenior();
-
-    [BoxGroup("BaseSystem"), FoldoutGroup("BaseSystem/AISystem")]
-    public AIProfileTuning BossAI = AIProfileTuning.CreateBoss();
-
-    public AIProfileTuning GetAIProfile(AILevel level)
-    {
-        return level switch
-        {
-            AILevel.Junior       => JuniorAI       ?? AIProfileTuning.CreateJunior(),
-            AILevel.Intermediate => IntermediateAI ?? AIProfileTuning.CreateIntermediate(),
-            AILevel.Senior       => SeniorAI       ?? AIProfileTuning.CreateSenior(),
-            AILevel.Boss         => BossAI         ?? AIProfileTuning.CreateBoss(),
-            _                    => IntermediateAI ?? AIProfileTuning.CreateIntermediate()
-        };
-    }
-
-    public void ApplyManualFlowMode()
-    {
-        EnableAutoPlayForPlayer = false;
-        AutoContinueNextRound = false;
-        // Manual flow should only disable regression automation, not core turn countdown.
-        EnableTurnTimeoutAutoAction = true;
-        TurnTimeoutControlPlayerByAI = false;
-        EnableRoundMetricsLog = false;
-        EnableMetricsCsvExport = false;
-        MetricsCsvFilePrefix = "battle_metrics";
-    }
-
-    public void ApplyRegressionFlowMode(int rounds, string csvPrefix)
-    {
-        EnableAutoPlayForPlayer = true;
-        AutoContinueNextRound = true;
-        AutoContinueMaxRounds = Mathf.Max(1, rounds);
-        AutoContinueDelay = 0.05f;
-        EnableRoundMetricsLog = true;
-        EnableMetricsCsvExport = true;
-        EnableTurnTimeoutAutoAction = true;
-        TurnTimeoutControlPlayerByAI = true;
-
-        // Regression samples should append into the same csv for a run prefix.
-        MetricsCsvAppend = true;
-        MetricsCsvDirectoryName = "BattleMetrics";
-
-        if (!string.IsNullOrWhiteSpace(csvPrefix))
-            MetricsCsvFilePrefix = csvPrefix.Trim();
     }
 }

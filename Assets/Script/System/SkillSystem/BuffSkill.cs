@@ -1,22 +1,22 @@
 using System;
-using UnityEngine;
 using SkillSystem;
+using UnityEngine;
 
 /// <summary>
-/// 运行时把一个 BuffDefinition 作为 Skill 使用的封装类。
-/// 说明：此类不在命名空间中（与项目中现有的 Skill 保持相同查找方式），继承自项目的 `Skill` 基类。
-/// 在执行时会把定义的 Buff 应用到 Owner（如果 Owner 可解析为 GameObject）或任意指定的 GameObject 上。
+///     运行时把一个 BuffDefinition 作为 Skill 使用的封装类。
+///     说明：此类不在命名空间中（与项目中现有的 Skill 保持相同查找方式），继承自项目的 `Skill` 基类。
+///     在执行时会把定义的 Buff 应用到 Owner（如果 Owner 可解析为 GameObject）或任意指定的 GameObject 上。
 /// </summary>
 public class BuffSkill : Skill
 {
+    // 记录被应用的实例和目标 manager，方便在 Unload 时清理
+    private BuffInstance _instance;
+    private BuffManager  _targetManager;
+
     [Tooltip("要应用的 Buff 定义（ScriptableObject）")]
     public BuffDefinition BuffDefinition;
 
     [Tooltip("初始层数")] public int InitialStacks = 1;
-
-    // 记录被应用的实例和目标 manager，方便在 Unload 时清理
-    private BuffInstance _instance;
-    private BuffManager  _targetManager;
 
     protected override void OnInit()
     {
@@ -49,8 +49,8 @@ public class BuffSkill : Skill
     }
 
     /// <summary>
-    /// 将当前 BuffDefinition 应用到指定目标 GameObject，并返回创建的 BuffInstance。
-    /// 会自动添加或使用目标上的 BuffManager。
+    ///     将当前 BuffDefinition 应用到指定目标 GameObject，并返回创建的 BuffInstance。
+    ///     会自动添加或使用目标上的 BuffManager。
     /// </summary>
     public BuffInstance ApplyTo(GameObject target, int stacks = -1)
     {
@@ -66,7 +66,7 @@ public class BuffSkill : Skill
     }
 
     /// <summary>
-    /// 从指定目标移除此 Skill 所应用的 Buff（基于 definition.buffId）。
+    ///     从指定目标移除此 Skill 所应用的 Buff（基于 definition.buffId）。
     /// </summary>
     public bool RemoveFrom(GameObject target)
     {
@@ -84,7 +84,7 @@ public class BuffSkill : Skill
     }
 
     /// <summary>
-    /// 尝试解析 Owner 到 GameObject（Owner 可能是 MonoBehaviour 的子类或包含 gameObject 属性）。
+    ///     尝试解析 Owner 到 GameObject（Owner 可能是 MonoBehaviour 的子类或包含 gameObject 属性）。
     /// </summary>
     private GameObject ResolveOwnerGameObject()
     {

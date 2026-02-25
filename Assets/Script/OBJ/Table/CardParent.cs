@@ -17,12 +17,12 @@ public class CardParent : OBJ
     public                                 float   radiusY         = 500f;
     public                                 float   angleStep       = 10f;
     public                                 float   centerAngle     = 90f; // 90 is top center
-    public                                 bool    isFlipped       = false;
-    public                                 Vector2 fanOffset       = Vector2.zero; // Offset from pivot
+    public                                 bool    isFlipped;
+    public                                 Vector2 fanOffset = Vector2.zero; // Offset from pivot
 
     private readonly List<CardBox> allBoxes = new();
-    public int CurIndex => GetOccupiedCount();
-    public bool CanSetCard => FindNextAvailableBoxIndex() >= 0;
+    public           int           CurIndex   => GetOccupiedCount();
+    public           bool          CanSetCard => FindNextAvailableBoxIndex() >= 0;
 
     protected override void FirstInit()
     {
@@ -58,26 +58,26 @@ public class CardParent : OBJ
             allBoxes.Add(Cell5);
         }
 
-        int count = allBoxes.Count;
-        for (int i = 0; i < count; i++)
+        var count = allBoxes.Count;
+        for (var i = 0; i < count; i++)
         {
             if (allBoxes[i] == null) continue;
 
             // Calculate angle for this cell
             // Center the cells around centerAngle
-            float offset = (i - (count - 1) / 2f) * angleStep;
-            float angle  = centerAngle + (isFlipped ? -offset : offset);
+            var offset = (i - (count - 1) / 2f) * angleStep;
+            var angle  = centerAngle + (isFlipped ? -offset : offset);
 
-            float   rad = angle * Mathf.Deg2Rad;
-            Vector2 pos = new Vector2(Mathf.Cos(rad) * radiusX, Mathf.Sin(rad) * radiusY);
+            var rad = angle * Mathf.Deg2Rad;
+            var pos = new Vector2(Mathf.Cos(rad) * radiusX, Mathf.Sin(rad) * radiusY);
 
             // Adjust position relative to the pivot/center + offset
-            RectTransform rect = allBoxes[i].GetComponent<RectTransform>();
+            var rect = allBoxes[i].GetComponent<RectTransform>();
             if (rect == null) continue;
             rect.anchoredPosition = pos + fanOffset;
 
             // Rotation to face outwards or inwards
-            float rotationAngle = angle - 90f;
+            var rotationAngle = angle - 90f;
             rect.localRotation = Quaternion.Euler(0, 0, rotationAngle);
         }
     }
@@ -156,7 +156,7 @@ public class CardParent : OBJ
         if (boxIndex < 0)
         {
             Debug.LogError(
-                $"CardParent {gameObject.name} has no available box. Occupied: {GetOccupiedCount()}, Max: {allBoxes.Count}");
+                           $"CardParent {gameObject.name} has no available box. Occupied: {GetOccupiedCount()}, Max: {allBoxes.Count}");
             return;
         }
 
@@ -166,6 +166,7 @@ public class CardParent : OBJ
             Debug.LogError($"CardParent {gameObject.name} failed to get CardBox at index {boxIndex}.");
             return;
         }
+
         __cell.box = curBox;
         curBox.SetCell(__cell);
     }

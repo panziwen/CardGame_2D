@@ -1,9 +1,3 @@
-using System.Collections.Generic;
-using System;
-using System.Linq;
-using UnityEngine;
-using Random = UnityEngine.Random;
-
 public class CardAttribute : BaseSystem
 {
     private int       _numberInt = -1;

@@ -3,8 +3,8 @@ using UnityEngine.UI;
 
 public class CharacterSelectBtn : BaseBtn
 {
-    private                  CharacterData _curData;
     [SerializeField] private Image         image;
+    private                  CharacterData _curData;
 
     public void Init(CharacterData data)
     {

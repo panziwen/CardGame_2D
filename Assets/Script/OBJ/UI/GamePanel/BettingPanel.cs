@@ -10,12 +10,13 @@ public class BettingPanel : BaseUI
     [SerializeField] private TitleBtn Fold;
     [SerializeField] private TitleBtn AllIn;
 
-    [Header("Rule Hints")]
-    [SerializeField] private TMP_Text toCallHintText;
+    [Header("Rule Hints")] [SerializeField]
+    private TMP_Text toCallHintText;
+
     [SerializeField] private TMP_Text minRaiseHintText;
     [SerializeField] private TMP_Text unavailableReasonText;
     [SerializeField] private TMP_Text bettingHintSummaryText;
-    private bool _loggedMissingHintSummaryBinding;
+    private                  bool     _loggedMissingHintSummaryBinding;
 
     private Character self => DataStream.I.Player;
 
@@ -27,7 +28,7 @@ public class BettingPanel : BaseUI
 
     private bool CanActNow()
     {
-        var ds = DataStream.I;
+        var ds         = DataStream.I;
         var playerAttr = ds?.PlayerAtt;
         if (self == null || self.Enemy == null || playerAttr == null) return false;
         if (ds.CurrentTurnPhase != TurnPhaseExternal.Betting) return false;
@@ -50,22 +51,22 @@ public class BettingPanel : BaseUI
             return;
         }
 
-        var myBet = self.Attribute.CurrentBet;
+        var myBet    = self.Attribute.CurrentBet;
         var enemyBet = self.Enemy.Attribute.CurrentBet;
-        var toCall = Math.Max(0, enemyBet - myBet);
+        var toCall   = Math.Max(0, enemyBet - myBet);
         var minRaise = Math.Max(1, DataStream.I?.CurGameSaveData?.MinRaise ?? 1);
 
         Check.gameObject.SetActive(toCall <= 0);
-        Call.gameObject.SetActive(toCall > 0 && self.Chips > 0);
+        Call.gameObject.SetActive(toCall > 0                && self.Chips > 0);
         Raise.gameObject.SetActive(!self.Attribute.OnlyCall && self.Chips > toCall);
         Fold.gameObject.SetActive(true);
         AllIn.gameObject.SetActive(self.Chips > 0 && !self.Attribute.OnlyCall);
 
         SetHintTexts(
-            $"Call:{toCall}",
-            $"Min:{minRaise}",
-            BuildActionHintReason(toCall)
-        );
+                     $"Call:{toCall}",
+                     $"Min:{minRaise}",
+                     BuildActionHintReason(toCall)
+                    );
     }
 
     protected override void Init()
@@ -153,13 +154,14 @@ public class BettingPanel : BaseUI
 
     private string BuildCannotActReason()
     {
-        var ds = DataStream.I;
+        var ds         = DataStream.I;
         var playerAttr = ds?.PlayerAtt;
         if (self == null || self.Enemy == null || playerAttr == null) return "Unavailable: missing runtime actor.";
         if (ds.CurrentTurnPhase != TurnPhaseExternal.Betting) return "Unavailable: not in betting phase.";
         if (!ds.IsCurrentTurnActor(playerAttr)) return "Unavailable: not your turn.";
         if (playerAttr.HasActed) return "Unavailable: action already used.";
-        if (playerAttr.ActionType is ActionType.Fold or ActionType.AllIn) return "Unavailable: actor already fold/all-in.";
+        if (playerAttr.ActionType is ActionType.Fold or ActionType.AllIn)
+            return "Unavailable: actor already fold/all-in.";
         return "Unavailable.";
     }
 
@@ -168,17 +170,17 @@ public class BettingPanel : BaseUI
         if (self == null || self.Enemy == null) return "Unavailable.";
         if (self.Attribute.OnlyCall) return "Raise disabled: OnlyCall status.";
         if (self.Chips <= toCall) return "Raise disabled: chips not enough after call.";
-        if (toCall > 0) return $"Need {toCall} chips to call.";
+        if (toCall     > 0) return $"Need {toCall} chips to call.";
         return "You can check or raise now.";
     }
 
     private void SetHintTexts(string toCall, string minRaise, string reason)
     {
-        if (toCallHintText != null) toCallHintText.text = toCall;
-        if (minRaiseHintText != null) minRaiseHintText.text = minRaise;
-        if (unavailableReasonText != null) unavailableReasonText.text = reason;
-        if (toCallHintText != null) toCallHintText.raycastTarget = false;
-        if (minRaiseHintText != null) minRaiseHintText.raycastTarget = false;
+        if (toCallHintText        != null) toCallHintText.text                 = toCall;
+        if (minRaiseHintText      != null) minRaiseHintText.text               = minRaise;
+        if (unavailableReasonText != null) unavailableReasonText.text          = reason;
+        if (toCallHintText        != null) toCallHintText.raycastTarget        = false;
+        if (minRaiseHintText      != null) minRaiseHintText.raycastTarget      = false;
         if (unavailableReasonText != null) unavailableReasonText.raycastTarget = false;
 
         var hasSplitHints = toCallHintText != null && minRaiseHintText != null && unavailableReasonText != null;
@@ -200,12 +202,12 @@ public class BettingPanel : BaseUI
 
     private void EnsureHintSummaryIfNeeded()
     {
-        if (bettingHintSummaryText != null || toCallHintText != null || minRaiseHintText != null || unavailableReasonText != null)
+        if (bettingHintSummaryText != null || toCallHintText != null || minRaiseHintText != null ||
+            unavailableReasonText  != null)
             return;
 
         if (_loggedMissingHintSummaryBinding) return;
         _loggedMissingHintSummaryBinding = true;
         Debug.LogError("[BettingPanel] Missing hint text bindings. Runtime UI creation/layout is disabled.");
     }
-
 }

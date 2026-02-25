@@ -21,18 +21,18 @@ public static class UiPrefabBindingGuard
             return;
         SessionState.SetBool(SessionKey, true);
 
-        var issues = ValidateInternal(log: false);
+        var issues = ValidateInternal(false);
         if (issues.Count == 0)
             return;
 
-        if (AutoFixInternal(log: false, out var fixedCount) && fixedCount > 0)
+        if (AutoFixInternal(false, out var fixedCount) && fixedCount > 0)
             Debug.Log($"[UiBindingGuard] Auto-fixed {fixedCount} critical UI binding issues.");
     }
 
     [MenuItem("Tools/CardGame/UI/Validate Critical Prefab Bindings")]
     public static void ValidateCriticalBindings()
     {
-        var issues = ValidateInternal(log: true);
+        var issues = ValidateInternal(true);
         if (issues.Count == 0)
             Debug.Log("[UiBindingGuard] Critical prefab bindings look good.");
     }
@@ -40,7 +40,7 @@ public static class UiPrefabBindingGuard
     [MenuItem("Tools/CardGame/UI/Auto Fix Critical Prefab Bindings")]
     public static void AutoFixCriticalBindings()
     {
-        if (!AutoFixInternal(log: true, out var fixedCount))
+        if (!AutoFixInternal(true, out var fixedCount))
             return;
         Debug.Log($"[UiBindingGuard] Auto-fix completed. fixed={fixedCount}");
         ValidateCriticalBindings();
@@ -49,7 +49,7 @@ public static class UiPrefabBindingGuard
     // Batchmode entry point.
     public static void ValidateCriticalBindingsBatch()
     {
-        var issues = ValidateInternal(log: true);
+        var issues = ValidateInternal(true);
         if (issues.Count > 0)
             throw new Exception($"[UiBindingGuard] Found {issues.Count} critical binding issues.");
     }
@@ -71,9 +71,7 @@ public static class UiPrefabBindingGuard
         ValidateBetDisCanvasGroup(prefab.transform, issues);
 
         if (log && issues.Count > 0)
-        {
             Debug.LogError("[UiBindingGuard] Critical UI binding issues:\n- " + string.Join("\n- ", issues));
-        }
 
         return issues;
     }
@@ -88,26 +86,26 @@ public static class UiPrefabBindingGuard
         }
 
         var so = new SerializedObject(panel);
-        CheckRequiredRef(so, "windowRoot", issues, "StartSettingsPanel.windowRoot");
-        CheckRequiredRef(so, "languageValueText", issues, "StartSettingsPanel.languageValueText");
+        CheckRequiredRef(so, "windowRoot",          issues, "StartSettingsPanel.windowRoot");
+        CheckRequiredRef(so, "languageValueText",   issues, "StartSettingsPanel.languageValueText");
         CheckRequiredRef(so, "resolutionValueText", issues, "StartSettingsPanel.resolutionValueText");
         CheckRequiredRef(so, "fullscreenValueText", issues, "StartSettingsPanel.fullscreenValueText");
-        CheckRequiredRef(so, "musicValueText", issues, "StartSettingsPanel.musicValueText");
-        CheckRequiredRef(so, "sfxValueText", issues, "StartSettingsPanel.sfxValueText");
-        CheckRequiredRef(so, "muteValueText", issues, "StartSettingsPanel.muteValueText");
-        CheckRequiredRef(so, "autoSaveValueText", issues, "StartSettingsPanel.autoSaveValueText");
-        CheckRequiredRef(so, "resolutionPrevBtn", issues, "StartSettingsPanel.resolutionPrevBtn");
-        CheckRequiredRef(so, "resolutionNextBtn", issues, "StartSettingsPanel.resolutionNextBtn");
-        CheckRequiredRef(so, "fullscreenBtn", issues, "StartSettingsPanel.fullscreenBtn");
-        CheckRequiredRef(so, "musicDownBtn", issues, "StartSettingsPanel.musicDownBtn");
-        CheckRequiredRef(so, "musicUpBtn", issues, "StartSettingsPanel.musicUpBtn");
-        CheckRequiredRef(so, "sfxDownBtn", issues, "StartSettingsPanel.sfxDownBtn");
-        CheckRequiredRef(so, "sfxUpBtn", issues, "StartSettingsPanel.sfxUpBtn");
-        CheckRequiredRef(so, "muteBtn", issues, "StartSettingsPanel.muteBtn");
-        CheckRequiredRef(so, "autoSaveBtn", issues, "StartSettingsPanel.autoSaveBtn");
-        CheckRequiredRef(so, "closeBtn", issues, "StartSettingsPanel.closeBtn");
+        CheckRequiredRef(so, "musicValueText",      issues, "StartSettingsPanel.musicValueText");
+        CheckRequiredRef(so, "sfxValueText",        issues, "StartSettingsPanel.sfxValueText");
+        CheckRequiredRef(so, "muteValueText",       issues, "StartSettingsPanel.muteValueText");
+        CheckRequiredRef(so, "autoSaveValueText",   issues, "StartSettingsPanel.autoSaveValueText");
+        CheckRequiredRef(so, "resolutionPrevBtn",   issues, "StartSettingsPanel.resolutionPrevBtn");
+        CheckRequiredRef(so, "resolutionNextBtn",   issues, "StartSettingsPanel.resolutionNextBtn");
+        CheckRequiredRef(so, "fullscreenBtn",       issues, "StartSettingsPanel.fullscreenBtn");
+        CheckRequiredRef(so, "musicDownBtn",        issues, "StartSettingsPanel.musicDownBtn");
+        CheckRequiredRef(so, "musicUpBtn",          issues, "StartSettingsPanel.musicUpBtn");
+        CheckRequiredRef(so, "sfxDownBtn",          issues, "StartSettingsPanel.sfxDownBtn");
+        CheckRequiredRef(so, "sfxUpBtn",            issues, "StartSettingsPanel.sfxUpBtn");
+        CheckRequiredRef(so, "muteBtn",             issues, "StartSettingsPanel.muteBtn");
+        CheckRequiredRef(so, "autoSaveBtn",         issues, "StartSettingsPanel.autoSaveBtn");
+        CheckRequiredRef(so, "closeBtn",            issues, "StartSettingsPanel.closeBtn");
 
-        var languageBtn = so.FindProperty("languageBtn");
+        var languageBtn     = so.FindProperty("languageBtn");
         var languagePrevBtn = so.FindProperty("languagePrevBtn");
         var languageNextBtn = so.FindProperty("languageNextBtn");
         var hasLanguageSwitch =
@@ -189,37 +187,52 @@ public static class UiPrefabBindingGuard
     private static int AutoFixStartSettingsPanel(Transform root)
     {
         var fixedCount = 0;
-        var panel = root.GetComponentInChildren<StartSettingsPanel>(true);
+        var panel      = root.GetComponentInChildren<StartSettingsPanel>(true);
         if (panel == null)
             return fixedCount;
 
         var panelRoot = panel.transform;
-        var so = new SerializedObject(panel);
+        var so        = new SerializedObject(panel);
 
         fixedCount += SetIfMissing(so, "backdrop", FindByName<Image>(panelRoot, "Backdrop")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "windowRoot", FindByName<RectTransform>(panelRoot, "Window") ?? panelRoot as RectTransform) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "titleText", FindByName<TMP_Text>(panelRoot, "Title")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "windowRoot",
+                                   FindByName<RectTransform>(panelRoot, "Window") ?? panelRoot as RectTransform)
+                          ? 1
+                          : 0;
+        fixedCount += SetIfMissing(so, "titleText",   FindByName<TMP_Text>(panelRoot, "Title")) ? 1 : 0;
         fixedCount += SetIfMissing(so, "summaryText", FindByName<TMP_Text>(panelRoot, "Summary")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "languageValueText", FindByName<TMP_Text>(panelRoot, "LanguageValueText")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "resolutionValueText", FindByName<TMP_Text>(panelRoot, "ResolutionValueText")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "fullscreenValueText", FindByName<TMP_Text>(panelRoot, "FullscreenValueText")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "languageValueText", FindByName<TMP_Text>(panelRoot, "LanguageValueText"))
+                          ? 1
+                          : 0;
+        fixedCount += SetIfMissing(so, "resolutionValueText", FindByName<TMP_Text>(panelRoot, "ResolutionValueText"))
+                          ? 1
+                          : 0;
+        fixedCount += SetIfMissing(so, "fullscreenValueText", FindByName<TMP_Text>(panelRoot, "FullscreenValueText"))
+                          ? 1
+                          : 0;
         fixedCount += SetIfMissing(so, "musicValueText", FindByName<TMP_Text>(panelRoot, "MusicValueText")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "sfxValueText", FindByName<TMP_Text>(panelRoot, "SfxValueText")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "muteValueText", FindByName<TMP_Text>(panelRoot, "MuteValueText")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "autoSaveValueText", FindByName<TMP_Text>(panelRoot, "AutoSaveValueText")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "languageBtn", FindByName<TitleBtn>(panelRoot, "LanguageBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "sfxValueText",   FindByName<TMP_Text>(panelRoot, "SfxValueText")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "muteValueText",  FindByName<TMP_Text>(panelRoot, "MuteValueText")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "autoSaveValueText", FindByName<TMP_Text>(panelRoot, "AutoSaveValueText"))
+                          ? 1
+                          : 0;
+        fixedCount += SetIfMissing(so, "languageBtn",     FindByName<TitleBtn>(panelRoot, "LanguageBtn")) ? 1 : 0;
         fixedCount += SetIfMissing(so, "languagePrevBtn", FindByName<TitleBtn>(panelRoot, "LanguagePrevBtn")) ? 1 : 0;
         fixedCount += SetIfMissing(so, "languageNextBtn", FindByName<TitleBtn>(panelRoot, "LanguageNextBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "resolutionPrevBtn", FindByName<TitleBtn>(panelRoot, "ResolutionPrevBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "resolutionNextBtn", FindByName<TitleBtn>(panelRoot, "ResolutionNextBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "resolutionPrevBtn", FindByName<TitleBtn>(panelRoot, "ResolutionPrevBtn"))
+                          ? 1
+                          : 0;
+        fixedCount += SetIfMissing(so, "resolutionNextBtn", FindByName<TitleBtn>(panelRoot, "ResolutionNextBtn"))
+                          ? 1
+                          : 0;
         fixedCount += SetIfMissing(so, "fullscreenBtn", FindByName<TitleBtn>(panelRoot, "FullscreenBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "musicDownBtn", FindByName<TitleBtn>(panelRoot, "MusicDownBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "musicUpBtn", FindByName<TitleBtn>(panelRoot, "MusicUpBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "sfxDownBtn", FindByName<TitleBtn>(panelRoot, "SfxDownBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "sfxUpBtn", FindByName<TitleBtn>(panelRoot, "SfxUpBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "muteBtn", FindByName<TitleBtn>(panelRoot, "MuteBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "autoSaveBtn", FindByName<TitleBtn>(panelRoot, "AutoSaveBtn")) ? 1 : 0;
-        fixedCount += SetIfMissing(so, "closeBtn", FindByName<TitleBtn>(panelRoot, "CloseBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "musicDownBtn",  FindByName<TitleBtn>(panelRoot, "MusicDownBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "musicUpBtn",    FindByName<TitleBtn>(panelRoot, "MusicUpBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "sfxDownBtn",    FindByName<TitleBtn>(panelRoot, "SfxDownBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "sfxUpBtn",      FindByName<TitleBtn>(panelRoot, "SfxUpBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "muteBtn",       FindByName<TitleBtn>(panelRoot, "MuteBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "autoSaveBtn",   FindByName<TitleBtn>(panelRoot, "AutoSaveBtn")) ? 1 : 0;
+        fixedCount += SetIfMissing(so, "closeBtn",      FindByName<TitleBtn>(panelRoot, "CloseBtn")) ? 1 : 0;
         fixedCount += SetIfMissing(so, "metaUnlockBtn", FindByName<TitleBtn>(panelRoot, "MetaUnlockBtn")) ? 1 : 0;
 
         so.ApplyModifiedPropertiesWithoutUndo();

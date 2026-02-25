@@ -2,31 +2,31 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class MagicJokerPanel : BaseUI
 {
-    [Header("Root")]
-    [SerializeField] private RectTransform panelRoot;
+    [Header("Root")] [SerializeField] private RectTransform panelRoot;
 
-    [Header("Texts")]
-    [SerializeField] private TMP_Text selectedMagicText;
+    [Header("Texts")] [SerializeField] private TMP_Text selectedMagicText;
+
     [SerializeField] private TMP_Text selectedMagicDescText;
     [SerializeField] private TMP_Text magicListText;
     [SerializeField] private TMP_Text reasonText;
     [SerializeField] private TMP_Text summaryText;
 
-    [Header("Buttons")]
-    [SerializeField] private TitleBtn prevMagicBtn;
+    [Header("Buttons")] [SerializeField] private TitleBtn prevMagicBtn;
+
     [SerializeField] private TitleBtn nextMagicBtn;
     [SerializeField] private TitleBtn useMagicBtn;
     [SerializeField] private TitleBtn useSmallJokerBtn;
     [SerializeField] private TitleBtn useBigJokerBtn;
     [SerializeField] private TitleBtn closeBtn;
+    private                  bool     _listenersBound;
+    private                  bool     _loggedMissingBindings;
+    private                  bool     _loggedMissingSummaryBinding;
 
     private int _selectedMagicIndex;
-    private bool _listenersBound;
-    private bool _loggedMissingBindings;
-    private bool _loggedMissingSummaryBinding;
 
     protected override void Init()
     {
@@ -56,16 +56,16 @@ public class MagicJokerPanel : BaseUI
         if (player == null)
         {
             SetTexts(
-                "Selected: -",
-                "No player runtime.",
-                "Magic Cards: none",
-                "Unavailable: player runtime missing."
-            );
+                     "Selected: -",
+                     "No player runtime.",
+                     "Magic Cards: none",
+                     "Unavailable: player runtime missing."
+                    );
             SetButtonState(false, false, false, false, false, true);
             return;
         }
 
-        var cards = player.MagicCards;
+        var cards     = player.MagicCards;
         var cardCount = cards?.Count ?? 0;
         if (cardCount <= 0)
             _selectedMagicIndex = 0;
@@ -73,14 +73,14 @@ public class MagicJokerPanel : BaseUI
             _selectedMagicIndex = Mathf.Clamp(_selectedMagicIndex, 0, cardCount - 1);
 
         var selectedTitle = BuildSelectedMagicTitle(player, cards, _selectedMagicIndex);
-        var selectedDesc = BuildSelectedMagicDesc(cards, _selectedMagicIndex);
-        var listText = BuildMagicList(cards, _selectedMagicIndex);
-        var reason = BuildAvailabilityReason(player, _selectedMagicIndex);
+        var selectedDesc  = BuildSelectedMagicDesc(cards, _selectedMagicIndex);
+        var listText      = BuildMagicList(cards, _selectedMagicIndex);
+        var reason        = BuildAvailabilityReason(player, _selectedMagicIndex);
         SetTexts(selectedTitle, selectedDesc, listText, reason);
 
-        var canMagic = cardCount > 0 && player.CanUseMagicCardNow(_selectedMagicIndex);
-        var canSmall = player.CanUseJoker(JokerKind.Small);
-        var canBig = player.CanUseJoker(JokerKind.Big);
+        var canMagic  = cardCount > 0 && player.CanUseMagicCardNow(_selectedMagicIndex);
+        var canSmall  = player.CanUseJoker(JokerKind.Small);
+        var canBig    = player.CanUseJoker(JokerKind.Big);
         var canSwitch = cardCount > 1;
         SetButtonState(canSwitch, canSwitch, canMagic, canSmall, canBig, true);
     }
@@ -88,7 +88,7 @@ public class MagicJokerPanel : BaseUI
     private void OnPrevMagicClicked()
     {
         var player = DataStream.I?.PlayerAtt;
-        var count = player?.MagicCardCount ?? 0;
+        var count  = player?.MagicCardCount ?? 0;
         if (count <= 0) return;
         _selectedMagicIndex = (_selectedMagicIndex - 1 + count) % count;
         RefreshView();
@@ -97,7 +97,7 @@ public class MagicJokerPanel : BaseUI
     private void OnNextMagicClicked()
     {
         var player = DataStream.I?.PlayerAtt;
-        var count = player?.MagicCardCount ?? 0;
+        var count  = player?.MagicCardCount ?? 0;
         if (count <= 0) return;
         _selectedMagicIndex = (_selectedMagicIndex + 1) % count;
         RefreshView();
@@ -115,7 +115,7 @@ public class MagicJokerPanel : BaseUI
 
         var count = player.MagicCardCount;
         if (count <= 0) _selectedMagicIndex = 0;
-        else _selectedMagicIndex = Mathf.Clamp(_selectedMagicIndex, 0, count - 1);
+        else _selectedMagicIndex            = Mathf.Clamp(_selectedMagicIndex, 0, count - 1);
 
         RefreshView();
         GlobalUIManager?.gamePanel_InGame?.RequestRefresh();
@@ -152,10 +152,10 @@ public class MagicJokerPanel : BaseUI
 
     private void SetTexts(string selectedTitle, string selectedDesc, string list, string reason)
     {
-        if (selectedMagicText != null) selectedMagicText.text = selectedTitle;
+        if (selectedMagicText     != null) selectedMagicText.text     = selectedTitle;
         if (selectedMagicDescText != null) selectedMagicDescText.text = selectedDesc;
-        if (magicListText != null) magicListText.text = list;
-        if (reasonText != null) reasonText.text = reason;
+        if (magicListText         != null) magicListText.text         = list;
+        if (reasonText            != null) reasonText.text            = reason;
 
         EnsureSummaryTextIfNeeded();
         if (summaryText != null)
@@ -164,19 +164,19 @@ public class MagicJokerPanel : BaseUI
 
     private void SetButtonState(bool canPrev, bool canNext, bool canMagic, bool canSmall, bool canBig, bool canClose)
     {
-        SetButtonInteractable(prevMagicBtn, canPrev);
-        SetButtonInteractable(nextMagicBtn, canNext);
-        SetButtonInteractable(useMagicBtn, canMagic);
+        SetButtonInteractable(prevMagicBtn,     canPrev);
+        SetButtonInteractable(nextMagicBtn,     canNext);
+        SetButtonInteractable(useMagicBtn,      canMagic);
         SetButtonInteractable(useSmallJokerBtn, canSmall);
-        SetButtonInteractable(useBigJokerBtn, canBig);
-        SetButtonInteractable(closeBtn, canClose);
+        SetButtonInteractable(useBigJokerBtn,   canBig);
+        SetButtonInteractable(closeBtn,         canClose);
     }
 
     private static void SetButtonInteractable(TitleBtn btn, bool enabled)
     {
         if (btn?.self == null) return;
         btn.self.interactable = enabled;
-        btn.self.enabled = true;
+        btn.self.enabled      = true;
     }
 
     private static string BuildSelectedMagicTitle(CharacterAttribute player, List<SkillData> cards, int selectedIndex)
@@ -184,10 +184,10 @@ public class MagicJokerPanel : BaseUI
         var count = cards?.Count ?? 0;
         if (count <= 0) return "Selected: none";
 
-        var index = Mathf.Clamp(selectedIndex, 0, count - 1);
-        var card = cards[index];
+        var index    = Mathf.Clamp(selectedIndex, 0, count - 1);
+        var card     = cards[index];
         var cardName = string.IsNullOrWhiteSpace(card?.f_SkillName) ? $"Card {index + 1}" : card.f_SkillName;
-        var cost = player != null ? player.GetMagicMomentumCost(index) : 0;
+        var cost     = player != null ? player.GetMagicMomentumCost(index) : 0;
         return cost > 0
                    ? $"Selected [{index + 1}/{count}]: {cardName} (M-{cost})"
                    : $"Selected [{index + 1}/{count}]: {cardName}";
@@ -199,8 +199,8 @@ public class MagicJokerPanel : BaseUI
         if (count <= 0) return "No magic card in hand.";
 
         var index = Mathf.Clamp(selectedIndex, 0, count - 1);
-        var card = cards[index];
-        var desc = card?.f_SkillDis;
+        var card  = cards[index];
+        var desc  = card?.f_SkillDis;
         if (string.IsNullOrWhiteSpace(desc))
             desc = card?.f_SkillEffect;
         if (string.IsNullOrWhiteSpace(desc))
@@ -216,12 +216,13 @@ public class MagicJokerPanel : BaseUI
         var sb = new StringBuilder();
         for (var i = 0; i < count; i++)
         {
-            var marker = i == selectedIndex ? ">" : " ";
-            var card = cards[i];
+            var marker   = i == selectedIndex ? ">" : " ";
+            var card     = cards[i];
             var cardName = string.IsNullOrWhiteSpace(card?.f_SkillName) ? $"Card {i + 1}" : card.f_SkillName;
             sb.Append(marker).Append(i + 1).Append(". ").Append(cardName);
             if (i < count - 1) sb.Append('\n');
         }
+
         return sb.ToString();
     }
 
@@ -235,7 +236,7 @@ public class MagicJokerPanel : BaseUI
 
         var canMagic = player.CanUseMagicCardNow(selectedIndex);
         var canSmall = player.CanUseJoker(JokerKind.Small);
-        var canBig = player.CanUseJoker(JokerKind.Big);
+        var canBig   = player.CanUseJoker(JokerKind.Big);
         if (canMagic || canSmall || canBig)
         {
             var available = new List<string>(3);
@@ -248,11 +249,14 @@ public class MagicJokerPanel : BaseUI
         if (player.IsSilenced)
             return "Unavailable: silenced (magic blocked).";
 
-        if (player.MagicCardCount <= 0 && player.SmallJokerCharges <= 0 && player.BigJokerCharges <= 0 && player.ExtraJokerCount <= 0)
+        if (player.MagicCardCount  <= 0 && player.SmallJokerCharges <= 0 && player.BigJokerCharges <= 0 &&
+            player.ExtraJokerCount <= 0)
             return "Unavailable: no magic card or joker charge.";
 
-        var smallNeedMomentum = player.HasJokerResourceReady(JokerKind.Small) && !player.HasEnoughMomentumForJoker(JokerKind.Small);
-        var bigNeedMomentum = player.HasJokerResourceReady(JokerKind.Big) && !player.HasEnoughMomentumForJoker(JokerKind.Big);
+        var smallNeedMomentum = player.HasJokerResourceReady(JokerKind.Small) &&
+                                !player.HasEnoughMomentumForJoker(JokerKind.Small);
+        var bigNeedMomentum = player.HasJokerResourceReady(JokerKind.Big) &&
+                              !player.HasEnoughMomentumForJoker(JokerKind.Big);
         if (smallNeedMomentum || bigNeedMomentum)
         {
             var reasons = new List<string>(2);
@@ -281,17 +285,17 @@ public class MagicJokerPanel : BaseUI
         if (panelRoot == null)
             panelRoot = transform as RectTransform;
 
-        var hasBindings = panelRoot != null &&
-                          selectedMagicText != null &&
+        var hasBindings = panelRoot             != null &&
+                          selectedMagicText     != null &&
                           selectedMagicDescText != null &&
-                          magicListText != null &&
-                          reasonText != null &&
-                          prevMagicBtn != null &&
-                          nextMagicBtn != null &&
-                          useMagicBtn != null &&
-                          useSmallJokerBtn != null &&
-                          useBigJokerBtn != null &&
-                          closeBtn != null;
+                          magicListText         != null &&
+                          reasonText            != null &&
+                          prevMagicBtn          != null &&
+                          nextMagicBtn          != null &&
+                          useMagicBtn           != null &&
+                          useSmallJokerBtn      != null &&
+                          useBigJokerBtn        != null &&
+                          closeBtn              != null;
         if (hasBindings)
         {
             _loggedMissingBindings = false;
@@ -305,7 +309,8 @@ public class MagicJokerPanel : BaseUI
 
     private void EnsureSummaryTextIfNeeded()
     {
-        if (summaryText != null || selectedMagicText != null || selectedMagicDescText != null || magicListText != null || reasonText != null)
+        if (summaryText   != null || selectedMagicText != null || selectedMagicDescText != null ||
+            magicListText != null || reasonText        != null)
             return;
 
         if (_loggedMissingSummaryBinding) return;
@@ -318,12 +323,12 @@ public class MagicJokerPanel : BaseUI
         if (_listenersBound) return;
         _listenersBound = true;
 
-        BindButton(prevMagicBtn, OnPrevMagicClicked);
-        BindButton(nextMagicBtn, OnNextMagicClicked);
-        BindButton(useMagicBtn, OnUseMagicClicked);
+        BindButton(prevMagicBtn,     OnPrevMagicClicked);
+        BindButton(nextMagicBtn,     OnNextMagicClicked);
+        BindButton(useMagicBtn,      OnUseMagicClicked);
         BindButton(useSmallJokerBtn, OnUseSmallJokerClicked);
-        BindButton(useBigJokerBtn, OnUseBigJokerClicked);
-        BindButton(closeBtn, OnCloseClicked);
+        BindButton(useBigJokerBtn,   OnUseBigJokerClicked);
+        BindButton(closeBtn,         OnCloseClicked);
     }
 
     private void UnbindButtonListeners()
@@ -331,22 +336,22 @@ public class MagicJokerPanel : BaseUI
         if (!_listenersBound) return;
         _listenersBound = false;
 
-        UnbindButton(prevMagicBtn, OnPrevMagicClicked);
-        UnbindButton(nextMagicBtn, OnNextMagicClicked);
-        UnbindButton(useMagicBtn, OnUseMagicClicked);
+        UnbindButton(prevMagicBtn,     OnPrevMagicClicked);
+        UnbindButton(nextMagicBtn,     OnNextMagicClicked);
+        UnbindButton(useMagicBtn,      OnUseMagicClicked);
         UnbindButton(useSmallJokerBtn, OnUseSmallJokerClicked);
-        UnbindButton(useBigJokerBtn, OnUseBigJokerClicked);
-        UnbindButton(closeBtn, OnCloseClicked);
+        UnbindButton(useBigJokerBtn,   OnUseBigJokerClicked);
+        UnbindButton(closeBtn,         OnCloseClicked);
     }
 
-    private static void BindButton(TitleBtn btn, UnityEngine.Events.UnityAction onClick)
+    private static void BindButton(TitleBtn btn, UnityAction onClick)
     {
         if (btn?.self == null) return;
         btn.self.onClick.RemoveListener(onClick);
         btn.self.onClick.AddListener(onClick);
     }
 
-    private static void UnbindButton(TitleBtn btn, UnityEngine.Events.UnityAction onClick)
+    private static void UnbindButton(TitleBtn btn, UnityAction onClick)
     {
         if (btn?.self == null) return;
         btn.self.onClick.RemoveListener(onClick);

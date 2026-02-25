@@ -4,75 +4,9 @@ using Object = UnityEngine.Object;
 
 public static class PoolManager
 {
-    private sealed class PoolBucket
-    {
-        public readonly Stack<Component> Items = new();
-        public          Transform        Root;
-    }
-
-    private sealed class PoolRuntime : MonoBehaviour
-    {
-        private struct DelayedRecycleEntry
-        {
-            public Component Instance;
-            public float     DueTime;
-        }
-
-        private readonly List<DelayedRecycleEntry> delayedRecycles = new(128);
-
-        public void ScheduleRecycle(Component instance, float delaySeconds)
-        {
-            if (instance == null) return;
-
-            if (delaySeconds <= 0f)
-            {
-                Recycle(instance);
-                return;
-            }
-
-            var due = Time.unscaledTime + delaySeconds;
-            var id  = instance.GetInstanceID();
-            for (var i = 0; i < delayedRecycles.Count; i++)
-            {
-                var entry = delayedRecycles[i];
-                if (entry.Instance == null) continue;
-                if (entry.Instance.GetInstanceID() != id) continue;
-                entry.DueTime       = due;
-                delayedRecycles[i]  = entry;
-                return;
-            }
-
-            delayedRecycles.Add(new DelayedRecycleEntry
-            {
-                Instance = instance,
-                DueTime  = due
-            });
-        }
-
-        private void Update()
-        {
-            if (delayedRecycles.Count == 0) return;
-
-            var now = Time.unscaledTime;
-            for (var i = delayedRecycles.Count - 1; i >= 0; i--)
-            {
-                var entry = delayedRecycles[i];
-                if (entry.Instance == null || now < entry.DueTime) continue;
-
-                delayedRecycles.RemoveAt(i);
-                if (entry.Instance != null &&
-                    entry.Instance.gameObject != null &&
-                    entry.Instance.gameObject.activeInHierarchy)
-                {
-                    Recycle(entry.Instance);
-                }
-            }
-        }
-    }
-
     private static readonly Dictionary<int, PoolBucket> _buckets = new();
-    private static          PoolRuntime                  _runtime;
-    private static          Transform                    _root;
+    private static          PoolRuntime                 _runtime;
+    private static          Transform                   _root;
 
     private static void EnsureRuntime()
     {
@@ -217,4 +151,67 @@ public static class PoolManager
         Prewarm(prefab.transform, count);
     }
 
+    private sealed class PoolBucket
+    {
+        public readonly Stack<Component> Items = new();
+        public          Transform        Root;
+    }
+
+    private sealed class PoolRuntime : MonoBehaviour
+    {
+        private readonly List<DelayedRecycleEntry> delayedRecycles = new(128);
+
+        private void Update()
+        {
+            if (delayedRecycles.Count == 0) return;
+
+            var now = Time.unscaledTime;
+            for (var i = delayedRecycles.Count - 1; i >= 0; i--)
+            {
+                var entry = delayedRecycles[i];
+                if (entry.Instance == null || now < entry.DueTime) continue;
+
+                delayedRecycles.RemoveAt(i);
+                if (entry.Instance            != null &&
+                    entry.Instance.gameObject != null &&
+                    entry.Instance.gameObject.activeInHierarchy)
+                    Recycle(entry.Instance);
+            }
+        }
+
+        public void ScheduleRecycle(Component instance, float delaySeconds)
+        {
+            if (instance == null) return;
+
+            if (delaySeconds <= 0f)
+            {
+                Recycle(instance);
+                return;
+            }
+
+            var due = Time.unscaledTime + delaySeconds;
+            var id  = instance.GetInstanceID();
+            for (var i = 0; i < delayedRecycles.Count; i++)
+            {
+                var entry = delayedRecycles[i];
+                if (entry.Instance                 == null) continue;
+                if (entry.Instance.GetInstanceID() != id) continue;
+                entry.DueTime      = due;
+                delayedRecycles[i] = entry;
+                return;
+            }
+
+            delayedRecycles.Add(new DelayedRecycleEntry
+            {
+                Instance = instance,
+                DueTime  = due
+            });
+        }
+
+        private struct DelayedRecycleEntry
+        {
+            public Component Instance;
+            public float     DueTime;
+        }
+    }
 }

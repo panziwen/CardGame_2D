@@ -9,18 +9,24 @@ public class ContinuePanel : BaseUI
     public TitleBtn continueButton;
     public TitleBtn exitButton;
 
-    [Header("Round Result")]
-    [SerializeField] private TMP_Text roundResultTitle;
+    [Header("Round Result")] [SerializeField]
+    private TMP_Text roundResultTitle;
+
     [SerializeField] private TMP_Text roundResultBody;
     [SerializeField] private TMP_Text roundResultMeta;
     [SerializeField] private TMP_Text roundResultSummary;
 
     private Coroutine _autoContinueFailSafeCoroutine;
-    private bool _roundEndListenerBound;
-    private bool _loggedMissingRoundResultSummaryBinding;
-    private Tween _resultBodyTween;
-    private Tween _resultMetaTween;
-    private Tween _panelPunchTween;
+    private bool      _loggedMissingRoundResultSummaryBinding;
+    private Tween     _panelPunchTween;
+    private Tween     _resultBodyTween;
+    private Tween     _resultMetaTween;
+    private bool      _roundEndListenerBound;
+
+    private void OnDestroy()
+    {
+        CleanupRuntimeBindings();
+    }
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -45,11 +51,6 @@ public class ContinuePanel : BaseUI
     public override void OnSceneExit()
     {
         base.OnSceneExit();
-        CleanupRuntimeBindings();
-    }
-
-    private void OnDestroy()
-    {
         CleanupRuntimeBindings();
     }
 
@@ -89,7 +90,7 @@ public class ContinuePanel : BaseUI
         RefreshRoundResult();
         PlayRoundResultFeedback();
 
-        if (DataStream.I != null && DataStream.I.CanContinueThisGame == false)
+        if (DataStream.I != null && !DataStream.I.CanContinueThisGame)
         {
             Hide();
             return;
@@ -151,8 +152,8 @@ public class ContinuePanel : BaseUI
         yield return new WaitForSeconds(delay);
         _autoContinueFailSafeCoroutine = null;
 
-        if (this == null) yield break;
-        if (DataStream.I == null) yield break;
+        if (this                      == null) yield break;
+        if (DataStream.I              == null) yield break;
         if (DataStream.I.CurrentState != GameState.EndRound) yield break;
         if (!DataStream.I.CanContinueThisGame) yield break;
 
@@ -171,13 +172,13 @@ public class ContinuePanel : BaseUI
             return;
         }
 
-        var title = wp.LastBattleDraw ? "Draw" : wp.LastBattlePlayerWin ? "Victory" : "Defeat";
-        var pointDelta = wp.LastBossPointDelta >= 0 ? $"+{wp.LastBossPointDelta}" : wp.LastBossPointDelta.ToString();
+        var title       = wp.LastBattleDraw ? "Draw" : wp.LastBattlePlayerWin ? "Victory" : "Defeat";
+        var pointDelta  = wp.LastBossPointDelta >= 0 ? $"+{wp.LastBossPointDelta}" : wp.LastBossPointDelta.ToString();
         var playerDelta = FormatSigned(wp.LastRoundPlayerChipDelta);
-        var npcDelta = FormatSigned(wp.LastRoundNpcChipDelta);
-        var roundIndex = Mathf.Max(1, wp.LastRoundIndex);
+        var npcDelta    = FormatSigned(wp.LastRoundNpcChipDelta);
+        var roundIndex  = Mathf.Max(1, wp.LastRoundIndex);
         var playerChips = ds?.PlayerAtt?.Chips ?? ds?.PlayerSaveData?.Chips ?? 0;
-        var npcChips = ds?.NpcAtt?.Chips ?? ds?.NpcSaveData?.Chips ?? 0;
+        var npcChips    = ds?.NpcAtt?.Chips    ?? ds?.NpcSaveData?.Chips    ?? 0;
         var body =
             $"Round {roundIndex}  Chips Delta P/N: {playerDelta}/{npcDelta}\nTotal Chips P/N: {playerChips}/{npcChips}";
         var meta =
@@ -189,12 +190,12 @@ public class ContinuePanel : BaseUI
     private void SetRoundResultTexts(string title, string body, string meta)
     {
         if (!this) return;
-        if (roundResultTitle != null) roundResultTitle.text = title;
-        if (roundResultBody != null) roundResultBody.text = body;
-        if (roundResultMeta != null) roundResultMeta.text = meta;
+        if (roundResultTitle != null) roundResultTitle.text          = title;
+        if (roundResultBody  != null) roundResultBody.text           = body;
+        if (roundResultMeta  != null) roundResultMeta.text           = meta;
         if (roundResultTitle != null) roundResultTitle.raycastTarget = false;
-        if (roundResultBody != null) roundResultBody.raycastTarget = false;
-        if (roundResultMeta != null) roundResultMeta.raycastTarget = false;
+        if (roundResultBody  != null) roundResultBody.raycastTarget  = false;
+        if (roundResultMeta  != null) roundResultMeta.raycastTarget  = false;
 
         EnsureSummaryTextIfNeeded();
     }
@@ -203,19 +204,15 @@ public class ContinuePanel : BaseUI
     {
         if (roundResultSummary == null) return;
 
-        var top = BattleAnalyticsSystem.I?.GetLastRoundKeyLinkages(3);
+        var top    = BattleAnalyticsSystem.I?.GetLastRoundKeyLinkages();
         var hasAny = false;
         if (top != null)
-        {
             for (var i = 0; i < top.Count; i++)
-            {
                 if (!string.IsNullOrWhiteSpace(top[i]))
                 {
                     hasAny = true;
                     break;
                 }
-            }
-        }
 
         if (!hasAny)
         {
@@ -236,7 +233,7 @@ public class ContinuePanel : BaseUI
         }
 
         roundResultSummary.gameObject.SetActive(true);
-        roundResultSummary.text = sb.ToString();
+        roundResultSummary.text          = sb.ToString();
         roundResultSummary.raycastTarget = false;
     }
 
@@ -244,7 +241,8 @@ public class ContinuePanel : BaseUI
     {
         if (!this) return;
         if (transform == null) return;
-        if (roundResultSummary != null || roundResultTitle != null || roundResultBody != null || roundResultMeta != null)
+        if (roundResultSummary != null || roundResultTitle != null || roundResultBody != null ||
+            roundResultMeta    != null)
             return;
 
         if (_loggedMissingRoundResultSummaryBinding) return;
@@ -268,21 +266,15 @@ public class ContinuePanel : BaseUI
         }
 
         if (roundResultBody != null)
-        {
             _resultBodyTween = roundResultBody.rectTransform
-                .DOPunchScale(new Vector3(0.09f, 0.09f, 0f), 0.2f, 1, 0.2f);
-        }
+                                              .DOPunchScale(new Vector3(0.09f, 0.09f, 0f), 0.2f, 1, 0.2f);
 
         if (roundResultMeta != null)
-        {
             _resultMetaTween = roundResultMeta.rectTransform
-                .DOPunchScale(new Vector3(0.06f, 0.06f, 0f), 0.16f, 1, 0.18f);
-        }
+                                              .DOPunchScale(new Vector3(0.06f, 0.06f, 0f), 0.16f, 1, 0.18f);
 
         if (transform is RectTransform panelRect)
-        {
             _panelPunchTween = panelRect.DOPunchScale(new Vector3(0.04f, 0.04f, 0f), 0.24f, 1, 0.14f);
-        }
     }
 
     private void StopResultTweens()
@@ -320,8 +312,8 @@ public class ContinuePanel : BaseUI
         if (text == null) return;
         text.DOKill();
         var baseColor = text.color;
-        var sequence = DOTween.Sequence();
+        var sequence  = DOTween.Sequence();
         sequence.Append(text.DOColor(flashColor, duration * 0.5f));
-        sequence.Append(text.DOColor(baseColor, duration * 0.5f));
+        sequence.Append(text.DOColor(baseColor,  duration * 0.5f));
     }
 }

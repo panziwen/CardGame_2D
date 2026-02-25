@@ -12,7 +12,7 @@ public class MonoBase : MonoBehaviour
     private void FixedUpdate()
     {
         Effect();
-    }   
+    }
 
     protected virtual void FirstInit()
     {

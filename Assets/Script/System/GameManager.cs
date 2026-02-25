@@ -1,33 +1,42 @@
-﻿using Proxima;
-using UnityEngine.Serialization;
-using System.IO;
+﻿using System.IO;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 public class GameManager : CustomSingleton<GameManager>
 {
-    public static bool IsDebugMode { get; private set; }
-
     private const string AllGameUseDataSetResourcePath = "DataSet/AllGameUseDataSet";
     private const string GameOperationResourcePath     = "DataSet/GameOperation";
 
-    public  AllGameUseDataSet     allGameUseDataSet;
-    public  GameOperation         gameOperation;
-    public  TestMono              debug;
-    private bool                  _hadInit;
-    private AISystem              _ai;
-    private BettingSystem         _bettingSystem;
-    private GameRule              _gameRule;
-    private CardSystem            _cardSystem;
-    private DiceSystem            _diceSystem;
-    private SkillVfxSystem        _skillVfxSystem;
-    private BattleAnalyticsSystem _battleAnalyticsSystem;
-    public  GameFlow              Game;
-    private SceneFlowController   _sceneFlowController;
-    private TableSystem           _tableSystem;
-    private TurnFlow              _turnFlow;
-    private TutorialFlow          _tutorialFlow;
+    public        AllGameUseDataSet     allGameUseDataSet;
+    public        GameOperation         gameOperation;
+    public        TestMono              debug;
+    private       AISystem              _ai;
+    private       BattleAnalyticsSystem _battleAnalyticsSystem;
+    private       BettingSystem         _bettingSystem;
+    private       CardSystem            _cardSystem;
+    private       DiceSystem            _diceSystem;
+    private       GameRule              _gameRule;
+    private       bool                  _hadInit;
+    private       SceneFlowController   _sceneFlowController;
+    private       SkillVfxSystem        _skillVfxSystem;
+    private       TableSystem           _tableSystem;
+    private       TurnFlow              _turnFlow;
+    private       TutorialFlow          _tutorialFlow;
+    public        GameFlow              Game;
+    public static bool                  IsDebugMode { get; private set; }
+
+    private void Awake()
+    {
+        if (Application.isPlaying)
+        {
+            KeepEventSystemSceneScoped();
+            DontDestroyOnLoad(gameObject);
+        }
+
+        DebugMode();
+        if (!_hadInit) GameInit();
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoBootstrapOnPlay()
@@ -42,18 +51,6 @@ public class GameManager : CustomSingleton<GameManager>
     private static void ResetDebugModeFlag()
     {
         IsDebugMode = false;
-    }
-
-    private void Awake()
-    {
-        if (Application.isPlaying)
-        {
-            KeepEventSystemSceneScoped();
-            DontDestroyOnLoad(gameObject);
-        }
-
-        DebugMode();
-        if (_hadInit == false) GameInit();
     }
 
     private void KeepEventSystemSceneScoped()
@@ -136,7 +133,7 @@ public class GameManager : CustomSingleton<GameManager>
     private void RuleModifierInit()
     {
         var ruleObj = new GameObject("RuleModifierManager");
-        ruleObj.transform.SetParent(this.transform);
+        ruleObj.transform.SetParent(transform);
         ruleObj.AddComponent<RuleModifierManager>();
     }
 
@@ -170,32 +167,32 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void SystemInit()
     {
-        PoolManager.Prewarm(allGameUseDataSet.Card,              16);
-        PoolManager.Prewarm(allGameUseDataSet.Dice,              8);
-        PoolManager.Prewarm(allGameUseDataSet.FxCardPlayed,      8);
-        PoolManager.Prewarm(allGameUseDataSet.FxMagicCardPlayed, 4);
-        PoolManager.Prewarm(allGameUseDataSet.FxJokerCardPlayed, 4);
-        PoolManager.Prewarm(allGameUseDataSet.FxDiceSkill,       6);
-        PoolManager.Prewarm(allGameUseDataSet.FxBettingAction,   4);
-        PoolManager.Prewarm(allGameUseDataSet.FxBettingAllIn,    2);
-        PoolManager.Prewarm(allGameUseDataSet.FxBettingFold,     2);
-        PoolManager.Prewarm(allGameUseDataSet.FxBurnCard,        2);
-        PoolManager.Prewarm(allGameUseDataSet.FxTurnPhaseChange, 4);
-        PoolManager.Prewarm(allGameUseDataSet.FxTurnTimeoutWarning, 2);
-        PoolManager.Prewarm(allGameUseDataSet.FxRoundVictory,    2);
-        PoolManager.Prewarm(allGameUseDataSet.FxRoundDefeat,     2);
-        PoolManager.Prewarm(allGameUseDataSet.FxRoundDraw,       2);
-        PoolManager.Prewarm(allGameUseDataSet.FxCardDealTrail,   8);
-        PoolManager.Prewarm(allGameUseDataSet.FxCardFlipFlash,   8);
-        PoolManager.Prewarm(allGameUseDataSet.FxDiceSettle,      8);
-        PoolManager.Prewarm(allGameUseDataSet.FxStreetStamp,     4);
-        PoolManager.Prewarm(allGameUseDataSet.FxWorldHudGain,    4);
-        PoolManager.Prewarm(allGameUseDataSet.FxWorldRewardPopup, 3);
-        PoolManager.Prewarm(allGameUseDataSet.FxWorldBankruptcyPopup, 3);
-        PoolManager.Prewarm(allGameUseDataSet.FxCharacterTableHover, 4);
+        PoolManager.Prewarm(allGameUseDataSet.Card,                        16);
+        PoolManager.Prewarm(allGameUseDataSet.Dice,                        8);
+        PoolManager.Prewarm(allGameUseDataSet.FxCardPlayed,                8);
+        PoolManager.Prewarm(allGameUseDataSet.FxMagicCardPlayed,           4);
+        PoolManager.Prewarm(allGameUseDataSet.FxJokerCardPlayed,           4);
+        PoolManager.Prewarm(allGameUseDataSet.FxDiceSkill,                 6);
+        PoolManager.Prewarm(allGameUseDataSet.FxBettingAction,             4);
+        PoolManager.Prewarm(allGameUseDataSet.FxBettingAllIn,              2);
+        PoolManager.Prewarm(allGameUseDataSet.FxBettingFold,               2);
+        PoolManager.Prewarm(allGameUseDataSet.FxBurnCard,                  2);
+        PoolManager.Prewarm(allGameUseDataSet.FxTurnPhaseChange,           4);
+        PoolManager.Prewarm(allGameUseDataSet.FxTurnTimeoutWarning,        2);
+        PoolManager.Prewarm(allGameUseDataSet.FxRoundVictory,              2);
+        PoolManager.Prewarm(allGameUseDataSet.FxRoundDefeat,               2);
+        PoolManager.Prewarm(allGameUseDataSet.FxRoundDraw,                 2);
+        PoolManager.Prewarm(allGameUseDataSet.FxCardDealTrail,             8);
+        PoolManager.Prewarm(allGameUseDataSet.FxCardFlipFlash,             8);
+        PoolManager.Prewarm(allGameUseDataSet.FxDiceSettle,                8);
+        PoolManager.Prewarm(allGameUseDataSet.FxStreetStamp,               4);
+        PoolManager.Prewarm(allGameUseDataSet.FxWorldHudGain,              4);
+        PoolManager.Prewarm(allGameUseDataSet.FxWorldRewardPopup,          3);
+        PoolManager.Prewarm(allGameUseDataSet.FxWorldBankruptcyPopup,      3);
+        PoolManager.Prewarm(allGameUseDataSet.FxCharacterTableHover,       4);
         PoolManager.Prewarm(allGameUseDataSet.FxCharacterTableBossAmbient, 3);
 
-        var globalUiManager = Object.FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
+        var globalUiManager = FindFirstObjectByType<GlobalUIManager>(FindObjectsInactive.Include);
         if (globalUiManager == null)
         {
             Debug.LogError("[GameManager] Missing GlobalUIManager in scene. Please keep one GameSceneInterface prefab instance.");
@@ -234,10 +231,7 @@ public class GameManager : CustomSingleton<GameManager>
     {
         var debugFilePath = Path.Combine(Application.dataPath, "Debug.txt");
         IsDebugMode = File.Exists(debugFilePath);
-        if (debug != null)
-        {
-            debug.gameObject.SetActive(IsDebugMode);
-        }
+        if (debug != null) debug.gameObject.SetActive(IsDebugMode);
     }
 
     private void EnsureRuntimeReferences()
@@ -248,7 +242,7 @@ public class GameManager : CustomSingleton<GameManager>
 
     private static void EnsureMainCameraForBootstrap()
     {
-        var    cameras  = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var    cameras  = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         Camera selected = null;
 
         foreach (var cam in cameras)
@@ -269,7 +263,7 @@ public class GameManager : CustomSingleton<GameManager>
             go.tag                   = "MainCamera";
             selected.clearFlags      = CameraClearFlags.SolidColor;
             selected.backgroundColor = Color.black;
-            Object.DontDestroyOnLoad(go);
+            DontDestroyOnLoad(go);
             Debug.LogWarning("[GameManager] Auto-created fallback MainCamera for bootstrap scene.");
             return;
         }

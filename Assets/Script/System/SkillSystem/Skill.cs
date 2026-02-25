@@ -2,14 +2,13 @@
 {
     protected EventCenter GlobalEventCenter;
     protected Character   Owner;
-    private   SkillData   SkillData;
-    public    EventCenter EventCenter { get; } = new();
-    public    SkillData SkillDataEntity => SkillData;
+    public    EventCenter EventCenter     { get; } = new();
+    public    SkillData   SkillDataEntity { get; private set; }
 
-    protected string        SkillName     => SkillData.f_SkillName;
-    public    TriggerTiming TriggerTiming { get; protected set; }
-    public    TriggerTiming UnloadTiming  { get; protected set; }
-    public    Character     SkillOwner    => Owner;
+    protected string              SkillName      => SkillDataEntity.f_SkillName;
+    public    TriggerTiming       TriggerTiming  { get; protected set; }
+    public    TriggerTiming       UnloadTiming   { get; protected set; }
+    public    Character           SkillOwner     => Owner;
     protected SkillTriggerContext CurrentContext { get; private set; }
 
     private bool IsInitialized { get; set; }
@@ -17,7 +16,7 @@
     /// 初始化技能并设置上下文
     public void Setup(SkillData data, Character owner, EventCenter globalEventCenter)
     {
-        SkillData         = data;
+        SkillDataEntity   = data;
         Owner             = owner;
         GlobalEventCenter = globalEventCenter;
 

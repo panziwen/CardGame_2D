@@ -1,19 +1,26 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 public class GameSceneInterfaceNotInGame : BaseUI
 {
-    private CharacterAttribute _self;
-    public  CharacterIcon      PlayerIcon;
-    public  Image              ProgressBar;
+    private const           int        MetaPreviewMaxNames = 3;
+    private static readonly DiceType[] DiceUnlockOrder     = { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
 
-    [Header("World HUD")]
-    [SerializeField] private TMP_Text chapterText;
+    private static readonly DiceType[] DiceAllOrder =
+        { DiceType.D4, DiceType.D6, DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+
+    public CharacterIcon PlayerIcon;
+    public Image         ProgressBar;
+
+    [Header("World HUD")] [SerializeField] private TMP_Text chapterText;
+
     [SerializeField] private TMP_Text chipsText;
     [SerializeField] private TMP_Text bossPointText;
     [SerializeField] private TMP_Text bossStateText;
@@ -21,85 +28,89 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [SerializeField] private TMP_Text worldSummaryText;
     [SerializeField] private TitleBtn worldBackStartBtn;
 
-    [Header("Bankruptcy Popup")]
-    [SerializeField] private GameObject bankruptPopupRoot;
-    [SerializeField] private TMP_Text   bankruptPopupText;
-    [SerializeField] private float      bankruptPopupDuration = 2.8f;
+    [Header("Bankruptcy Popup")] [SerializeField]
+    private GameObject bankruptPopupRoot;
 
-    [Header("Chapter Reward Popup")]
-    [SerializeField] private GameObject chapterRewardPopupRoot;
-    [SerializeField] private TMP_Text   chapterRewardPopupText;
-    [SerializeField] private float      chapterRewardPopupDuration = 3.2f;
+    [SerializeField] private TMP_Text bankruptPopupText;
+    [SerializeField] private float    bankruptPopupDuration = 2.8f;
 
-    [Header("World HUD FX")]
-    [SerializeField] private bool  enableHudNumberTween = true;
+    [Header("Chapter Reward Popup")] [SerializeField]
+    private GameObject chapterRewardPopupRoot;
+
+    [SerializeField] private TMP_Text chapterRewardPopupText;
+    [SerializeField] private float    chapterRewardPopupDuration = 3.2f;
+
+    [Header("World HUD FX")] [SerializeField]
+    private bool enableHudNumberTween = true;
+
     [SerializeField] private float hudNumberTweenDuration = 0.28f;
-    [SerializeField] private int   hudGainFxMinDelta = 1;
-    [SerializeField] private Color hudGainFlashColor = new Color(0.80f, 0.95f, 1f, 1f);
+    [SerializeField] private int   hudGainFxMinDelta      = 1;
+    [SerializeField] private Color hudGainFlashColor      = new(0.80f, 0.95f, 1f, 1f);
 
-    [Header("Popup Text FX")]
-    [SerializeField] private bool  enablePopupRevealTween = true;
-    [SerializeField] private float popupRevealDuration = 0.28f;
-    [SerializeField] private Color rewardPopupFlashColor = new Color(1f, 0.95f, 0.70f, 1f);
-    [SerializeField] private Color bankruptcyPopupFlashColor = new Color(1f, 0.74f, 0.62f, 1f);
+    [Header("Popup Text FX")] [SerializeField]
+    private bool enablePopupRevealTween = true;
 
-    [Header("Meta Progress / Unlock")]
-    [SerializeField] private RectTransform metaUnlockPanelRoot;
-    [SerializeField] private TMP_Text      metaCurrencyText;
-    [SerializeField] private TMP_Text      metaUnlockStatsText;
-    [SerializeField] private TMP_Text      nextUnlockHintText;
-    [SerializeField] private TMP_Text      metaRewardText;
-    [SerializeField] private TMP_Text      metaSummaryText;
-    [SerializeField] private TitleBtn      unlockPlayerBtn;
-    [SerializeField] private TitleBtn      unlockNpcBtn;
-    [SerializeField] private TitleBtn      unlockMagicBtn;
-    [SerializeField] private TitleBtn      unlockDiceBtn;
-    [SerializeField] private TitleBtn      autoUnlockBtn;
-    [SerializeField] private TitleBtn      refreshMetaBtn;
-    [SerializeField] private TitleBtn      backFromMetaBtn;
+    [SerializeField] private float popupRevealDuration       = 0.28f;
+    [SerializeField] private Color rewardPopupFlashColor     = new(1f, 0.95f, 0.70f, 1f);
+    [SerializeField] private Color bankruptcyPopupFlashColor = new(1f, 0.74f, 0.62f, 1f);
 
-    [Header("PreBattle Loadout")]
-    [SerializeField] private RectTransform preBattleLoadoutPanelRoot;
-    [SerializeField] private TMP_Text      loadoutTitleText;
-    [SerializeField] private TMP_Text      loadoutCharacterText;
-    [SerializeField] private TMP_Text      loadoutDiceText;
-    [SerializeField] private TMP_Text      loadoutMagicText;
-    [SerializeField] private TMP_Text      loadoutHintText;
-    [SerializeField] private TitleBtn      loadoutPrevDiceBtn;
-    [SerializeField] private TitleBtn      loadoutNextDiceBtn;
-    [SerializeField] private TitleBtn      loadoutPrevMagicBtn;
-    [SerializeField] private TitleBtn      loadoutNextMagicBtn;
-    [SerializeField] private TitleBtn      loadoutStartWorldBtn;
-    [SerializeField] private TitleBtn      loadoutBackStartBtn;
+    [Header("Meta Progress / Unlock")] [SerializeField]
+    private RectTransform metaUnlockPanelRoot;
 
-    private Coroutine _bankruptPopupRoutine;
-    private Coroutine _chapterRewardPopupRoutine;
-    private bool _metaButtonsBound;
-    private string _lastMetaActionMessage = string.Empty;
-    private CharacterData _nextPlayerUnlock;
-    private CharacterData _nextNpcUnlock;
-    private SkillData _nextMagicUnlock;
-    private DiceType _nextDiceUnlock;
-    private bool _hasNextDiceUnlock;
-    private bool _loadoutButtonsBound;
-    private bool _worldBackButtonBound;
-    private bool _loggedMissingWorldSummaryText;
-    private bool _loggedMissingBankruptPopupBindings;
-    private bool _loggedMissingChapterRewardPopupBindings;
-    private bool _loggedMissingMetaUnlockBindings;
-    private bool _loggedMissingLoadoutBindings;
-    private Tween _hudChipsTween;
-    private Tween _hudBossPointTween;
-    private Tween _bankruptPopupRevealTween;
-    private Tween _chapterRewardPopupRevealTween;
-    private int _lastHudChips = int.MinValue;
-    private int _lastHudBossPoint = int.MinValue;
-    private bool _hudValueInitialized;
-    private readonly List<DiceType> _loadoutDiceOptions = new();
-    private readonly List<SkillData> _loadoutMagicOptions = new();
-    private const int MetaPreviewMaxNames = 3;
-    private static readonly DiceType[] DiceUnlockOrder = { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
-    private static readonly DiceType[] DiceAllOrder = { DiceType.D4, DiceType.D6, DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+    [SerializeField] private TMP_Text metaCurrencyText;
+    [SerializeField] private TMP_Text metaUnlockStatsText;
+    [SerializeField] private TMP_Text nextUnlockHintText;
+    [SerializeField] private TMP_Text metaRewardText;
+    [SerializeField] private TMP_Text metaSummaryText;
+    [SerializeField] private TitleBtn unlockPlayerBtn;
+    [SerializeField] private TitleBtn unlockNpcBtn;
+    [SerializeField] private TitleBtn unlockMagicBtn;
+    [SerializeField] private TitleBtn unlockDiceBtn;
+    [SerializeField] private TitleBtn autoUnlockBtn;
+    [SerializeField] private TitleBtn refreshMetaBtn;
+    [SerializeField] private TitleBtn backFromMetaBtn;
+
+    [Header("PreBattle Loadout")] [SerializeField]
+    private RectTransform preBattleLoadoutPanelRoot;
+
+    [SerializeField] private TMP_Text        loadoutTitleText;
+    [SerializeField] private TMP_Text        loadoutCharacterText;
+    [SerializeField] private TMP_Text        loadoutDiceText;
+    [SerializeField] private TMP_Text        loadoutMagicText;
+    [SerializeField] private TMP_Text        loadoutHintText;
+    [SerializeField] private TitleBtn        loadoutPrevDiceBtn;
+    [SerializeField] private TitleBtn        loadoutNextDiceBtn;
+    [SerializeField] private TitleBtn        loadoutPrevMagicBtn;
+    [SerializeField] private TitleBtn        loadoutNextMagicBtn;
+    [SerializeField] private TitleBtn        loadoutStartWorldBtn;
+    [SerializeField] private TitleBtn        loadoutBackStartBtn;
+    private readonly         List<DiceType>  _loadoutDiceOptions  = new();
+    private readonly         List<SkillData> _loadoutMagicOptions = new();
+    private                  Tween           _bankruptPopupRevealTween;
+
+    private Coroutine          _bankruptPopupRoutine;
+    private Tween              _chapterRewardPopupRevealTween;
+    private Coroutine          _chapterRewardPopupRoutine;
+    private bool               _hasNextDiceUnlock;
+    private Tween              _hudBossPointTween;
+    private Tween              _hudChipsTween;
+    private bool               _hudValueInitialized;
+    private int                _lastHudBossPoint      = int.MinValue;
+    private int                _lastHudChips          = int.MinValue;
+    private string             _lastMetaActionMessage = string.Empty;
+    private bool               _loadoutButtonsBound;
+    private bool               _loggedMissingBankruptPopupBindings;
+    private bool               _loggedMissingChapterRewardPopupBindings;
+    private bool               _loggedMissingLoadoutBindings;
+    private bool               _loggedMissingMetaUnlockBindings;
+    private bool               _loggedMissingWorldSummaryText;
+    private bool               _metaButtonsBound;
+    private DiceType           _nextDiceUnlock;
+    private SkillData          _nextMagicUnlock;
+    private CharacterData      _nextNpcUnlock;
+    private CharacterData      _nextPlayerUnlock;
+    private CharacterAttribute _self;
+    private bool               _worldBackButtonBound;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -110,9 +121,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
         StopPopupRevealTweens();
         ResetHudValueCache();
 
-        var isMetaUnlockScene = IsMetaUnlockScene();
+        var isMetaUnlockScene      = IsMetaUnlockScene();
         var isCharacterSelectScene = IsCharacterSelectScene();
-        var isWorldScene = !isMetaUnlockScene && !isCharacterSelectScene;
+        var isWorldScene           = !isMetaUnlockScene && !isCharacterSelectScene;
 
         AutoResolveWorldHudBindings();
         BindWorldBackButton();
@@ -176,7 +187,6 @@ public class GameSceneInterfaceNotInGame : BaseUI
             TryShowBankruptcyPopup();
             TryShowChapterRewardPopup();
         }
-
     }
 
     public override void OnSceneExit()
@@ -249,11 +259,11 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (ProgressBar != null)
             ProgressBar.gameObject.SetActive(visible);
 
-        SetTextObjectActive(chapterText, visible);
-        SetTextObjectActive(chipsText, visible);
-        SetTextObjectActive(bossPointText, visible);
-        SetTextObjectActive(bossStateText, visible);
-        SetTextObjectActive(lowSecurityText, visible);
+        SetTextObjectActive(chapterText,      visible);
+        SetTextObjectActive(chipsText,        visible);
+        SetTextObjectActive(bossPointText,    visible);
+        SetTextObjectActive(bossStateText,    visible);
+        SetTextObjectActive(lowSecurityText,  visible);
         SetTextObjectActive(worldSummaryText, visible);
     }
 
@@ -300,8 +310,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
 
         var playerChips = ds?.PlayerAtt?.Chips ?? ds?.PlayerSaveData?.Chips ?? 0;
-        var chapter = Mathf.Max(1, wp.Chapter);
-        var threshold = Mathf.Max(1, wp.BossPointThreshold);
+        var chapter     = Mathf.Max(1, wp.Chapter);
+        var threshold   = Mathf.Max(1, wp.BossPointThreshold);
         var bossState = wp.ChapterTerminalReached
                             ? $"Campaign: Cleared (Ch {Mathf.Max(1, wp.ChapterTerminalAt)})"
                             : wp.IsBossUnlocked
@@ -314,12 +324,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
                               : "Penalty: None";
 
         ApplyHudTexts(
-            $"Chapter {chapter}",
-            $"Chips {playerChips}",
-            $"Boss {wp.BossPoint}/{threshold}",
-            bossState,
-            lowSecurity
-        );
+                      $"Chapter {chapter}",
+                      $"Chips {playerChips}",
+                      $"Boss {wp.BossPoint}/{threshold}",
+                      bossState,
+                      lowSecurity
+                     );
         ApplyHudNumberTransitions(playerChips, wp.BossPoint, threshold);
         if (ShouldShowMetaUnlockPanel())
             RefreshMetaUnlockUi();
@@ -331,18 +341,19 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void ApplyHudTexts(string chapter, string chips, string bossPoint, string bossState, string lowSecurity)
     {
-        if (chapterText != null) chapterText.text = chapter;
-        if (chipsText != null) chipsText.text = chips;
-        if (bossPointText != null) bossPointText.text = bossPoint;
-        if (bossStateText != null) bossStateText.text = bossState;
-        if (lowSecurityText != null) lowSecurityText.text = lowSecurity;
-        if (chapterText != null) chapterText.raycastTarget = false;
-        if (chipsText != null) chipsText.raycastTarget = false;
-        if (bossPointText != null) bossPointText.raycastTarget = false;
-        if (bossStateText != null) bossStateText.raycastTarget = false;
+        if (chapterText     != null) chapterText.text              = chapter;
+        if (chipsText       != null) chipsText.text                = chips;
+        if (bossPointText   != null) bossPointText.text            = bossPoint;
+        if (bossStateText   != null) bossStateText.text            = bossState;
+        if (lowSecurityText != null) lowSecurityText.text          = lowSecurity;
+        if (chapterText     != null) chapterText.raycastTarget     = false;
+        if (chipsText       != null) chipsText.raycastTarget       = false;
+        if (bossPointText   != null) bossPointText.raycastTarget   = false;
+        if (bossStateText   != null) bossStateText.raycastTarget   = false;
         if (lowSecurityText != null) lowSecurityText.raycastTarget = false;
 
-        var hasSplitHud = chapterText != null && chipsText != null && bossPointText != null && bossStateText != null && lowSecurityText != null;
+        var hasSplitHud = chapterText != null && chipsText != null && bossPointText != null && bossStateText != null &&
+                          lowSecurityText != null;
         if (hasSplitHud)
         {
             if (worldSummaryText != null)
@@ -354,7 +365,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             if (worldSummaryText != null)
             {
                 worldSummaryText.gameObject.SetActive(true);
-                worldSummaryText.text = $"{chapter} | {chips} | {bossPoint} | {bossState} | {lowSecurity}";
+                worldSummaryText.text          = $"{chapter} | {chips} | {bossPoint} | {bossState} | {lowSecurity}";
                 worldSummaryText.raycastTarget = false;
             }
         }
@@ -364,18 +375,18 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (chipsText == null || bossPointText == null)
         {
-            _lastHudChips = chipsTarget;
-            _lastHudBossPoint = bossPointTarget;
+            _lastHudChips        = chipsTarget;
+            _lastHudBossPoint    = bossPointTarget;
             _hudValueInitialized = true;
             return;
         }
 
         if (!_hudValueInitialized || !enableHudNumberTween || !FxSwitch.AllowTextFx())
         {
-            chipsText.text = $"Chips {chipsTarget}";
-            bossPointText.text = $"Boss {bossPointTarget}/{bossPointThreshold}";
-            _lastHudChips = chipsTarget;
-            _lastHudBossPoint = bossPointTarget;
+            chipsText.text       = $"Chips {chipsTarget}";
+            bossPointText.text   = $"Boss {bossPointTarget}/{bossPointThreshold}";
+            _lastHudChips        = chipsTarget;
+            _lastHudBossPoint    = bossPointTarget;
             _hudValueInitialized = true;
             return;
         }
@@ -428,8 +439,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
             bossPointText.text = $"Boss {bossPointTarget}/{bossPointThreshold}";
         }
 
-        _lastHudChips = chipsTarget;
-        _lastHudBossPoint = bossPointTarget;
+        _lastHudChips        = chipsTarget;
+        _lastHudBossPoint    = bossPointTarget;
         _hudValueInitialized = true;
     }
 
@@ -440,7 +451,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         {
             var punch = delta >= 10 ? 0.2f : 0.14f;
             UITextTweenFx.Pulse(text, punch, 0.2f);
-            UITextTweenFx.Flash(text, hudGainFlashColor, 0.18f);
+            UITextTweenFx.Flash(text, hudGainFlashColor);
         }
 
         if (delta < Mathf.Max(1, hudGainFxMinDelta)) return;
@@ -475,8 +486,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private void ResetHudValueCache()
     {
         _hudValueInitialized = false;
-        _lastHudChips = int.MinValue;
-        _lastHudBossPoint = int.MinValue;
+        _lastHudChips        = int.MinValue;
+        _lastHudBossPoint    = int.MinValue;
     }
 
     private void ApplyWorldLayout()
@@ -499,8 +510,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
         bankruptPopupText.text = BuildBankruptcyMessage(wp.LastBankruptResolution, wp);
         bankruptPopupRoot.SetActive(true);
-        PlayPopupReveal(bankruptPopupText, rewardStyle: false);
-        TryPlayPopupVfx(bankruptPopupText.transform, rewardStyle: false);
+        PlayPopupReveal(bankruptPopupText, false);
+        TryPlayPopupVfx(bankruptPopupText.transform, false);
 
         StopBankruptcyPopupRoutine();
         _bankruptPopupRoutine = StartCoroutine(HideBankruptcyPopupLater());
@@ -523,7 +534,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void TryShowChapterRewardPopup()
     {
-        var wp = DataStream.I?.WorldProgress;
+        var wp   = DataStream.I?.WorldProgress;
         var meta = DataStream.I?.MetaProgress;
         if (wp == null)
         {
@@ -533,8 +544,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
 
         var hasObsessionGain = meta != null && meta.LastBattleObsessionGain > 0 &&
-                               string.IsNullOrWhiteSpace(meta.LastBattleObsessionSummary) == false;
-        var hasTrophyGain = meta != null && string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary) == false;
+                               !string.IsNullOrWhiteSpace(meta.LastBattleObsessionSummary);
+        var hasTrophyGain    = meta != null && !string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary);
         var hasChapterReward = wp.LastChapterTo > wp.LastChapterFrom;
         if (!hasObsessionGain && !hasTrophyGain && !hasChapterReward)
         {
@@ -546,25 +557,28 @@ public class GameSceneInterfaceNotInGame : BaseUI
         EnsureChapterRewardPopup();
         if (chapterRewardPopupRoot == null || chapterRewardPopupText == null) return;
 
-        chapterRewardPopupText.text = BuildChapterRewardMessage(wp, meta, hasObsessionGain, hasTrophyGain, hasChapterReward);
+        chapterRewardPopupText.text =
+            BuildChapterRewardMessage(wp, meta, hasObsessionGain, hasTrophyGain, hasChapterReward);
         chapterRewardPopupRoot.SetActive(true);
-        PlayPopupReveal(chapterRewardPopupText, rewardStyle: true);
-        TryPlayPopupVfx(chapterRewardPopupText.transform, rewardStyle: true);
+        PlayPopupReveal(chapterRewardPopupText, true);
+        TryPlayPopupVfx(chapterRewardPopupText.transform, true);
 
         StopChapterRewardPopupRoutine();
         _chapterRewardPopupRoutine = StartCoroutine(HideChapterRewardPopupLater());
 
         if (meta != null)
         {
-            meta.LastBattleObsessionGain = 0;
+            meta.LastBattleObsessionGain    = 0;
             meta.LastBattleObsessionSummary = string.Empty;
-            meta.LastBattleTrophySummary = string.Empty;
+            meta.LastBattleTrophySummary    = string.Empty;
         }
 
         SaveSystemSever.I?.MarkDirty();
     }
 
-    private static string BuildChapterRewardMessage(SaveSystemClass.WorldProgressSaveData wp, SaveSystemClass.MetaProgressSaveData meta, bool hasObsessionGain, bool hasTrophyGain, bool hasChapterReward)
+    private static string BuildChapterRewardMessage(SaveSystemClass.WorldProgressSaveData wp,
+                                                    SaveSystemClass.MetaProgressSaveData meta, bool hasObsessionGain,
+                                                    bool hasTrophyGain, bool hasChapterReward)
     {
         var lines = new List<string>(4);
         lines.Add("Meta Progress");
@@ -673,16 +687,17 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (dataSet == null) return;
 
         var prefab = rewardStyle
-                         ? dataSet.FxWorldRewardPopup ?? dataSet.FxRoundVictory ?? dataSet.FxStreetStamp
-                         : dataSet.FxWorldBankruptcyPopup ?? dataSet.FxRoundDefeat ?? dataSet.FxTurnTimeoutWarning;
+                         ? dataSet.FxWorldRewardPopup     ?? dataSet.FxRoundVictory ?? dataSet.FxStreetStamp
+                         : dataSet.FxWorldBankruptcyPopup ?? dataSet.FxRoundDefeat  ?? dataSet.FxTurnTimeoutWarning;
         if (prefab == null) return;
         EffectPool.PlayAttached(prefab, anchor, Vector3.zero, Quaternion.identity);
     }
 
     private void EnsureSummaryTextIfNeeded()
     {
-        if (worldSummaryText != null || chapterText != null || chipsText != null || bossPointText != null || bossStateText != null ||
-            lowSecurityText != null)
+        if (worldSummaryText != null || chapterText != null || chipsText != null || bossPointText != null ||
+            bossStateText    != null ||
+            lowSecurityText  != null)
             return;
 
         if (_loggedMissingWorldSummaryText) return;
@@ -739,60 +754,62 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
 
         EnsureMetaUnlockPanel();
-        var ds = DataStream.I;
+        var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
-        var op = ResolveGameOperation();
+        var op   = ResolveGameOperation();
         if (ds == null || meta == null)
         {
             ApplyMetaTexts("执念 - | 战利品 -", "Unlock -", "No unlock data.", "Recent reward: -");
             SetTitleButtonState(unlockPlayerBtn, false, "Unlock Player");
-            SetTitleButtonState(unlockNpcBtn, false, "Unlock NPC");
-            SetTitleButtonState(unlockMagicBtn, false, "Unlock Magic");
-            SetTitleButtonState(unlockDiceBtn, false, "Unlock Dice");
-            SetTitleButtonState(autoUnlockBtn, false, "Auto Unlock");
-            SetTitleButtonState(refreshMetaBtn, true, "Refresh");
-            SetTitleButtonState(backFromMetaBtn, true, "Back");
+            SetTitleButtonState(unlockNpcBtn,    false, "Unlock NPC");
+            SetTitleButtonState(unlockMagicBtn,  false, "Unlock Magic");
+            SetTitleButtonState(unlockDiceBtn,   false, "Unlock Dice");
+            SetTitleButtonState(autoUnlockBtn,   false, "Auto Unlock");
+            SetTitleButtonState(refreshMetaBtn,  true,  "Refresh");
+            SetTitleButtonState(backFromMetaBtn, true,  "Back");
             return;
         }
 
         ResolveNextUnlockTargets(meta);
         var trophyCount = Mathf.Max(0, meta.Trophies?.Count ?? 0);
-        var currency = $"执念 {Mathf.Max(0, meta.TotalObsession)} | 战利品 {trophyCount}";
+        var currency    = $"执念 {Mathf.Max(0, meta.TotalObsession)} | 战利品 {trophyCount}";
         var stats =
             $"Unlock {Mathf.Max(0, meta.TotalUnlockCount)} (Auto {Mathf.Max(0, meta.AutoUnlockCount)}) | W/L/D {Mathf.Max(0, meta.TotalTableWin)}/{Mathf.Max(0, meta.TotalTableLose)}/{Mathf.Max(0, meta.TotalTableDraw)}\n{ds.BuildObsessionSummary()}";
-        var next = BuildNextUnlockHint(meta, ds, op);
+        var next   = BuildNextUnlockHint(meta, ds, op);
         var reward = BuildRewardSummary(ds.WorldProgress, meta);
-        if (string.IsNullOrWhiteSpace(_lastMetaActionMessage) == false)
+        if (!string.IsNullOrWhiteSpace(_lastMetaActionMessage))
             reward = $"{_lastMetaActionMessage}\n{reward}";
         ApplyMetaTexts(currency, stats, next, reward);
 
         var canUnlockPlayer = _nextPlayerUnlock != null && ds.CanUnlockCharacter(_nextPlayerUnlock.f_CID, out _);
-        var canUnlockNpc = _nextNpcUnlock != null && ds.CanUnlockCharacter(_nextNpcUnlock.f_CID, out _);
-        var canUnlockMagic = _nextMagicUnlock != null && ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out _);
-        var canUnlockDice = _hasNextDiceUnlock && ds.CanUnlockDiceType(_nextDiceUnlock, out _);
+        var canUnlockNpc    = _nextNpcUnlock    != null && ds.CanUnlockCharacter(_nextNpcUnlock.f_CID,    out _);
+        var canUnlockMagic  = _nextMagicUnlock  != null && ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out _);
+        var canUnlockDice   = _hasNextDiceUnlock        && ds.CanUnlockDiceType(_nextDiceUnlock, out _);
 
-        SetTitleButtonState(unlockPlayerBtn, canUnlockPlayer, _nextPlayerUnlock != null ? "Unlock Player" : "Player Done");
-        SetTitleButtonState(unlockNpcBtn, canUnlockNpc, _nextNpcUnlock != null ? "Unlock NPC" : "NPC Done");
-        SetTitleButtonState(unlockMagicBtn, canUnlockMagic, _nextMagicUnlock != null ? "Unlock Magic" : "Magic Done");
-        SetTitleButtonState(unlockDiceBtn, canUnlockDice, _hasNextDiceUnlock ? "Unlock Dice" : "Dice Done");
-        SetTitleButtonState(autoUnlockBtn, op != null && op.EnableAutoUnlockByCurrency, "Auto Unlock");
-        SetTitleButtonState(refreshMetaBtn, true, "Refresh");
+        SetTitleButtonState(unlockPlayerBtn, canUnlockPlayer,
+                            _nextPlayerUnlock != null ? "Unlock Player" : "Player Done");
+        SetTitleButtonState(unlockNpcBtn,    canUnlockNpc, _nextNpcUnlock != null ? "Unlock NPC" : "NPC Done");
+        SetTitleButtonState(unlockMagicBtn,  canUnlockMagic, _nextMagicUnlock != null ? "Unlock Magic" : "Magic Done");
+        SetTitleButtonState(unlockDiceBtn,   canUnlockDice, _hasNextDiceUnlock ? "Unlock Dice" : "Dice Done");
+        SetTitleButtonState(autoUnlockBtn,   op != null && op.EnableAutoUnlockByCurrency, "Auto Unlock");
+        SetTitleButtonState(refreshMetaBtn,  true, "Refresh");
         SetTitleButtonState(backFromMetaBtn, true, "Back");
     }
 
     private void ResolveNextUnlockTargets(SaveSystemClass.MetaProgressSaveData meta)
     {
-        _nextPlayerUnlock = FindNextLockedCharacter(DBTool.AllPlayerData, meta);
-        _nextNpcUnlock = FindNextLockedCharacter(DBTool.AllNpcData, meta);
-        _nextMagicUnlock = FindNextLockedMagic(meta);
+        _nextPlayerUnlock  = FindNextLockedCharacter(DBTool.AllPlayerData, meta);
+        _nextNpcUnlock     = FindNextLockedCharacter(DBTool.AllNpcData,    meta);
+        _nextMagicUnlock   = FindNextLockedMagic(meta);
         _hasNextDiceUnlock = TryFindNextLockedDice(meta, out _nextDiceUnlock);
     }
 
-    private static CharacterData FindNextLockedCharacter(List<CharacterData> source, SaveSystemClass.MetaProgressSaveData meta)
+    private static CharacterData FindNextLockedCharacter(List<CharacterData>                  source,
+                                                         SaveSystemClass.MetaProgressSaveData meta)
     {
         if (source == null || source.Count == 0 || meta == null) return null;
-        var unlocked = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
-        CharacterData best = null;
+        var           unlocked = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
+        CharacterData best     = null;
         for (var i = 0; i < source.Count; i++)
         {
             var data = source[i];
@@ -811,8 +828,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var allMagic = DBTool.AllMagicSkillSkillData;
         if (allMagic == null || allMagic.Count == 0 || meta == null) return null;
 
-        var unlocked = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
-        SkillData best = null;
+        var       unlocked = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
+        SkillData best     = null;
         for (var i = 0; i < allMagic.Count; i++)
         {
             var skill = allMagic[i];
@@ -871,26 +888,28 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var diceLine = !_hasNextDiceUnlock
                            ? "Dice: all unlocked"
                            : $"Dice: {_nextDiceUnlock} {(diceOk ? "[OK]" : $"[{diceNeedText}]")}";
-        var ownedLine = BuildOwnedStatusLine(meta);
+        var ownedLine         = BuildOwnedStatusLine(meta);
         var previewCharacters = BuildCharacterPreviewLine(meta);
-        var previewResources = BuildResourcePreviewLine(meta);
-        var orderLine = "Unlock order: 行为触发执念 -> 达成条件解锁";
+        var previewResources  = BuildResourcePreviewLine(meta);
+        var orderLine         = "Unlock order: 行为触发执念 -> 达成条件解锁";
 
-        return $"{modeLine}\n{ownedLine}\n{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}\n{previewCharacters}\n{previewResources}\n{orderLine}";
+        return
+            $"{modeLine}\n{ownedLine}\n{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}\n{previewCharacters}\n{previewResources}\n{orderLine}";
     }
 
     private static string BuildUnlockModeLine(GameOperation op)
     {
         if (op == null) return "Mode: Persona Unlock";
-        return $"Mode: Persona Unlock | MagicLock {(op.RestrictMagicByUnlock ? "ON" : "OFF")} | DiceLock {(op.RestrictDiceByUnlock ? "ON" : "OFF")} | AutoUnlock {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
+        return
+            $"Mode: Persona Unlock | MagicLock {(op.RestrictMagicByUnlock ? "ON" : "OFF")} | DiceLock {(op.RestrictDiceByUnlock ? "ON" : "OFF")} | AutoUnlock {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
     }
 
     private static string BuildCharacterPreviewLine(SaveSystemClass.MetaProgressSaveData meta)
     {
         if (meta == null) return "Owned Preview P[-] N[-]";
         var unlockedCharacters = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
-        var playerOwned = BuildCharacterOwnedPreview(DBTool.AllPlayerData, unlockedCharacters);
-        var npcOwned = BuildCharacterOwnedPreview(DBTool.AllNpcData, unlockedCharacters);
+        var playerOwned        = BuildCharacterOwnedPreview(DBTool.AllPlayerData, unlockedCharacters);
+        var npcOwned           = BuildCharacterOwnedPreview(DBTool.AllNpcData,    unlockedCharacters);
         return $"Owned Preview P[{playerOwned}] | N[{npcOwned}]";
     }
 
@@ -898,18 +917,18 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (meta == null) return "Owned Preview M[-] D[-]";
         var unlockedMagic = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
-        var magicOwned = BuildMagicOwnedPreview(DBTool.AllMagicSkillSkillData, unlockedMagic);
+        var magicOwned    = BuildMagicOwnedPreview(DBTool.AllMagicSkillSkillData, unlockedMagic);
 
         var unlockedDice = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
-        var diceOwned = BuildDiceOwnedPreview(unlockedDice);
+        var diceOwned    = BuildDiceOwnedPreview(unlockedDice);
         return $"Owned Preview M[{magicOwned}] | D[{diceOwned}]";
     }
 
     private static string BuildCharacterOwnedPreview(List<CharacterData> source, HashSet<string> unlocked)
     {
         if (source == null || source.Count == 0 || unlocked == null || unlocked.Count == 0) return "none";
-        var seen = new HashSet<string>();
-        var names = new List<string>(MetaPreviewMaxNames);
+        var seen       = new HashSet<string>();
+        var names      = new List<string>(MetaPreviewMaxNames);
         var extraCount = 0;
         for (var i = 0; i < source.Count; i++)
         {
@@ -932,8 +951,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private static string BuildMagicOwnedPreview(List<SkillData> source, HashSet<string> unlocked)
     {
         if (source == null || source.Count == 0 || unlocked == null || unlocked.Count == 0) return "none";
-        var seen = new HashSet<string>();
-        var names = new List<string>(MetaPreviewMaxNames);
+        var seen       = new HashSet<string>();
+        var names      = new List<string>(MetaPreviewMaxNames);
         var extraCount = 0;
         for (var i = 0; i < source.Count; i++)
         {
@@ -955,7 +974,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private static string BuildDiceOwnedPreview(HashSet<string> unlocked)
     {
         if (unlocked == null || unlocked.Count == 0) return "none";
-        var names = new List<string>(MetaPreviewMaxNames);
+        var names      = new List<string>(MetaPreviewMaxNames);
         var extraCount = 0;
         for (var i = 0; i < DiceAllOrder.Length; i++)
         {
@@ -991,19 +1010,20 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (meta == null) return "Owned: -";
 
         var unlockedCharacters = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
-        var playerTotal = CountUnlockableCharacters(DBTool.AllPlayerData);
-        var npcTotal = CountUnlockableCharacters(DBTool.AllNpcData);
-        var playerOwned = CountOwnedCharacters(DBTool.AllPlayerData, unlockedCharacters);
-        var npcOwned = CountOwnedCharacters(DBTool.AllNpcData, unlockedCharacters);
+        var playerTotal        = CountUnlockableCharacters(DBTool.AllPlayerData);
+        var npcTotal           = CountUnlockableCharacters(DBTool.AllNpcData);
+        var playerOwned        = CountOwnedCharacters(DBTool.AllPlayerData, unlockedCharacters);
+        var npcOwned           = CountOwnedCharacters(DBTool.AllNpcData,    unlockedCharacters);
 
         var unlockedMagic = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
-        var magicTotal = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
-        var magicOwned = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
+        var magicTotal    = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
+        var magicOwned    = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
 
         var unlockedDice = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
-        var diceOwned = CountOwnedDice(DiceAllOrder, unlockedDice);
+        var diceOwned    = CountOwnedDice(DiceAllOrder, unlockedDice);
 
-        return $"Owned P {playerOwned}/{playerTotal} | N {npcOwned}/{npcTotal} | M {magicOwned}/{magicTotal} | D {diceOwned}/{DiceAllOrder.Length}";
+        return
+            $"Owned P {playerOwned}/{playerTotal} | N {npcOwned}/{npcTotal} | M {magicOwned}/{magicTotal} | D {diceOwned}/{DiceAllOrder.Length}";
     }
 
     private static int CountUnlockableCharacters(List<CharacterData> source)
@@ -1079,14 +1099,15 @@ public class GameSceneInterfaceNotInGame : BaseUI
         return count;
     }
 
-    private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp, SaveSystemClass.MetaProgressSaveData meta)
+    private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp,
+                                             SaveSystemClass.MetaProgressSaveData  meta)
     {
         var lines = new List<string>(3);
         if (meta != null)
         {
-            if (meta.LastBattleObsessionGain > 0 && string.IsNullOrWhiteSpace(meta.LastBattleObsessionSummary) == false)
+            if (meta.LastBattleObsessionGain > 0 && !string.IsNullOrWhiteSpace(meta.LastBattleObsessionSummary))
                 lines.Add(meta.LastBattleObsessionSummary);
-            if (string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary) == false)
+            if (!string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary))
                 lines.Add(meta.LastBattleTrophySummary);
         }
 
@@ -1099,10 +1120,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void ApplyMetaTexts(string currency, string stats, string next, string reward)
     {
-        if (metaCurrencyText != null) metaCurrencyText.text = currency;
+        if (metaCurrencyText    != null) metaCurrencyText.text    = currency;
         if (metaUnlockStatsText != null) metaUnlockStatsText.text = stats;
-        if (nextUnlockHintText != null) nextUnlockHintText.text = next;
-        if (metaRewardText != null) metaRewardText.text = reward;
+        if (nextUnlockHintText  != null) nextUnlockHintText.text  = next;
+        if (metaRewardText      != null) metaRewardText.text      = reward;
 
         EnsureMetaSummaryTextIfNeeded();
         if (metaSummaryText != null)
@@ -1111,11 +1132,11 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private static void SetTitleButtonState(TitleBtn btn, bool interactable, string label)
     {
-        if (btn == null) return;
+        if (btn      == null) return;
         if (btn.Text != null) btn.Text.text = label;
-        if (btn.self == null) btn.self = btn.GetComponent<Button>();
+        if (btn.self == null) btn.self      = btn.GetComponent<Button>();
         if (btn.self == null) return;
-        btn.self.enabled = true;
+        btn.self.enabled      = true;
         btn.self.interactable = interactable;
     }
 
@@ -1167,11 +1188,11 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (_metaButtonsBound) return;
         _metaButtonsBound = true;
         BindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
-        BindButton(unlockNpcBtn, OnUnlockNpcClicked);
-        BindButton(unlockMagicBtn, OnUnlockMagicClicked);
-        BindButton(unlockDiceBtn, OnUnlockDiceClicked);
-        BindButton(autoUnlockBtn, OnAutoUnlockClicked);
-        BindButton(refreshMetaBtn, OnRefreshMetaClicked);
+        BindButton(unlockNpcBtn,    OnUnlockNpcClicked);
+        BindButton(unlockMagicBtn,  OnUnlockMagicClicked);
+        BindButton(unlockDiceBtn,   OnUnlockDiceClicked);
+        BindButton(autoUnlockBtn,   OnAutoUnlockClicked);
+        BindButton(refreshMetaBtn,  OnRefreshMetaClicked);
         BindButton(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
@@ -1180,22 +1201,22 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (!_metaButtonsBound) return;
         _metaButtonsBound = false;
         UnbindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
-        UnbindButton(unlockNpcBtn, OnUnlockNpcClicked);
-        UnbindButton(unlockMagicBtn, OnUnlockMagicClicked);
-        UnbindButton(unlockDiceBtn, OnUnlockDiceClicked);
-        UnbindButton(autoUnlockBtn, OnAutoUnlockClicked);
-        UnbindButton(refreshMetaBtn, OnRefreshMetaClicked);
+        UnbindButton(unlockNpcBtn,    OnUnlockNpcClicked);
+        UnbindButton(unlockMagicBtn,  OnUnlockMagicClicked);
+        UnbindButton(unlockDiceBtn,   OnUnlockDiceClicked);
+        UnbindButton(autoUnlockBtn,   OnAutoUnlockClicked);
+        UnbindButton(refreshMetaBtn,  OnRefreshMetaClicked);
         UnbindButton(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
-    private static void BindButton(TitleBtn btn, UnityEngine.Events.UnityAction action)
+    private static void BindButton(TitleBtn btn, UnityAction action)
     {
         if (btn?.self == null) return;
         btn.self.onClick.RemoveListener(action);
         btn.self.onClick.AddListener(action);
     }
 
-    private static void UnbindButton(TitleBtn btn, UnityEngine.Events.UnityAction action)
+    private static void UnbindButton(TitleBtn btn, UnityAction action)
     {
         if (btn?.self == null) return;
         btn.self.onClick.RemoveListener(action);
@@ -1203,7 +1224,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void OnUnlockPlayerClicked()
     {
-        var ds = DataStream.I;
+        var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
         if (ds == null || meta == null) return;
 
@@ -1215,21 +1236,23 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        if (!ds.TryUnlockCharacter(_nextPlayerUnlock.f_CID, autoUnlock: false))
+        if (!ds.TryUnlockCharacter(_nextPlayerUnlock.f_CID))
         {
             ds.CanUnlockCharacter(_nextPlayerUnlock.f_CID, out var needText);
             _lastMetaActionMessage = $"Player unlock failed: {needText}";
         }
         else
+        {
             _lastMetaActionMessage = $"Unlocked Player: {_nextPlayerUnlock.f_CharacterName}";
+        }
 
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.Save(true);
         RefreshMetaUnlockUi();
     }
 
     private void OnUnlockNpcClicked()
     {
-        var ds = DataStream.I;
+        var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
         if (ds == null || meta == null) return;
 
@@ -1241,21 +1264,23 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        if (!ds.TryUnlockCharacter(_nextNpcUnlock.f_CID, autoUnlock: false))
+        if (!ds.TryUnlockCharacter(_nextNpcUnlock.f_CID))
         {
             ds.CanUnlockCharacter(_nextNpcUnlock.f_CID, out var needText);
             _lastMetaActionMessage = $"NPC unlock failed: {needText}";
         }
         else
+        {
             _lastMetaActionMessage = $"Unlocked NPC: {_nextNpcUnlock.f_CharacterName}";
+        }
 
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.Save(true);
         RefreshMetaUnlockUi();
     }
 
     private void OnUnlockMagicClicked()
     {
-        var ds = DataStream.I;
+        var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
         if (ds == null || meta == null) return;
 
@@ -1267,22 +1292,24 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID, autoUnlock: false))
+        if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID))
         {
             ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out var needText);
             _lastMetaActionMessage = $"Magic unlock failed: {needText}";
         }
         else
+        {
             _lastMetaActionMessage =
-                $"Unlocked Magic: {(_nextMagicUnlock.f_SkillName ?? _nextMagicUnlock.f_ID)}";
+                $"Unlocked Magic: {_nextMagicUnlock.f_SkillName ?? _nextMagicUnlock.f_ID}";
+        }
 
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.Save(true);
         RefreshMetaUnlockUi();
     }
 
     private void OnUnlockDiceClicked()
     {
-        var ds = DataStream.I;
+        var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
         if (ds == null || meta == null) return;
 
@@ -1294,23 +1321,25 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        if (!ds.TryUnlockDiceType(_nextDiceUnlock, autoUnlock: false))
+        if (!ds.TryUnlockDiceType(_nextDiceUnlock))
         {
             ds.CanUnlockDiceType(_nextDiceUnlock, out var needText);
             _lastMetaActionMessage = $"Dice unlock failed: {needText}";
         }
         else
+        {
             _lastMetaActionMessage = $"Unlocked Dice: {_nextDiceUnlock}";
+        }
 
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.Save(true);
         RefreshMetaUnlockUi();
     }
 
     private void OnAutoUnlockClicked()
     {
-        var ds = DataStream.I;
+        var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
-        var op = ResolveGameOperation();
+        var op   = ResolveGameOperation();
         if (ds == null || meta == null || op == null) return;
 
         if (!op.EnableAutoUnlockByCurrency)
@@ -1330,7 +1359,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         else
             _lastMetaActionMessage = "Auto unlock: no eligible unlock with current persona progress.";
 
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.Save(true);
         RefreshMetaUnlockUi();
     }
 
@@ -1359,21 +1388,21 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var previous = sceneFlow.PreviousScene;
         return previous switch
         {
-            AppScene.World => AppScene.World,
-            AppScene.Start => AppScene.Start,
+            AppScene.World           => AppScene.World,
+            AppScene.Start           => AppScene.Start,
             AppScene.CharacterSelect => AppScene.CharacterSelect,
-            AppScene.Title => AppScene.Title,
-            _ => AppScene.Start
+            AppScene.Title           => AppScene.Title,
+            _                        => AppScene.Start
         };
     }
 
     private void EnsureMetaSummaryTextIfNeeded()
     {
-        if (metaSummaryText != null ||
-            metaCurrencyText != null ||
+        if (metaSummaryText     != null ||
+            metaCurrencyText    != null ||
             metaUnlockStatsText != null ||
-            nextUnlockHintText != null ||
-            metaRewardText != null)
+            nextUnlockHintText  != null ||
+            metaRewardText      != null)
             return;
 
         if (_loggedMissingMetaUnlockBindings) return;
@@ -1389,17 +1418,17 @@ public class GameSceneInterfaceNotInGame : BaseUI
             metaUnlockPanelRoot.gameObject.SetActive(true);
 
         var hasBindings = metaUnlockPanelRoot != null &&
-                          metaCurrencyText != null &&
+                          metaCurrencyText    != null &&
                           metaUnlockStatsText != null &&
-                          nextUnlockHintText != null &&
-                          metaRewardText != null &&
-                          unlockPlayerBtn != null &&
-                          unlockNpcBtn != null &&
-                          unlockMagicBtn != null &&
-                          unlockDiceBtn != null &&
-                          autoUnlockBtn != null &&
-                          refreshMetaBtn != null &&
-                          backFromMetaBtn != null;
+                          nextUnlockHintText  != null &&
+                          metaRewardText      != null &&
+                          unlockPlayerBtn     != null &&
+                          unlockNpcBtn        != null &&
+                          unlockMagicBtn      != null &&
+                          unlockDiceBtn       != null &&
+                          autoUnlockBtn       != null &&
+                          refreshMetaBtn      != null &&
+                          backFromMetaBtn     != null;
         if (hasBindings)
         {
             _loggedMissingMetaUnlockBindings = false;
@@ -1424,17 +1453,17 @@ public class GameSceneInterfaceNotInGame : BaseUI
             preBattleLoadoutPanelRoot.gameObject.SetActive(true);
 
         var hasBindings = preBattleLoadoutPanelRoot != null &&
-                          loadoutTitleText != null &&
-                          loadoutCharacterText != null &&
-                          loadoutDiceText != null &&
-                          loadoutMagicText != null &&
-                          loadoutHintText != null &&
-                          loadoutPrevDiceBtn != null &&
-                          loadoutNextDiceBtn != null &&
-                          loadoutPrevMagicBtn != null &&
-                          loadoutNextMagicBtn != null &&
-                          loadoutStartWorldBtn != null &&
-                          loadoutBackStartBtn != null;
+                          loadoutTitleText          != null &&
+                          loadoutCharacterText      != null &&
+                          loadoutDiceText           != null &&
+                          loadoutMagicText          != null &&
+                          loadoutHintText           != null &&
+                          loadoutPrevDiceBtn        != null &&
+                          loadoutNextDiceBtn        != null &&
+                          loadoutPrevMagicBtn       != null &&
+                          loadoutNextMagicBtn       != null &&
+                          loadoutStartWorldBtn      != null &&
+                          loadoutBackStartBtn       != null;
         if (hasBindings)
         {
             _loggedMissingLoadoutBindings = false;
@@ -1450,24 +1479,24 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (metaUnlockPanelRoot == null)
         {
-            metaUnlockPanelRoot = FindByName<RectTransform>(transform, "MetaUnlockPanel");
+            metaUnlockPanelRoot =   FindByName<RectTransform>(transform, "MetaUnlockPanel");
             metaUnlockPanelRoot ??= FindByName<RectTransform>(transform, "MetaUnlockPanel_Auto");
         }
 
         if (metaUnlockPanelRoot == null) return;
 
-        metaCurrencyText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaCurrencyText");
+        metaCurrencyText    ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaCurrencyText");
         metaUnlockStatsText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaUnlockStatsText");
-        nextUnlockHintText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "NextUnlockHintText");
-        metaRewardText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaRewardText");
-        metaSummaryText ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaSummaryText");
+        nextUnlockHintText  ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "NextUnlockHintText");
+        metaRewardText      ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaRewardText");
+        metaSummaryText     ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaSummaryText");
 
         unlockPlayerBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockPlayerBtn");
-        unlockNpcBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockNpcBtn");
-        unlockMagicBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockMagicBtn");
-        unlockDiceBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockDiceBtn");
-        autoUnlockBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "AutoUnlockBtn");
-        refreshMetaBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "RefreshMetaBtn");
+        unlockNpcBtn    ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockNpcBtn");
+        unlockMagicBtn  ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockMagicBtn");
+        unlockDiceBtn   ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockDiceBtn");
+        autoUnlockBtn   ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "AutoUnlockBtn");
+        refreshMetaBtn  ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "RefreshMetaBtn");
         backFromMetaBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "BackFromMetaBtn");
 
         NormalizeTitleBtn(unlockPlayerBtn);
@@ -1483,24 +1512,24 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (preBattleLoadoutPanelRoot == null)
         {
-            preBattleLoadoutPanelRoot = FindByName<RectTransform>(transform, "PreBattleLoadoutPanel");
+            preBattleLoadoutPanelRoot =   FindByName<RectTransform>(transform, "PreBattleLoadoutPanel");
             preBattleLoadoutPanelRoot ??= FindByName<RectTransform>(transform, "PreBattleLoadoutPanel_Auto");
         }
 
         if (preBattleLoadoutPanelRoot == null) return;
 
-        loadoutTitleText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutTitleText");
+        loadoutTitleText     ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutTitleText");
         loadoutCharacterText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutCharacterText");
-        loadoutDiceText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutDiceText");
-        loadoutMagicText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutMagicText");
-        loadoutHintText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutHintText");
+        loadoutDiceText      ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutDiceText");
+        loadoutMagicText     ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutMagicText");
+        loadoutHintText      ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutHintText");
 
-        loadoutPrevDiceBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevDiceBtn");
-        loadoutNextDiceBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextDiceBtn");
-        loadoutPrevMagicBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevMagicBtn");
-        loadoutNextMagicBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextMagicBtn");
+        loadoutPrevDiceBtn   ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevDiceBtn");
+        loadoutNextDiceBtn   ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextDiceBtn");
+        loadoutPrevMagicBtn  ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevMagicBtn");
+        loadoutNextMagicBtn  ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextMagicBtn");
         loadoutStartWorldBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutStartWorldBtn");
-        loadoutBackStartBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutBackStartBtn");
+        loadoutBackStartBtn  ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutBackStartBtn");
 
         NormalizeTitleBtn(loadoutPrevDiceBtn);
         NormalizeTitleBtn(loadoutNextDiceBtn);
@@ -1518,7 +1547,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         {
             var tr = all[i];
             if (tr == null) continue;
-            if (!string.Equals(tr.name, objectName, System.StringComparison.Ordinal)) continue;
+            if (!string.Equals(tr.name, objectName, StringComparison.Ordinal)) continue;
             return tr.GetComponent<T>();
         }
 
@@ -1533,7 +1562,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         {
             var tr = all[i];
             if (tr == null) continue;
-            if (!string.Equals(tr.name, objectName, System.StringComparison.Ordinal)) continue;
+            if (!string.Equals(tr.name, objectName, StringComparison.Ordinal)) continue;
             return tr.gameObject;
         }
 
@@ -1557,20 +1586,20 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
         EnsurePreBattleLoadoutPanel();
 
-        var ds = DataStream.I;
+        var ds      = DataStream.I;
         var setting = ds?.GameSetting;
         if (ds == null || setting == null)
         {
             if (loadoutCharacterText != null) loadoutCharacterText.text = "Character: -";
-            if (loadoutDiceText != null) loadoutDiceText.text = "Dice Focus: -";
-            if (loadoutMagicText != null) loadoutMagicText.text = "Magic Focus: -";
-            if (loadoutHintText != null) loadoutHintText.text = "Data stream missing.";
-            SetTitleButtonState(loadoutPrevDiceBtn, false, "< Dice");
-            SetTitleButtonState(loadoutNextDiceBtn, false, "Dice >");
-            SetTitleButtonState(loadoutPrevMagicBtn, false, "< Magic");
-            SetTitleButtonState(loadoutNextMagicBtn, false, "Magic >");
+            if (loadoutDiceText      != null) loadoutDiceText.text      = "Dice Focus: -";
+            if (loadoutMagicText     != null) loadoutMagicText.text     = "Magic Focus: -";
+            if (loadoutHintText      != null) loadoutHintText.text      = "Data stream missing.";
+            SetTitleButtonState(loadoutPrevDiceBtn,   false, "< Dice");
+            SetTitleButtonState(loadoutNextDiceBtn,   false, "Dice >");
+            SetTitleButtonState(loadoutPrevMagicBtn,  false, "< Magic");
+            SetTitleButtonState(loadoutNextMagicBtn,  false, "Magic >");
             SetTitleButtonState(loadoutStartWorldBtn, false, "Enter World");
-            SetTitleButtonState(loadoutBackStartBtn, true, "Back");
+            SetTitleButtonState(loadoutBackStartBtn,  true,  "Back");
             return;
         }
 
@@ -1578,14 +1607,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var changed = EnsureLoadoutPreferenceValid(setting);
 
         var selectedCharacterName = ds.PlayerAtt?.CharacterName;
-        var selectedCharacterCid = ds.PlayerSaveData?.CID;
-        var hasCharacter = string.IsNullOrWhiteSpace(selectedCharacterCid) == false && string.IsNullOrWhiteSpace(selectedCharacterName) == false;
+        var selectedCharacterCid  = ds.PlayerSaveData?.CID;
+        var hasCharacter = !string.IsNullOrWhiteSpace(selectedCharacterCid) &&
+                           !string.IsNullOrWhiteSpace(selectedCharacterName);
         if (loadoutCharacterText != null)
-        {
             loadoutCharacterText.text = hasCharacter
                                             ? $"Character: {selectedCharacterName} ({selectedCharacterCid})"
                                             : "Character: not selected";
-        }
 
         var diceLabel = "none";
         if (_loadoutDiceOptions.Count > 0)
@@ -1601,18 +1629,16 @@ public class GameSceneInterfaceNotInGame : BaseUI
             loadoutMagicText.text = $"Magic Focus: {magicLabel} | Pool: {_loadoutMagicOptions.Count}";
 
         if (loadoutHintText != null)
-        {
             loadoutHintText.text = hasCharacter
                                        ? "Character selected. Adjust loadout and click Enter World."
                                        : "Click a character on the left first, then Enter World.";
-        }
 
-        SetTitleButtonState(loadoutPrevDiceBtn, _loadoutDiceOptions.Count > 1, "< Dice");
-        SetTitleButtonState(loadoutNextDiceBtn, _loadoutDiceOptions.Count > 1, "Dice >");
-        SetTitleButtonState(loadoutPrevMagicBtn, _loadoutMagicOptions.Count > 1, "< Magic");
-        SetTitleButtonState(loadoutNextMagicBtn, _loadoutMagicOptions.Count > 1, "Magic >");
-        SetTitleButtonState(loadoutStartWorldBtn, hasCharacter, "Enter World");
-        SetTitleButtonState(loadoutBackStartBtn, true, "Back");
+        SetTitleButtonState(loadoutPrevDiceBtn,   _loadoutDiceOptions.Count  > 1, "< Dice");
+        SetTitleButtonState(loadoutNextDiceBtn,   _loadoutDiceOptions.Count  > 1, "Dice >");
+        SetTitleButtonState(loadoutPrevMagicBtn,  _loadoutMagicOptions.Count > 1, "< Magic");
+        SetTitleButtonState(loadoutNextMagicBtn,  _loadoutMagicOptions.Count > 1, "Magic >");
+        SetTitleButtonState(loadoutStartWorldBtn, hasCharacter,                   "Enter World");
+        SetTitleButtonState(loadoutBackStartBtn,  true,                           "Back");
 
         if (changed)
             SaveSystemSever.I?.MarkDirty();
@@ -1622,7 +1648,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (diceOptions == null || diceOptions.Count == 0) return "none";
         var count = Mathf.Clamp(maxCount, 1, 12);
-        var sb = new StringBuilder();
+        var sb    = new StringBuilder();
         for (var i = 0; i < diceOptions.Count && i < count; i++)
         {
             if (i > 0)
@@ -1643,7 +1669,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         {
             var data = _loadoutMagicOptions[i];
             if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-            if (!string.Equals(data.f_ID, skillId, System.StringComparison.Ordinal)) continue;
+            if (!string.Equals(data.f_ID, skillId, StringComparison.Ordinal)) continue;
             return string.IsNullOrWhiteSpace(data.f_SkillName) ? data.f_ID : data.f_SkillName;
         }
 
@@ -1689,7 +1715,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
             var hasDice = false;
             for (var i = 0; i < _loadoutDiceOptions.Count; i++)
             {
-                if (!string.Equals(_loadoutDiceOptions[i].ToString(), setting.LoadoutPreferredDiceType, System.StringComparison.Ordinal))
+                if (!string.Equals(_loadoutDiceOptions[i].ToString(), setting.LoadoutPreferredDiceType,
+                                   StringComparison.Ordinal))
                     continue;
                 hasDice = true;
                 break;
@@ -1698,13 +1725,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
             if (!hasDice)
             {
                 setting.LoadoutPreferredDiceType = _loadoutDiceOptions[0].ToString();
-                changed = true;
+                changed                          = true;
             }
         }
         else if (!string.IsNullOrWhiteSpace(setting.LoadoutPreferredDiceType))
         {
             setting.LoadoutPreferredDiceType = string.Empty;
-            changed = true;
+            changed                          = true;
         }
 
         if (_loadoutMagicOptions.Count > 0)
@@ -1714,7 +1741,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             {
                 var data = _loadoutMagicOptions[i];
                 if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-                if (!string.Equals(data.f_ID, setting.LoadoutPreferredMagicSkillId, System.StringComparison.Ordinal))
+                if (!string.Equals(data.f_ID, setting.LoadoutPreferredMagicSkillId, StringComparison.Ordinal))
                     continue;
                 hasMagic = true;
                 break;
@@ -1723,13 +1750,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
             if (!hasMagic)
             {
                 setting.LoadoutPreferredMagicSkillId = _loadoutMagicOptions[0].f_ID;
-                changed = true;
+                changed                              = true;
             }
         }
         else if (!string.IsNullOrWhiteSpace(setting.LoadoutPreferredMagicSkillId))
         {
             setting.LoadoutPreferredMagicSkillId = string.Empty;
-            changed = true;
+            changed                              = true;
         }
 
         return changed;
@@ -1739,24 +1766,24 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (_loadoutButtonsBound) return;
         _loadoutButtonsBound = true;
-        BindButton(loadoutPrevDiceBtn, OnLoadoutPrevDiceClicked);
-        BindButton(loadoutNextDiceBtn, OnLoadoutNextDiceClicked);
-        BindButton(loadoutPrevMagicBtn, OnLoadoutPrevMagicClicked);
-        BindButton(loadoutNextMagicBtn, OnLoadoutNextMagicClicked);
+        BindButton(loadoutPrevDiceBtn,   OnLoadoutPrevDiceClicked);
+        BindButton(loadoutNextDiceBtn,   OnLoadoutNextDiceClicked);
+        BindButton(loadoutPrevMagicBtn,  OnLoadoutPrevMagicClicked);
+        BindButton(loadoutNextMagicBtn,  OnLoadoutNextMagicClicked);
         BindButton(loadoutStartWorldBtn, OnLoadoutStartWorldClicked);
-        BindButton(loadoutBackStartBtn, OnBackToStartClicked);
+        BindButton(loadoutBackStartBtn,  OnBackToStartClicked);
     }
 
     private void UnbindLoadoutButtons()
     {
         if (!_loadoutButtonsBound) return;
         _loadoutButtonsBound = false;
-        UnbindButton(loadoutPrevDiceBtn, OnLoadoutPrevDiceClicked);
-        UnbindButton(loadoutNextDiceBtn, OnLoadoutNextDiceClicked);
-        UnbindButton(loadoutPrevMagicBtn, OnLoadoutPrevMagicClicked);
-        UnbindButton(loadoutNextMagicBtn, OnLoadoutNextMagicClicked);
+        UnbindButton(loadoutPrevDiceBtn,   OnLoadoutPrevDiceClicked);
+        UnbindButton(loadoutNextDiceBtn,   OnLoadoutNextDiceClicked);
+        UnbindButton(loadoutPrevMagicBtn,  OnLoadoutPrevMagicClicked);
+        UnbindButton(loadoutNextMagicBtn,  OnLoadoutNextMagicClicked);
         UnbindButton(loadoutStartWorldBtn, OnLoadoutStartWorldClicked);
-        UnbindButton(loadoutBackStartBtn, OnBackToStartClicked);
+        UnbindButton(loadoutBackStartBtn,  OnBackToStartClicked);
     }
 
     private void OnLoadoutPrevDiceClicked()
@@ -1771,21 +1798,22 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void ShiftLoadoutDice(int delta)
     {
-        var ds = DataStream.I;
+        var ds      = DataStream.I;
         var setting = ds?.GameSetting;
-        if (setting == null) return;
+        if (setting                   == null) return;
         if (_loadoutDiceOptions.Count <= 1) return;
 
         var index = 0;
         for (var i = 0; i < _loadoutDiceOptions.Count; i++)
         {
-            if (!string.Equals(_loadoutDiceOptions[i].ToString(), setting.LoadoutPreferredDiceType, System.StringComparison.Ordinal))
+            if (!string.Equals(_loadoutDiceOptions[i].ToString(), setting.LoadoutPreferredDiceType,
+                               StringComparison.Ordinal))
                 continue;
             index = i;
             break;
         }
 
-        index = (index + delta + _loadoutDiceOptions.Count) % _loadoutDiceOptions.Count;
+        index                            = (index + delta + _loadoutDiceOptions.Count) % _loadoutDiceOptions.Count;
         setting.LoadoutPreferredDiceType = _loadoutDiceOptions[index].ToString();
         SaveSystemSever.I?.MarkDirty();
         RefreshPreBattleLoadoutUi();
@@ -1803,9 +1831,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void ShiftLoadoutMagic(int delta)
     {
-        var ds = DataStream.I;
+        var ds      = DataStream.I;
         var setting = ds?.GameSetting;
-        if (setting == null) return;
+        if (setting                    == null) return;
         if (_loadoutMagicOptions.Count <= 1) return;
 
         var index = 0;
@@ -1813,7 +1841,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         {
             var data = _loadoutMagicOptions[i];
             if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-            if (!string.Equals(data.f_ID, setting.LoadoutPreferredMagicSkillId, System.StringComparison.Ordinal))
+            if (!string.Equals(data.f_ID, setting.LoadoutPreferredMagicSkillId, StringComparison.Ordinal))
                 continue;
             index = i;
             break;
@@ -1828,7 +1856,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void OnLoadoutStartWorldClicked()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt;
         if (player == null)
         {
@@ -1838,7 +1866,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
 
         Init(player);
-        SaveSystemSever.I?.Save(force: true);
+        SaveSystemSever.I?.Save(true);
 
         var flow = _flow ?? GlobalUIManager?.SceneFlow;
         if (flow == null)
@@ -1878,5 +1906,4 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (metaUnlockPanelRoot != null)
             metaUnlockPanelRoot.gameObject.SetActive(false);
     }
-
 }

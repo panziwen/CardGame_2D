@@ -105,48 +105,48 @@ public static class SettlementMath
 
         ValidateCase("player_win_no_unmatched",
                      ResolveHeadsUp(100, 50, 50, 10, 1, false),
-                     expectedPlayer: 100,
-                     expectedNpc: 0,
-                     expectedRefundPlayer: 0,
-                     expectedRefundNpc: 0,
-                     expectedWinner: HeadsUpSettlementWinner.Player,
-                     failures: failures);
+                     100,
+                     0,
+                     0,
+                     0,
+                     HeadsUpSettlementWinner.Player,
+                     failures);
 
         ValidateCase("npc_win_no_unmatched",
                      ResolveHeadsUp(100, 50, 50, 1, 10, false),
-                     expectedPlayer: 0,
-                     expectedNpc: 100,
-                     expectedRefundPlayer: 0,
-                     expectedRefundNpc: 0,
-                     expectedWinner: HeadsUpSettlementWinner.Npc,
-                     failures: failures);
+                     0,
+                     100,
+                     0,
+                     0,
+                     HeadsUpSettlementWinner.Npc,
+                     failures);
 
         ValidateCase("draw_odd_chip_to_non_dealer",
                      ResolveHeadsUp(101, 50, 51, 8, 8, true),
-                     expectedPlayer: 50,
-                     expectedNpc: 51,
-                     expectedRefundPlayer: 0,
-                     expectedRefundNpc: 0,
-                     expectedWinner: HeadsUpSettlementWinner.Draw,
-                     failures: failures);
+                     50,
+                     51,
+                     0,
+                     0,
+                     HeadsUpSettlementWinner.Draw,
+                     failures);
 
         ValidateCase("refund_and_win",
                      ResolveHeadsUp(120, 80, 40, 9, 1, false),
-                     expectedPlayer: 80,
-                     expectedNpc: 0,
-                     expectedRefundPlayer: 40,
-                     expectedRefundNpc: 0,
-                     expectedWinner: HeadsUpSettlementWinner.Player,
-                     failures: failures);
+                     80,
+                     0,
+                     40,
+                     0,
+                     HeadsUpSettlementWinner.Player,
+                     failures);
 
         ValidateCase("all_refund_no_contested",
                      ResolveHeadsUp(40, 80, 40, 9, 1, false),
-                     expectedPlayer: 0,
-                     expectedNpc: 0,
-                     expectedRefundPlayer: 40,
-                     expectedRefundNpc: 0,
-                     expectedWinner: HeadsUpSettlementWinner.Draw,
-                     failures: failures);
+                     0,
+                     0,
+                     40,
+                     0,
+                     HeadsUpSettlementWinner.Draw,
+                     failures);
 
         if (failures.Count == 0)
         {
@@ -179,14 +179,12 @@ public static class SettlementMath
         if (paidTotal != result.TotalPot) ok = false;
 
         if (!ok)
-        {
             failures.Add(
                          $"{caseName}: got payoutP={result.PlayerPayout}, payoutN={result.NpcPayout}, refundP={result.RefundToPlayer}, refundN={result.RefundToNpc}, winner={result.Winner}, total={result.TotalPot}");
-        }
     }
 }
 
-public partial class SaveSystemClass
+public class SaveSystemClass
 {
     private static void MarkDirty()
     {
@@ -271,6 +269,9 @@ public partial class SaveSystemClass
     [Serializable]
     public class CurGameSaveData
     {
+        public const string            TurnActorRoleNone   = "";
+        public const string            TurnActorRolePlayer = "player";
+        public const string            TurnActorRoleNpc    = "npc";
         public       string            Time;
         public       CharacterSaveData NpcSaveData;    //瑙掕壊瀛樻。
         public       CharacterSaveData PlayerSaveData; //瑙掕壊瀛樻。
@@ -280,24 +281,21 @@ public partial class SaveSystemClass
         public       int               CurrentBet;     // 当前本轮最高下注
         public       int               LastBet;        // 锟斤拷一锟斤拷锟斤拷注
         public       int               LastRaiseSize;  // 涓婁竴娆″姞娉ㄧ殑灏哄锛堢敤浜庢渶灏忓姞娉級
-        public       GameState         SavedGameState      = GameState.NotStarted;
-        public       TurnPhaseExternal SavedTurnPhase      = TurnPhaseExternal.None;
-        public       string            SavedTurnActorRole  = TurnActorRoleNone;
-        public const string            TurnActorRoleNone   = "";
-        public const string            TurnActorRolePlayer = "player";
-        public const string            TurnActorRoleNpc    = "npc";
+        public       GameState         SavedGameState     = GameState.NotStarted;
+        public       TurnPhaseExternal SavedTurnPhase     = TurnPhaseExternal.None;
+        public       string            SavedTurnActorRole = TurnActorRoleNone;
 
         public List<CardInHand> PublicCard = new();
 
         // Persist Dice identity + face snapshot so a mid-round save can restore deterministic dice state.
         public List<DiceInHand>        PublicDicePool = new();
         public List<string>            ActiveRuleIds  = new();
+        public int                     LastRoundPlayerScore;
+        public int                     LastRoundNpcScore;
+        public HeadsUpSettlementWinner LastRoundWinner = HeadsUpSettlementWinner.Draw;
+        public Dictionary<string, int> SidePot         = new();
         public int                     MinBet   => CurrentBet == 0 ? 0 : Math.Max(BigBlind, LastRaiseSize);
         public int                     MinRaise => Math.Max(BigBlind, LastRaiseSize);
-        public Dictionary<string, int> SidePot              = new();
-        public int                     LastRoundPlayerScore = 0;
-        public int                     LastRoundNpcScore    = 0;
-        public HeadsUpSettlementWinner LastRoundWinner      = HeadsUpSettlementWinner.Draw;
 
         public void Init()
         {
@@ -417,16 +415,16 @@ public partial class SaveSystemClass
             // [RuleModifier] Buff_DoubleGain: 获胜者额外获得银行奖金 (20% 示例)
             if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Buff_DoubleGain"))
             {
-                float bonusPercent = RuleModifierManager.I.GetFloatParam("Buff_DoubleGain", "BonusPercent", 0.2f);
+                var bonusPercent = RuleModifierManager.I.GetFloatParam("Buff_DoubleGain", "BonusPercent", 0.2f);
                 if (result.Winner == HeadsUpSettlementWinner.Player && result.PlayerPayout > 0)
                 {
-                    int bonus = Mathf.RoundToInt(result.PlayerPayout * bonusPercent);
+                    var bonus = Mathf.RoundToInt(result.PlayerPayout * bonusPercent);
                     Debug.Log($"[RuleModifier] Buff_DoubleGain: Player wins extra {bonus} chips.");
                     player.Event.CharacterAddChips.Invoke(bonus);
                 }
                 else if (result.Winner == HeadsUpSettlementWinner.Npc && result.NpcPayout > 0)
                 {
-                    int bonus = Mathf.RoundToInt(result.NpcPayout * bonusPercent);
+                    var bonus = Mathf.RoundToInt(result.NpcPayout * bonusPercent);
                     Debug.Log($"[RuleModifier] Buff_DoubleGain: NPC wins extra {bonus} chips.");
                     npc.Event.CharacterAddChips.Invoke(bonus);
                 }
@@ -502,7 +500,6 @@ public partial class SaveSystemClass
         public int                  Chips      = 1000;
         public bool                 IsDealer;
         public int                  Score;
-        public int                  DiceCount => DiceInHand.Count;
         public ActionType           ActionType = ActionType.None;
         public bool                 HasActed;
         public bool                 HasUsedDice;
@@ -513,6 +510,7 @@ public partial class SaveSystemClass
         public int                  Momentum;
         public int                  RoundMomentumGain;
         public List<LinkageTagType> LinkageTags = new();
+        public int                  DiceCount => DiceInHand.Count;
 
         public void SetData(CharacterData characterData)
         {
@@ -535,10 +533,7 @@ public partial class SaveSystemClass
 
         public void SetData(Character character)
         {
-            if (character.Data != null)
-            {
-                SetData(character.Data);
-            }
+            if (character.Data != null) SetData(character.Data);
         }
 
         public void AddHistory(string characterName)
@@ -570,14 +565,12 @@ public partial class SaveSystemClass
             LinkageTags       ??= new List<LinkageTagType>();
             LinkageTags.Clear();
             if (tagsSnapshot != null)
-            {
                 foreach (var tag in tagsSnapshot)
                 {
                     if (tag == LinkageTagType.None) continue;
                     if (LinkageTags.Contains(tag)) continue;
                     LinkageTags.Add(tag);
                 }
-            }
 
             MarkDirty();
         }
@@ -622,11 +615,11 @@ public partial class SaveSystemClass
     [Serializable]
     public class GameSettingSaveData
     {
-        public bool     AutoSave                     = true;
-        public Language LanguageCode                 = Language.English;
-        public float    MusicVolume                  = 1f;
-        public float    SfxVolume                    = 1f;
-        public bool     Mute                         = false;
+        public bool     AutoSave     = true;
+        public Language LanguageCode = Language.English;
+        public float    MusicVolume  = 1f;
+        public float    SfxVolume    = 1f;
+        public bool     Mute;
         public int      ResolutionWidth              = 1920;
         public int      ResolutionHeight             = 1080;
         public bool     FullScreen                   = true;
@@ -648,45 +641,45 @@ public partial class SaveSystemClass
     public class WorldProgressSaveData
     {
         // Controls whether Start scene Continue button should be visible.
-        public bool ContinueEntryEnabled = false;
+        public bool ContinueEntryEnabled;
 
         // Chapter progression.
-        public int  Chapter                    = 1;     // Current chapter index.
-        public int  BossPoint                  = 0;     // Accumulated boss unlock points in current chapter.
-        public int  BossPointThreshold         = 100;   // Points required to unlock boss table.
-        public int  BossWinCount               = 0;     // Total boss table wins.
-        public bool HasActiveChallenge         = false; // Whether a table challenge is currently selected and pending.
-        public bool LowSecurityUsedThisChapter = false; // Bankruptcy protection already used in this chapter.
-        public int  LowSecurityPenaltyMatches  = 0;     // Remaining matches with reduced rewards after protection.
-        public int  BossUnlockPauseMatches     = 0;     // Remaining matches where boss unlock is temporarily disabled.
-        public int  ChapterRestartCount        = 0;     // How many times chapter restart was triggered by bankruptcy.
+        public int  Chapter = 1;                // Current chapter index.
+        public int  BossPoint;                  // Accumulated boss unlock points in current chapter.
+        public int  BossPointThreshold = 100;   // Points required to unlock boss table.
+        public int  BossWinCount;               // Total boss table wins.
+        public bool HasActiveChallenge;         // Whether a table challenge is currently selected and pending.
+        public bool LowSecurityUsedThisChapter; // Bankruptcy protection already used in this chapter.
+        public int  LowSecurityPenaltyMatches;  // Remaining matches with reduced rewards after protection.
+        public int  BossUnlockPauseMatches;     // Remaining matches where boss unlock is temporarily disabled.
+        public int  ChapterRestartCount;        // How many times chapter restart was triggered by bankruptcy.
 
         // Current selected challenge snapshot.
-        public string  CurrentNpcCID     = string.Empty;   // Selected NPC CID.
-        public string  CurrentNpcName    = string.Empty;   // Selected NPC display name.
-        public int     CurrentStake      = 100;            // Stake requirement of selected table.
-        public int     CurrentPower      = 1;              // Power tier of selected table.
-        public float   CurrentRewardMult = 1f;             // Reward multiplier of selected table.
-        public bool    CurrentIsBoss     = false;          // Whether selected table is boss table.
-        public AILevel CurrentAiLevel    = AILevel.Junior; // AI level used by selected table.
+        public string  CurrentNpcCID     = string.Empty; // Selected NPC CID.
+        public string  CurrentNpcName    = string.Empty; // Selected NPC display name.
+        public int     CurrentStake      = 100;          // Stake requirement of selected table.
+        public int     CurrentPower      = 1;            // Power tier of selected table.
+        public float   CurrentRewardMult = 1f;           // Reward multiplier of selected table.
+        public bool    CurrentIsBoss;                    // Whether selected table is boss table.
+        public AILevel CurrentAiLevel = AILevel.Junior;  // AI level used by selected table.
 
         // Last battle / last settlement result.
-        public int  LastBossPointDelta = 0;       // Boss points gained/lost in last settled battle.
-        public bool LastBattlePlayerWin;          // True if player won last settled battle.
-        public bool LastBattleDraw;               // True if last settled battle was a draw.
-        public bool LastBattleWasBoss;            // True if last settled battle was boss table.
-        public int  LastBattleStake          = 0; // Stake of last settled battle.
-        public int  LastBattlePower          = 0; // Power tier of last settled battle.
-        public int  LastRoundPlayerChipDelta = 0; // Player chips delta in last round.
-        public int  LastRoundNpcChipDelta    = 0; // NPC chips delta in last round.
-        public int  LastRoundIndex           = 0; // 1-based round index within current challenge.
+        public int  LastBossPointDelta;       // Boss points gained/lost in last settled battle.
+        public bool LastBattlePlayerWin;      // True if player won last settled battle.
+        public bool LastBattleDraw;           // True if last settled battle was a draw.
+        public bool LastBattleWasBoss;        // True if last settled battle was boss table.
+        public int  LastBattleStake;          // Stake of last settled battle.
+        public int  LastBattlePower;          // Power tier of last settled battle.
+        public int  LastRoundPlayerChipDelta; // Player chips delta in last round.
+        public int  LastRoundNpcChipDelta;    // NPC chips delta in last round.
+        public int  LastRoundIndex;           // 1-based round index within current challenge.
 
         public string LastBankruptResolution = string.Empty; // "LowSecurity" / "RestartChapter" / empty.
 
-        public int  LastChapterFrom        = 1;     // Previous chapter index in last chapter-up event.
-        public int  LastChapterTo          = 1;     // New chapter index in last chapter-up event.
-        public bool ChapterTerminalReached = false; // True when final chapter terminal state is reached.
-        public int  ChapterTerminalAt      = 0;     // Chapter index where terminal state was reached.
+        public int  LastChapterFrom = 1;    // Previous chapter index in last chapter-up event.
+        public int  LastChapterTo   = 1;    // New chapter index in last chapter-up event.
+        public bool ChapterTerminalReached; // True when final chapter terminal state is reached.
+        public int  ChapterTerminalAt;      // Chapter index where terminal state was reached.
 
         // Boss table can be challenged only when threshold reached and no pause penalty is active.
         public bool IsBossUnlocked => !ChapterTerminalReached                                    &&
@@ -710,120 +703,39 @@ public partial class SaveSystemClass
     [Serializable]
     public class MetaProgressSaveData
     {
-        public bool TutorialCompleted            = false;
-        public int  TutorialStage                = 0;
-        public int  TotalUnlockCount             = 0;
-        public int  AutoUnlockCount              = 0;
-        public int  TotalTableSelected           = 0;
-        public int  TotalTableSettled            = 0;
-        public int  TotalTableWin                = 0;
-        public int  TotalTableLose               = 0;
-        public int  TotalTableDraw               = 0;
-        public int  TotalBankruptTriggered       = 0;
-        public int  TotalLowSecurityTriggered    = 0;
-        public int  TotalRestartChapterTriggered = 0;
-        public int  LastTablePower               = 0;
-        public int  LastTableStake               = 0;
-        public bool LastTableWasBoss             = false;
+        public bool TutorialCompleted;
+        public int  TutorialStage;
+        public int  TotalUnlockCount;
+        public int  AutoUnlockCount;
+        public int  TotalTableSelected;
+        public int  TotalTableSettled;
+        public int  TotalTableWin;
+        public int  TotalTableLose;
+        public int  TotalTableDraw;
+        public int  TotalBankruptTriggered;
+        public int  TotalLowSecurityTriggered;
+        public int  TotalRestartChapterTriggered;
+        public int  LastTablePower;
+        public int  LastTableStake;
+        public bool LastTableWasBoss;
 
-        [Serializable]
-        public class ObsessionProgress
-        {
-            public int Madness;     // 狂气
-            public int Deceit;      // 欺诈
-            public int Paranoia;    // 偏执
-            public int Rationality; // 理性
-            public int Unyielding;  // 不屈
-            public int Persistence; // 执着
-            public int Broken;      // 破碎
-            public int Luck;        // 幸运
-            public int Arrogance;   // 傲慢
+        public ObsessionProgress  Obsession = new();
+        public List<BattleTrophy> Trophies  = new();
+        public int                TotalAllInActions;
+        public int                TotalBluffAttempts;
+        public int                TotalBluffSuccess;
+        public int                TotalBluffFailure;
+        public int                TotalConsecutiveFoldTriggers;
+        public int                TotalComebackWins;
+        public int                TotalWeakHandWins;
+        public int                TotalBigHandLosses;
 
-            public int Total => Mathf.Max(0,
-                                          Madness    + Deceit      + Paranoia + Rationality +
-                                          Unyielding + Persistence + Broken   + Luck        + Arrogance);
+        public bool DestinyMadTableUnlocked;    // 多次All-in
+        public bool DestinyCheaterDuelUnlocked; // 多次诈唬
+        public bool DestinyDebtTableUnlocked;   // 多次破产
+        public bool DestinyFateTableUnlocked;   // 多次逆转
 
-            public int Get(ObsessionType type)
-            {
-                return type switch
-                {
-                    ObsessionType.Madness     => Madness,
-                    ObsessionType.Deceit      => Deceit,
-                    ObsessionType.Paranoia    => Paranoia,
-                    ObsessionType.Rationality => Rationality,
-                    ObsessionType.Unyielding  => Unyielding,
-                    ObsessionType.Persistence => Persistence,
-                    ObsessionType.Broken      => Broken,
-                    ObsessionType.Luck        => Luck,
-                    ObsessionType.Arrogance   => Arrogance,
-                    _                         => 0
-                };
-            }
-
-            public void Add(ObsessionType type, int amount)
-            {
-                if (amount <= 0) return;
-                switch (type)
-                {
-                    case ObsessionType.Madness:     Madness     += amount; break;
-                    case ObsessionType.Deceit:      Deceit      += amount; break;
-                    case ObsessionType.Paranoia:    Paranoia    += amount; break;
-                    case ObsessionType.Rationality: Rationality += amount; break;
-                    case ObsessionType.Unyielding:  Unyielding  += amount; break;
-                    case ObsessionType.Persistence: Persistence += amount; break;
-                    case ObsessionType.Broken:      Broken      += amount; break;
-                    case ObsessionType.Luck:        Luck        += amount; break;
-                    case ObsessionType.Arrogance:   Arrogance   += amount; break;
-                }
-            }
-
-            public void EnsureValid()
-            {
-                Madness     = Mathf.Max(0, Madness);
-                Deceit      = Mathf.Max(0, Deceit);
-                Paranoia    = Mathf.Max(0, Paranoia);
-                Rationality = Mathf.Max(0, Rationality);
-                Unyielding  = Mathf.Max(0, Unyielding);
-                Persistence = Mathf.Max(0, Persistence);
-                Broken      = Mathf.Max(0, Broken);
-                Luck        = Mathf.Max(0, Luck);
-                Arrogance   = Mathf.Max(0, Arrogance);
-            }
-
-            public string ToSummary()
-            {
-                return
-                    $"狂{Madness} 欺{Deceit} 偏{Paranoia} 理{Rationality} 不{Unyielding} 执{Persistence} 碎{Broken} 幸{Luck} 傲{Arrogance}";
-            }
-        }
-
-        [Serializable]
-        public class BattleTrophy
-        {
-            public string TrophyId   = string.Empty;
-            public string TrophyName = string.Empty;
-            public string BossCid    = string.Empty;
-            public int    Chapter    = 1;
-            public string ObtainedAt = string.Empty;
-        }
-
-        public ObsessionProgress  Obsession                    = new();
-        public List<BattleTrophy> Trophies                     = new();
-        public int                TotalAllInActions            = 0;
-        public int                TotalBluffAttempts           = 0;
-        public int                TotalBluffSuccess            = 0;
-        public int                TotalBluffFailure            = 0;
-        public int                TotalConsecutiveFoldTriggers = 0;
-        public int                TotalComebackWins            = 0;
-        public int                TotalWeakHandWins            = 0;
-        public int                TotalBigHandLosses           = 0;
-
-        public bool DestinyMadTableUnlocked    = false; // 多次All-in
-        public bool DestinyCheaterDuelUnlocked = false; // 多次诈唬
-        public bool DestinyDebtTableUnlocked   = false; // 多次破产
-        public bool DestinyFateTableUnlocked   = false; // 多次逆转
-
-        public int    LastBattleObsessionGain    = 0;
+        public int    LastBattleObsessionGain;
         public string LastBattleObsessionSummary = string.Empty;
         public string LastBattleTrophySummary    = string.Empty;
 
@@ -832,18 +744,7 @@ public partial class SaveSystemClass
         public List<string>          UnlockedDiceTypes     = new();
         public List<TableBattleStat> TableStats            = new();
 
-        [Serializable]
-        public class TableBattleStat
-        {
-            public int  Stake;
-            public int  Power;
-            public bool IsBoss;
-            public int  Selected;
-            public int  Settled;
-            public int  Win;
-            public int  Lose;
-            public int  Draw;
-        }
+        public int TotalObsession => Obsession?.Total ?? 0;
 
         public void EnsureValid()
         {
@@ -894,10 +795,8 @@ public partial class SaveSystemClass
         {
             if (list == null) return;
             for (var i = list.Count - 1; i >= 0; i--)
-            {
                 if (string.IsNullOrWhiteSpace(list[i]))
                     list.RemoveAt(i);
-            }
 
             var distinct = list.Distinct().ToList();
             list.Clear();
@@ -993,7 +892,99 @@ public partial class SaveSystemClass
             Obsession.EnsureValid();
         }
 
-        public int TotalObsession => Obsession?.Total ?? 0;
+        [Serializable]
+        public class ObsessionProgress
+        {
+            public int Madness;     // 狂气
+            public int Deceit;      // 欺诈
+            public int Paranoia;    // 偏执
+            public int Rationality; // 理性
+            public int Unyielding;  // 不屈
+            public int Persistence; // 执着
+            public int Broken;      // 破碎
+            public int Luck;        // 幸运
+            public int Arrogance;   // 傲慢
+
+            public int Total => Mathf.Max(0,
+                                          Madness    + Deceit      + Paranoia + Rationality +
+                                          Unyielding + Persistence + Broken   + Luck        + Arrogance);
+
+            public int Get(ObsessionType type)
+            {
+                return type switch
+                {
+                    ObsessionType.Madness     => Madness,
+                    ObsessionType.Deceit      => Deceit,
+                    ObsessionType.Paranoia    => Paranoia,
+                    ObsessionType.Rationality => Rationality,
+                    ObsessionType.Unyielding  => Unyielding,
+                    ObsessionType.Persistence => Persistence,
+                    ObsessionType.Broken      => Broken,
+                    ObsessionType.Luck        => Luck,
+                    ObsessionType.Arrogance   => Arrogance,
+                    _                         => 0
+                };
+            }
+
+            public void Add(ObsessionType type, int amount)
+            {
+                if (amount <= 0) return;
+                switch (type)
+                {
+                    case ObsessionType.Madness:     Madness     += amount; break;
+                    case ObsessionType.Deceit:      Deceit      += amount; break;
+                    case ObsessionType.Paranoia:    Paranoia    += amount; break;
+                    case ObsessionType.Rationality: Rationality += amount; break;
+                    case ObsessionType.Unyielding:  Unyielding  += amount; break;
+                    case ObsessionType.Persistence: Persistence += amount; break;
+                    case ObsessionType.Broken:      Broken      += amount; break;
+                    case ObsessionType.Luck:        Luck        += amount; break;
+                    case ObsessionType.Arrogance:   Arrogance   += amount; break;
+                }
+            }
+
+            public void EnsureValid()
+            {
+                Madness     = Mathf.Max(0, Madness);
+                Deceit      = Mathf.Max(0, Deceit);
+                Paranoia    = Mathf.Max(0, Paranoia);
+                Rationality = Mathf.Max(0, Rationality);
+                Unyielding  = Mathf.Max(0, Unyielding);
+                Persistence = Mathf.Max(0, Persistence);
+                Broken      = Mathf.Max(0, Broken);
+                Luck        = Mathf.Max(0, Luck);
+                Arrogance   = Mathf.Max(0, Arrogance);
+            }
+
+            public string ToSummary()
+            {
+                return
+                    $"狂{Madness} 欺{Deceit} 偏{Paranoia} 理{Rationality} 不{Unyielding} 执{Persistence} 碎{Broken} 幸{Luck} 傲{Arrogance}";
+            }
+        }
+
+        [Serializable]
+        public class BattleTrophy
+        {
+            public string TrophyId   = string.Empty;
+            public string TrophyName = string.Empty;
+            public string BossCid    = string.Empty;
+            public int    Chapter    = 1;
+            public string ObtainedAt = string.Empty;
+        }
+
+        [Serializable]
+        public class TableBattleStat
+        {
+            public int  Stake;
+            public int  Power;
+            public bool IsBoss;
+            public int  Selected;
+            public int  Settled;
+            public int  Win;
+            public int  Lose;
+            public int  Draw;
+        }
     }
 
     [Serializable]

@@ -1,22 +1,21 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
 public class CardSystem : BaseSystem
 {
-    private GameOperation     _gameOperation;
     private AllGameUseDataSet _allGameUseDataSet;
     private List<PokerData>   _deck = new();
-    private BelongTo          _drawOwnerOverride = BelongTo.No;
-    private int               _drawsWithoutJokerPublic;
-    private int               _drawsWithoutJokerCharacter;
-    private int               _publicSmallJokerTriggeredCount;
-    private int               _publicBigJokerTriggeredCount;
 
     // 标记当前已经发出的牌索引
-    private int _deckIndex    = 1;
-    private int _decksOfCards = 1;
+    private int           _deckIndex         = 1;
+    private int           _decksOfCards      = 1;
+    private BelongTo      _drawOwnerOverride = BelongTo.No;
+    private int           _drawsWithoutJokerCharacter;
+    private int           _drawsWithoutJokerPublic;
+    private GameOperation _gameOperation;
+    private int           _publicBigJokerTriggeredCount;
+    private int           _publicSmallJokerTriggeredCount;
 
     public void Init(GameOperation gameOperation, AllGameUseDataSet allGameUseDataSet)
     {
@@ -52,14 +51,12 @@ public class CardSystem : BaseSystem
 
     private void DrawCards()
     {
-        var owner = _drawOwnerOverride;
-        var data = DrawNextDeckCard();
+        var owner          = _drawOwnerOverride;
+        var data           = DrawNextDeckCard();
         var jokerTriggered = TryGrantJokerOnDraw(owner);
         if (jokerTriggered)
-        {
             // Joker consumes this draw slot; deal one extra normal card to keep card count.
             data = DrawNextDeckCard();
-        }
 
         var card = PoolManager.Spawn(_allGameUseDataSet.Card);
         if (card == null) return;
@@ -69,20 +66,16 @@ public class CardSystem : BaseSystem
         if (owner != BelongTo.No)
         {
             card.owner = owner;
-            
+
             // [RuleModifier] Info_OneOpen: 公开一张手牌
             // 逻辑：如果是 NPC 的手牌，且生效了 Info_OneOpen 规则，且 NPC 手牌数量还不足 1 张时，强制翻开
             if (owner == BelongTo.Npc)
-            {
                 if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Info_OneOpen"))
                 {
                     var npcAtt = DataStream.I.NpcAtt;
                     if (npcAtt != null && npcAtt.HandCards.Count == 0) // 发第一张牌时
-                    {
-                        card.IsFaceUp = true; // 翻开
-                    }
+                        card.IsFaceUp = true;                          // 翻开
                 }
-            }
         }
 
         GlobalEventCenter.TableGetCard.Invoke(card);
@@ -103,18 +96,15 @@ public class CardSystem : BaseSystem
 
     private void BurnOneCard()
     {
-        if (_deckIndex >= _deck.Count)
-        {
-            NewGameInit();
-        }
+        if (_deckIndex >= _deck.Count) NewGameInit();
 
         // 不实例化卡牌，直接丢弃一张牌（烧卡）
         if (_deckIndex < _deck.Count)
         {
             var burned = _deck[_deckIndex++];
             SkillFlow.EmitSkillTiming(TriggerTiming.BeforeBurnCard, SkillSourceType.System, burnedCard: burned);
-            SkillFlow.EmitSkillTiming(TriggerTiming.OnBurnCard, SkillSourceType.System, burnedCard: burned);
-            SkillFlow.EmitSkillTiming(TriggerTiming.AfterBurnCard, SkillSourceType.System, burnedCard: burned);
+            SkillFlow.EmitSkillTiming(TriggerTiming.OnBurnCard,     SkillSourceType.System, burnedCard: burned);
+            SkillFlow.EmitSkillTiming(TriggerTiming.AfterBurnCard,  SkillSourceType.System, burnedCard: burned);
             Debug.Log($"Burned card: {burned.f_Suits}-{burned.f_Number} (index {_deckIndex - 1})");
         }
     }
@@ -133,8 +123,8 @@ public class CardSystem : BaseSystem
 
     private void ResetJokerRoundState()
     {
-        _drawsWithoutJokerPublic      = 0;
-        _drawsWithoutJokerCharacter   = 0;
+        _drawsWithoutJokerPublic        = 0;
+        _drawsWithoutJokerCharacter     = 0;
         _publicSmallJokerTriggeredCount = 0;
         _publicBigJokerTriggeredCount   = 0;
     }
@@ -152,11 +142,13 @@ public class CardSystem : BaseSystem
         var kind = RollJokerKind();
         if (owner == BelongTo.Public)
         {
-            if (CanGrantPublicJoker(kind) == false)
+            if (!CanGrantPublicJoker(kind))
             {
                 var fallbackKind = kind == JokerKind.Small ? JokerKind.Big : JokerKind.Small;
                 if (CanGrantPublicJoker(fallbackKind))
+                {
                     kind = fallbackKind;
+                }
                 else
                 {
                     IncreaseJokerPityCounter(owner);
@@ -165,7 +157,7 @@ public class CardSystem : BaseSystem
             }
 
             GrantJokerToCharacter(DataStream.I?.PlayerAtt, kind);
-            GrantJokerToCharacter(DataStream.I?.NpcAtt, kind);
+            GrantJokerToCharacter(DataStream.I?.NpcAtt,    kind);
             MarkPublicJokerTriggered(kind);
             ResetJokerPityCounter(owner);
             GlobalEventCenter.OnPublicJokerTriggered.Invoke(kind);
@@ -192,13 +184,13 @@ public class CardSystem : BaseSystem
 
         var state = DataStream.I != null ? DataStream.I.CurrentState : GameState.NotStarted;
         return state is GameState.DealHoleCards
-            or GameState.DealFlop
-            or GameState.DealTurn
-            or GameState.DealRiver
-            or GameState.PreFlopBetting
-            or GameState.FlopBetting
-            or GameState.TurnBetting
-            or GameState.RiverBetting;
+                        or GameState.DealFlop
+                        or GameState.DealTurn
+                        or GameState.DealRiver
+                        or GameState.PreFlopBetting
+                        or GameState.FlopBetting
+                        or GameState.TurnBetting
+                        or GameState.RiverBetting;
     }
 
     private bool ShouldTriggerJokerNow(BelongTo owner)
@@ -227,7 +219,7 @@ public class CardSystem : BaseSystem
         return kind switch
         {
             JokerKind.Small => smallLimit > 0 && _publicSmallJokerTriggeredCount < smallLimit,
-            JokerKind.Big   => bigLimit > 0 && _publicBigJokerTriggeredCount < bigLimit,
+            JokerKind.Big   => bigLimit   > 0 && _publicBigJokerTriggeredCount   < bigLimit,
             _               => false
         };
     }
