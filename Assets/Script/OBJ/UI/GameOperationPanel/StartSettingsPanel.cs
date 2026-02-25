@@ -41,7 +41,7 @@ public class StartSettingsPanel : BaseUI
     [SerializeField] private TitleBtn metaUnlockBtn;
 
     private const float VolumeStep = 0.1f;
-    private static readonly string[] LanguageOptions = { "zh", "en" };
+    private static readonly Language[] LanguageOptions = { Language.Chinese, Language.English };
 
     private readonly List<Vector2Int> _resolutionOptions = new();
     private bool _bound;
@@ -173,8 +173,7 @@ public class StartSettingsPanel : BaseUI
         var setting = EnsureAndNormalizeSetting();
         if (setting == null) return;
 
-        var current = NormalizeLanguageCode(setting.LanguageCode);
-        var index = Array.IndexOf(LanguageOptions, current);
+        var index = Array.IndexOf(LanguageOptions, setting.LanguageCode);
         if (index < 0) index = 0;
 
         index += delta;
@@ -321,7 +320,6 @@ public class StartSettingsPanel : BaseUI
         if (setting == null) return;
 
         setting.EnsureValid();
-        setting.LanguageCode = NormalizeLanguageCode(setting.LanguageCode);
 
         ApplyLanguage(setting.LanguageCode);
         ApplyResolution(setting.ResolutionWidth, setting.ResolutionHeight, setting.FullScreen);
@@ -358,13 +356,6 @@ public class StartSettingsPanel : BaseUI
 
         var changed = false;
         setting.EnsureValid();
-
-        var normalizedLanguage = NormalizeLanguageCode(setting.LanguageCode);
-        if (!string.Equals(normalizedLanguage, setting.LanguageCode, StringComparison.OrdinalIgnoreCase))
-        {
-            setting.LanguageCode = normalizedLanguage;
-            changed = true;
-        }
 
         var normalizedMusic = Mathf.Clamp01(setting.MusicVolume);
         if (!Mathf.Approximately(normalizedMusic, setting.MusicVolume))
@@ -468,18 +459,27 @@ public class StartSettingsPanel : BaseUI
         return "zh";
     }
 
-    private static string FormatLanguage(string languageCode)
+    private static string ToLanguageCode(Language language)
     {
-        return NormalizeLanguageCode(languageCode) switch
+        return language switch
         {
-            "en" => "English (en)",
+            Language.English => "en",
+            _ => "zh"
+        };
+    }
+
+    private static string FormatLanguage(Language languageCode)
+    {
+        return languageCode switch
+        {
+            Language.English => "English (en)",
             _ => "Chinese (zh)"
         };
     }
 
-    private static void ApplyLanguage(string languageCode)
+    private static void ApplyLanguage(Language language)
     {
-        var code = NormalizeLanguageCode(languageCode);
+        var code = ToLanguageCode(language);
         Localization.language = code;
 
         var uiManager = UILocalizationManager.instance;

@@ -1270,9 +1270,9 @@ public static class CSharpExpand
 
         var seededRandom = new System.Random(randomSeed);
         return new Vector3(
-            Mathf.Lerp(min.x, max.x, (float)seededRandom.NextDouble()),
-            Mathf.Lerp(min.y, max.y, (float)seededRandom.NextDouble()),
-            Mathf.Lerp(min.z, max.z, (float)seededRandom.NextDouble()));
+                           Mathf.Lerp(min.x, max.x, (float)seededRandom.NextDouble()),
+                           Mathf.Lerp(min.y, max.y, (float)seededRandom.NextDouble()),
+                           Mathf.Lerp(min.z, max.z, (float)seededRandom.NextDouble()));
     }
 
     public static Vector3 GetWorldRandomPos(this Bounds bounds, int randomSeed = 0)
@@ -1287,9 +1287,9 @@ public static class CSharpExpand
 
         var seededRandom = new System.Random(randomSeed);
         return new Vector3(
-            Mathf.Lerp(min.x, max.x, (float)seededRandom.NextDouble()),
-            Mathf.Lerp(min.y, max.y, (float)seededRandom.NextDouble()),
-            Mathf.Lerp(min.z, max.z, (float)seededRandom.NextDouble()));
+                           Mathf.Lerp(min.x, max.x, (float)seededRandom.NextDouble()),
+                           Mathf.Lerp(min.y, max.y, (float)seededRandom.NextDouble()),
+                           Mathf.Lerp(min.z, max.z, (float)seededRandom.NextDouble()));
     }
 
 
@@ -1523,4 +1523,52 @@ public static class CSharpExpand
     }
 
     #endregion
+}
+
+public static class StringExpand
+{
+    public static Dictionary<string, LocalizationData> DictionaryKey = new Dictionary<string, LocalizationData>();
+    public static Dictionary<string, LocalizationData> DictionaryZh  = new Dictionary<string, LocalizationData>();
+    public static Dictionary<string, LocalizationData> DictionaryEn  = new Dictionary<string, LocalizationData>();
+
+    public static string Trans(this string origin)
+    {
+        if (string.IsNullOrEmpty(origin))
+        {
+            return origin;
+        }
+
+        var key   = DBTool.LocalizationDatas.Find(d => d.f_Key == origin);
+        if (key != null)
+        {
+            DictionaryKey.Add(origin, key);
+            return SetValue(key);
+        }
+
+        var en = DBTool.LocalizationDatas.Find(d => d.f_en == origin);
+        if (en != null)
+        {
+            DictionaryKey.Add(origin, en);
+            return SetValue(en);
+        }
+
+        var zh = DBTool.LocalizationDatas.Find(d => d.f_zh == origin);
+        if (zh != null)
+        {
+            DictionaryKey.Add(origin, zh);
+            return SetValue(zh);
+        }
+
+        return origin;
+    }
+
+    private static string SetValue(LocalizationData data)
+    {
+        return DataStream.I.GameSetting.LanguageCode switch
+        {
+            Language.Chinese => data.f_zh,
+            Language.English => data.f_en,
+            _                => data.f_en
+        };
+    }
 }

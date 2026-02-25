@@ -129,11 +129,11 @@ public enum AppScene
 
 public enum RuleCategory
 {
-    Base,       // 基础规则
-    Process,    // 流程规则
+    Base,        // 基础规则
+    Process,     // 流程规则
     Information, // 信息规则
-    Dice,       // 骰子/随机性规则
-    BuffDebuff  // 增益/惩罚规则
+    Dice,        // 骰子/随机性规则
+    BuffDebuff   // 增益/惩罚规则
 }
 
 public enum RuleStability
@@ -159,4 +159,10 @@ public enum TurnPhaseExternal
     None,
     Betting,
     Dice
+}
+
+public enum Language
+{
+    Chinese,
+    English,
 }

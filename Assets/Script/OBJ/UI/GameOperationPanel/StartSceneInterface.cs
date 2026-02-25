@@ -4,11 +4,11 @@ using UnityEngine.UI;
 
 public class StartSceneInterface : BaseUI
 {
-    [Header("按钮引用")] [SerializeField] private TitleBtn      btnContinue; // 继续游戏
-    [SerializeField]                  private TitleBtn      btnNewGame;  // 开始新游戏
-    [SerializeField]                  private TitleBtn      btnSettings; // 设置
+    [Header("按钮引用")] [SerializeField] private TitleBtn      btnContinue;   // 继续游戏
+    [SerializeField]                  private TitleBtn      btnNewGame;    // 开始新游戏
+    [SerializeField]                  private TitleBtn      btnSettings;   // 设置
     [SerializeField]                  private TitleBtn      btnMetaUnlock; // 解锁场景
-    [SerializeField]                  private TitleBtn      btnQuit;     // 退出
+    [SerializeField]                  private TitleBtn      btnQuit;       // 退出
     [Header("设置文案")] [SerializeField] private string        settingsOnText  = "设置";
     [SerializeField]                  private string        settingsOffText = "关闭设置";
     [SerializeField]                  private string        metaUnlockText  = "Meta Unlock";
@@ -24,7 +24,7 @@ public class StartSceneInterface : BaseUI
     private                                   bool          _loggedMissingMainButtons;
     private                                   bool          _loggedMissingDebugBindings;
     private                                   bool          _lastSettingsPanelOpen;
-    private static readonly int[] DebugRoundPresets = { 100, 300, 1000 };
+    private static readonly                   int[]         DebugRoundPresets = { 100, 300, 1000 };
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -53,11 +53,11 @@ public class StartSceneInterface : BaseUI
         }
 
         // 绑定按钮事件
-        BindButton(btnContinue, OnContinueClicked);
-        BindButton(btnNewGame,  OnNewGameClicked);
-        BindButton(btnSettings, OnSettingsClicked);
+        BindButton(btnContinue,   OnContinueClicked);
+        BindButton(btnNewGame,    OnNewGameClicked);
+        BindButton(btnSettings,   OnSettingsClicked);
         BindButton(btnMetaUnlock, OnMetaUnlockClicked);
-        BindButton(btnQuit,     OnQuitClicked);
+        BindButton(btnQuit,       OnQuitClicked);
     }
 
     private void CheckContinueGame()
@@ -188,7 +188,7 @@ public class StartSceneInterface : BaseUI
         if (op == null) return;
 
         var current = Mathf.Max(0, op.AutoContinueMaxRounds);
-        var next = DebugRoundPresets[0];
+        var next    = DebugRoundPresets[0];
         for (var i = 0; i < DebugRoundPresets.Length; i++)
         {
             if (current != DebugRoundPresets[i]) continue;
@@ -231,11 +231,11 @@ public class StartSceneInterface : BaseUI
         base.OnSceneExit();
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
         // 解绑事件
-        UnbindButton(btnContinue, OnContinueClicked);
-        UnbindButton(btnNewGame,  OnNewGameClicked);
-        UnbindButton(btnSettings, OnSettingsClicked);
+        UnbindButton(btnContinue,   OnContinueClicked);
+        UnbindButton(btnNewGame,    OnNewGameClicked);
+        UnbindButton(btnSettings,   OnSettingsClicked);
         UnbindButton(btnMetaUnlock, OnMetaUnlockClicked);
-        UnbindButton(btnQuit,     OnQuitClicked);
+        UnbindButton(btnQuit,       OnQuitClicked);
         UnbindDebugButtons();
     }
 
@@ -310,10 +310,10 @@ public class StartSceneInterface : BaseUI
 
         if (debugStatusText != null)
         {
-            var ds = DataStream.I;
-            var chapter = Mathf.Max(1, ds?.WorldProgress?.Chapter ?? 1);
-            var obsession = Mathf.Max(0, ds?.MetaProgress?.TotalObsession ?? 0);
-            var trophy = Mathf.Max(0, ds?.MetaProgress?.Trophies?.Count ?? 0);
+            var ds        = DataStream.I;
+            var chapter   = Mathf.Max(1, ds?.WorldProgress?.Chapter        ?? 1);
+            var obsession = Mathf.Max(0, ds?.MetaProgress?.TotalObsession  ?? 0);
+            var trophy    = Mathf.Max(0, ds?.MetaProgress?.Trophies?.Count ?? 0);
             debugStatusText.text =
                 $"Debug Entry | AutoPlay={autoPlay} | AutoRound={autoContinue}\nChapter={chapter} | Obsession={obsession} | Trophy={trophy} | Delay={roundDelay:F2}s";
         }
@@ -334,11 +334,11 @@ public class StartSceneInterface : BaseUI
     {
         if (!GameManager.IsDebugMode) return;
         AutoResolveDebugBindings();
-        var missing = debugEntryPanelRoot == null ||
-                      debugStatusText == null ||
-                      btnDebugAutoPlay == null ||
+        var missing = debugEntryPanelRoot  == null ||
+                      debugStatusText      == null ||
+                      btnDebugAutoPlay     == null ||
                       btnDebugAutoContinue == null ||
-                      btnDebugMetaStats == null;
+                      btnDebugMetaStats    == null;
         if (!missing)
         {
             _loggedMissingDebugBindings = false;
@@ -370,7 +370,7 @@ public class StartSceneInterface : BaseUI
             btnMetaUnlock.Text.text = metaUnlockText;
         if (btnMetaUnlock?.self != null)
         {
-            btnMetaUnlock.self.enabled = true;
+            btnMetaUnlock.self.enabled      = true;
             btnMetaUnlock.self.interactable = true;
         }
     }
@@ -398,11 +398,11 @@ public class StartSceneInterface : BaseUI
     private void ValidateMainMenuBindings()
     {
         AutoResolveMainMenuBindings();
-        var missing = btnContinue == null ||
-                      btnNewGame == null ||
-                      btnSettings == null ||
+        var missing = btnContinue   == null ||
+                      btnNewGame    == null ||
+                      btnSettings   == null ||
                       btnMetaUnlock == null ||
-                      btnQuit == null;
+                      btnQuit       == null;
         if (!missing)
         {
             _loggedMissingMainButtons = false;
@@ -416,11 +416,11 @@ public class StartSceneInterface : BaseUI
 
     private void AutoResolveMainMenuBindings()
     {
-        btnContinue ??= FindByName<TitleBtn>("ContinueBtn");
-        btnNewGame ??= FindByName<TitleBtn>("NewGameBtn");
-        btnSettings ??= FindByName<TitleBtn>("SettingsBtn");
+        btnContinue   ??= FindByName<TitleBtn>("ContinueBtn");
+        btnNewGame    ??= FindByName<TitleBtn>("NewGameBtn");
+        btnSettings   ??= FindByName<TitleBtn>("SettingsBtn");
         btnMetaUnlock ??= FindByName<TitleBtn>("MetaUnlockBtn");
-        btnQuit ??= FindByName<TitleBtn>("QuitBtn");
+        btnQuit       ??= FindByName<TitleBtn>("QuitBtn");
 
         AutoResolveMainMenuButtonsByHints();
 
@@ -434,12 +434,12 @@ public class StartSceneInterface : BaseUI
     private void AutoResolveDebugBindings()
     {
         debugEntryPanelRoot ??= FindByName<RectTransform>("DebugEntryPanel");
-        debugStatusText ??= FindByName<TMP_Text>("DebugStatusText");
+        debugStatusText     ??= FindByName<TMP_Text>("DebugStatusText");
 
-        btnDebugAutoPlay ??= FindByName<TitleBtn>("DebugAutoPlayBtn");
+        btnDebugAutoPlay     ??= FindByName<TitleBtn>("DebugAutoPlayBtn");
         btnDebugAutoContinue ??= FindByName<TitleBtn>("DebugAutoContinueBtn");
-        btnDebugRoundPreset ??= FindByName<TitleBtn>("DebugRoundPresetBtn");
-        btnDebugMetaStats ??= FindByName<TitleBtn>("DebugMetaStatsBtn");
+        btnDebugRoundPreset  ??= FindByName<TitleBtn>("DebugRoundPresetBtn");
+        btnDebugMetaStats    ??= FindByName<TitleBtn>("DebugMetaStatsBtn");
 
         NormalizeTitleBtn(btnDebugAutoPlay);
         NormalizeTitleBtn(btnDebugAutoContinue);
@@ -456,9 +456,9 @@ public class StartSceneInterface : BaseUI
             if (btn == null) continue;
             NormalizeTitleBtn(btn);
 
-            var name = btn.name.ToLowerInvariant();
+            var name  = btn.name.ToLowerInvariant();
             var label = (btn.Text != null ? btn.Text.text : string.Empty).ToLowerInvariant();
-            var key = $"{name} {label}";
+            var key   = $"{name} {label}";
 
             if (btnContinue == null && (key.Contains("continue") || key.Contains("继续")))
             {

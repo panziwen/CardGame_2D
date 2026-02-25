@@ -29,15 +29,23 @@ public static class DefaultChineseLocalization
 
     private static string ResolvePreferredLanguage(string fallback)
     {
-        if (DataStream.TryGetExisting(out var ds) &&
-            ds != null &&
-            ds.GameSetting != null &&
-            string.IsNullOrWhiteSpace(ds.GameSetting.LanguageCode) == false)
-            return ds.GameSetting.LanguageCode;
+        if (DataStream.TryGetExisting(out var ds) && ds != null && ds.GameSetting != null)
+        {
+            return ToLanguageCode(ds.GameSetting.LanguageCode);
+        }
 
         if (PlayerPrefs.HasKey("Language"))
             return PlayerPrefs.GetString("Language", fallback);
 
         return fallback;
+    }
+
+    private static string ToLanguageCode(Language language)
+    {
+        return language switch
+        {
+            Language.English => "en",
+            _ => "zh"
+        };
     }
 }

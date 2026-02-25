@@ -235,16 +235,16 @@ public partial class SaveSystemClass
             EnsureDiceListValid(CurGameSaveData.PublicDicePool);
             EnsureDiceListValid(PlayerSaveData.DiceInHand);
             EnsureDiceListValid(NpcSaveData.DiceInHand);
-            WorldProgress.Chapter                        = Mathf.Max(1,   WorldProgress.Chapter);
-            WorldProgress.BossPoint                      = Mathf.Max(0,   WorldProgress.BossPoint);
-            WorldProgress.BossPointThreshold             = Mathf.Max(100, WorldProgress.BossPointThreshold);
-            WorldProgress.LowSecurityPenaltyMatches      = Mathf.Max(0,   WorldProgress.LowSecurityPenaltyMatches);
-            WorldProgress.BossUnlockPauseMatches         = Mathf.Max(0,   WorldProgress.BossUnlockPauseMatches);
-            WorldProgress.ChapterRestartCount            = Mathf.Max(0,   WorldProgress.ChapterRestartCount);
-            WorldProgress.LastChapterFrom                = Mathf.Max(1,   WorldProgress.LastChapterFrom);
-            WorldProgress.LastChapterTo                  = Mathf.Max(1,   WorldProgress.LastChapterTo);
-            WorldProgress.LastRoundIndex                 = Mathf.Max(0,   WorldProgress.LastRoundIndex);
-            WorldProgress.ChapterTerminalAt              = Mathf.Max(0,   WorldProgress.ChapterTerminalAt);
+            WorldProgress.Chapter                   = Mathf.Max(1,   WorldProgress.Chapter);
+            WorldProgress.BossPoint                 = Mathf.Max(0,   WorldProgress.BossPoint);
+            WorldProgress.BossPointThreshold        = Mathf.Max(100, WorldProgress.BossPointThreshold);
+            WorldProgress.LowSecurityPenaltyMatches = Mathf.Max(0,   WorldProgress.LowSecurityPenaltyMatches);
+            WorldProgress.BossUnlockPauseMatches    = Mathf.Max(0,   WorldProgress.BossUnlockPauseMatches);
+            WorldProgress.ChapterRestartCount       = Mathf.Max(0,   WorldProgress.ChapterRestartCount);
+            WorldProgress.LastChapterFrom           = Mathf.Max(1,   WorldProgress.LastChapterFrom);
+            WorldProgress.LastChapterTo             = Mathf.Max(1,   WorldProgress.LastChapterTo);
+            WorldProgress.LastRoundIndex            = Mathf.Max(0,   WorldProgress.LastRoundIndex);
+            WorldProgress.ChapterTerminalAt         = Mathf.Max(0,   WorldProgress.ChapterTerminalAt);
             if (WorldProgress.ChapterTerminalReached && WorldProgress.ChapterTerminalAt <= 0)
                 WorldProgress.ChapterTerminalAt = Mathf.Max(1, WorldProgress.Chapter);
             MetaProgress.EnsureValid();
@@ -622,24 +622,19 @@ public partial class SaveSystemClass
     [Serializable]
     public class GameSettingSaveData
     {
-        public bool   AutoSave                     = true;
-        public string LanguageCode                 = "zh";
-        public float  MusicVolume                  = 1f;
-        public float  SfxVolume                    = 1f;
-        public bool   Mute                         = false;
-        public int    ResolutionWidth              = 1920;
-        public int    ResolutionHeight             = 1080;
-        public bool   FullScreen                   = true;
-        public string LoadoutPreferredDiceType     = string.Empty;
-        public string LoadoutPreferredMagicSkillId = string.Empty;
+        public bool     AutoSave                     = true;
+        public Language LanguageCode                 = Language.English;
+        public float    MusicVolume                  = 1f;
+        public float    SfxVolume                    = 1f;
+        public bool     Mute                         = false;
+        public int      ResolutionWidth              = 1920;
+        public int      ResolutionHeight             = 1080;
+        public bool     FullScreen                   = true;
+        public string   LoadoutPreferredDiceType     = string.Empty;
+        public string   LoadoutPreferredMagicSkillId = string.Empty;
 
         public void EnsureValid()
         {
-            if (string.IsNullOrWhiteSpace(LanguageCode))
-                LanguageCode = PlayerPrefs.GetString("Language", "zh");
-            if (string.IsNullOrWhiteSpace(LanguageCode))
-                LanguageCode = "zh";
-
             MusicVolume                  =   Mathf.Clamp01(MusicVolume);
             SfxVolume                    =   Mathf.Clamp01(SfxVolume);
             ResolutionWidth              =   Mathf.Max(640, ResolutionWidth);
@@ -688,10 +683,10 @@ public partial class SaveSystemClass
 
         public string LastBankruptResolution = string.Empty; // "LowSecurity" / "RestartChapter" / empty.
 
-        public int  LastChapterFrom            = 1;     // Previous chapter index in last chapter-up event.
-        public int  LastChapterTo              = 1;     // New chapter index in last chapter-up event.
-        public bool ChapterTerminalReached     = false; // True when final chapter terminal state is reached.
-        public int  ChapterTerminalAt          = 0;     // Chapter index where terminal state was reached.
+        public int  LastChapterFrom        = 1;     // Previous chapter index in last chapter-up event.
+        public int  LastChapterTo          = 1;     // New chapter index in last chapter-up event.
+        public bool ChapterTerminalReached = false; // True when final chapter terminal state is reached.
+        public int  ChapterTerminalAt      = 0;     // Chapter index where terminal state was reached.
 
         // Boss table can be challenged only when threshold reached and no pause penalty is active.
         public bool IsBossUnlocked => !ChapterTerminalReached                                    &&

@@ -5,34 +5,36 @@ using UnityEngine.UI;
 
 public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 {
-    [SerializeField]  private Image                       BG;
-    [SerializeField]  public  TitleSceneInterface         titlePanel;
-    [SerializeField]  public  StartSceneInterface         startPanel;
-    [SerializeField]  public  CharacterSelectInterface    characterSelectPanel;
-    [SerializeField]  public  TableSceneInterface         npcTablePanel;
-    [SerializeField]  public  GameSceneInterfaceInGame    gamePanel_InGame;
-    [SerializeField]  public  GameSceneInterfaceNotInGame gamePanel_NotInGame;
-    [SerializeField]  public  ContinuePanel               continuePanel;
-    [SerializeField]  public  BettingPanel                bettingPanel;
-    [SerializeField]  public  BettingRaise                bettingRaise;
-    [SerializeField]  public  UITransition                transition;
-    [SerializeField]  public  DicePanel                   dicePanel;
-    [SerializeField]  public  MagicJokerPanel             magicJokerPanel;
-    [SerializeField]  public  InGameSettingsPanel         settingsPanel;
-    [SerializeField]  public  StartSettingsPanel          startSettingsPanel;
-    [Header("Meta Currency HUD")]
-    [SerializeField]  private bool                        enableMetaCurrencyHud = true;
-    [SerializeField]  private RectTransform               metaCurrencyHudRoot;
-    [SerializeField]  private TMP_Text                    metaCurrencyHudText;
-    [HideInInspector] public  AllGameUseDataSet           allGameUseDataSet;
-    [HideInInspector] public  GameOperation               gameOperation;
-    public                    SceneFlowController         SceneFlow;
-    private                   bool                        _isTearingDown;
-    private                   int                         _lastMetaHudRp = int.MinValue;
-    private                   int                         _lastMetaHudToken = int.MinValue;
-    private                   AppScene                    _lastMetaHudScene = (AppScene)(-1);
-    private                   bool                        _loggedMissingMetaHudBindings;
-    protected override        bool                        ShouldUseDontDestroyOnLoad => true;
+    [SerializeField] private Image                       BG;
+    [SerializeField] public  TitleSceneInterface         titlePanel;
+    [SerializeField] public  StartSceneInterface         startPanel;
+    [SerializeField] public  CharacterSelectInterface    characterSelectPanel;
+    [SerializeField] public  TableSceneInterface         npcTablePanel;
+    [SerializeField] public  GameSceneInterfaceInGame    gamePanel_InGame;
+    [SerializeField] public  GameSceneInterfaceNotInGame gamePanel_NotInGame;
+    [SerializeField] public  ContinuePanel               continuePanel;
+    [SerializeField] public  BettingPanel                bettingPanel;
+    [SerializeField] public  BettingRaise                bettingRaise;
+    [SerializeField] public  UITransition                transition;
+    [SerializeField] public  DicePanel                   dicePanel;
+    [SerializeField] public  MagicJokerPanel             magicJokerPanel;
+    [SerializeField] public  InGameSettingsPanel         settingsPanel;
+    [SerializeField] public  StartSettingsPanel          startSettingsPanel;
+
+    [Header("Meta Currency HUD")] [SerializeField]
+    private bool enableMetaCurrencyHud = true;
+
+    [SerializeField]  private RectTransform       metaCurrencyHudRoot;
+    [SerializeField]  private TMP_Text            metaCurrencyHudText;
+    [HideInInspector] public  AllGameUseDataSet   allGameUseDataSet;
+    [HideInInspector] public  GameOperation       gameOperation;
+    public                    SceneFlowController SceneFlow;
+    private                   bool                _isTearingDown;
+    private                   int                 _lastMetaHudRp    = int.MinValue;
+    private                   int                 _lastMetaHudToken = int.MinValue;
+    private                   AppScene            _lastMetaHudScene = (AppScene)(-1);
+    private                   bool                _loggedMissingMetaHudBindings;
+    protected override        bool                ShouldUseDontDestroyOnLoad => true;
 
     public void Init(SceneFlowController _sceneFlow, AllGameUseDataSet _allGameUseDataSet, GameOperation _gameOperation)
     {
@@ -41,6 +43,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         gameOperation     = _gameOperation;
         EnsureBindings();
         RefreshMetaCurrencyHud(force: true);
+        DontDestroyOnLoad(gameObject);
     }
 
     /// <summary>
@@ -87,13 +90,13 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         // 显示对应场景Panel
         switch (scene)
         {
-            case AppScene.Title:           titlePanel?.Show(); break;
-            case AppScene.Start:           startPanel?.Show(); break;
+            case AppScene.Title: titlePanel?.Show(); break;
+            case AppScene.Start: startPanel?.Show(); break;
             case AppScene.CharacterSelect:
                 characterSelectPanel?.Show();
                 gamePanel_NotInGame?.Show();
                 break;
-            case AppScene.Game:            gamePanel_InGame?.Show(); break;
+            case AppScene.Game: gamePanel_InGame?.Show(); break;
             case AppScene.World:
                 npcTablePanel?.Show();
                 gamePanel_NotInGame?.Show();
@@ -143,7 +146,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 Close(SceneInterfacePanel.BettingRaise);
                 Close(SceneInterfacePanel.DicePanel);
                 Close(SceneInterfacePanel.MagicJokerPanel);
-                var scene = ResolveSceneForEscapeShortcut();
+                var scene                   = ResolveSceneForEscapeShortcut();
                 var openSystemPageByDefault = scene != AppScene.Game;
                 EnsureSettingsPanelRuntime()?.ShowWithDefaultPage(openSystemPageByDefault);
                 settingsPanel?.RefreshView();
@@ -237,7 +240,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         }
 
         var candidates = UnityEngine.Object.FindObjectsByType<StartSettingsPanel>(FindObjectsInactive.Include,
-            FindObjectsSortMode.None);
+                 FindObjectsSortMode.None);
         for (var i = 0; i < candidates.Length; i++)
         {
             var candidate = candidates[i];
@@ -333,6 +336,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
                 return AppScene.MetaUnlock;
             return AppScene.World;
         }
+
         if (startPanel != null && startPanel.gameObject.activeInHierarchy)
             return AppScene.Start;
         if (titlePanel != null && titlePanel.gameObject.activeInHierarchy)
@@ -374,14 +378,14 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         metaCurrencyHudRoot.SetAsLastSibling();
         SetMetaCurrencyHudActive(true);
 
-        var obsession = Mathf.Max(0, DataStream.I?.MetaProgress?.TotalObsession ?? 0);
-        var trophy = Mathf.Max(0, DataStream.I?.MetaProgress?.Trophies?.Count ?? 0);
+        var obsession = Mathf.Max(0, DataStream.I?.MetaProgress?.TotalObsession  ?? 0);
+        var trophy    = Mathf.Max(0, DataStream.I?.MetaProgress?.Trophies?.Count ?? 0);
         if (!force && obsession == _lastMetaHudRp && trophy == _lastMetaHudToken && scene == _lastMetaHudScene)
             return;
 
-        _lastMetaHudRp = obsession;
-        _lastMetaHudToken = trophy;
-        _lastMetaHudScene = scene;
+        _lastMetaHudRp           = obsession;
+        _lastMetaHudToken        = trophy;
+        _lastMetaHudScene        = scene;
         metaCurrencyHudText.text = $"执念 {obsession} | 战利品 {trophy}";
     }
 
@@ -408,7 +412,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
 
     private void SetMetaCurrencyHudActive(bool active)
     {
-        if (metaCurrencyHudRoot == null) return;
+        if (metaCurrencyHudRoot                       == null) return;
         if (metaCurrencyHudRoot.gameObject.activeSelf == active) return;
         metaCurrencyHudRoot.gameObject.SetActive(active);
     }
@@ -431,7 +435,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     {
         if (metaCurrencyHudRoot == null)
         {
-            metaCurrencyHudRoot = FindRectByName(transform, "MetaCurrencyHUD");
+            metaCurrencyHudRoot =   FindRectByName(transform, "MetaCurrencyHUD");
             metaCurrencyHudRoot ??= FindRectByName(transform, "MetaCurrencyHUD_Auto");
             metaCurrencyHudRoot ??= FindRectByName(transform, "MetaCurrencyHud");
             metaCurrencyHudRoot ??= FindRectByName(transform, "MetaCurrencyHUDRoot");

@@ -356,16 +356,6 @@ public partial class LocalizationData : BGEntity
 		get => _f_en[Index];
 		set => _f_en[Index] = value;
 	}
-	public System.String f_Group
-	{
-		get => _f_Group[Index];
-		set => _f_Group[Index] = value;
-	}
-	public System.String f_Comment
-	{
-		get => _f_Comment[Index];
-		set => _f_Comment[Index] = value;
-	}
 	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
 	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(5417515370328115594UL, 17858765952212302996UL), () => _ufle12jhs77_f_name = null));
 	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Key;
@@ -374,10 +364,6 @@ public partial class LocalizationData : BGEntity
 	public static BansheeGz.BGDatabase.BGFieldString _f_zh => _ufle12jhs77_f_zh ?? (_ufle12jhs77_f_zh = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5685625771286637517UL, 10465511519041898662UL), () => _ufle12jhs77_f_zh = null));
 	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_en;
 	public static BansheeGz.BGDatabase.BGFieldString _f_en => _ufle12jhs77_f_en ?? (_ufle12jhs77_f_en = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5676927708811267166UL, 6841546434128687779UL), () => _ufle12jhs77_f_en = null));
-	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Group;
-	public static BansheeGz.BGDatabase.BGFieldString _f_Group => _ufle12jhs77_f_Group ?? (_ufle12jhs77_f_Group = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5603404947264754776UL, 9947421598895625637UL), () => _ufle12jhs77_f_Group = null));
-	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Comment;
-	public static BansheeGz.BGDatabase.BGFieldString _f_Comment => _ufle12jhs77_f_Comment ?? (_ufle12jhs77_f_Comment = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5758161528868098213UL, 9868223532227436448UL), () => _ufle12jhs77_f_Comment = null));
 	private LocalizationData() : base(MetaDefault) {}
 	private LocalizationData(BGId id) : base(MetaDefault, id) {}
 	private LocalizationData(BGMetaEntity meta) : base(meta) {}
@@ -406,8 +392,6 @@ public partial class LocalizationData : BGEntity
 		public const string Key = "Key";
 		public const string zh = "zh";
 		public const string en = "en";
-		public const string Group = "Group";
-		public const string Comment = "Comment";
 	}
 }
 
