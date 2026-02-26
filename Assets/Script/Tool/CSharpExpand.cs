@@ -1531,7 +1531,7 @@ public static class StringExpand
 
     public static string Trans(this string origin)
     {
-        if (string.IsNullOrEmpty(origin)) return origin;
+        if (string.IsNullOrEmpty(origin) || DBTool.LocalizationDatas.Count == 0) return origin;
 
         var key = DBTool.LocalizationDatas.Find(d => d.f_Key == origin);
         if (key != null)

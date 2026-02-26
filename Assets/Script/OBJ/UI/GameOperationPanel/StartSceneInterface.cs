@@ -1,4 +1,5 @@
 ﻿using System;
+using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -28,6 +29,8 @@ public class StartSceneInterface : BaseUI
     private                                   bool          _loggedMissingDebugBindings;
     private                                   bool          _loggedMissingMainButtons;
 
+    [FoldoutGroup("TXT"), SerializeField] private TextMeshProUGUI title;
+
     private void Update()
     {
         if (!isActiveAndEnabled) return;
@@ -42,6 +45,8 @@ public class StartSceneInterface : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        title.text = "DicePokerSaga".Trans();
+
         ValidateMainMenuBindings();
         ResolveStartSettingsPanel();
         NormalizeSettingsButtonTexts();
@@ -165,7 +170,7 @@ public class StartSceneInterface : BaseUI
     private static void SetDebugButton(TitleBtn btn, string label)
     {
         if (btn      == null) return;
-        if (btn.Text != null) btn.Text.text = label;
+        if (btn.Text != null) btn.Text.text = label.Trans();
         if (btn.self != null)
         {
             btn.self.enabled      = true;
@@ -204,13 +209,13 @@ public class StartSceneInterface : BaseUI
         if (btnSettings?.Text == null) return;
 
         var isOpen = GlobalUIManager?.settingsPanel != null && GlobalUIManager.settingsPanel.IsOpen;
-        btnSettings.Text.text = isOpen ? settingsOffText : settingsOnText;
+        btnSettings.Text.text = isOpen ? settingsOffText.Trans() : settingsOnText.Trans();
     }
 
     private void RefreshMetaUnlockButton()
     {
         if (btnMetaUnlock?.Text != null)
-            btnMetaUnlock.Text.text = metaUnlockText;
+            btnMetaUnlock.Text.text = metaUnlockText.Trans();
         if (btnMetaUnlock?.self != null)
         {
             btnMetaUnlock.self.enabled      = true;

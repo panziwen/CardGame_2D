@@ -450,7 +450,15 @@ public class GameSceneInterfaceInGame : BaseUI
                 if (turnHintSummaryText != null)
                 {
                     turnHintSummaryText.gameObject.SetActive(true);
-                    turnHintSummaryText.text = $"Street {street} | {phaseLabel} | Actor {actor} | {stateLabel}";
+                    turnHintSummaryText.text = "Street".Trans()        + " " +
+                                               $"{street}".Trans()     +
+                                               " | "                   +
+                                               $"{phaseLabel}".Trans() +
+                                               " | "                   +
+                                               "Actor".Trans()         +
+                                               $"{actor}".Trans()      +
+                                               " | "                   +
+                                               $"{stateLabel}".Trans();
                     turnHintSummaryText.raycastTarget = false;
                 }
             }
@@ -525,7 +533,7 @@ public class GameSceneInterfaceInGame : BaseUI
             turnTimeoutText.gameObject.SetActive(true);
 
         var seconds = Mathf.CeilToInt(Mathf.Max(0f, remain));
-        var text    = paused ? $"Pause {seconds}s" : $"{seconds}s";
+        var text    = paused ? $"Pause".Trans() + " " + $"{seconds}s" : $"{seconds}s";
         if (!string.Equals(turnTimeoutText.text, text, StringComparison.Ordinal))
             turnTimeoutText.text = text;
 

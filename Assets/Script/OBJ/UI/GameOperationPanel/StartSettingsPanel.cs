@@ -883,7 +883,7 @@ public class StartSettingsPanel : BaseUI
     private static void SetButtonLabel(TitleBtn button, string label)
     {
         if (button?.Text == null) return;
-        button.Text.text = label;
+        button.Text.text = label.Trans();
     }
 
     private static void Bind(TitleBtn button, UnityAction action)

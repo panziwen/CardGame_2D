@@ -152,7 +152,7 @@ public class BettingRaise : BaseUI
         var maxRaise = Mathf.Max(_minBet, GetMaxRaiseAmount());
         _curBet = Mathf.Clamp(_curBet, _minBet, maxRaise);
         if (txt != null)
-            txt.text = _curBet.ToString();
+            txt.text = _curBet.ToString().Trans();
 
         if (Add?.self != null)
             Add.self.interactable = _curBet + _minBet <= maxRaise;

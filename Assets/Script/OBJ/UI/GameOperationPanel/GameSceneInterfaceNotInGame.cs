@@ -405,7 +405,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             _hudChipsTween = DOVirtual.Int(from, chipsTarget, duration, value =>
             {
                 if (chipsText != null)
-                    chipsText.text = $"Chips {value}";
+                    chipsText.text = "Chips".Trans() + " " + $"{value}";
             }).SetEase(Ease.OutQuad);
 
             if (chipsTarget > from)
@@ -413,7 +413,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
         else
         {
-            chipsText.text = $"Chips {chipsTarget}";
+            chipsText.text = "Chips".Trans() + " " + $"{chipsTarget}";
         }
 
         if (_lastHudBossPoint != bossPointTarget)
@@ -428,7 +428,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             _hudBossPointTween = DOVirtual.Int(from, bossPointTarget, duration, value =>
             {
                 if (bossPointText != null)
-                    bossPointText.text = $"Boss {value}/{bossPointThreshold}";
+                    bossPointText.text = "Boss".Trans() + " " + $"{value}/{bossPointThreshold}";
             }).SetEase(Ease.OutQuad);
 
             if (bossPointTarget > from)
@@ -436,7 +436,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         }
         else
         {
-            bossPointText.text = $"Boss {bossPointTarget}/{bossPointThreshold}";
+            bossPointText.text = "Boss".Trans() + " " + $"{bossPointTarget}/{bossPointThreshold}";
         }
 
         _lastHudChips        = chipsTarget;
@@ -581,13 +581,14 @@ public class GameSceneInterfaceNotInGame : BaseUI
                                                     bool hasTrophyGain, bool hasChapterReward)
     {
         var lines = new List<string>(4);
-        lines.Add("Meta Progress");
+        lines.Add("Meta Progress".Trans());
         if (hasObsessionGain && meta != null)
-            lines.Add(meta.LastBattleObsessionSummary);
+            lines.Add(meta.LastBattleObsessionSummary.Trans());
         if (hasTrophyGain && meta != null)
-            lines.Add(meta.LastBattleTrophySummary);
+            lines.Add(meta.LastBattleTrophySummary.Trans());
         if (hasChapterReward)
-            lines.Add($"Chapter {Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
+            lines.Add("Chapter".Trans() + " " +
+                      $"{Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
         return string.Join("\n", lines);
     }
 
@@ -629,7 +630,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (popupText == null) return;
         popupText.raycastTarget = false;
-        var full = popupText.text ?? string.Empty;
+        var full = popupText.text.Trans() ?? string.Empty;
         if (string.IsNullOrEmpty(full)) return;
 
         if (rewardStyle)
@@ -760,13 +761,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (ds == null || meta == null)
         {
             ApplyMetaTexts("执念 - | 战利品 -", "Unlock -", "No unlock data.", "Recent reward: -");
-            SetTitleButtonState(unlockPlayerBtn, false, "Unlock Player");
-            SetTitleButtonState(unlockNpcBtn,    false, "Unlock NPC");
-            SetTitleButtonState(unlockMagicBtn,  false, "Unlock Magic");
-            SetTitleButtonState(unlockDiceBtn,   false, "Unlock Dice");
-            SetTitleButtonState(autoUnlockBtn,   false, "Auto Unlock");
-            SetTitleButtonState(refreshMetaBtn,  true,  "Refresh");
-            SetTitleButtonState(backFromMetaBtn, true,  "Back");
+            SetTitleButtonState(unlockPlayerBtn, false, "Unlock Player".Trans());
+            SetTitleButtonState(unlockNpcBtn,    false, "Unlock NPC".Trans());
+            SetTitleButtonState(unlockMagicBtn,  false, "Unlock Magic".Trans());
+            SetTitleButtonState(unlockDiceBtn,   false, "Unlock Dice".Trans());
+            SetTitleButtonState(autoUnlockBtn,   false, "Auto Unlock".Trans());
+            SetTitleButtonState(refreshMetaBtn,  true,  "Refresh".Trans());
+            SetTitleButtonState(backFromMetaBtn, true,  "Back".Trans());
             return;
         }
 
