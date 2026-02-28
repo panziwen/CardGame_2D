@@ -24,7 +24,9 @@ public static class DBTool
         AllRuleChapterWeightData = RuleChapterWeightData.FindEntities(d => true);
         AllRuleGenPolicyData     = RuleGenPolicyData.FindEntities(d => true);
         LocalizationDatas        = LocalizationData.FindEntities(d => true);
+        AudioDatas               = AudioData.FindEntities(d => true);
         StringExpand.RebuildCache();
+        AudioUtility.RebuildCache();
     }
 
     public static List<PokerData>     AllCardNoJoker         = new List<PokerData>();
@@ -46,6 +48,7 @@ public static class DBTool
     public static List<RuleChapterWeightData> AllRuleChapterWeightData = new List<RuleChapterWeightData>();
     public static List<RuleGenPolicyData> AllRuleGenPolicyData = new List<RuleGenPolicyData>();
     public static List<LocalizationData> LocalizationDatas = new List<LocalizationData>();
+    public static List<AudioData> AudioDatas = new List<AudioData>();
     public static List<CharacterData> AllPlayerData => AllCharacterData.FindAll(d => d.f_CharacterType == "Player");
     public static List<CharacterData> AllUnlockedPlayerData => AllPlayerData.FindAll(d => d.f_Unlocked);
     public static List<CharacterData> AllUnlockedNpcData => AllNpcData.FindAll(d => d.f_Unlocked);
