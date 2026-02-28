@@ -195,7 +195,7 @@ public class SaveSystemClass
     [Serializable]
     public class SaveSnapshot
     {
-        public const int                   CurrentVersion = 15;
+        public const int                   CurrentVersion = 16;
         public       int                   Version        = CurrentVersion;
         public       string                SavedAt;
         public       CurGameSaveData       CurGameSaveData = new();
@@ -738,6 +738,15 @@ public class SaveSystemClass
         public int    LastBattleObsessionGain;
         public string LastBattleObsessionSummary = string.Empty;
         public string LastBattleTrophySummary    = string.Empty;
+        public int    FatePointBalance;
+        public int    FatePointLifetimeEarned;
+        public int    FatePointLifetimeSpent;
+        public int    TotalFateToObsessionSpent;
+        public int    LastBattleFatePointGain;
+        public string LastBattleFateSummary = string.Empty;
+
+        // Hidden accumulator for converting long-term behavior metrics to Fate points.
+        public float HiddenFateFormulaScore = -1f;
 
         public List<string>          UnlockedCharacterCids = new();
         public List<string>          UnlockedMagicSkillIds = new();
@@ -772,8 +781,17 @@ public class SaveSystemClass
             TotalWeakHandWins            =   Mathf.Max(0, TotalWeakHandWins);
             TotalBigHandLosses           =   Mathf.Max(0, TotalBigHandLosses);
             LastBattleObsessionGain      =   Mathf.Max(0, LastBattleObsessionGain);
+            FatePointBalance             =   Mathf.Max(0, FatePointBalance);
+            FatePointLifetimeEarned      =   Mathf.Max(0, FatePointLifetimeEarned);
+            FatePointLifetimeSpent       =   Mathf.Max(0, FatePointLifetimeSpent);
+            TotalFateToObsessionSpent    =   Mathf.Max(0, TotalFateToObsessionSpent);
+            LastBattleFatePointGain      =   Mathf.Max(0, LastBattleFatePointGain);
             LastBattleObsessionSummary   ??= string.Empty;
             LastBattleTrophySummary      ??= string.Empty;
+            LastBattleFateSummary        ??= string.Empty;
+            if (float.IsNaN(HiddenFateFormulaScore) || float.IsInfinity(HiddenFateFormulaScore) ||
+                HiddenFateFormulaScore < -1f)
+                HiddenFateFormulaScore = -1f;
 
             Obsession ??= new ObsessionProgress();
             Obsession.EnsureValid();

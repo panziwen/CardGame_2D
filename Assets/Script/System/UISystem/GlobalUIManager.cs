@@ -29,9 +29,9 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [HideInInspector] public  AllGameUseDataSet   allGameUseDataSet;
     [HideInInspector] public  GameOperation       gameOperation;
     private                   bool                _isTearingDown;
-    private                   int                 _lastMetaHudRp    = int.MinValue;
-    private                   AppScene            _lastMetaHudScene = (AppScene)(-1);
-    private                   int                 _lastMetaHudToken = int.MinValue;
+    private                   int                 _lastMetaHudFate   = int.MinValue;
+    private                   AppScene            _lastMetaHudScene  = (AppScene)(-1);
+    private                   int                 _lastMetaHudTrophy = int.MinValue;
     private                   bool                _loggedMissingMetaHudBindings;
     public                    SceneFlowController SceneFlow;
     protected override        bool                ShouldUseDontDestroyOnLoad => true;
@@ -374,15 +374,15 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         metaCurrencyHudRoot.SetAsLastSibling();
         SetMetaCurrencyHudActive(true);
 
-        var obsession = Mathf.Max(0, DataStream.I?.MetaProgress?.TotalObsession  ?? 0);
-        var trophy    = Mathf.Max(0, DataStream.I?.MetaProgress?.Trophies?.Count ?? 0);
-        if (!force && obsession == _lastMetaHudRp && trophy == _lastMetaHudToken && scene == _lastMetaHudScene)
+        var fate   = Mathf.Max(0, DataStream.I?.MetaProgress?.FatePointBalance  ?? 0);
+        var trophy = Mathf.Max(0, DataStream.I?.MetaProgress?.Trophies?.Count ?? 0);
+        if (!force && fate == _lastMetaHudFate && trophy == _lastMetaHudTrophy && scene == _lastMetaHudScene)
             return;
 
-        _lastMetaHudRp           = obsession;
-        _lastMetaHudToken        = trophy;
+        _lastMetaHudFate         = fate;
+        _lastMetaHudTrophy       = trophy;
         _lastMetaHudScene        = scene;
-        metaCurrencyHudText.text = $"执念 {obsession} | 战利品 {trophy}";
+        metaCurrencyHudText.text = $"Fate {fate} | Trophy {trophy}";
     }
 
     private static bool ShouldShowMetaCurrencyHud(AppScene scene)

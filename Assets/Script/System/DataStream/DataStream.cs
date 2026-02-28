@@ -378,6 +378,7 @@ public class DataStream : CustomSingleton<DataStream>
         RecordTableSettlement(WorldProgress.CurrentStake, WorldProgress.CurrentPower, WorldProgress.CurrentIsBoss,
                               playerWin,
                               draw);
+        UpdateFatePointAfterSettlement(playerWin, draw);
         TryAutoUnlockByCurrency();
         if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildMetaStatsSummary());
@@ -581,8 +582,9 @@ public class DataStream : CustomSingleton<DataStream>
         sb.Append($"bankrupt={MetaProgress.TotalBankruptTriggered}({bankruptRate:F1}%), ");
         sb.Append($"lowSec={MetaProgress.TotalLowSecurityTriggered}({lowSecurityRate:F1}%), ");
         sb.Append($"restart={MetaProgress.TotalRestartChapterTriggered}, ");
-        sb.Append($"obsessionTotal={MetaProgress.TotalObsession}, ");
-        sb.Append($"trophy={MetaProgress.Trophies?.Count ?? 0}");
+        sb.Append("persona=hidden, ");
+        sb.Append($"trophy={MetaProgress.Trophies?.Count ?? 0}, ");
+        sb.Append($"fate={MetaProgress.FatePointBalance} (+{MetaProgress.LastBattleFatePointGain})");
 
         if (powerSegments.Count > 0)
             sb.Append(", powerWin=").Append(string.Join("|", powerSegments));
@@ -593,7 +595,7 @@ public class DataStream : CustomSingleton<DataStream>
     public string BuildObsessionSummary()
     {
         EnsureMetaProgressInitialized(false);
-        if (MetaProgress?.Obsession == null) return "执念 -";
+        if (MetaProgress?.Obsession == null) return "Obsession -";
         return MetaProgress.Obsession.ToSummary();
     }
 
@@ -601,6 +603,62 @@ public class DataStream : CustomSingleton<DataStream>
     {
         EnsureMetaProgressInitialized(false);
         return MetaProgress?.GetObsession(type) ?? 0;
+    }
+
+    public int GetFatePointBalance()
+    {
+        EnsureMetaProgressInitialized(false);
+        return Mathf.Max(0, MetaProgress?.FatePointBalance ?? 0);
+    }
+
+    // Optional conversion: the player may spend Fate points to buy obsession tendency.
+    public bool TryConvertFatePointToObsession(ObsessionType type, int spendPoints, out int gain, out string message)
+    {
+        gain = 0;
+        EnsureMetaProgressInitialized(false);
+        if (MetaProgress == null)
+        {
+            message = "Meta progress is missing.";
+            return false;
+        }
+
+        var op = _gameOperation;
+        if (op == null || !op.EnableFatePointSystem)
+        {
+            message = "Fate point system is disabled.";
+            return false;
+        }
+
+        var minSpend = Mathf.Max(1, op.FateConvertMinSpend);
+        if (spendPoints < minSpend)
+        {
+            message = $"Spend at least {minSpend} Fate.";
+            return false;
+        }
+
+        if (MetaProgress.FatePointBalance < spendPoints)
+        {
+            message = $"Not enough Fate ({MetaProgress.FatePointBalance}/{spendPoints}).";
+            return false;
+        }
+
+        var ratio = Mathf.Max(0f, op.GetFateToObsessionRatio(type));
+        gain = Mathf.FloorToInt(spendPoints * ratio);
+        if (gain <= 0)
+        {
+            message = "Current conversion ratio gives zero gain.";
+            return false;
+        }
+
+        MetaProgress.FatePointBalance          = Mathf.Max(0, MetaProgress.FatePointBalance - spendPoints);
+        MetaProgress.FatePointLifetimeSpent    += spendPoints;
+        MetaProgress.TotalFateToObsessionSpent += spendPoints;
+        MetaProgress.AddObsession(type, gain);
+        UpdateDestinyFlags();
+        MarkSaveDirty();
+
+        message = $"Converted Fate {spendPoints} -> {type} +{gain}.";
+        return true;
     }
 
     public MetaUnlockRequirement GetCharacterUnlockRequirement(string cid)
@@ -880,8 +938,91 @@ public class DataStream : CustomSingleton<DataStream>
             oldFate  != MetaProgress.DestinyFateTableUnlocked)
             changed = true;
 
+        if (MetaProgress.HiddenFateFormulaScore < 0f)
+        {
+            MetaProgress.HiddenFateFormulaScore = ComputeHiddenFateFormulaScore(MetaProgress);
+            changed                             = true;
+        }
+
         if (changed && markDirtyIfChanged)
             MarkSaveDirty();
+    }
+
+    private void UpdateFatePointAfterSettlement(bool playerWin, bool draw)
+    {
+        EnsureMetaProgressInitialized(false);
+        if (MetaProgress == null) return;
+
+        var op = _gameOperation;
+        if (op == null || !op.EnableFatePointSystem)
+        {
+            MetaProgress.LastBattleFatePointGain = 0;
+            MetaProgress.LastBattleFateSummary   = "Fate disabled.";
+            return;
+        }
+
+        var currentScore = ComputeHiddenFateFormulaScore(MetaProgress);
+        var baseline     = MetaProgress.HiddenFateFormulaScore;
+        if (baseline < 0f)
+            baseline = currentScore;
+
+        var hiddenDelta  = Mathf.Max(0f, currentScore - baseline);
+        var hiddenGain   = Mathf.FloorToInt(hiddenDelta * Mathf.Max(0f, op.FateHiddenDeltaToPointScale));
+        var resultBonus  = op.FatePointBasePerSettlement;
+        resultBonus += playerWin
+                           ? Mathf.Max(0, op.FatePointWinBonus)
+                           : draw
+                               ? Mathf.Max(0, op.FatePointDrawBonus)
+                               : Mathf.Max(0, op.FatePointLoseBonus);
+        var cap          = Mathf.Max(0, op.FatePointMaxPerSettlement);
+        var gain         = Mathf.Clamp(hiddenGain + resultBonus, 0, cap);
+
+        MetaProgress.HiddenFateFormulaScore = currentScore;
+        MetaProgress.LastBattleFatePointGain = gain;
+        MetaProgress.LastBattleFateSummary =
+            $"Fate +{gain} (hiddenDelta {hiddenDelta:F2}, score {currentScore:F2})";
+
+        if (gain > 0)
+        {
+            MetaProgress.FatePointBalance       += gain;
+            MetaProgress.FatePointLifetimeEarned += gain;
+        }
+
+        MarkSaveDirty();
+    }
+
+    // Hidden formula that folds all core obsession/meta behavior values into one score.
+    private float ComputeHiddenFateFormulaScore(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (meta == null) return 0f;
+        var op = _gameOperation;
+        if (op == null) return 0f;
+
+        float WeightedRoot(int value, float weight)
+        {
+            if (value <= 0 || weight <= 0f) return 0f;
+            return Mathf.Sqrt(value) * weight;
+        }
+
+        var score = 0f;
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Madness),     op.FateWeightMadness);
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Deceit),      op.FateWeightDeceit);
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Paranoia),    op.FateWeightParanoia);
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Rationality), op.FateWeightRationality);
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Unyielding),  op.FateWeightUnyielding);
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Persistence), op.FateWeightPersistence);
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Broken),      op.FateWeightBroken);
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Luck),        op.FateWeightLuck);
+        score += WeightedRoot(meta.GetObsession(ObsessionType.Arrogance),   op.FateWeightArrogance);
+
+        score += WeightedRoot(meta.TotalObsession,         op.FateWeightTotalObsession);
+        score += WeightedRoot(meta.Trophies?.Count ?? 0,   op.FateWeightTrophyCount);
+        score += WeightedRoot(meta.TotalAllInActions,      op.FateWeightAllInCount);
+        score += WeightedRoot(meta.TotalBluffSuccess,      op.FateWeightBluffSuccessCount);
+        score += WeightedRoot(meta.TotalComebackWins,      op.FateWeightComebackCount);
+        score += WeightedRoot(meta.TotalBankruptTriggered, op.FateWeightBankruptcyCount);
+
+        return Mathf.Max(0f, score);
     }
 
     private bool EnsureMinimumCharacterUnlocks()
@@ -1043,7 +1184,7 @@ public class DataStream : CustomSingleton<DataStream>
             ObtainedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
         });
         MarkSaveDirty();
-        return $"战利品 +1: {bossName}";
+        return $"Trophy +1: {bossName}";
     }
 
     private void UpdateDestinyFlags()
@@ -1144,7 +1285,7 @@ public class DataStream : CustomSingleton<DataStream>
         if (_roundBehavior.PlayerAllInActions > 0)
         {
             var add = _roundBehavior.PlayerAllInActions * 3;
-            AddGain(gainMap, ObsessionType.Madness, add, $"All-in x{_roundBehavior.PlayerAllInActions} (+{add}狂气)",
+            AddGain(gainMap, ObsessionType.Madness, add, $"All-in x{_roundBehavior.PlayerAllInActions} (+{add} Madness)",
                     gainReasons);
         }
 
@@ -1152,12 +1293,12 @@ public class DataStream : CustomSingleton<DataStream>
         {
             if (playerWinRound)
             {
-                AddGain(gainMap, ObsessionType.Deceit, 2, "诈唬成功 (+2欺诈)", gainReasons);
+                AddGain(gainMap, ObsessionType.Deceit, 2, "Bluff success (+2 Deceit)", gainReasons);
                 MetaProgress.TotalBluffSuccess++;
             }
             else if (playerLoseRound)
             {
-                AddGain(gainMap, ObsessionType.Paranoia, 2, "诈唬失败 (+2偏执)", gainReasons);
+                AddGain(gainMap, ObsessionType.Paranoia, 2, "Bluff failed (+2 Paranoia)", gainReasons);
                 MetaProgress.TotalBluffFailure++;
             }
         }
@@ -1167,7 +1308,7 @@ public class DataStream : CustomSingleton<DataStream>
             _playerFoldStreak++;
             if (_playerFoldStreak >= 2)
             {
-                AddGain(gainMap, ObsessionType.Rationality, 1, "连续弃牌 (+1理性)", gainReasons);
+                AddGain(gainMap, ObsessionType.Rationality, 1, "Consecutive folds (+1 Rationality)", gainReasons);
                 MetaProgress.TotalConsecutiveFoldTriggers++;
             }
         }
@@ -1181,14 +1322,14 @@ public class DataStream : CustomSingleton<DataStream>
             _playerWinStreak++;
             _playerLoseStreak = 0;
             if (_playerWinStreak >= 2)
-                AddGain(gainMap, ObsessionType.Arrogance, 2, "连胜 (+2傲慢)", gainReasons);
+                AddGain(gainMap, ObsessionType.Arrogance, 2, "Win streak (+2 Arrogance)", gainReasons);
         }
         else if (playerLoseRound)
         {
             _playerLoseStreak++;
             _playerWinStreak = 0;
             if (_playerLoseStreak >= 2)
-                AddGain(gainMap, ObsessionType.Persistence, 2, "连败 (+2执着)", gainReasons);
+                AddGain(gainMap, ObsessionType.Persistence, 2, "Lose streak (+2 Persistence)", gainReasons);
         }
         else
         {
@@ -1198,25 +1339,25 @@ public class DataStream : CustomSingleton<DataStream>
 
         if (playerWinRound && _roundBehavior.StartPlayerChips < _roundBehavior.StartNpcChips)
         {
-            AddGain(gainMap, ObsessionType.Unyielding, 4, "劣势翻盘 (+4不屈)", gainReasons);
+            AddGain(gainMap, ObsessionType.Unyielding, 4, "Comeback (+4 Unyielding)", gainReasons);
             MetaProgress.TotalComebackWins++;
         }
 
         var playerTier = ResolveHandTier(CurGameSaveData?.LastRoundPlayerScore ?? 0);
         if (playerWinRound && playerTier <= 1)
         {
-            AddGain(gainMap, ObsessionType.Luck, 3, "弱牌获胜 (+3幸运)", gainReasons);
+            AddGain(gainMap, ObsessionType.Luck, 3, "Weak hand win (+3 Luck)", gainReasons);
             MetaProgress.TotalWeakHandWins++;
         }
 
         if (playerLoseRound && playerTier >= 4)
         {
-            AddGain(gainMap, ObsessionType.Broken, 3, "大牌失利 (+3破碎)", gainReasons);
+            AddGain(gainMap, ObsessionType.Broken, 3, "Strong hand loss (+3 Broken)", gainReasons);
             MetaProgress.TotalBigHandLosses++;
         }
 
         MetaProgress.LastBattleObsessionGain    = 0;
-        MetaProgress.LastBattleObsessionSummary = "执念变化: -";
+        MetaProgress.LastBattleObsessionSummary = "Obsession changes: -";
         if (gainMap.Count > 0)
         {
             foreach (var pair in gainMap)
@@ -1229,7 +1370,7 @@ public class DataStream : CustomSingleton<DataStream>
         }
         else if (!drawRound)
         {
-            MetaProgress.LastBattleObsessionSummary = "执念变化: 本回合无触发";
+            MetaProgress.LastBattleObsessionSummary = "Obsession changes: no trigger this round";
         }
 
         UpdateDestinyFlags();
@@ -1515,22 +1656,30 @@ public class DataStream : CustomSingleton<DataStream>
         {
             if (meta == null) return "Need progress";
             var needs = new List<string>();
-            AppendNeed(needs, "狂气",    meta.GetObsession(ObsessionType.Madness),     Madness);
-            AppendNeed(needs, "欺诈",    meta.GetObsession(ObsessionType.Deceit),      Deceit);
-            AppendNeed(needs, "偏执",    meta.GetObsession(ObsessionType.Paranoia),    Paranoia);
-            AppendNeed(needs, "理性",    meta.GetObsession(ObsessionType.Rationality), Rationality);
-            AppendNeed(needs, "不屈",    meta.GetObsession(ObsessionType.Unyielding),  Unyielding);
-            AppendNeed(needs, "执着",    meta.GetObsession(ObsessionType.Persistence), Persistence);
-            AppendNeed(needs, "破碎",    meta.GetObsession(ObsessionType.Broken),      Broken);
-            AppendNeed(needs, "幸运",    meta.GetObsession(ObsessionType.Luck),        Luck);
-            AppendNeed(needs, "傲慢",    meta.GetObsession(ObsessionType.Arrogance),   Arrogance);
-            AppendNeed(needs, "总执念",   meta.TotalObsession,                          TotalObsession);
-            AppendNeed(needs, "战利品",   meta.Trophies?.Count ?? 0,                    TrophyCount);
-            AppendNeed(needs, "AllIn", meta.TotalAllInActions,                       AllInCount);
-            AppendNeed(needs, "诈唬成功",  meta.TotalBluffSuccess,                       BluffSuccessCount);
-            AppendNeed(needs, "逆转",    meta.TotalComebackWins,                       ComebackCount);
-            AppendNeed(needs, "破产",    meta.TotalBankruptTriggered,                  BankruptcyCount);
+            if (!IsHiddenPersonaGateSatisfied(meta))
+                needs.Add("Persona");
+            AppendNeed(needs, "Trophy:",        meta.Trophies?.Count ?? 0,                     TrophyCount);
+            AppendNeed(needs, "AllIn:",         meta.TotalAllInActions,                        AllInCount);
+            AppendNeed(needs, "BluffSuccess:",  meta.TotalBluffSuccess,                        BluffSuccessCount);
+            AppendNeed(needs, "Comeback:",      meta.TotalComebackWins,                        ComebackCount);
+            AppendNeed(needs, "Bankruptcy:",    meta.TotalBankruptTriggered,                   BankruptcyCount);
             return needs.Count <= 0 ? "OK" : $"Need {string.Join(" ", needs)}";
+        }
+
+        private bool IsHiddenPersonaGateSatisfied(SaveSystemClass.MetaProgressSaveData meta)
+        {
+            if (meta == null) return false;
+            if (meta.GetObsession(ObsessionType.Madness)     < Madness) return false;
+            if (meta.GetObsession(ObsessionType.Deceit)      < Deceit) return false;
+            if (meta.GetObsession(ObsessionType.Paranoia)    < Paranoia) return false;
+            if (meta.GetObsession(ObsessionType.Rationality) < Rationality) return false;
+            if (meta.GetObsession(ObsessionType.Unyielding)  < Unyielding) return false;
+            if (meta.GetObsession(ObsessionType.Persistence) < Persistence) return false;
+            if (meta.GetObsession(ObsessionType.Broken)      < Broken) return false;
+            if (meta.GetObsession(ObsessionType.Luck)        < Luck) return false;
+            if (meta.GetObsession(ObsessionType.Arrogance)   < Arrogance) return false;
+            if (meta.TotalObsession                          < TotalObsession) return false;
+            return true;
         }
 
         private static void AppendNeed(List<string> needs, string label, int current, int required)

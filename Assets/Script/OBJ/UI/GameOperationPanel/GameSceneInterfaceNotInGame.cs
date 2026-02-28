@@ -10,6 +10,13 @@ using UnityEngine.UI;
 
 public class GameSceneInterfaceNotInGame : BaseUI
 {
+    private enum MetaUnlockCategory
+    {
+        Characters,
+        Dice,
+        Magic
+    }
+
     private const           int        MetaPreviewMaxNames = 3;
     private static readonly DiceType[] DiceUnlockOrder     = { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
 
@@ -102,6 +109,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private bool               _loggedMissingMetaUnlockBindings;
     private bool               _loggedMissingWorldSummaryText;
     private bool               _metaButtonsBound;
+    private MetaUnlockCategory _metaUnlockCategory = MetaUnlockCategory.Characters;
     private DiceType           _nextDiceUnlock;
     private SkillData          _nextMagicUnlock;
     private CharacterData      _nextNpcUnlock;
@@ -121,6 +129,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var isMetaUnlockScene      = IsMetaUnlockScene();
         var isCharacterSelectScene = IsCharacterSelectScene();
         var isWorldScene           = !isMetaUnlockScene && !isCharacterSelectScene;
+        if (isMetaUnlockScene)
+            _metaUnlockCategory = MetaUnlockCategory.Characters;
 
         AutoResolveWorldHudBindings();
         BindWorldBackButton();
@@ -540,8 +550,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return;
         }
 
-        var hasObsessionGain = meta != null && meta.LastBattleObsessionGain > 0 &&
-                               !string.IsNullOrWhiteSpace(meta.LastBattleObsessionSummary);
+        var hasObsessionGain = meta != null && meta.LastBattleObsessionGain > 0;
         var hasTrophyGain    = meta != null && !string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary);
         var hasChapterReward = wp.LastChapterTo > wp.LastChapterFrom;
         if (!hasObsessionGain && !hasTrophyGain && !hasChapterReward)
@@ -579,8 +588,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         var lines = new List<string>(4);
         lines.Add("Meta Progress".Trans());
-        if (hasObsessionGain && meta != null)
-            lines.Add(meta.LastBattleObsessionSummary.Trans());
+        if (hasObsessionGain)
+            lines.Add("Persona resonance increased.".Trans());
         if (hasTrophyGain && meta != null)
             lines.Add(meta.LastBattleTrophySummary.Trans());
         if (hasChapterReward)
@@ -757,35 +766,250 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var op   = ResolveGameOperation();
         if (ds == null || meta == null)
         {
-            ApplyMetaTexts("执念 - | 战利品 -", "Unlock -", "No unlock data.", "Recent reward: -");
-            SetTitleButtonState(unlockPlayerBtn, false, "Unlock Player".Trans());
-            SetTitleButtonState(unlockMagicBtn,  false, "Unlock Magic".Trans());
-            SetTitleButtonState(unlockDiceBtn,   false, "Unlock Dice".Trans());
-            SetTitleButtonState(backFromMetaBtn, true,  "Back".Trans());
+            ApplyMetaTexts("Fate - | Trophy -", "Unlock -", "No unlock data.", "No unlock data.");
+            SetTitleButtonState(unlockPlayerBtn, false, "Characters");
+            SetTitleButtonState(unlockDiceBtn,   false, "Dice");
+            SetTitleButtonState(unlockMagicBtn,  false, "Magic");
+            SetTitleButtonState(backFromMetaBtn, true,  "Back");
             return;
         }
 
         ResolveNextUnlockTargets(meta);
         var trophyCount = Mathf.Max(0, meta.Trophies?.Count ?? 0);
-        var currency    = $"执念 {Mathf.Max(0, meta.TotalObsession)} | 战利品 {trophyCount}";
+        var fate        = Mathf.Max(0, meta.FatePointBalance);
+        var currency    = $"Fate {fate} | Trophy {trophyCount}";
+        var ownedLine = BuildOwnedStatusLine(meta);
         var stats =
-            $"Unlock {Mathf.Max(0, meta.TotalUnlockCount)} (Auto {Mathf.Max(0, meta.AutoUnlockCount)}) | W/L/D {Mathf.Max(0, meta.TotalTableWin)}/{Mathf.Max(0, meta.TotalTableLose)}/{Mathf.Max(0, meta.TotalTableDraw)}\n{ds.BuildObsessionSummary()}";
-        var next   = BuildNextUnlockHint(meta, ds, op);
+            $"Unlock {Mathf.Max(0, meta.TotalUnlockCount)} (Auto {Mathf.Max(0, meta.AutoUnlockCount)}) | W/L/D {Mathf.Max(0, meta.TotalTableWin)}/{Mathf.Max(0, meta.TotalTableLose)}/{Mathf.Max(0, meta.TotalTableDraw)}\n" +
+            $"Fate Earn/Spend {Mathf.Max(0, meta.FatePointLifetimeEarned)}/{Mathf.Max(0, meta.FatePointLifetimeSpent)}\n{BuildUnlockModeLine(op)}";
+        var next   = BuildMetaUnlockListText(ds, meta, _metaUnlockCategory);
+        var detail = BuildMetaCategoryDetailText(ds, meta, _metaUnlockCategory);
         var reward = BuildRewardSummary(ds.WorldProgress, meta);
+        if (!string.IsNullOrWhiteSpace(ownedLine))
+            detail = $"{ownedLine}\n{detail}";
         if (!string.IsNullOrWhiteSpace(_lastMetaActionMessage))
-            reward = $"{_lastMetaActionMessage}\n{reward}";
-        ApplyMetaTexts(currency, stats, next, reward);
+            detail = $"{_lastMetaActionMessage}\n{detail}";
+        var rewardAndDetail = string.IsNullOrWhiteSpace(reward) ? detail : $"{detail}\n\n{reward}";
+        ApplyMetaTexts(currency, stats, next, rewardAndDetail);
 
-        var canUnlockPlayer = _nextPlayerUnlock != null && ds.CanUnlockCharacter(_nextPlayerUnlock.f_CID, out _);
-        var canUnlockNpc    = _nextNpcUnlock    != null && ds.CanUnlockCharacter(_nextNpcUnlock.f_CID,    out _);
-        var canUnlockMagic  = _nextMagicUnlock  != null && ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out _);
-        var canUnlockDice   = _hasNextDiceUnlock        && ds.CanUnlockDiceType(_nextDiceUnlock, out _);
+        var unlockedCharacters = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
+        var unlockedMagic      = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
+        var unlockedDice       = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
 
-        SetTitleButtonState(unlockPlayerBtn, canUnlockPlayer,
-                            _nextPlayerUnlock != null ? "Unlock Player" : "Player Done");
-        SetTitleButtonState(unlockMagicBtn,  canUnlockMagic, _nextMagicUnlock != null ? "Unlock Magic" : "Magic Done");
-        SetTitleButtonState(unlockDiceBtn,   canUnlockDice,  _hasNextDiceUnlock ? "Unlock Dice" : "Dice Done");
-        SetTitleButtonState(backFromMetaBtn, true,           "Back");
+        var charTotal = CountUnlockableCharacters(DBTool.AllPlayerData) + CountUnlockableCharacters(DBTool.AllNpcData);
+        var charOwned = CountOwnedCharacters(DBTool.AllPlayerData, unlockedCharacters) +
+                        CountOwnedCharacters(DBTool.AllNpcData,    unlockedCharacters);
+        var diceTotal = DiceAllOrder.Length;
+        var diceOwned = CountOwnedDice(DiceAllOrder, unlockedDice);
+        var magicTotal = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
+        var magicOwned = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
+
+        SetTitleButtonState(unlockPlayerBtn, true,
+                            BuildMetaTabLabel("Characters", _metaUnlockCategory == MetaUnlockCategory.Characters,
+                                              charOwned, charTotal));
+        SetTitleButtonState(unlockDiceBtn, true,
+                            BuildMetaTabLabel("Dice", _metaUnlockCategory == MetaUnlockCategory.Dice, diceOwned,
+                                              diceTotal));
+        SetTitleButtonState(unlockMagicBtn, true,
+                            BuildMetaTabLabel("Magic", _metaUnlockCategory == MetaUnlockCategory.Magic, magicOwned,
+                                              magicTotal));
+        SetTitleButtonState(backFromMetaBtn, true, "Back");
+    }
+
+    private static string BuildMetaTabLabel(string label, bool selected, int owned, int total)
+    {
+        var prefix = selected ? "[*] " : "[ ] ";
+        return $"{prefix}{label} {Mathf.Max(0, owned)}/{Mathf.Max(0, total)}";
+    }
+
+    private string BuildMetaUnlockListText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta, MetaUnlockCategory category)
+    {
+        if (ds == null || meta == null) return "No unlock data.";
+
+        return category switch
+        {
+            MetaUnlockCategory.Dice       => BuildDiceUnlockListText(ds, meta),
+            MetaUnlockCategory.Magic      => BuildMagicUnlockListText(ds, meta),
+            MetaUnlockCategory.Characters => BuildCharacterUnlockListText(ds, meta),
+            _                             => "No unlock data."
+        };
+    }
+
+    private static string BuildCharacterUnlockListText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    {
+        var unlocked = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
+        var entries  = new List<(string cid, string name, string tag, bool unlocked, bool can, string need)>();
+
+        void Append(List<CharacterData> source, string tag)
+        {
+            if (source == null) return;
+            for (var i = 0; i < source.Count; i++)
+            {
+                var data = source[i];
+                if (data == null || string.IsNullOrWhiteSpace(data.f_CID) || data.IsBoss()) continue;
+                var isUnlocked = unlocked.Contains(data.f_CID);
+                var canUnlock  = false;
+                var needText   = string.Empty;
+                if (!isUnlocked)
+                    canUnlock = ds.CanUnlockCharacter(data.f_CID, out needText);
+                entries.Add((data.f_CID,
+                             string.IsNullOrWhiteSpace(data.f_CharacterName) ? data.f_CID : data.f_CharacterName, tag,
+                             isUnlocked, canUnlock, needText));
+            }
+        }
+
+        Append(DBTool.AllPlayerData, "P");
+        Append(DBTool.AllNpcData,    "N");
+        entries.Sort((a, b) => string.CompareOrdinal(a.cid, b.cid));
+
+        var sb = new StringBuilder();
+        sb.AppendLine("Category: CHARACTERS");
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var e      = entries[i];
+            var status = e.unlocked ? "UNLOCKED" : e.can ? "READY" : "LOCKED";
+            sb.Append($"{i + 1}. [{status}] {e.name} ({e.tag})");
+            if (!e.unlocked && !e.can && !string.IsNullOrWhiteSpace(e.need))
+                sb.Append($" - {e.need}");
+            sb.AppendLine();
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
+    private static string BuildDiceUnlockListText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    {
+        var unlocked = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
+        var sb       = new StringBuilder();
+        sb.AppendLine("Category: DICE");
+        for (var i = 0; i < DiceAllOrder.Length; i++)
+        {
+            var dice       = DiceAllOrder[i];
+            var key        = dice.ToString();
+            var isStarter  = dice == DiceType.D4 || dice == DiceType.D6;
+            var isUnlocked = isStarter || unlocked.Contains(key);
+            var canUnlock  = false;
+            var needText   = string.Empty;
+            if (!isUnlocked)
+                canUnlock = ds.CanUnlockDiceType(dice, out needText);
+
+            var status = isUnlocked ? "UNLOCKED" : canUnlock ? "READY" : "LOCKED";
+            sb.Append($"{i + 1}. [{status}] {key}");
+            if (isStarter) sb.Append(" (BASE)");
+            if (!isUnlocked && !canUnlock && !string.IsNullOrWhiteSpace(needText))
+                sb.Append($" - {needText}");
+            sb.AppendLine();
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
+    private static string BuildMagicUnlockListText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    {
+        var all = DBTool.AllMagicSkillSkillData;
+        if (all == null || all.Count == 0) return "Category: MAGIC CARDS\nNo magic data.";
+
+        var unlocked = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
+        var entries  = new List<SkillData>();
+        var seen     = new HashSet<string>();
+        for (var i = 0; i < all.Count; i++)
+        {
+            var data = all[i];
+            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
+            if (!seen.Add(data.f_ID)) continue;
+            entries.Add(data);
+        }
+
+        entries.Sort((a, b) => string.CompareOrdinal(a.f_ID, b.f_ID));
+        var sb = new StringBuilder();
+        sb.AppendLine("Category: MAGIC CARDS");
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var data       = entries[i];
+            var isUnlocked = unlocked.Contains(data.f_ID);
+            var canUnlock  = false;
+            var needText   = string.Empty;
+            if (!isUnlocked)
+                canUnlock = ds.CanUnlockMagicSkill(data.f_ID, out needText);
+
+            var status = isUnlocked ? "UNLOCKED" : canUnlock ? "READY" : "LOCKED";
+            var name   = string.IsNullOrWhiteSpace(data.f_SkillName) ? data.f_ID : data.f_SkillName;
+            sb.Append($"{i + 1}. [{status}] {name}");
+            if (!isUnlocked && !canUnlock && !string.IsNullOrWhiteSpace(needText))
+                sb.Append($" - {needText}");
+            sb.AppendLine();
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
+    private string BuildMetaCategoryDetailText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta,
+                                               MetaUnlockCategory category)
+    {
+        if (ds == null || meta == null) return "No unlock data.";
+
+        return category switch
+        {
+            MetaUnlockCategory.Characters => BuildCharacterDetailText(ds, meta),
+            MetaUnlockCategory.Dice       => BuildDiceDetailText(ds, meta),
+            MetaUnlockCategory.Magic      => BuildMagicDetailText(ds, meta),
+            _                             => "No unlock data."
+        };
+    }
+
+    private string BuildCharacterDetailText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    {
+        var next = ResolveNextCharacterCandidate(meta, out var sourceTag);
+        if (next == null)
+            return "Selected: CHARACTERS\nComplete.\nAction: click [Characters] to stay in this category.";
+
+        var canUnlock = ds.CanUnlockCharacter(next.f_CID, out var needText);
+        var name      = string.IsNullOrWhiteSpace(next.f_CharacterName) ? next.f_CID : next.f_CharacterName;
+        return
+            $"Selected: CHARACTERS\nNext: {name} ({sourceTag})\nState: {(canUnlock ? "READY" : needText)}\nAction: click [Characters] again to unlock next.";
+    }
+
+    private string BuildDiceDetailText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (!_hasNextDiceUnlock)
+            return "Selected: DICE\nComplete.\nAction: click [Dice] to stay in this category.";
+
+        var canUnlock = ds.CanUnlockDiceType(_nextDiceUnlock, out var needText);
+        return
+            $"Selected: DICE\nNext: {_nextDiceUnlock}\nState: {(canUnlock ? "READY" : needText)}\nAction: click [Dice] again to unlock next.";
+    }
+
+    private string BuildMagicDetailText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (_nextMagicUnlock == null)
+            return "Selected: MAGIC CARDS\nComplete.\nAction: click [Magic] to stay in this category.";
+
+        var canUnlock = ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out var needText);
+        var name      = string.IsNullOrWhiteSpace(_nextMagicUnlock.f_SkillName) ? _nextMagicUnlock.f_ID : _nextMagicUnlock.f_SkillName;
+        return
+            $"Selected: MAGIC CARDS\nNext: {name}\nState: {(canUnlock ? "READY" : needText)}\nAction: click [Magic] again to unlock next.";
+    }
+
+    private CharacterData ResolveNextCharacterCandidate(SaveSystemClass.MetaProgressSaveData meta, out string sourceTag)
+    {
+        sourceTag = "P";
+        var nextPlayer = FindNextLockedCharacter(DBTool.AllPlayerData, meta);
+        var nextNpc    = FindNextLockedCharacter(DBTool.AllNpcData,    meta);
+        if (nextPlayer == null && nextNpc == null) return null;
+        if (nextPlayer == null)
+        {
+            sourceTag = "N";
+            return nextNpc;
+        }
+
+        if (nextNpc == null)
+            return nextPlayer;
+
+        if (string.CompareOrdinal(nextPlayer.f_CID, nextNpc.f_CID) <= 0)
+            return nextPlayer;
+
+        sourceTag = "N";
+        return nextNpc;
     }
 
     private void ResolveNextUnlockTargets(SaveSystemClass.MetaProgressSaveData meta)
@@ -883,7 +1107,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var ownedLine         = BuildOwnedStatusLine(meta);
         var previewCharacters = BuildCharacterPreviewLine(meta);
         var previewResources  = BuildResourcePreviewLine(meta);
-        var orderLine         = "Unlock order: 行为触发执念 -> 达成条件解锁";
+        var orderLine         = "Unlock order: action trigger -> condition met -> unlock";
 
         return
             $"{modeLine}\n{ownedLine}\n{playerLine}\n{npcLine}\n{magicLine}\n{diceLine}\n{previewCharacters}\n{previewResources}\n{orderLine}";
@@ -893,7 +1117,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (op == null) return "Mode: Persona Unlock";
         return
-            $"Mode: Persona Unlock | MagicLock {(op.RestrictMagicByUnlock ? "ON" : "OFF")} | DiceLock {(op.RestrictDiceByUnlock ? "ON" : "OFF")} | AutoUnlock {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
+            $"Mode: Persona Unlock | Fate {(op.EnableFatePointSystem ? "ON" : "OFF")} | MagicLock {(op.RestrictMagicByUnlock ? "ON" : "OFF")} | DiceLock {(op.RestrictDiceByUnlock ? "ON" : "OFF")} | AutoUnlock {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
     }
 
     private static string BuildCharacterPreviewLine(SaveSystemClass.MetaProgressSaveData meta)
@@ -1094,17 +1318,19 @@ public class GameSceneInterfaceNotInGame : BaseUI
     private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp,
                                              SaveSystemClass.MetaProgressSaveData  meta)
     {
-        var lines = new List<string>(3);
+        var lines = new List<string>(4);
         if (meta != null)
         {
-            if (meta.LastBattleObsessionGain > 0 && !string.IsNullOrWhiteSpace(meta.LastBattleObsessionSummary))
-                lines.Add(meta.LastBattleObsessionSummary);
+            if (meta.LastBattleObsessionGain > 0)
+                lines.Add("Persona resonance increased.");
             if (!string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary))
                 lines.Add(meta.LastBattleTrophySummary);
+            if (meta.LastBattleFatePointGain > 0 || !string.IsNullOrWhiteSpace(meta.LastBattleFateSummary))
+                lines.Add(meta.LastBattleFateSummary);
         }
 
         if (wp != null && wp.LastChapterTo > wp.LastChapterFrom)
-            lines.Add($"章节推进 {Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
+            lines.Add($"Chapter progress {Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
 
         if (lines.Count == 0) return "Recent reward: -";
         return string.Join("\n", lines);
@@ -1210,61 +1436,75 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void OnUnlockPlayerClicked()
     {
-        var ds   = DataStream.I;
-        var meta = ds?.MetaProgress;
-        if (ds == null || meta == null) return;
-
-        ResolveNextUnlockTargets(meta);
-        if (_nextPlayerUnlock == null)
+        if (_metaUnlockCategory != MetaUnlockCategory.Characters)
         {
-            _lastMetaActionMessage = "Player unlock: all unlocked.";
+            _metaUnlockCategory = MetaUnlockCategory.Characters;
             RefreshMetaUnlockUi();
             return;
         }
 
-        if (!ds.TryUnlockCharacter(_nextPlayerUnlock.f_CID))
-        {
-            ds.CanUnlockCharacter(_nextPlayerUnlock.f_CID, out var needText);
-            _lastMetaActionMessage = $"Player unlock failed: {needText}";
-        }
-        else
-        {
-            _lastMetaActionMessage = $"Unlocked Player: {_nextPlayerUnlock.f_CharacterName}";
-        }
-
-        SaveSystemSever.I?.Save(true);
-        RefreshMetaUnlockUi();
+        TryUnlockNextCharacter();
     }
 
     private void OnUnlockNpcClicked()
+    {
+        OnUnlockPlayerClicked();
+    }
+
+    private void OnUnlockMagicClicked()
+    {
+        if (_metaUnlockCategory != MetaUnlockCategory.Magic)
+        {
+            _metaUnlockCategory = MetaUnlockCategory.Magic;
+            RefreshMetaUnlockUi();
+            return;
+        }
+
+        TryUnlockNextMagic();
+    }
+
+    private void OnUnlockDiceClicked()
+    {
+        if (_metaUnlockCategory != MetaUnlockCategory.Dice)
+        {
+            _metaUnlockCategory = MetaUnlockCategory.Dice;
+            RefreshMetaUnlockUi();
+            return;
+        }
+
+        TryUnlockNextDice();
+    }
+
+    private void TryUnlockNextCharacter()
     {
         var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
         if (ds == null || meta == null) return;
 
-        ResolveNextUnlockTargets(meta);
-        if (_nextNpcUnlock == null)
+        var next = ResolveNextCharacterCandidate(meta, out var sourceTag);
+        if (next == null)
         {
-            _lastMetaActionMessage = "NPC unlock: all unlocked.";
+            _lastMetaActionMessage = "Characters unlock: all unlocked.";
             RefreshMetaUnlockUi();
             return;
         }
 
-        if (!ds.TryUnlockCharacter(_nextNpcUnlock.f_CID))
+        if (!ds.TryUnlockCharacter(next.f_CID))
         {
-            ds.CanUnlockCharacter(_nextNpcUnlock.f_CID, out var needText);
-            _lastMetaActionMessage = $"NPC unlock failed: {needText}";
+            ds.CanUnlockCharacter(next.f_CID, out var needText);
+            _lastMetaActionMessage = $"Characters unlock failed: {needText}";
         }
         else
         {
-            _lastMetaActionMessage = $"Unlocked NPC: {_nextNpcUnlock.f_CharacterName}";
+            var name = string.IsNullOrWhiteSpace(next.f_CharacterName) ? next.f_CID : next.f_CharacterName;
+            _lastMetaActionMessage = $"Unlocked Character ({sourceTag}): {name}";
         }
 
         SaveSystemSever.I?.Save(true);
         RefreshMetaUnlockUi();
     }
 
-    private void OnUnlockMagicClicked()
+    private void TryUnlockNextMagic()
     {
         var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
@@ -1293,7 +1533,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         RefreshMetaUnlockUi();
     }
 
-    private void OnUnlockDiceClicked()
+    private void TryUnlockNextDice()
     {
         var ds   = DataStream.I;
         var meta = ds?.MetaProgress;
@@ -1477,6 +1717,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         unlockPlayerBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockPlayerBtn");
         unlockMagicBtn  ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockMagicBtn");
         unlockDiceBtn   ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockDiceBtn");
+        unlockDiceBtn   ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockNpcBtn");
         backFromMetaBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "BackFromMetaBtn");
 
         NormalizeTitleBtn(unlockPlayerBtn);
@@ -1884,3 +2125,4 @@ public class GameSceneInterfaceNotInGame : BaseUI
             metaUnlockPanelRoot.gameObject.SetActive(false);
     }
 }
+

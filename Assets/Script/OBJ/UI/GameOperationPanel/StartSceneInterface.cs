@@ -160,10 +160,10 @@ public class StartSceneInterface : BaseUI
         {
             var ds        = DataStream.I;
             var chapter   = Mathf.Max(1, ds?.WorldProgress?.Chapter        ?? 1);
-            var obsession = Mathf.Max(0, ds?.MetaProgress?.TotalObsession  ?? 0);
+            var fate      = Mathf.Max(0, ds?.MetaProgress?.FatePointBalance ?? 0);
             var trophy    = Mathf.Max(0, ds?.MetaProgress?.Trophies?.Count ?? 0);
             debugStatusText.text =
-                $"Debug Entry | AutoPlay={autoPlay} | AutoRound={autoContinue}\nChapter={chapter} | Obsession={obsession} | Trophy={trophy} | Delay={roundDelay:F2}s";
+                $"Debug Entry | AutoPlay={autoPlay} | AutoRound={autoContinue}\nChapter={chapter} | Fate={fate} | Trophy={trophy} | Delay={roundDelay:F2}s";
         }
     }
 
@@ -472,7 +472,7 @@ public class StartSceneInterface : BaseUI
         if (ds == null) return;
         Debug.Log(ds.BuildMetaStatsSummary());
         Debug.Log(
-                  $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, obsession={Mathf.Max(0, ds.MetaProgress?.TotalObsession ?? 0)}, trophy={Mathf.Max(0, ds.MetaProgress?.Trophies?.Count ?? 0)}");
+                  $"[StartUI-Debug] chapter={Mathf.Max(1, ds.WorldProgress?.Chapter ?? 1)}, bossPoint={Mathf.Max(0, ds.WorldProgress?.BossPoint ?? 0)}, fate={Mathf.Max(0, ds.MetaProgress?.FatePointBalance ?? 0)}, trophy={Mathf.Max(0, ds.MetaProgress?.Trophies?.Count ?? 0)}");
         RefreshDebugEntryUi();
     }
 

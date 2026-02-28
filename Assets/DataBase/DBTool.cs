@@ -24,6 +24,7 @@ public static class DBTool
         AllRuleChapterWeightData = RuleChapterWeightData.FindEntities(d => true);
         AllRuleGenPolicyData     = RuleGenPolicyData.FindEntities(d => true);
         LocalizationDatas        = LocalizationData.FindEntities(d => true);
+        StringExpand.RebuildCache();
     }
 
     public static List<PokerData>     AllCardNoJoker         = new List<PokerData>();

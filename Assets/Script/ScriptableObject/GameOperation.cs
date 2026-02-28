@@ -165,6 +165,102 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress")] [MinValue(1)]
     public int DefaultInitialMagicUnlockCount = 8;
 
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")]
+    public bool EnableFatePointSystem = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(0)]
+    public int FatePointBasePerSettlement = 0;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(0)]
+    public int FatePointWinBonus = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(0)]
+    public int FatePointDrawBonus;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(0)]
+    public int FatePointLoseBonus;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(1)]
+    public int FatePointMaxPerSettlement = 10;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(0f)]
+    public float FateHiddenDeltaToPointScale = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightMadness = 0.30f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightDeceit = 0.30f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightParanoia = 0.25f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightRationality = 0.25f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightUnyielding = 0.35f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightPersistence = 0.30f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightBroken = 0.30f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightLuck = 0.25f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightArrogance = 0.20f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightTotalObsession = 0.40f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightTrophyCount = 1.20f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightAllInCount = 0.35f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightBluffSuccessCount = 0.35f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightComebackCount = 0.60f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/HiddenWeights")] [MinValue(0f)]
+    public float FateWeightBankruptcyCount = 0.15f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(1)]
+    public int FateConvertMinSpend = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToMadnessPerPoint = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToDeceitPerPoint = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToParanoiaPerPoint = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToRationalityPerPoint = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToUnyieldingPerPoint = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToPersistencePerPoint = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToBrokenPerPoint = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToLuckPerPoint = 1f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Convert")] [MinValue(0f)]
+    public float FateToArrogancePerPoint = 1f;
+
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/AISystem")]
     public bool EnableAIDecisionLog;
 
@@ -231,6 +327,23 @@ public class GameOperation : CusScriptableObject
 
         if (!string.IsNullOrWhiteSpace(csvPrefix))
             MetricsCsvFilePrefix = csvPrefix.Trim();
+    }
+
+    public float GetFateToObsessionRatio(ObsessionType type)
+    {
+        return type switch
+        {
+            ObsessionType.Madness     => Mathf.Max(0f, FateToMadnessPerPoint),
+            ObsessionType.Deceit      => Mathf.Max(0f, FateToDeceitPerPoint),
+            ObsessionType.Paranoia    => Mathf.Max(0f, FateToParanoiaPerPoint),
+            ObsessionType.Rationality => Mathf.Max(0f, FateToRationalityPerPoint),
+            ObsessionType.Unyielding  => Mathf.Max(0f, FateToUnyieldingPerPoint),
+            ObsessionType.Persistence => Mathf.Max(0f, FateToPersistencePerPoint),
+            ObsessionType.Broken      => Mathf.Max(0f, FateToBrokenPerPoint),
+            ObsessionType.Luck        => Mathf.Max(0f, FateToLuckPerPoint),
+            ObsessionType.Arrogance   => Mathf.Max(0f, FateToArrogancePerPoint),
+            _                         => 0f
+        };
     }
 
     [Serializable]
