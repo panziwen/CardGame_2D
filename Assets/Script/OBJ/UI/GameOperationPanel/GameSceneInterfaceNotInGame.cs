@@ -63,11 +63,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [SerializeField] private TMP_Text metaRewardText;
     [SerializeField] private TMP_Text metaSummaryText;
     [SerializeField] private TitleBtn unlockPlayerBtn;
-    [SerializeField] private TitleBtn unlockNpcBtn;
     [SerializeField] private TitleBtn unlockMagicBtn;
     [SerializeField] private TitleBtn unlockDiceBtn;
-    [SerializeField] private TitleBtn autoUnlockBtn;
-    [SerializeField] private TitleBtn refreshMetaBtn;
     [SerializeField] private TitleBtn backFromMetaBtn;
 
     [Header("PreBattle Loadout")] [SerializeField]
@@ -762,11 +759,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
         {
             ApplyMetaTexts("执念 - | 战利品 -", "Unlock -", "No unlock data.", "Recent reward: -");
             SetTitleButtonState(unlockPlayerBtn, false, "Unlock Player".Trans());
-            SetTitleButtonState(unlockNpcBtn,    false, "Unlock NPC".Trans());
             SetTitleButtonState(unlockMagicBtn,  false, "Unlock Magic".Trans());
             SetTitleButtonState(unlockDiceBtn,   false, "Unlock Dice".Trans());
-            SetTitleButtonState(autoUnlockBtn,   false, "Auto Unlock".Trans());
-            SetTitleButtonState(refreshMetaBtn,  true,  "Refresh".Trans());
             SetTitleButtonState(backFromMetaBtn, true,  "Back".Trans());
             return;
         }
@@ -789,12 +783,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
         SetTitleButtonState(unlockPlayerBtn, canUnlockPlayer,
                             _nextPlayerUnlock != null ? "Unlock Player" : "Player Done");
-        SetTitleButtonState(unlockNpcBtn,    canUnlockNpc, _nextNpcUnlock != null ? "Unlock NPC" : "NPC Done");
         SetTitleButtonState(unlockMagicBtn,  canUnlockMagic, _nextMagicUnlock != null ? "Unlock Magic" : "Magic Done");
-        SetTitleButtonState(unlockDiceBtn,   canUnlockDice, _hasNextDiceUnlock ? "Unlock Dice" : "Dice Done");
-        SetTitleButtonState(autoUnlockBtn,   op != null && op.EnableAutoUnlockByCurrency, "Auto Unlock");
-        SetTitleButtonState(refreshMetaBtn,  true, "Refresh");
-        SetTitleButtonState(backFromMetaBtn, true, "Back");
+        SetTitleButtonState(unlockDiceBtn,   canUnlockDice,  _hasNextDiceUnlock ? "Unlock Dice" : "Dice Done");
+        SetTitleButtonState(backFromMetaBtn, true,           "Back");
     }
 
     private void ResolveNextUnlockTargets(SaveSystemClass.MetaProgressSaveData meta)
@@ -1189,11 +1180,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (_metaButtonsBound) return;
         _metaButtonsBound = true;
         BindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
-        BindButton(unlockNpcBtn,    OnUnlockNpcClicked);
         BindButton(unlockMagicBtn,  OnUnlockMagicClicked);
         BindButton(unlockDiceBtn,   OnUnlockDiceClicked);
-        BindButton(autoUnlockBtn,   OnAutoUnlockClicked);
-        BindButton(refreshMetaBtn,  OnRefreshMetaClicked);
         BindButton(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
@@ -1202,11 +1190,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (!_metaButtonsBound) return;
         _metaButtonsBound = false;
         UnbindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
-        UnbindButton(unlockNpcBtn,    OnUnlockNpcClicked);
         UnbindButton(unlockMagicBtn,  OnUnlockMagicClicked);
         UnbindButton(unlockDiceBtn,   OnUnlockDiceClicked);
-        UnbindButton(autoUnlockBtn,   OnAutoUnlockClicked);
-        UnbindButton(refreshMetaBtn,  OnRefreshMetaClicked);
         UnbindButton(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
@@ -1424,11 +1409,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
                           nextUnlockHintText  != null &&
                           metaRewardText      != null &&
                           unlockPlayerBtn     != null &&
-                          unlockNpcBtn        != null &&
                           unlockMagicBtn      != null &&
                           unlockDiceBtn       != null &&
-                          autoUnlockBtn       != null &&
-                          refreshMetaBtn      != null &&
                           backFromMetaBtn     != null;
         if (hasBindings)
         {
@@ -1493,19 +1475,13 @@ public class GameSceneInterfaceNotInGame : BaseUI
         metaSummaryText     ??= FindByName<TMP_Text>(metaUnlockPanelRoot, "MetaSummaryText");
 
         unlockPlayerBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockPlayerBtn");
-        unlockNpcBtn    ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockNpcBtn");
         unlockMagicBtn  ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockMagicBtn");
         unlockDiceBtn   ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "UnlockDiceBtn");
-        autoUnlockBtn   ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "AutoUnlockBtn");
-        refreshMetaBtn  ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "RefreshMetaBtn");
         backFromMetaBtn ??= FindByName<TitleBtn>(metaUnlockPanelRoot, "BackFromMetaBtn");
 
         NormalizeTitleBtn(unlockPlayerBtn);
-        NormalizeTitleBtn(unlockNpcBtn);
         NormalizeTitleBtn(unlockMagicBtn);
         NormalizeTitleBtn(unlockDiceBtn);
-        NormalizeTitleBtn(autoUnlockBtn);
-        NormalizeTitleBtn(refreshMetaBtn);
         NormalizeTitleBtn(backFromMetaBtn);
     }
 
