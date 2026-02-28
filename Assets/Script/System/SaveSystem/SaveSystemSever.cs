@@ -1147,6 +1147,15 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
             return false;
         }
 
+        // Hard-fail obviously corrupted runtime values before migration/normalization
+        // so invalid saves do not get silently clamped into "valid" continue entries.
+        if (HasFatalCharacterRuntimeState(snapshot.PlayerSaveData) ||
+            HasFatalCharacterRuntimeState(snapshot.NpcSaveData))
+        {
+            reason = "character_runtime_invalid";
+            return false;
+        }
+
         PrepareSnapshotForUse(snapshot, "continue-check");
 
         if (!IsValidCharacterSave(snapshot.PlayerSaveData) || !IsValidCharacterSave(snapshot.NpcSaveData))
@@ -1258,6 +1267,15 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
     private static bool IsValidContinueSnapshot(SaveSystemClass.SaveSnapshot snapshot)
     {
         return ValidateContinueSnapshot(snapshot, out _);
+    }
+
+    private static bool HasFatalCharacterRuntimeState(SaveSystemClass.CharacterSaveData saveData)
+    {
+        if (saveData == null) return false;
+        if (saveData.Chips < 0) return true;
+        if (saveData.CurrentBet < 0 || saveData.RoundContribution < 0 || saveData.LastBetAmount < 0) return true;
+        if (saveData.BigJokerBoostUsedThisBattleCount < 0) return true;
+        return false;
     }
 
     private static bool IsValidCharacterSave(SaveSystemClass.CharacterSaveData saveData)

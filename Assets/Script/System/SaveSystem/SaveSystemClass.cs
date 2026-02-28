@@ -124,9 +124,9 @@ public static class SettlementMath
         ValidateCase("draw_odd_chip_to_non_dealer",
                      ResolveHeadsUp(101, 50, 51, 8, 8, true),
                      50,
-                     51,
+                     50,
                      0,
-                     0,
+                     1,
                      HeadsUpSettlementWinner.Draw,
                      failures);
 

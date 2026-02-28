@@ -914,4 +914,62 @@ public partial class RuleModifierData : BGEntity
 		public const string Enabled = "Enabled";
 	}
 }
+
+[Preserve]
+public partial class AudioData : BGEntity
+{
+	private static BansheeGz.BGDatabase.BGMetaRow _metaDefault;
+	public static BansheeGz.BGDatabase.BGMetaRow MetaDefault => _metaDefault ?? (_metaDefault = BGCodeGenUtils.GetMeta<BansheeGz.BGDatabase.BGMetaRow>(new BGId(5384113856792837047UL,1833176557668962970UL), () => _metaDefault = null));
+	public static BansheeGz.BGDatabase.BGRepoEvents Events => BGRepo.I.Events;
+	public static int CountEntities => MetaDefault.CountEntities;
+	public System.String f_name
+	{
+		get => _f_name[Index];
+		set => _f_name[Index] = value;
+	}
+	public System.String f_Key
+	{
+		get => _f_Key[Index];
+		set => _f_Key[Index] = value;
+	}
+	public System.String f_Path
+	{
+		get => _f_Path[Index];
+		set => _f_Path[Index] = value;
+	}
+	private static BansheeGz.BGDatabase.BGFieldEntityName _ufle12jhs77_f_name;
+	public static BansheeGz.BGDatabase.BGFieldEntityName _f_name => _ufle12jhs77_f_name ?? (_ufle12jhs77_f_name = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldEntityName>(MetaDefault, new BGId(4962268663679583005UL, 7360874473169706153UL), () => _ufle12jhs77_f_name = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Key;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Key => _ufle12jhs77_f_Key ?? (_ufle12jhs77_f_Key = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(4837872531302254371UL, 16808830472806242952UL), () => _ufle12jhs77_f_Key = null));
+	private static BansheeGz.BGDatabase.BGFieldString _ufle12jhs77_f_Path;
+	public static BansheeGz.BGDatabase.BGFieldString _f_Path => _ufle12jhs77_f_Path ?? (_ufle12jhs77_f_Path = BGCodeGenUtils.GetField<BansheeGz.BGDatabase.BGFieldString>(MetaDefault, new BGId(5133417506641619913UL, 1096097392864123302UL), () => _ufle12jhs77_f_Path = null));
+	private AudioData() : base(MetaDefault) {}
+	private AudioData(BGId id) : base(MetaDefault, id) {}
+	private AudioData(BGMetaEntity meta) : base(meta) {}
+	private AudioData(BGMetaEntity meta, BGId id) : base(meta, id) {}
+	public static AudioData FindEntity(Predicate<AudioData> filter) => BGCodeGenUtils.FindEntity(MetaDefault, filter);
+	public static List<AudioData> FindEntities(Predicate<AudioData> filter, List<AudioData> result=null, Comparison<AudioData> sort=null) => BGCodeGenUtils.FindEntities(MetaDefault, filter, result, sort);
+	public static void ForEachEntity(Action<AudioData> action, Predicate<AudioData> filter=null, Comparison<AudioData> sort=null) => BGCodeGenUtils.ForEachEntity(MetaDefault, action, filter, sort);
+	public static AudioData GetEntity(BGId entityId) => (AudioData) MetaDefault.GetEntity(entityId);
+	public static AudioData GetEntity(int index) => (AudioData) MetaDefault[index];
+	public static AudioData GetEntity(string entityName) => (AudioData) MetaDefault.GetEntity(entityName);
+	public static AudioData NewEntity() => (AudioData) MetaDefault.NewEntity();
+	public static AudioData NewEntity(BGId entityId) => (AudioData) MetaDefault.NewEntity(entityId);
+	public static AudioData NewEntity(Action<AudioData> callback) => (AudioData) MetaDefault.NewEntity(new BGMetaEntity.NewEntityContext(entity => callback((AudioData)entity)));
+
+	[Preserve]
+	public class Factory : BGEntity.EntityFactory
+	{
+		public BGEntity NewEntity(BGMetaEntity meta) => new AudioData(meta);
+		public BGEntity NewEntity(BGMetaEntity meta, BGId id) => new AudioData(meta, id);
+	}
+
+	public static class __Names
+	{
+		public const string Meta = "AudioData";
+		public const string name = "name";
+		public const string Key = "Key";
+		public const string Path = "Path";
+	}
+}
 #pragma warning restore 414
