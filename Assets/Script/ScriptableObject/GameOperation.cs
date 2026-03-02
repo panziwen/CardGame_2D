@@ -141,6 +141,21 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow")]
     public bool EnableTutorialGuide = true;
 
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
+    public string TutorialHintIntroOnTurn = "T1/3: Open Betting, then choose Check or Call.";
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
+    public string TutorialHintIntroWait = "T1/3: Wait until betting turn comes to you.";
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
+    public string TutorialHintBettingDoneOnTurn = "T2/3: Open Dice, pick one, then press Use or Cancel.";
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
+    public string TutorialHintBettingDoneWait = "T2/3: Betting done. Wait for your dice phase.";
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
+    public string TutorialHintDiceDone = "T3/3: Round ending soon. Press Continue after result.";
+
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/FX")]
     public bool EnableVfx = true;
 

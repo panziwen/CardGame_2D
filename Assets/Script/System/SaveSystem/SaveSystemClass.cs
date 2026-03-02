@@ -273,14 +273,14 @@ public class SaveSystemClass
         public const string            TurnActorRolePlayer = "player";
         public const string            TurnActorRoleNpc    = "npc";
         public       string            Time;
-        public       CharacterSaveData NpcSaveData;    //瑙掕壊瀛樻。
-        public       CharacterSaveData PlayerSaveData; //瑙掕壊瀛樻。
-        public       int               BigBlind;       // 澶х洸娉ㄩ噾锟?
-        public       int               SmallBlind;     // 灏忕洸娉ㄩ噾锟?
-        public       int               MainPot;        // 涓绘睜鎬婚
-        public       int               CurrentBet;     // 当前本轮最高下注
-        public       int               LastBet;        // 锟斤拷一锟斤拷锟斤拷注
-        public       int               LastRaiseSize;  // 涓婁竴娆″姞娉ㄧ殑灏哄锛堢敤浜庢渶灏忓姞娉級
+        public       CharacterSaveData NpcSaveData;
+        public       CharacterSaveData PlayerSaveData;
+        public       int               BigBlind;
+        public       int               SmallBlind;
+        public       int               MainPot;
+        public       int               CurrentBet;
+        public       int               LastBet;
+        public       int               LastRaiseSize;
         public       GameState         SavedGameState     = GameState.NotStarted;
         public       TurnPhaseExternal SavedTurnPhase     = TurnPhaseExternal.None;
         public       string            SavedTurnActorRole = TurnActorRoleNone;

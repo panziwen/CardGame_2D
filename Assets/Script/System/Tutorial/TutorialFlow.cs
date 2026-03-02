@@ -3,11 +3,6 @@ using UnityEngine;
 
 public class TutorialFlow : BaseSystem
 {
-    private const int  StageNone        = 0;
-    private const int  StageIntro       = 1;
-    private const int  StageBettingDone = 2;
-    private const int  StageDiceDone    = 3;
-    private const int  StageCompleted   = 4;
     private       bool _active;
 
     private GameOperation _gameOperation;
@@ -59,14 +54,8 @@ public class TutorialFlow : BaseSystem
         if (ds == null) return;
 
         var phase = ds.CurrentTurnPhase;
-        if (_stage <= StageIntro && phase == TurnPhaseExternal.Betting)
-        {
-            AdvanceStage(StageBettingDone, "completed-betting-action");
-            return;
-        }
-
-        if (_stage <= StageBettingDone && phase == TurnPhaseExternal.Dice)
-            AdvanceStage(StageDiceDone, "completed-dice-action");
+        if (TutorialGuideProfile.TryGetNextStageByAction(_stage, phase, out var nextStage))
+            AdvanceStage(nextStage, "action-completed");
     }
 
     private void OnGameFlowEndRound()
@@ -101,16 +90,16 @@ public class TutorialFlow : BaseSystem
         }
 
         _active = true;
-        _stage  = Mathf.Clamp(ds.GetTutorialStage(), StageNone, StageCompleted);
-        if (_stage <= StageNone)
+        _stage  = TutorialGuideProfile.ClampStage(ds.GetTutorialStage());
+        if (_stage <= TutorialGuideProfile.StageNone)
         {
-            _stage = StageIntro;
+            _stage = TutorialGuideProfile.StageIntro;
             ds.SetTutorialProgress(_stage, false, false);
         }
 
-        if (_stage >= StageCompleted)
+        if (TutorialGuideProfile.IsCompleted(_stage))
         {
-            ds.SetTutorialProgress(StageCompleted, true, false);
+            ds.SetTutorialProgress(TutorialGuideProfile.StageCompleted, true, false);
             _active = false;
             ClearHint();
             return;
@@ -124,7 +113,7 @@ public class TutorialFlow : BaseSystem
         if (!_active) return;
         if (nextStage <= _stage) return;
 
-        _stage = Mathf.Clamp(nextStage, StageNone, StageCompleted);
+        _stage = TutorialGuideProfile.ClampStage(nextStage);
         DataStream.I?.SetTutorialProgress(_stage, false, false);
         RefreshHint(true);
     }
@@ -134,8 +123,8 @@ public class TutorialFlow : BaseSystem
         var ds = DataStream.I;
         if (ds == null) return;
 
-        _stage = StageCompleted;
-        ds.SetTutorialProgress(StageCompleted, true, true);
+        _stage = TutorialGuideProfile.StageCompleted;
+        ds.SetTutorialProgress(TutorialGuideProfile.StageCompleted, true, true);
         _active = false;
         ClearHint();
 
@@ -177,17 +166,7 @@ public class TutorialFlow : BaseSystem
 
     private string BuildCurrentHint()
     {
-        return _stage switch
-        {
-            StageIntro => IsPlayerBettingTurn()
-                              ? "T1/3: Open Betting, then choose Check or Call."
-                              : "T1/3: Wait until betting turn comes to you.",
-            StageBettingDone => IsPlayerDiceTurn()
-                                    ? "T2/3: Open Dice, pick one, then press Use or Cancel."
-                                    : "T2/3: Betting done. Wait for your dice phase.",
-            StageDiceDone => "T3/3: Round ending soon. Press Continue after result.",
-            _             => string.Empty
-        };
+        return TutorialGuideProfile.BuildHint(_gameOperation, _stage, IsPlayerBettingTurn(), IsPlayerDiceTurn());
     }
 
     private bool IsTutorialEnabled()
@@ -218,5 +197,69 @@ public class TutorialFlow : BaseSystem
         var player = ds?.PlayerAtt;
         if (ds                     == null || player == null) return false;
         return ds.CurrentTurnPhase == TurnPhaseExternal.Dice && ds.IsCurrentTurnActor(player);
+    }
+}
+
+public static class TutorialGuideProfile
+{
+    public const int StageNone        = 0;
+    public const int StageIntro       = 1;
+    public const int StageBettingDone = 2;
+    public const int StageDiceDone    = 3;
+    public const int StageCompleted   = 4;
+
+    public static int ClampStage(int stage)
+    {
+        return Mathf.Clamp(stage, StageNone, StageCompleted);
+    }
+
+    public static bool IsCompleted(int stage)
+    {
+        return ClampStage(stage) >= StageCompleted;
+    }
+
+    public static bool TryGetNextStageByAction(int currentStage, TurnPhaseExternal phase, out int nextStage)
+    {
+        var stage = ClampStage(currentStage);
+        nextStage = stage;
+
+        if (stage <= StageIntro && phase == TurnPhaseExternal.Betting)
+        {
+            nextStage = StageBettingDone;
+            return true;
+        }
+
+        if (stage <= StageBettingDone && phase == TurnPhaseExternal.Dice)
+        {
+            nextStage = StageDiceDone;
+            return true;
+        }
+
+        return false;
+    }
+
+    public static string BuildHint(GameOperation gameOperation, int stage, bool isPlayerBettingTurn, bool isPlayerDiceTurn)
+    {
+        return ClampStage(stage) switch
+        {
+            StageIntro => isPlayerBettingTurn
+                              ? Resolve(gameOperation?.TutorialHintIntroOnTurn,
+                                        "T1/3: Open Betting, then choose Check or Call.")
+                              : Resolve(gameOperation?.TutorialHintIntroWait,
+                                        "T1/3: Wait until betting turn comes to you."),
+            StageBettingDone => isPlayerDiceTurn
+                                    ? Resolve(gameOperation?.TutorialHintBettingDoneOnTurn,
+                                              "T2/3: Open Dice, pick one, then press Use or Cancel.")
+                                    : Resolve(gameOperation?.TutorialHintBettingDoneWait,
+                                              "T2/3: Betting done. Wait for your dice phase."),
+            StageDiceDone => Resolve(gameOperation?.TutorialHintDiceDone,
+                                     "T3/3: Round ending soon. Press Continue after result."),
+            _             => string.Empty
+        };
+    }
+
+    private static string Resolve(string value, string fallback)
+    {
+        return string.IsNullOrWhiteSpace(value) ? fallback : value;
     }
 }
