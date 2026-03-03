@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -9,6 +10,42 @@ using UnityEngine.UI;
 public class MetaUnlockPanel : BaseUI
 {
     private GameSceneInterfaceNotInGame _owner;
+
+    private enum MetaUnlockCategory
+    {
+        Characters,
+        Dice,
+        Magic
+    }
+
+    private const           int        MetaPreviewMaxNames = 3;
+    private static readonly DiceType[] DiceUnlockOrder     = { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+
+    private static readonly DiceType[] DiceAllOrder =
+        { DiceType.D4, DiceType.D6, DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+
+    [Header("Meta Progress / Unlock")] [SerializeField]
+    private RectTransform panelRoot;
+
+    [SerializeField] private       TMP_Text           metaCurrencyText;
+    [SerializeField] private       TMP_Text           metaUnlockStatsText;
+    [SerializeField] private       TMP_Text           nextUnlockHintText;
+    [SerializeField] private       TMP_Text           metaRewardText;
+    [SerializeField] private       TMP_Text           metaSummaryText;
+    [SerializeField] private       TitleBtn           unlockPlayerBtn;
+    [SerializeField] private       TitleBtn           unlockMagicBtn;
+    [SerializeField] private       TitleBtn           unlockDiceBtn;
+    [SerializeField] private       TitleBtn           backFromMetaBtn;
+    private                        bool               _hasNextDiceUnlock;
+    private                        string             _lastMetaActionMessage = string.Empty;
+    private                        bool               _loggedMissingMetaUnlockBindings;
+    private                        bool               _metaButtonsBound;
+    private                        MetaUnlockCategory _metaUnlockCategory = MetaUnlockCategory.Characters;
+    private                        DiceType           _nextDiceUnlock;
+    private                        SkillData          _nextMagicUnlock;
+    private                        CharacterData      _nextNpcUnlock;
+    private                        CharacterData      _nextPlayerUnlock;
+    [FoldoutGroup("Panel")] public GameObject         CharacterPanel;
 
     public void BindOwner(GameSceneInterfaceNotInGame owner)
     {
@@ -33,6 +70,8 @@ public class MetaUnlockPanel : BaseUI
 
     private void OnBackFromMetaClicked()
     {
+        // Close immediately so the button always has visible effect even if scene routing fails.
+        HideMetaUnlockPanel();
         _owner?.HandleMetaBackFromPanel();
     }
 
@@ -57,42 +96,6 @@ public class MetaUnlockPanel : BaseUI
         btn.self ??= btn.GetComponent<Button>();
         btn.Text ??= btn.GetComponentInChildren<TMP_Text>(true);
     }
-
-    private enum MetaUnlockCategory
-    {
-        Characters,
-        Dice,
-        Magic
-    }
-
-    private const           int        MetaPreviewMaxNames = 3;
-    private static readonly DiceType[] DiceUnlockOrder     = { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
-
-    private static readonly DiceType[] DiceAllOrder =
-        { DiceType.D4, DiceType.D6, DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
-
-    [Header("Meta Progress / Unlock")] [SerializeField]
-    private RectTransform panelRoot;
-
-    [SerializeField] private TMP_Text metaCurrencyText;
-    [SerializeField] private TMP_Text metaUnlockStatsText;
-    [SerializeField] private TMP_Text nextUnlockHintText;
-    [SerializeField] private TMP_Text metaRewardText;
-    [SerializeField] private TMP_Text metaSummaryText;
-    [SerializeField] private TitleBtn unlockPlayerBtn;
-    [SerializeField] private TitleBtn unlockMagicBtn;
-    [SerializeField] private TitleBtn unlockDiceBtn;
-    [SerializeField] private TitleBtn backFromMetaBtn;
-
-    private bool               _hasNextDiceUnlock;
-    private string             _lastMetaActionMessage = string.Empty;
-    private bool               _loggedMissingMetaUnlockBindings;
-    private bool               _metaButtonsBound;
-    private MetaUnlockCategory _metaUnlockCategory = MetaUnlockCategory.Characters;
-    private DiceType           _nextDiceUnlock;
-    private SkillData          _nextMagicUnlock;
-    private CharacterData      _nextNpcUnlock;
-    private CharacterData      _nextPlayerUnlock;
 
     public void RefreshMetaUnlockUi()
     {

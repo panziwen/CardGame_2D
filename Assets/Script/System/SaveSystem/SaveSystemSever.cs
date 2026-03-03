@@ -180,17 +180,33 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
     private void StartAutoSaveLoop()
     {
-        if (_autoSaveRoutine != null)
-            CoroutineHost.I.StopCoroutine(_autoSaveRoutine);
+        if (!TryResolveCoroutineHost(out var host))
+        {
+            _autoSaveRoutine = null;
+            return;
+        }
 
-        _autoSaveRoutine = CoroutineHost.I.StartCoroutine(AutoSaveLoop());
+        if (_autoSaveRoutine != null)
+            host.StopRunning(_autoSaveRoutine);
+
+        _autoSaveRoutine = host.Run(AutoSaveLoop());
     }
 
     private void StopAutoSaveLoop()
     {
         if (_autoSaveRoutine == null) return;
-        CoroutineHost.I.StopCoroutine(_autoSaveRoutine);
+        if (TryResolveCoroutineHost(out var host))
+            host.StopRunning(_autoSaveRoutine);
         _autoSaveRoutine = null;
+    }
+
+    private static bool TryResolveCoroutineHost(out CoroutineHost host)
+    {
+        host = null;
+        if (CoroutineHost.TryGetExisting(out host) && host != null)
+            return true;
+        host = CoroutineHost.I;
+        return host != null;
     }
 
     private IEnumerator AutoSaveLoop()

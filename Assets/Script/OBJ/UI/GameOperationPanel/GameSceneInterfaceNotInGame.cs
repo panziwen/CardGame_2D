@@ -1157,13 +1157,21 @@ public class GameSceneInterfaceNotInGame : BaseUI
     internal void HandleMetaBackFromPanel()
     {
         var flow = ResolveSceneFlowForMetaPanel();
+        HideMetaUnlockPanel();
+        UnbindMetaButtons();
+
         if (flow == null)
         {
-            Debug.LogError("[MetaUnlock] SceneFlow is null, cannot return.");
+            Debug.LogError("[MetaUnlock] SceneFlow is null, fallback to Start.");
+            GlobalUIManager?.ShowOnly(AppScene.Start);
             return;
         }
 
-        flow.LoadScene(ResolveMetaBackScene(flow));
+        var target = ResolveMetaBackScene(flow);
+        if (target == flow.CurrentScene)
+            target = AppScene.Start;
+
+        flow.LoadScene(target);
     }
 
     private static AppScene ResolveMetaBackScene(SceneFlowController sceneFlow)
