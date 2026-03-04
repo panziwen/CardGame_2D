@@ -65,4 +65,14 @@
 2. Rerun:
    - `RegressionSuiteRunner.RunStaticSuiteBatch`
    - `RegressionSuiteRunner.RunStaticSuiteStrictBatch`
-3. Keep strict linkage target as deferred optimization if still below threshold (`avg_linkage < 3.0`).
+3. Strict linkage target is closed (`avgLinkage=3.55/3.84` on 2026-03-04); no remaining deferred optimization item.
+
+## Closure Update (2026-03-04)
+- `RegressionSuiteRunner.RunStaticSuiteBatch`: `PASS` (`Logs/run_static_suite_core_manual_20260304_1027.log`)
+- `RegressionSuiteRunner.RunStaticSuiteStrictBatch`: `PASS` after uplift rerun (`Logs/run_static_suite_strict_20260304_132404.log`)
+- Metrics strict gate:
+  - R100 strict rerun `PASS` (`avgLinkage=3.55`, `Logs/regression_batch_100_strict_20260304_125507.log`)
+  - R300 strict rerun `PASS` (`avgLinkage=3.84`, `Logs/regression_batch_300_strict_20260304_130014.log`)
+- Continue/timeout manual acceptance batch: `PASS` (`Logs/manual_acceptance_continue_timeout_20260304_163051.log`)
+- Gameplay closure proxy batch: `PASS` (`Logs/gameplay_closure_batch_20260304_162126.log`, `Logs/gameplay_closure_batch_20260304_173050.log`)
+- Static suite one-click stability rerun: `PASS` (`Logs/run_static_suite_core_20260304_172729.log`, `Logs/run_static_suite_strict_20260304_172729.log`)
