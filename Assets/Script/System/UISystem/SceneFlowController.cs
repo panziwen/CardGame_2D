@@ -218,6 +218,12 @@ public class SceneFlowController : BaseSystem
             manager.allGameUseDataSet != null)
             ui.allGameUseDataSet = manager.allGameUseDataSet;
 
+        if (ui.gameOperation == null                             &&
+            GameManager.TryGetExisting(out var managerForOperation) &&
+            managerForOperation              != null             &&
+            managerForOperation.gameOperation != null)
+            ui.gameOperation = managerForOperation.gameOperation;
+
         return ui;
     }
 }

@@ -61,6 +61,7 @@ public class CardSystem : BaseSystem
         var card = PoolManager.Spawn(_allGameUseDataSet.Card);
         if (card == null) return;
 
+        card.InjectAllGameUseDataSet(_allGameUseDataSet);
         card.DealStartPos = _gameOperation.DealStartPos;
         card.CardInit(data);
         if (owner != BelongTo.No)

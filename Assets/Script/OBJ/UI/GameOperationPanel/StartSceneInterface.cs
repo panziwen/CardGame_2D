@@ -126,7 +126,10 @@ public class StartSceneInterface : BaseUI
     {
         var manager = GlobalUIManager;
         if (manager != null && manager.gameOperation != null) return manager.gameOperation;
-        return GameOperation.I;
+
+        if (GameManager.TryGetExisting(out var gameManager) && gameManager != null && gameManager.gameOperation != null)
+            return gameManager.gameOperation;
+        return null;
     }
 
     private void RefreshDebugEntryUi()

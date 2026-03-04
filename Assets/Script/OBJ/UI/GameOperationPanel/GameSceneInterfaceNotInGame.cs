@@ -1151,7 +1151,11 @@ public class GameSceneInterfaceNotInGame : BaseUI
     internal GameOperation ResolveGameOperationForMetaPanel()
     {
         var op = GlobalUIManager?.gameOperation;
-        return op != null ? op : GameOperation.I;
+        if (op != null) return op;
+
+        if (GameManager.TryGetExisting(out var manager) && manager != null && manager.gameOperation != null)
+            return manager.gameOperation;
+        return null;
     }
 
     internal void HandleMetaBackFromPanel()
@@ -1273,7 +1277,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return GlobalUIManager.allGameUseDataSet;
         if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
             return manager.allGameUseDataSet;
-        return AllGameUseDataSet.I;
+        return null;
     }
 
     private static void SetTitleButtonState(TitleBtn btn, bool interactable, string label)

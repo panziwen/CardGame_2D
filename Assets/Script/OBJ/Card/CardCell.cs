@@ -22,6 +22,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private                    int           _originIndex;
     private                    SkillData     _skillData;
     private                    bool          _suppressDealAck;
+    private                    AllGameUseDataSet _allGameUseDataSet;
     public                     CardAttribute Attribute = new();
     private                    Tween         backTween;
     public                     Skill         Skill { get; private set; }
@@ -87,6 +88,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void CardFontInit()
     {
         CardFont.CardInit();
+    }
+
+    public void InjectAllGameUseDataSet(AllGameUseDataSet allGameUseDataSet)
+    {
+        _allGameUseDataSet = allGameUseDataSet;
     }
 
     public void CardInit(SkillData __magicData, bool __flip, BelongTo __parent)
@@ -419,11 +425,14 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         EffectPool.PlayAttached(dataSet.FxCardFlipFlash, transform, Vector3.zero, Quaternion.identity);
     }
 
-    private static AllGameUseDataSet ResolveFxDataSet()
+    private AllGameUseDataSet ResolveFxDataSet()
     {
+        if (_allGameUseDataSet != null)
+            return _allGameUseDataSet;
+
         if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
             return manager.allGameUseDataSet;
-        return AllGameUseDataSet.I;
+        return null;
     }
 
     public void ResetForPool()

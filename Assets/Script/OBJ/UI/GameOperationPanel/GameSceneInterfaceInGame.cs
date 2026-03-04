@@ -872,7 +872,7 @@ public class GameSceneInterfaceInGame : BaseUI
             return GlobalUIManager.allGameUseDataSet;
         if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
             return manager.allGameUseDataSet;
-        return AllGameUseDataSet.I;
+        return null;
     }
 
     private static void PulseText(TMP_Text text, float punch, float duration)

@@ -108,6 +108,19 @@ public static class EffectPool
 
 public static class FxSwitch
 {
+    private static GameOperation _gameOperation;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetInjectedReferences()
+    {
+        _gameOperation = null;
+    }
+
+    public static void Configure(GameOperation gameOperation)
+    {
+        _gameOperation = gameOperation;
+    }
+
     public static bool AllowVfx()
     {
         var op = ResolveOperation();
@@ -122,8 +135,11 @@ public static class FxSwitch
 
     private static GameOperation ResolveOperation()
     {
+        if (_gameOperation != null)
+            return _gameOperation;
+
         if (GameManager.TryGetExisting(out var manager) && manager != null && manager.gameOperation != null)
             return manager.gameOperation;
-        return GameOperation.I;
+        return null;
     }
 }

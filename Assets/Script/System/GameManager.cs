@@ -120,6 +120,7 @@ public class GameManager : CustomSingleton<GameManager>
             return;
         }
 
+        ConfigureSharedDependencies();
         ExcelDataInit();
         CreateSystem();
         SaveSystemInit();
@@ -128,6 +129,12 @@ public class GameManager : CustomSingleton<GameManager>
         RuleModifierInit();
         DataStreamInit();
         _hadInit = true;
+    }
+
+    private void ConfigureSharedDependencies()
+    {
+        ToolBag.Configure(allGameUseDataSet);
+        FxSwitch.Configure(gameOperation);
     }
 
     private void RuleModifierInit()

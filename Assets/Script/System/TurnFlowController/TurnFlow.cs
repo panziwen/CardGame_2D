@@ -380,7 +380,6 @@ public class TurnFlow : BaseSystem
             return _gameOperation;
         }
 
-        _gameOperation = GameOperation.I;
         return _gameOperation;
     }
 

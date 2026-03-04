@@ -643,6 +643,7 @@ public class TableSystem : BaseSystem
             var card = PoolManager.Spawn(_allGameUseDataSet.Card);
             if (card == null) continue;
 
+            card.InjectAllGameUseDataSet(_allGameUseDataSet);
             card.DealStartPos = _allGameUseDataSet != null && _gameOperation != null
                                     ? _gameOperation.DealStartPos
                                     : Vector3.zero;

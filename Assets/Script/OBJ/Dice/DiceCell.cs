@@ -26,6 +26,7 @@ public class DiceCell : OBJ, IPoolable
     private                  bool             _valueBgMissingLogged;
     private                  Tween            _valueColorTween;
     private                  Tween            _valuePunchTween;
+    private                  AllGameUseDataSet _allGameUseDataSet;
     public                   DiceAttribute    DiceAttribute { get; private set; }
 
     public void OnSpawnedFromPool()
@@ -38,12 +39,14 @@ public class DiceCell : OBJ, IPoolable
     }
 
     public void Init(DiceAttribute attribute, Action<DiceCell> onRollResolved = null,
-                     GameOperation gameOperation = null)
+                     GameOperation gameOperation = null, AllGameUseDataSet allGameUseDataSet = null)
     {
         StopRollTweens();
-        DiceAttribute   = attribute;
-        _onRollResolved = onRollResolved;
-        _rollTime       = Mathf.Max(0.35f, gameOperation != null ? gameOperation.DiceRollTime : 1f);
+        DiceAttribute       = attribute;
+        _onRollResolved     = onRollResolved;
+        if (allGameUseDataSet != null)
+            _allGameUseDataSet = allGameUseDataSet;
+        _rollTime           = Mathf.Max(0.35f, gameOperation != null ? gameOperation.DiceRollTime : 1f);
         EnsureValueBgReference();
         ApplyDiceTypeVisual();
         owner = DiceAttribute?.Owner == null
@@ -173,7 +176,7 @@ public class DiceCell : OBJ, IPoolable
         if (valueBg == null || DiceAttribute == null) return;
 
         var diceType = DiceAttribute.DiceType;
-        var sprite   = ToolBag.GetDiceTypeSprite(diceType);
+        var sprite   = ToolBag.GetDiceTypeSprite(_allGameUseDataSet, diceType);
         if (sprite == null) return;
 
         valueBg.sprite         = sprite;
@@ -231,10 +234,13 @@ public class DiceCell : OBJ, IPoolable
                                 Mathf.Max(0.08f, settleVfxRecycleDelay));
     }
 
-    private static AllGameUseDataSet ResolveFxDataSet()
+    private AllGameUseDataSet ResolveFxDataSet()
     {
+        if (_allGameUseDataSet != null)
+            return _allGameUseDataSet;
+
         if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
             return manager.allGameUseDataSet;
-        return AllGameUseDataSet.I;
+        return null;
     }
 }

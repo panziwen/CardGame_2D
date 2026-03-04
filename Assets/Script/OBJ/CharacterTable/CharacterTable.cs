@@ -452,7 +452,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     private void TryPlayHoverFx()
     {
         if (!FxSwitch.AllowVfx()) return;
-        var dataSet = _allGameUseDataSet != null ? _allGameUseDataSet : AllGameUseDataSet.I;
+        var dataSet = _allGameUseDataSet;
         if (dataSet == null) return;
         var prefab = dataSet.FxCharacterTableHover ?? dataSet.FxTurnPhaseChange ?? dataSet.FxCardFlipFlash;
         if (prefab == null) return;
@@ -464,7 +464,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     {
         if (_challengeInfo == null || !_challengeInfo.IsBossTable) return;
         if (!FxSwitch.AllowVfx()) return;
-        var dataSet = _allGameUseDataSet != null ? _allGameUseDataSet : AllGameUseDataSet.I;
+        var dataSet = _allGameUseDataSet;
         if (dataSet == null) return;
         var prefab = dataSet.FxCharacterTableBossAmbient ?? dataSet.FxStreetStamp ?? dataSet.FxTurnPhaseChange;
         if (prefab == null) return;

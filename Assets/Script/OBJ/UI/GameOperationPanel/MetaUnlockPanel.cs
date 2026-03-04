@@ -65,7 +65,12 @@ public class MetaUnlockPanel : BaseUI
 
     private GameOperation ResolveGameOperation()
     {
-        return _owner != null ? _owner.ResolveGameOperationForMetaPanel() : GameOperation.I;
+        if (_owner != null)
+            return _owner.ResolveGameOperationForMetaPanel();
+
+        if (GameManager.TryGetExisting(out var manager) && manager != null && manager.gameOperation != null)
+            return manager.gameOperation;
+        return null;
     }
 
     private void OnBackFromMetaClicked()
