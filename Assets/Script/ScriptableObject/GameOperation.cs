@@ -111,6 +111,9 @@ public class GameOperation : CusScriptableObject
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")] [MinValue(0f)]
     public float AutoContinueDelay = 0.15f;
 
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")] [MinValue(1f)]
+    public float BatchTimeScale = 8f;
+
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
     public bool EnableRoundMetricsLog = true;
 
@@ -330,7 +333,8 @@ public class GameOperation : CusScriptableObject
         EnableAutoPlayForPlayer      = true;
         AutoContinueNextRound        = true;
         AutoContinueMaxRounds        = Mathf.Max(1, rounds);
-        AutoContinueDelay            = 0.05f;
+        AutoContinueDelay            = 0f;
+        BatchTimeScale               = Mathf.Max(1f, BatchTimeScale);
         EnableRoundMetricsLog        = true;
         EnableMetricsCsvExport       = true;
         EnableTurnTimeoutAutoAction  = true;

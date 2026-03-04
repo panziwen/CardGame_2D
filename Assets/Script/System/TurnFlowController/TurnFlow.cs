@@ -28,6 +28,18 @@ public class TurnFlow : BaseSystem
 
         if (_active == null || !_active._turnTimeoutUiActive)
             return false;
+        if (!DataStream.TryGetExisting(out var ds) || ds == null)
+            return false;
+        var actor = ds.CurrentTurnActor;
+        var phase = ds.CurrentTurnPhase;
+        if (actor == null || !actor.IsPlayer)
+            return false;
+        if (phase is not (TurnPhaseExternal.Betting or TurnPhaseExternal.Dice))
+            return false;
+        if (phase == TurnPhaseExternal.Betting && actor.HasActed)
+            return false;
+        if (phase == TurnPhaseExternal.Dice && actor.HasUsedDice)
+            return false;
 
         remainingSeconds = Mathf.Max(0f, _active._turnTimeoutRemainingSeconds);
         totalSeconds     = Mathf.Max(0f, _active._turnTimeoutTotalSeconds);
@@ -261,6 +273,8 @@ public class TurnFlow : BaseSystem
         {
             if (!IsTurnTimeoutStillValid(actor, phase, stamp))
                 yield break;
+            if (TryFastForwardLockedTurn(actor, phase, stamp))
+                yield break;
 
             if (ShouldPauseTurnTimeout(op))
             {
@@ -306,6 +320,57 @@ public class TurnFlow : BaseSystem
             TurnPhaseExternal.Dice    => !actor.HasUsedDice,
             _                         => false
         };
+    }
+
+    private bool TryFastForwardLockedTurn(CharacterAttribute actor, TurnPhaseExternal phase, int stamp)
+    {
+        if (actor == null) return false;
+        if (stamp != _turnTimeoutStamp) return false;
+        if (DataStream.I == null) return false;
+        if (!DataStream.I.IsCurrentTurnActor(actor)) return false;
+        if (DataStream.I.CurrentTurnPhase != phase) return false;
+        if (!IsTurnLockedForPlayerInput(actor, phase))
+            return false;
+
+        _turnTimeoutRemainingSeconds = 0f;
+        _turnTimeoutPaused           = false;
+        _turnTimeoutCoroutine        = null;
+
+        if (phase == TurnPhaseExternal.Betting)
+            actor.HasActed = true;
+        else if (phase == TurnPhaseExternal.Dice)
+            actor.HasUsedDice = true;
+
+        Debug.LogWarning(
+                         $"[TurnFlow] Fast-forward locked turn. actor={actor.CharacterName}, phase={phase}, action={actor.ActionType}");
+        GlobalEventCenter.TurnActionCompleted.Invoke(actor);
+        return true;
+    }
+
+    private static bool IsTurnLockedForPlayerInput(CharacterAttribute actor, TurnPhaseExternal phase)
+    {
+        if (actor == null) return true;
+        switch (phase)
+        {
+            case TurnPhaseExternal.Betting:
+                return actor.ActionType is ActionType.Fold or ActionType.AllIn ||
+                       (actor.Enemy != null && actor.Enemy.ActionType == ActionType.Fold);
+            case TurnPhaseExternal.Dice:
+                if (actor.ActionType is ActionType.Fold or ActionType.AllIn)
+                    return true;
+
+                var dicePack = actor.dicePackger;
+                if (dicePack == null || dicePack.Count == 0)
+                    return true;
+
+                for (var i = 0; i < dicePack.Count; i++)
+                    if (dicePack[i] != null)
+                        return false;
+
+                return true;
+            default:
+                return true;
+        }
     }
 
     private static bool ShouldPauseTurnTimeout(GameOperation op)

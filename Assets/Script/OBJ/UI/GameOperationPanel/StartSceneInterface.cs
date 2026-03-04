@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
@@ -24,6 +25,9 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TitleBtn      btnDebugMetaStats;
     [SerializeField]                  private bool          debugEntryVisible = true;
     private                                   bool          _canContinue;
+    private                                   Coroutine     _batchRegressionAutoStartRoutine;
+    private                                   bool          _batchRegressionAutoStartQueued;
+    private                                   bool          _batchRegressionSceneLoadIssued;
     private                                   bool          _debugButtonsBound;
     private                                   bool          _lastSettingsPanelOpen;
     private                                   bool          _loggedMissingDebugBindings;
@@ -76,6 +80,7 @@ public class StartSceneInterface : BaseUI
         BindButton(btnSettings,   OnSettingsClicked);
         BindButton(btnMetaUnlock, OnMetaUnlockClicked);
         BindButton(btnQuit,       OnQuitClicked);
+        TryStartBatchRegressionAutoFlow();
     }
 
     private void CheckContinueGame()
@@ -130,6 +135,79 @@ public class StartSceneInterface : BaseUI
         if (GameManager.TryGetExisting(out var gameManager) && gameManager != null && gameManager.gameOperation != null)
             return gameManager.gameOperation;
         return null;
+    }
+
+    private bool IsBatchRegressionAutoFlowEnabled(GameOperation op)
+    {
+        if (!Application.isBatchMode) return false;
+        return op != null && op.EnableAutoPlayForPlayer && op.AutoContinueNextRound;
+    }
+
+    private void TryStartBatchRegressionAutoFlow()
+    {
+        var op = ResolveGameOperation();
+        if (!IsBatchRegressionAutoFlowEnabled(op)) return;
+        ApplyBatchRuntimeSpeed(op);
+        if (_batchRegressionAutoStartQueued) return;
+        _batchRegressionAutoStartQueued = true;
+        if (_batchRegressionAutoStartRoutine != null)
+            StopCoroutine(_batchRegressionAutoStartRoutine);
+        _batchRegressionAutoStartRoutine = StartCoroutine(BatchRegressionAutoStartRoutine());
+    }
+
+    private IEnumerator BatchRegressionAutoStartRoutine()
+    {
+        yield return null;
+        _batchRegressionAutoStartRoutine = null;
+
+        if (!this || !isActiveAndEnabled) yield break;
+        if (!IsBatchRegressionAutoFlowEnabled(ResolveGameOperation())) yield break;
+        if (_batchRegressionSceneLoadIssued) yield break;
+        if (_flow == null || DataStream.I == null)
+        {
+            Debug.LogError("[StartUI-Batch] Missing SceneFlow/DataStream, cannot auto-start regression run.");
+            yield break;
+        }
+
+        if (DataStream.I.PlayerAtt == null)
+        {
+            var selectedPlayer = DBTool.AllUnlockedPlayerData?.Find(d => d != null && d.IsPlayer());
+            selectedPlayer ??= DBTool.AllCharacterData?.Find(d => d != null && d.IsPlayer());
+            if (selectedPlayer == null)
+            {
+                Debug.LogError("[StartUI-Batch] No unlocked player character found for regression auto-start.");
+                yield break;
+            }
+
+            DataStream.I.EndResumeFromSave();
+            DataStream.I.DestroyAllCharacterRuntimeObjects();
+            DataStream.I.WorldProgress = new SaveSystemClass.WorldProgressSaveData();
+            CharacterUtility.CreateCharacter(selectedPlayer, true);
+        }
+
+        if (DataStream.I.PlayerAtt == null)
+        {
+            Debug.LogError("[StartUI-Batch] Player runtime creation failed for regression auto-start.");
+            yield break;
+        }
+
+        _batchRegressionSceneLoadIssued = true;
+        Debug.Log("[StartUI-Batch] Auto-enter world for regression run.");
+        _flow.LoadScene(AppScene.World);
+    }
+
+    private static void ApplyBatchRuntimeSpeed(GameOperation op)
+    {
+        if (!Application.isBatchMode || op == null) return;
+
+        var scale = Mathf.Clamp(op.BatchTimeScale, 1f, 32f);
+        if (scale <= 1.01f) return;
+        if (Time.timeScale >= scale - 0.01f) return;
+
+        Time.timeScale = scale;
+        Time.fixedDeltaTime = 0.02f / scale;
+        Debug.Log(
+                  $"[StartUI-Batch] Apply timeScale={Time.timeScale:F1}, fixedDeltaTime={Time.fixedDeltaTime:F4}");
     }
 
     private void RefreshDebugEntryUi()
@@ -509,7 +587,7 @@ public class StartSceneInterface : BaseUI
     private static bool CanContinueGame()
     {
         if (SaveSystemSever.I == null) return false;
-        return SaveSystemSever.I.HasContinueEntryFlag();
+        return SaveSystemSever.I.HasContinueEntryFlag() && SaveSystemSever.I.HasValidContinueSave();
     }
 
     private bool TryRestoreCharactersFromSave()
@@ -529,6 +607,13 @@ public class StartSceneInterface : BaseUI
     {
         base.OnSceneExit();
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
+        if (_batchRegressionAutoStartRoutine != null)
+        {
+            StopCoroutine(_batchRegressionAutoStartRoutine);
+            _batchRegressionAutoStartRoutine = null;
+        }
+        _batchRegressionAutoStartQueued = false;
+        _batchRegressionSceneLoadIssued = false;
         // 解绑事件
         UnbindButton(btnContinue,   OnContinueClicked);
         UnbindButton(btnNewGame,    OnNewGameClicked);
@@ -540,3 +625,4 @@ public class StartSceneInterface : BaseUI
 
     #endregion
 }
+

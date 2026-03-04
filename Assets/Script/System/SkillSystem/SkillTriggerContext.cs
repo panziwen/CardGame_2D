@@ -27,6 +27,7 @@ public class SkillTriggerContext
     public LinkageTagType  ConsumedLinkageTag { get; set; } = LinkageTagType.None;
     public int             MomentumDelta      { get; set; }
     public string          LinkageNote        { get; set; } = string.Empty;
+    public int             EffectDispatchCount { get; set; }
 
     private CharacterAttribute ResolveLinkageOwner(Character preferred = null)
     {
@@ -122,7 +123,8 @@ public class SkillTriggerContext
             ProducedLinkageTag = ProducedLinkageTag,
             ConsumedLinkageTag = ConsumedLinkageTag,
             MomentumDelta      = MomentumDelta,
-            LinkageNote        = LinkageNote
+            LinkageNote        = LinkageNote,
+            EffectDispatchCount = EffectDispatchCount
         };
     }
 }
@@ -156,7 +158,19 @@ public static class SkillFlow
             context.GameState = DataStream.I.CurrentState;
 
         eventCenter.OnSkillTrigger.Invoke(context);
+        if (context.EffectDispatchCount == 0 && HasLinkagePayload(context))
+            eventCenter.OnSkillEffect.Invoke(context);
         return context;
+    }
+
+    private static bool HasLinkagePayload(SkillTriggerContext context)
+    {
+        if (context == null) return false;
+        return context.LinkageTriggered                          ||
+               context.ProducedLinkageTag != LinkageTagType.None ||
+               context.ConsumedLinkageTag != LinkageTagType.None ||
+               context.MomentumDelta      != 0                   ||
+               !string.IsNullOrWhiteSpace(context.LinkageNote);
     }
 
     public static void EmitCardPlayStart(CardType  cardType, Character sourceCharacter, CardCell sourceCard = null,

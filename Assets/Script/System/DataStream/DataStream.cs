@@ -249,6 +249,8 @@ public class DataStream : CustomSingleton<DataStream>
         WorldProgress.CurrentRewardMult      = Mathf.Max(1f, info.RewardMultiplier);
         WorldProgress.CurrentIsBoss          = info.IsBossTable;
         WorldProgress.CurrentAiLevel         = info.AiLevel;
+        WorldProgress.CurrentIsDestiny       = info.IsDestinyTable && !string.IsNullOrWhiteSpace(info.DestinyTag);
+        WorldProgress.CurrentDestinyTag      = WorldProgress.CurrentIsDestiny ? info.DestinyTag.Trim() : string.Empty;
         WorldProgress.LastBankruptResolution = string.Empty;
         RecordTableSelection(WorldProgress.CurrentStake, WorldProgress.CurrentPower, WorldProgress.CurrentIsBoss);
         MarkSaveDirty();
@@ -328,6 +330,7 @@ public class DataStream : CustomSingleton<DataStream>
                 {
                     WorldProgress.ChapterTerminalReached = true;
                     WorldProgress.ChapterTerminalAt      = Mathf.Max(1, WorldProgress.Chapter);
+                    WorldProgress.ChapterTerminalPendingPopup = true;
                     chapterTerminalReachedThisBattle     = true;
                 }
                 else
@@ -363,6 +366,8 @@ public class DataStream : CustomSingleton<DataStream>
         WorldProgress.LastBattlePlayerWin = playerWin;
         WorldProgress.LastBattleDraw      = draw;
         WorldProgress.LastBattleWasBoss   = WorldProgress.CurrentIsBoss;
+        WorldProgress.LastBattleWasDestiny = WorldProgress.CurrentIsDestiny;
+        WorldProgress.LastBattleDestinyTag = WorldProgress.CurrentDestinyTag;
         WorldProgress.LastBattleStake     = WorldProgress.CurrentStake;
         WorldProgress.LastBattlePower     = WorldProgress.CurrentPower;
         WorldProgress.LastChapterFrom     = chapterBefore;

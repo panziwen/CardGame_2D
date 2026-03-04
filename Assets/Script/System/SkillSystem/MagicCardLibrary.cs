@@ -70,7 +70,10 @@ public partial class SkillLibrary
             }
 
             if (LinkageContext != null)
+            {
+                LinkageContext.LinkageTriggered = true;
                 LinkageContext.MomentumDelta -= cost;
+            }
             return true;
         }
 
@@ -82,7 +85,10 @@ public partial class SkillLibrary
                 return false;
 
             if (LinkageContext != null)
+            {
+                LinkageContext.LinkageTriggered = true;
                 LinkageContext.MomentumDelta += amount;
+            }
             return true;
         }
 
@@ -94,6 +100,7 @@ public partial class SkillLibrary
 
             if (LinkageContext != null)
             {
+                LinkageContext.LinkageTriggered = true;
                 if (LinkageContext.ProducedLinkageTag == LinkageTagType.None)
                     LinkageContext.ProducedLinkageTag = tag;
                 else if (LinkageContext.ProducedLinkageTag != tag)

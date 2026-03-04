@@ -168,9 +168,30 @@ public class BettingSystem : BaseSystem
         return true;
     }
 
-    private void CompleteBettingAction(Character character)
+    private static bool HasLinkagePayload(SkillTriggerContext context)
+    {
+        if (context == null) return false;
+        return context.LinkageTriggered                          ||
+               context.ProducedLinkageTag != LinkageTagType.None ||
+               context.ConsumedLinkageTag != LinkageTagType.None ||
+               context.MomentumDelta      != 0                   ||
+               !string.IsNullOrWhiteSpace(context.LinkageNote);
+    }
+
+    private static void DispatchBettingLinkageEffect(SkillTriggerContext context)
+    {
+        if (!HasLinkagePayload(context)) return;
+        var ec = DataStream.I?.EventCenter;
+        if (ec == null) return;
+
+        context.EffectDispatchCount++;
+        ec.OnSkillEffect.Invoke(context);
+    }
+
+    private void CompleteBettingAction(Character character, SkillTriggerContext context = null)
     {
         if (character?.Attribute == null) return;
+        DispatchBettingLinkageEffect(context);
         character.WantToBet = 0;
         EmitBettingSkillTiming(character, TriggerTiming.OnBettingAction,    character.ActionType);
         EmitBettingSkillTiming(character, TriggerTiming.AfterBettingAction, character.ActionType);
@@ -225,7 +246,7 @@ public class BettingSystem : BaseSystem
         if (character.Attribute.LinkageArchetype == LinkageArchetypeType.Control)
             ctx?.AddLinkageTag(LinkageTagType.Insight);
         LogAction(character, ActionType.Check, $"toCall={toCall}");
-        CompleteBettingAction(character);
+        CompleteBettingAction(character, ctx);
     }
 
     private void Fold(Character character)
@@ -288,7 +309,7 @@ public class BettingSystem : BaseSystem
         }
 
         LogAction(character, character.ActionType, $"finalBet={character.CurrentBet}");
-        CompleteBettingAction(character);
+        CompleteBettingAction(character, ctx);
     }
 
     private void Raise(Character character)
@@ -338,10 +359,11 @@ public class BettingSystem : BaseSystem
 
         var raiseAmount = Mathf.Clamp(Math.Max(desiredRaise, minRaise), minRaise, maxRaiseByStack);
         var totalToBet  = toCall + raiseAmount;
+        SkillTriggerContext ctx = null;
 
         if (totalToBet > 0)
         {
-            var ctx       = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
+            ctx           = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
             var actualBet = Math.Min(totalToBet, character.Chips);
             LogAction(character, ActionType.Raise,
                       $"attempt totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
@@ -401,7 +423,7 @@ public class BettingSystem : BaseSystem
         }
 
         LogAction(character, character.ActionType, $"finalBet={character.CurrentBet}");
-        CompleteBettingAction(character);
+        CompleteBettingAction(character, ctx);
     }
 
     private void AllIn(Character character)
@@ -426,7 +448,7 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.AllIn);
+        var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.AllIn);
         // All-in 表示把当前所有筹码都投入赌注
         var allinAmount = character.Chips;
         if (allinAmount <= 0)
@@ -434,7 +456,7 @@ public class BettingSystem : BaseSystem
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
             LogReject(character, ActionType.AllIn, BettingRejectReason.NoAllInChips);
-            CompleteBettingAction(character);
+            CompleteBettingAction(character, ctx);
             return;
         }
 
@@ -457,6 +479,16 @@ public class BettingSystem : BaseSystem
 
                 // 加注后对手需要再次行动
                 character.Enemy.HasActed = false;
+
+                ctx?.TryGainMomentum(1, "AllInPressure", ignoreRoundCap: true);
+                ctx?.AddLinkageTag(LinkageTagType.Pressure);
+                if (character.Attribute.LinkageArchetype == LinkageArchetypeType.Control)
+                    ctx?.AddLinkageTag(LinkageTagType.Insight);
+            }
+            else
+            {
+                ctx?.TryGainMomentum(1, "AllInCall");
+                ctx?.AddLinkageTag(LinkageTagType.Guard);
             }
 
             character.HasActed   = true;
@@ -464,7 +496,7 @@ public class BettingSystem : BaseSystem
             GlobalEventCenter.AllIn.Invoke();
             character.Event.AllIn.Invoke();
             LogAction(character, ActionType.AllIn, $"contributed={contributed}, finalBet={character.CurrentBet}");
-            CompleteBettingAction(character);
+            CompleteBettingAction(character, ctx);
         }
     }
 

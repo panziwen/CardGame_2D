@@ -13,6 +13,7 @@ public class GameFlow : BaseSystem
     // 记录触发 SomeOneAllIn 时的原始阶段，用于决定接下来应该发哪些公共牌
     private GameState     _allInOriginState = GameState.NotStarted;
     private Coroutine     _endRoundFailSafeCoroutine;
+    private bool          _endRoundFailSafeAllowAutoAdvance;
     private GameOperation _gameOperation;
     private bool          _hasRoundStartSnapshot;
     private int           _phaseCompletedStamp = -1;
@@ -358,19 +359,23 @@ public class GameFlow : BaseSystem
             // 获取当前Act与是否是Boss
             var act    = 1;
             var isBoss = false;
+            var destinyTag = string.Empty;
             if (DataStream.I.WorldProgress != null)
             {
                 act    = DataStream.I.WorldProgress.Chapter;
                 isBoss = DataStream.I.WorldProgress.CurrentIsBoss;
+                if (DataStream.I.WorldProgress.CurrentIsDestiny)
+                    destinyTag = DataStream.I.WorldProgress.CurrentDestinyTag;
             }
 
-            RuleModifierManager.I.GenerateRules(act, isBoss);
+            RuleModifierManager.I.GenerateRules(act, isBoss, destinyTag);
         }
 
         if (!EnsureRoundParticipantsReady())
             return;
 
         ResetRoundLinkageState();
+        ApplyDestinyOpeningState();
         CaptureRoundStartSnapshot();
         EmitRoundSkillTiming(TriggerTiming.OnRoundStart);
         GlobalEventCenter.ChoseDealer.Invoke();
@@ -500,8 +505,11 @@ public class GameFlow : BaseSystem
             GlobalEventCenter.DS_BackToWorld.Invoke();
             var progress = DataStream.I?.WorldProgress;
             var chapterTerminalReached = progress != null && progress.ChapterTerminalReached;
+            var chapterTerminalPopupPending = progress != null && progress.ChapterTerminalPendingPopup;
             var jumpToStartOnTerminal = _gameOperation == null || _gameOperation.ReturnToStartOnChapterTerminal;
-            var targetScene = chapterTerminalReached && jumpToStartOnTerminal ? AppScene.Start : AppScene.World;
+            var targetScene = chapterTerminalReached && jumpToStartOnTerminal && !chapterTerminalPopupPending
+                                  ? AppScene.Start
+                                  : AppScene.World;
             SaveSystemSever.I?.Save(true);
             GlobalUIManager.SceneFlow.LoadScene(targetScene);
             return;
@@ -509,12 +517,12 @@ public class GameFlow : BaseSystem
 
         GlobalEventCenter.DS_CurGameSaveDataReset.Invoke(); // 先重置基础存档数据
 
-        // Fail-safe: ensure player always has a visible way to continue when staying in battle scene.
+        // Fail-safe: keep manual flow deterministic; only auto-advance when auto-continue mode is enabled.
         var autoContinue = _gameOperation != null && _gameOperation.AutoContinueNextRound;
         if (!autoContinue)
             GlobalUIManager.I?.continuePanel?.Show();
 
-        StartEndRoundFailSafe();
+        StartEndRoundFailSafe(autoContinue);
     }
 
     private static void HandleBattleFinishedAndProgress()
@@ -617,6 +625,65 @@ public class GameFlow : BaseSystem
         Debug.Log($"[Linkage] AntiSnowball guard -> {lagger.CharacterName} (gap={gapRatio:P0})");
     }
 
+    private static void ApplyDestinyOpeningState()
+    {
+        var wp = DataStream.I?.WorldProgress;
+        if (wp == null || !wp.CurrentIsDestiny) return;
+
+        var destinyTag = NormalizeDestinyTag(wp.CurrentDestinyTag);
+        if (string.IsNullOrWhiteSpace(destinyTag)) return;
+
+        var openingTag = ResolveDestinyOpeningTag(destinyTag);
+        if (openingTag == LinkageTagType.None) return;
+
+        var player = DataStream.I?.PlayerAtt;
+        var npc    = DataStream.I?.NpcAtt;
+        var playerApplied = player != null && player.TryAddLinkageTag(openingTag);
+        var npcApplied    = npc    != null && npc.TryAddLinkageTag(openingTag);
+        if (!playerApplied && !npcApplied) return;
+
+        Debug.Log(
+                  $"[Destiny] Opening state applied. destiny={destinyTag}, linkage={openingTag}, player={playerApplied}, npc={npcApplied}");
+    }
+
+    private static string NormalizeDestinyTag(string raw)
+    {
+        return string.IsNullOrWhiteSpace(raw) ? string.Empty : raw.Trim();
+    }
+
+    private static LinkageTagType ResolveDestinyOpeningTag(string destinyTag)
+    {
+        if (string.IsNullOrWhiteSpace(destinyTag))
+            return LinkageTagType.None;
+
+        if (ContainsAnyDestinyKeyword(destinyTag, "疯子", "mad"))
+            return LinkageTagType.Chaos;
+        if (ContainsAnyDestinyKeyword(destinyTag, "老千", "cheat"))
+            return LinkageTagType.Insight;
+        if (ContainsAnyDestinyKeyword(destinyTag, "借债", "debt"))
+            return LinkageTagType.Guard;
+        if (ContainsAnyDestinyKeyword(destinyTag, "宿命", "fate"))
+            return LinkageTagType.Pressure;
+
+        return LinkageTagType.None;
+    }
+
+    private static bool ContainsAnyDestinyKeyword(string source, params string[] keywords)
+    {
+        if (string.IsNullOrWhiteSpace(source) || keywords == null || keywords.Length == 0)
+            return false;
+
+        for (var i = 0; i < keywords.Length; i++)
+        {
+            var key = keywords[i];
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            if (source.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+
+        return false;
+    }
+
     private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)
     {
         if (characterAttribute?.Self == null) return;
@@ -624,9 +691,10 @@ public class GameFlow : BaseSystem
                                   characterAttribute.Self.Enemy);
     }
 
-    private void StartEndRoundFailSafe()
+    private void StartEndRoundFailSafe(bool allowAutoAdvance)
     {
         StopEndRoundFailSafe();
+        _endRoundFailSafeAllowAutoAdvance = allowAutoAdvance;
         if (CoroutineHost.I == null) return;
         _endRoundFailSafeCoroutine = CoroutineHost.I.Run(EndRoundFailSafeRoutine());
     }
@@ -637,6 +705,7 @@ public class GameFlow : BaseSystem
         if (CoroutineHost.I != null)
             CoroutineHost.I.StopRunning(_endRoundFailSafeCoroutine);
         _endRoundFailSafeCoroutine = null;
+        _endRoundFailSafeAllowAutoAdvance = false;
     }
 
     private IEnumerator EndRoundFailSafeRoutine()
@@ -656,7 +725,13 @@ public class GameFlow : BaseSystem
             if (panel.IsOpen) yield break;
         }
 
-        Debug.LogWarning("[GameFlow] EndRound stalled without continue panel, auto-advance round.");
+        if (!_endRoundFailSafeAllowAutoAdvance)
+        {
+            Debug.LogError("[GameFlow] ContinuePanel missing or failed to open in manual flow. Auto-advance disabled.");
+            yield break;
+        }
+
+        Debug.LogWarning("[GameFlow] EndRound stalled without continue panel, auto-advance round (auto-continue mode).");
         GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
         GlobalEventCenter.TableReTurn.Invoke();
         GlobalEventCenter.StartGameCardSystemInit.Invoke();
@@ -765,6 +840,7 @@ public class BattleAnalyticsSystem : BaseSystem
     private       int                   _sumRoundMainPot;
     private       int                   _sumRoundSkillTriggers;
     private       int                   _sumRoundTurnActions;
+    private       bool                  _roundMetricsInitialized;
     public static BattleAnalyticsSystem I { get; private set; }
 
     public void Init(GameOperation gameOperation)
@@ -841,6 +917,12 @@ public class BattleAnalyticsSystem : BaseSystem
     {
         if (context == null) return;
 
+        var isPlayerRoundStart = context.Timing == TriggerTiming.OnRoundStart &&
+                                 context.SourceCharacter != null              &&
+                                 context.SourceCharacter.IsPlayer;
+        if (isPlayerRoundStart && !_roundMetricsInitialized)
+            BeginRoundMetrics();
+
         if (_triggerCount.TryGetValue(context.Timing, out var count))
             _triggerCount[context.Timing] = count + 1;
         else
@@ -849,29 +931,27 @@ public class BattleAnalyticsSystem : BaseSystem
         _currentRoundSkillTriggers++;
         IncrementCounter(_currentRoundTriggerCount, context.Timing);
 
-        if (context.Timing == TriggerTiming.OnRoundStart && context.SourceCharacter != null &&
-            context.SourceCharacter.IsPlayer)
-        {
-            _sessionRoundCount++;
-            _roundStartPlayerChips                 = DataStream.I?.PlayerAtt?.Chips ?? 0;
-            _roundStartNpcChips                    = DataStream.I?.NpcAtt?.Chips    ?? 0;
-            _currentRoundTurnActions               = 0;
-            _currentRoundSkillTriggers             = 1;
-            _currentRoundLinkageCount              = 0;
-            _currentRoundPlayerDelta               = 0;
-            _currentRoundNpcDelta                  = 0;
-            _currentRoundBigJokerCount             = 0;
-            _currentRoundStreetResetViolationCount = 0;
-            _currentRoundBigJokerOverLimitMarked   = false;
-            _currentRoundTriggerCount.Clear();
-            _currentRoundActionCount.Clear();
-            _currentRoundLinkageSourceCount.Clear();
-            _currentRoundLinkageNoteBySource.Clear();
-            _currentRoundFailureReasonCount.Clear();
-            IncrementCounter(_currentRoundTriggerCount, TriggerTiming.OnRoundStart);
-        }
-
         TrackBigJokerUsage(context);
+    }
+
+    private void BeginRoundMetrics()
+    {
+        _roundMetricsInitialized               = true;
+        _roundStartPlayerChips                 = DataStream.I?.PlayerAtt?.Chips ?? 0;
+        _roundStartNpcChips                    = DataStream.I?.NpcAtt?.Chips    ?? 0;
+        _currentRoundTurnActions               = 0;
+        _currentRoundSkillTriggers             = 0;
+        _currentRoundLinkageCount              = 0;
+        _currentRoundPlayerDelta               = 0;
+        _currentRoundNpcDelta                  = 0;
+        _currentRoundBigJokerCount             = 0;
+        _currentRoundStreetResetViolationCount = 0;
+        _currentRoundBigJokerOverLimitMarked   = false;
+        _currentRoundTriggerCount.Clear();
+        _currentRoundActionCount.Clear();
+        _currentRoundLinkageSourceCount.Clear();
+        _currentRoundLinkageNoteBySource.Clear();
+        _currentRoundFailureReasonCount.Clear();
     }
 
     private void OnSkillEffect(SkillTriggerContext context)
@@ -880,15 +960,15 @@ public class BattleAnalyticsSystem : BaseSystem
 
         var linkageObserved = context.LinkageTriggered                          ||
                               context.ProducedLinkageTag != LinkageTagType.None ||
-                              context.ConsumedLinkageTag != LinkageTagType.None;
+                              context.ConsumedLinkageTag != LinkageTagType.None ||
+                              context.MomentumDelta      != 0;
         if (!linkageObserved)
         {
             TrackLinkageFailureReason(context);
             return;
         }
 
-        if (context.LinkageTriggered)
-            _currentRoundLinkageCount++;
+        _currentRoundLinkageCount++;
 
         var source = BuildLinkageSourceKey(context);
         if (string.IsNullOrWhiteSpace(source)) return;
@@ -1162,6 +1242,10 @@ public class BattleAnalyticsSystem : BaseSystem
 
     private void OnGameFlowEndRound()
     {
+        if (!_roundMetricsInitialized)
+            BeginRoundMetrics();
+
+        _sessionRoundCount++;
         ResolveRoundWinner();
         TrackLongRoundRisk();
         CacheRoundKeyLinkages();
@@ -1176,6 +1260,7 @@ public class BattleAnalyticsSystem : BaseSystem
             Debug.Log(BuildRoundSummary());
 
         TryAutoContinue();
+        _roundMetricsInitialized = false;
     }
 
     private void CacheRoundKeyLinkages()

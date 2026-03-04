@@ -243,6 +243,10 @@ public class SaveSystemClass
             WorldProgress.LastChapterTo             = Mathf.Max(1,   WorldProgress.LastChapterTo);
             WorldProgress.LastRoundIndex            = Mathf.Max(0,   WorldProgress.LastRoundIndex);
             WorldProgress.ChapterTerminalAt         = Mathf.Max(0,   WorldProgress.ChapterTerminalAt);
+            WorldProgress.CurrentNpcCID             ??= string.Empty;
+            WorldProgress.CurrentNpcName            ??= string.Empty;
+            WorldProgress.CurrentDestinyTag         ??= string.Empty;
+            WorldProgress.LastBattleDestinyTag      ??= string.Empty;
             if (WorldProgress.ChapterTerminalReached && WorldProgress.ChapterTerminalAt <= 0)
                 WorldProgress.ChapterTerminalAt = Mathf.Max(1, WorldProgress.Chapter);
             MetaProgress.EnsureValid();
@@ -662,12 +666,16 @@ public class SaveSystemClass
         public float   CurrentRewardMult = 1f;           // Reward multiplier of selected table.
         public bool    CurrentIsBoss;                    // Whether selected table is boss table.
         public AILevel CurrentAiLevel = AILevel.Junior;  // AI level used by selected table.
+        public bool    CurrentIsDestiny;                 // Whether selected table is destiny table.
+        public string  CurrentDestinyTag = string.Empty; // Destiny table tag text.
 
         // Last battle / last settlement result.
         public int  LastBossPointDelta;       // Boss points gained/lost in last settled battle.
         public bool LastBattlePlayerWin;      // True if player won last settled battle.
         public bool LastBattleDraw;           // True if last settled battle was a draw.
         public bool LastBattleWasBoss;        // True if last settled battle was boss table.
+        public bool LastBattleWasDestiny;     // True if last settled battle was destiny table.
+        public string LastBattleDestinyTag = string.Empty; // Destiny tag used in last settled battle.
         public int  LastBattleStake;          // Stake of last settled battle.
         public int  LastBattlePower;          // Power tier of last settled battle.
         public int  LastRoundPlayerChipDelta; // Player chips delta in last round.
@@ -680,6 +688,7 @@ public class SaveSystemClass
         public int  LastChapterTo   = 1;    // New chapter index in last chapter-up event.
         public bool ChapterTerminalReached; // True when final chapter terminal state is reached.
         public int  ChapterTerminalAt;      // Chapter index where terminal state was reached.
+        public bool ChapterTerminalPendingPopup; // Show terminal clear popup once on world HUD.
 
         // Boss table can be challenged only when threshold reached and no pause penalty is active.
         public bool IsBossUnlocked => !ChapterTerminalReached                                    &&
@@ -696,6 +705,8 @@ public class SaveSystemClass
             CurrentRewardMult  = 1f;
             CurrentIsBoss      = false;
             CurrentAiLevel     = AILevel.Junior;
+            CurrentIsDestiny   = false;
+            CurrentDestinyTag  = string.Empty;
             MarkDirty();
         }
     }

@@ -522,7 +522,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var hasObsessionGain = meta != null && meta.LastBattleObsessionGain > 0;
         var hasTrophyGain    = meta != null && !string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary);
         var hasChapterReward = wp.LastChapterTo > wp.LastChapterFrom;
-        if (!hasObsessionGain && !hasTrophyGain && !hasChapterReward)
+        var hasTerminalClear = wp.ChapterTerminalPendingPopup;
+        if (!hasObsessionGain && !hasTrophyGain && !hasChapterReward && !hasTerminalClear)
         {
             StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
             if (chapterRewardPopupRoot != null) chapterRewardPopupRoot.SetActive(false);
@@ -533,7 +534,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (chapterRewardPopupRoot == null || chapterRewardPopupText == null) return;
 
         chapterRewardPopupText.text =
-            BuildChapterRewardMessage(wp, meta, hasObsessionGain, hasTrophyGain, hasChapterReward);
+            BuildChapterRewardMessage(wp, meta, hasObsessionGain, hasTrophyGain, hasChapterReward, hasTerminalClear);
         chapterRewardPopupRoot.SetActive(true);
         PlayPopupReveal(chapterRewardPopupText, true);
         TryPlayPopupVfx(chapterRewardPopupText.transform, true);
@@ -547,13 +548,14 @@ public class GameSceneInterfaceNotInGame : BaseUI
             meta.LastBattleObsessionSummary = string.Empty;
             meta.LastBattleTrophySummary    = string.Empty;
         }
+        wp.ChapterTerminalPendingPopup = false;
 
         SaveSystemSever.I?.MarkDirty();
     }
 
     private static string BuildChapterRewardMessage(SaveSystemClass.WorldProgressSaveData wp,
                                                     SaveSystemClass.MetaProgressSaveData meta, bool hasObsessionGain,
-                                                    bool hasTrophyGain, bool hasChapterReward)
+                                                    bool hasTrophyGain, bool hasChapterReward, bool hasTerminalClear)
     {
         var lines = new List<string>(4);
         lines.Add("Meta Progress".Trans());
@@ -564,6 +566,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (hasChapterReward)
             lines.Add("Chapter".Trans() + " " +
                       $"{Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
+        if (hasTerminalClear)
+            lines.Add($"Campaign cleared at Chapter {Mathf.Max(1, wp.ChapterTerminalAt)}");
+        if (wp.LastBattleWasDestiny && !string.IsNullOrWhiteSpace(wp.LastBattleDestinyTag))
+            lines.Add($"Destiny resolved: {wp.LastBattleDestinyTag}");
         return string.Join("\n", lines);
     }
 

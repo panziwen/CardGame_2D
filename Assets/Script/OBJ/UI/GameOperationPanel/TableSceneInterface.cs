@@ -25,6 +25,8 @@ public class TableSceneInterface : BaseUI
     private const           int MaxPowerFiveCount = 1;
     private static readonly int[] StakeLadder = { 100, 300, 600, 1000, 1500, 2500, 4000, 5000, 8000 };
     private readonly        List<CharacterTableParent> _allCharacterTable = new();
+    private                 Coroutine                 _batchAutoChallengeRoutine;
+    private                 bool                      _batchAutoChallengeQueued;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -99,11 +101,18 @@ public class TableSceneInterface : BaseUI
                                                       $"{o.NpcData.f_CharacterName}:{o.StakeRequirement}/P{o.PowerLevel}{(o.IsBossTable ? "-BOSS" : string.Empty)}{(o.IsDestinyTable ? $"-{o.DestinyTag}" : string.Empty)}"));
         Debug.Log(
                   $"[Table] Refreshed tables={offers.Count}, chips={playerChips}, boss={progress.BossPoint}/{progress.BossPointThreshold}, bossPause={progress.BossUnlockPauseMatches}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, offers={offerText}");
+        TryStartBatchAutoChallenge();
     }
 
     public override void OnSceneExit()
     {
         base.OnSceneExit();
+        if (_batchAutoChallengeRoutine != null)
+        {
+            StopCoroutine(_batchAutoChallengeRoutine);
+            _batchAutoChallengeRoutine = null;
+        }
+        _batchAutoChallengeQueued = false;
         ClearAllTables();
     }
 
@@ -114,6 +123,69 @@ public class TableSceneInterface : BaseUI
                 Destroy(table.gameObject);
 
         _allCharacterTable.Clear();
+    }
+
+    private static bool IsBatchRegressionAutoFlowEnabled()
+    {
+        if (!Application.isBatchMode) return false;
+        var op = GameOperation.I;
+        return op != null && op.EnableAutoPlayForPlayer && op.AutoContinueNextRound;
+    }
+
+    private void TryStartBatchAutoChallenge()
+    {
+        if (!IsBatchRegressionAutoFlowEnabled()) return;
+        if (_batchAutoChallengeQueued) return;
+        if (_allCharacterTable.Count <= 0) return;
+
+        _batchAutoChallengeQueued = true;
+        if (_batchAutoChallengeRoutine != null)
+            StopCoroutine(_batchAutoChallengeRoutine);
+        _batchAutoChallengeRoutine = StartCoroutine(BatchAutoChallengeRoutine());
+    }
+
+    private System.Collections.IEnumerator BatchAutoChallengeRoutine()
+    {
+        yield return null;
+        _batchAutoChallengeRoutine = null;
+
+        if (!this || !isActiveAndEnabled)
+        {
+            _batchAutoChallengeQueued = false;
+            yield break;
+        }
+
+        var sceneFlow = GlobalUIManager?.SceneFlow;
+        if (sceneFlow == null || sceneFlow.CurrentScene != AppScene.World)
+        {
+            _batchAutoChallengeQueued = false;
+            yield break;
+        }
+
+        var chips     = DataStream.I?.PlayerAtt?.Chips         ?? 0;
+        var bossPoint = DataStream.I?.WorldProgress?.BossPoint ?? 0;
+        var candidate = _allCharacterTable
+                        .Where(t => t != null &&
+                                    t.cell != null &&
+                                    t.ChallengeInfo != null &&
+                                    t.ChallengeInfo.NpcData != null &&
+                                    t.ChallengeInfo.CanChallenge(chips, bossPoint))
+                        .OrderBy(t => t.ChallengeInfo.IsBossTable ? 1 : 0)
+                        .ThenBy(t => t.ChallengeInfo.StakeRequirement)
+                        .FirstOrDefault();
+
+        if (candidate == null)
+        {
+            Debug.LogError("[Table-Batch] No affordable table found for auto challenge.");
+            _batchAutoChallengeQueued = false;
+            yield break;
+        }
+
+        var info = candidate.ChallengeInfo;
+        Debug.Log(
+                  $"[Table-Batch] Auto challenge -> {info.NpcData.f_CharacterName}, stake={info.StakeRequirement}, power={info.PowerLevel}, boss={info.IsBossTable}, destiny={info.IsDestinyTable}");
+        candidate.cell.OnPointerClick(null);
+        _batchAutoChallengeQueued = false;
     }
 
     private void LayoutTableObjects()

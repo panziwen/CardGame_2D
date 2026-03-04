@@ -128,21 +128,33 @@ public static class OBJAnimationUtil
         var spinTarget                                = baseZ + spinMag * spinDir;
 
         var progress = 0f;
-        var posTween = DOTween.To(() => progress, t =>
-                              {
-                                  progress = t;
-                                  var oneMinusT = 1f - t;
-                                  var pos = oneMinusT * oneMinusT * from        +
-                                            2f        * oneMinusT * t * control +
-                                            t         * t         * target;
-                                  rt.anchoredPosition = pos;
+        Tween posTween = null;
+        posTween = DOTween.To(() => progress, t =>
+                         {
+                             if (rt == null || card == null || card.box == null)
+                             {
+                                 if (posTween != null && posTween.IsActive())
+                                     posTween.Kill(false);
+                                 return;
+                             }
 
-                                  var easedT = Mathf.SmoothStep(0f, 1f, t);
-                                  var z      = Mathf.Lerp(spinTarget, 0f, easedT);
-                                  rt.localRotation = Quaternion.Euler(0f, 0f, z);
-                                  rt.localScale    = Vector3.one * Mathf.Lerp(0.92f, 1f, easedT);
-                              }, 1f, moveDuration)
-                              .SetEase(Ease.OutCubic);
+                             progress = t;
+                             var oneMinusT = 1f - t;
+                             var pos = oneMinusT * oneMinusT * from        +
+                                       2f        * oneMinusT * t * control +
+                                       t         * t         * target;
+                             rt.anchoredPosition = pos;
+
+                             var easedT = Mathf.SmoothStep(0f, 1f, t);
+                             var z      = Mathf.Lerp(spinTarget, 0f, easedT);
+                             rt.localRotation = Quaternion.Euler(0f, 0f, z);
+                             rt.localScale    = Vector3.one * Mathf.Lerp(0.92f, 1f, easedT);
+                         }, 1f, moveDuration)
+                         .SetEase(Ease.OutCubic)
+                         .SetTarget(rt);
+
+        if (rt.gameObject != null)
+            posTween.SetLink(rt.gameObject, LinkBehaviour.KillOnDestroy);
 
         var arrivedInvoked = false;
 
@@ -159,7 +171,7 @@ public static class OBJAnimationUtil
                     rt.anchoredPosition = target;
             }
 
-            if (keepLayout)
+            if (keepLayout && card != null && card.box != null)
                 try
                 {
                     AddCard(card);
@@ -246,10 +258,25 @@ public static class OBJAnimationUtil
             var targetPos = card.box.posOrigin;
 
             rt.DOKill();
-            rt.DOAnchorPos(targetPos, duration).SetEase(Ease.OutQuad);
-            rt.DOLocalRotate(new Vector3(0, 0, targetZ), duration).SetEase(Ease.OutQuad)
-              .OnComplete(() => { card.ChangePos(); });
-            rt.DOScale(1f, duration * 0.85f).SetEase(Ease.OutQuad);
+            var go = rt.gameObject;
+            if (go == null) continue;
+
+            rt.DOAnchorPos(targetPos, duration)
+              .SetEase(Ease.OutQuad)
+              .SetLink(go, LinkBehaviour.KillOnDestroy);
+
+            rt.DOLocalRotate(new Vector3(0, 0, targetZ), duration)
+              .SetEase(Ease.OutQuad)
+              .SetLink(go, LinkBehaviour.KillOnDestroy)
+              .OnComplete(() =>
+               {
+                   if (IsValidLayoutCard(card))
+                       card.ChangePos();
+               });
+
+            rt.DOScale(1f, duration * 0.85f)
+              .SetEase(Ease.OutQuad)
+              .SetLink(go, LinkBehaviour.KillOnDestroy);
 
             // 设置层级，让中间的牌或者右边的牌在上面
             rt.SetSiblingIndex(i);
@@ -271,6 +298,8 @@ public static class OBJAnimationUtil
         seq.Append(rt.DOAnchorPos(card.box.posOrigin + new Vector2(0, 34f), 0.16f).SetEase(Ease.OutCubic));
         seq.Join(rt.DOLocalRotate(new Vector3(0, 0, targetZ), 0.16f).SetEase(Ease.OutCubic));
         seq.Join(rt.DOScale(1.05f, 0.16f).SetEase(Ease.OutCubic));
+        if (rt.gameObject != null)
+            seq.SetLink(rt.gameObject, LinkBehaviour.KillOnDestroy);
     }
 
     public static void ReSetCardInHand(CardCell card)

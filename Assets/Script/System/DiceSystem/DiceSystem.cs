@@ -387,7 +387,7 @@ public class DiceSystem : BaseSystem
             if (onContext != null)
             {
                 onContext.ProducedLinkageTag = producedTag;
-                onContext.LinkageTriggered   = producedTag != LinkageTagType.None;
+                onContext.LinkageTriggered   = producedTag != LinkageTagType.None || gainedMomentumFromFace > 0;
                 if (producedTag != LinkageTagType.None)
                     onContext.LinkageNote = $"Dice produces {producedTag}";
                 if (gainedMomentumFromFace > 0)

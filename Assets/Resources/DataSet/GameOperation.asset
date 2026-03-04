@@ -44,48 +44,64 @@ MonoBehaviour:
   AutoSaveTime: 60
   EnableAutoPlayForPlayer: 0
   AutoContinueNextRound: 0
-  AutoContinueMaxRounds: 300
-  AutoContinueDelay: 0.05
-  EnableRoundMetricsLog: 0
-  EnableMetricsCsvExport: 0
+  AutoContinueMaxRounds: 100
+  AutoContinueDelay: 0
+  BatchTimeScale: 8
+  EnableRoundMetricsLog: 1
+  EnableMetricsCsvExport: 1
   MetricsCsvAppend: 1
   MetricsCsvDirectoryName: BattleMetrics
-  MetricsCsvFilePrefix: battle_metrics
+  MetricsCsvFilePrefix: regression_100_20260304_125238
   EnableTurnTimeoutAutoAction: 1
   TurnTimeoutSeconds: 15
   PauseTurnTimeoutWhileSettingsOpen: 1
-  TurnTimeoutControlPlayerByAI: 0
+  TurnTimeoutControlPlayerByAI: 1
   EnableTutorialGuide: 1
-  EnableVfx: 1
-  EnableTextFx: 1
-  MaxChapterCount: 1
+  TutorialHintIntroOnTurn: 'T1/3: Open Betting, then choose Check or Call.'
+  TutorialHintIntroWait: 'T1/3: Wait until betting turn comes to you.'
+  TutorialHintBettingDoneOnTurn: 'T2/3: Open Dice, pick one, then press Use or Cancel.'
+  TutorialHintBettingDoneWait: 'T2/3: Betting done. Wait for your dice phase.'
+  TutorialHintDiceDone: 'T3/3: Round ending soon. Press Continue after result.'
+  EnableVfx: 0
+  EnableTextFx: 0
+  MaxChapterCount: 3
   ReturnToStartOnChapterTerminal: 1
   EnableAutoUnlockByCurrency: 1
   RestrictMagicByUnlock: 1
   RestrictDiceByUnlock: 1
   DefaultInitialMagicUnlockCount: 8
-  MetaRpWinBase: 12
-  MetaRpDrawBase: 7
-  MetaRpLoseBase: 4
-  MetaRpStakeFactor: 0.03
-  MetaRpPowerFactor: 2
-  MetaBossWinToken: 1
-  MetaBossDrawToken: 0
-  MetaBossLoseToken: 0
-  PlayerCharacterUnlockCostRp: 220
-  NpcCharacterUnlockCostRp: 140
-  MagicUnlockCostRp: 90
-  DiceUnlockCostRp: 130
-  DiceUnlockCostBossToken: 1
-  EnableBossUnlockReward: 1
-  BossUnlockRewardRp: 24
-  BossUnlockRewardBossToken: 0
-  EnableChapterAdvanceReward: 1
-  ChapterAdvanceBaseRp: 80
-  ChapterAdvanceRpPerChapter: 25
-  ChapterAdvanceBaseBossToken: 1
-  ChapterAdvanceExtraTokenEveryNChapter: 3
-  ChapterAdvanceExtraBossToken: 1
+  EnableFatePointSystem: 1
+  FatePointBasePerSettlement: 0
+  FatePointWinBonus: 1
+  FatePointDrawBonus: 0
+  FatePointLoseBonus: 0
+  FatePointMaxPerSettlement: 10
+  FateHiddenDeltaToPointScale: 1
+  FateWeightMadness: 0.3
+  FateWeightDeceit: 0.3
+  FateWeightParanoia: 0.25
+  FateWeightRationality: 0.25
+  FateWeightUnyielding: 0.35
+  FateWeightPersistence: 0.3
+  FateWeightBroken: 0.3
+  FateWeightLuck: 0.25
+  FateWeightArrogance: 0.2
+  FateWeightTotalObsession: 0.4
+  FateWeightTrophyCount: 1.2
+  FateWeightAllInCount: 0.35
+  FateWeightBluffSuccessCount: 0.35
+  FateWeightComebackCount: 0.6
+  FateWeightBankruptcyCount: 0.15
+  FateConvertMinSpend: 1
+  FateToMadnessPerPoint: 1
+  FateToDeceitPerPoint: 1
+  FateToParanoiaPerPoint: 1
+  FateToRationalityPerPoint: 1
+  FateToUnyieldingPerPoint: 1
+  FateToPersistencePerPoint: 1
+  FateToBrokenPerPoint: 1
+  FateToLuckPerPoint: 1
+  FateToArrogancePerPoint: 1
   EnableAIDecisionLog: 0
   JuniorAI:
     Aggression: 0.24

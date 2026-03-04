@@ -1,17 +1,19 @@
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class RuleModifierManager : MonoBehaviour
 {
     private readonly Dictionary<int, RuleChapterWeightData> _dbChapterWeights = new();
     private readonly List<RuleConflictData>                 _dbConflicts      = new();
     private readonly Dictionary<int, RuleGenPolicyData>     _dbPolicies       = new();
+    private readonly Dictionary<string, RuleModifierData>   _dbRules          = new();
 
-    private readonly Dictionary<string, RuleModifierData> _dbRules = new();
+    private List<RuleModifierSO> _allRules = new();
 
-    private       List<RuleModifierSO> _allRules = new();
-    public static RuleModifierManager  I { get; private set; }
+    public static RuleModifierManager I { get; private set; }
 
     public List<RuleModifierSO> ActiveRules { get; } = new();
 
@@ -58,14 +60,10 @@ public class RuleModifierManager : MonoBehaviour
 
     private void LoadAllRules()
     {
-        // 假设规则存放在 Resources/Rules 目录下
         _allRules = Resources.LoadAll<RuleModifierSO>("Rules").ToList();
         Debug.Log($"[RuleModifierManager] Loaded {_allRules.Count} rules from Resources/Rules");
-
-        // 尝试加载并初始化 UI
         TryInitUI();
     }
-
 
     private void TryInitUI()
     {
@@ -75,68 +73,66 @@ public class RuleModifierManager : MonoBehaviour
         var existing = parent.GetComponentInChildren<RuleDisplayPanel>(true);
         if (existing != null) return;
 
-        // 从 Resources 加载 UI 预制体 (假设路径为 Prefabs/UI/RuleDisplayPanel)
         var prefab = Resources.Load<GameObject>("Prefabs/UI/RuleDisplayPanel");
-        if (prefab != null)
-        {
-            var go = Instantiate(prefab, parent);
-            go.name = "RuleDisplayPanel_Auto";
-            Debug.Log("[RuleModifierManager] Auto-instantiated RuleDisplayPanel UI.");
-        }
+        if (prefab == null) return;
+
+        var go = Instantiate(prefab, parent);
+        go.name = "RuleDisplayPanel_Auto";
+        Debug.Log("[RuleModifierManager] Auto-instantiated RuleDisplayPanel UI.");
     }
 
-    /// <summary>
-    ///     根据当前关卡和是否是Boss关生成本局规则
-    /// </summary>
-    public void GenerateRules(int act, bool isBoss)
+    public void GenerateRules(int act, bool isBoss, string destinyTag = null)
     {
-        // 确保 UI 已经初始化
         TryInitUI();
-        RefreshDBData(); // 确保 DB 数据最新
+        RefreshDBData();
 
         ActiveRules.Clear();
         var saveData = DataStream.I.CurGameSaveData;
         saveData.ActiveRuleIds.Clear();
 
-        // 尝试从 DBPolicy 获取策略
         var chapter = act;
         RuleGenPolicyData policy = null;
-        if (_dbPolicies.TryGetValue(chapter, out var p)) policy = p;
-        else policy = _dbPolicies.Values.OrderBy(x => x.f_Chapter).LastOrDefault();
+        if (_dbPolicies.TryGetValue(chapter, out var p))
+            policy = p;
+        else
+            policy = _dbPolicies.Values.OrderBy(x => x.f_Chapter).LastOrDefault();
 
         var coreCount           = policy != null ? policy.f_CoreCount : 1;
         var extraMin            = policy != null ? policy.f_ExtraMin : 0;
         var extraMax            = policy != null ? policy.f_ExtraMax : 2;
         var noDuplicateCategory = policy == null || policy.f_NoDuplicateCategory == 1;
+        var normalizedDestinyTag = NormalizeDestinyTag(destinyTag);
+        var preferredDestinyCategory = ResolveDestinyPreferredCategory(normalizedDestinyTag);
         if (isBoss)
         {
             extraMin = 2;
             extraMax = 2;
         }
 
-        // 1. 抽取基础规则 (Base Category)
+        ApplyDestinyPolicyOverrides(normalizedDestinyTag, ref coreCount, ref extraMin, ref extraMax,
+                                    ref noDuplicateCategory);
+
         var basePool = _allRules.Where(r => r.category == RuleCategory.Base).ToList();
 
         for (var i = 0; i < coreCount; i++)
         {
             var candidates   = basePool.Where(r => !ActiveRules.Contains(r)).ToList();
             var selectedBase = PickWeightedRule(candidates, act, isBoss);
-            if (selectedBase != null)
-            {
-                ActiveRules.Add(selectedBase);
-                saveData.ActiveRuleIds.Add(selectedBase.ruleId);
-            }
+            if (selectedBase == null) continue;
+
+            ActiveRules.Add(selectedBase);
+            saveData.ActiveRuleIds.Add(selectedBase.ruleId);
         }
 
-        // 2. 抽取附加规则
         var extraCount = Random.Range(extraMin, extraMax + 1);
         var otherPool  = _allRules.Where(r => r.category != RuleCategory.Base).ToList();
 
         for (var i = 0; i < extraCount; i++)
         {
+            var activeIds = ActiveRules.Select(ar => ar.ruleId).ToList();
             var candidates = otherPool
                              .Where(r => !ActiveRules.Contains(r))
-                             .Where(r => IsCompatibleWithDB(r.ruleId, ActiveRules.Select(ar => ar.ruleId).ToList()))
+                             .Where(r => IsCompatibleWithDB(r.ruleId, activeIds))
                              .Where(r => r.IsCompatibleWith(ActiveRules))
                              .Where(r => r.MeetsRequirements(ActiveRules))
                              .Where(r => !noDuplicateCategory || ActiveRules.All(ar => ar.category != r.category))
@@ -145,24 +141,136 @@ public class RuleModifierManager : MonoBehaviour
             if (candidates.Count == 0) break;
 
             var selectedExtra = PickWeightedRule(candidates, act, isBoss);
-            if (selectedExtra != null)
-            {
-                ActiveRules.Add(selectedExtra);
-                saveData.ActiveRuleIds.Add(selectedExtra.ruleId);
-            }
+            if (selectedExtra == null) continue;
+
+            ActiveRules.Add(selectedExtra);
+            saveData.ActiveRuleIds.Add(selectedExtra.ruleId);
         }
+
+        TryInjectPreferredDestinyRule(act, isBoss, preferredDestinyCategory, noDuplicateCategory, saveData);
 
         var report = string.Join(", ", ActiveRules.Select(r =>
         {
             var dbData = GetDBRuleData(r.ruleId);
             return dbData != null ? $"{dbData.f_RuleName}(DB)" : $"{r.ruleName}(SO)";
         }));
-        Debug.Log($"[RuleModifierManager] Act {act} (Boss:{isBoss}) Generated {ActiveRules.Count} rules: {report}");
+
+        var destinySuffix = string.IsNullOrWhiteSpace(normalizedDestinyTag)
+                                ? string.Empty
+                                : $", destiny={normalizedDestinyTag}";
+        Debug.Log(
+                  $"[RuleModifierManager] Act {act} (Boss:{isBoss}) Generated {ActiveRules.Count} rules{destinySuffix}: {report}");
 
         DataStream.MarkSaveDirty();
 
-        // 发送事件通知UI或其他系统
-        if (DataStream.I.EventCenter != null) DataStream.I.EventCenter.RulesChanged.Invoke();
+        if (DataStream.I.EventCenter != null)
+            DataStream.I.EventCenter.RulesChanged.Invoke();
+    }
+
+    private static string NormalizeDestinyTag(string destinyTag)
+    {
+        return string.IsNullOrWhiteSpace(destinyTag) ? string.Empty : destinyTag.Trim();
+    }
+
+    private static void ApplyDestinyPolicyOverrides(string destinyTag, ref int coreCount, ref int extraMin,
+                                                    ref int extraMax, ref bool noDuplicateCategory)
+    {
+        if (string.IsNullOrWhiteSpace(destinyTag))
+            return;
+
+        const string MadTagZh   = "\u75AF\u5B50";
+        const string CheatTagZh = "\u8001\u5343";
+        const string DebtTagZh  = "\u501F\u503A";
+        const string FateTagZh  = "\u5BBF\u547D";
+
+        extraMin = Mathf.Max(extraMin, 1);
+
+        if (ContainsAnyDestinyKeyword(destinyTag, MadTagZh, "mad"))
+        {
+            extraMin            = Mathf.Max(extraMin, 2);
+            extraMax            = Mathf.Max(extraMax, 3);
+            noDuplicateCategory = false;
+        }
+        else if (ContainsAnyDestinyKeyword(destinyTag, CheatTagZh, "cheat"))
+        {
+            extraMin = Mathf.Max(extraMin, 1);
+            extraMax = Mathf.Max(extraMax, 2);
+        }
+        else if (ContainsAnyDestinyKeyword(destinyTag, DebtTagZh, "debt"))
+        {
+            coreCount = Mathf.Max(coreCount, 2);
+            extraMin  = Mathf.Max(extraMin, 1);
+            extraMax  = Mathf.Max(extraMax, 2);
+        }
+        else if (ContainsAnyDestinyKeyword(destinyTag, FateTagZh, "fate"))
+        {
+            extraMin = Mathf.Max(extraMin, 2);
+            extraMax = Mathf.Max(extraMax, 2);
+        }
+
+        extraMax = Mathf.Max(extraMin, extraMax);
+    }
+
+    private static RuleCategory? ResolveDestinyPreferredCategory(string destinyTag)
+    {
+        if (string.IsNullOrWhiteSpace(destinyTag))
+            return null;
+
+        const string MadTagZh   = "\u75AF\u5B50";
+        const string CheatTagZh = "\u8001\u5343";
+        const string DebtTagZh  = "\u501F\u503A";
+        const string FateTagZh  = "\u5BBF\u547D";
+
+        if (ContainsAnyDestinyKeyword(destinyTag, CheatTagZh, "cheat"))
+            return RuleCategory.Information;
+        if (ContainsAnyDestinyKeyword(destinyTag, DebtTagZh, "debt"))
+            return RuleCategory.BuffDebuff;
+        if (ContainsAnyDestinyKeyword(destinyTag, FateTagZh, "fate"))
+            return RuleCategory.Process;
+        if (ContainsAnyDestinyKeyword(destinyTag, MadTagZh, "mad"))
+            return RuleCategory.Dice;
+
+        return null;
+    }
+
+    private void TryInjectPreferredDestinyRule(int act, bool isBoss, RuleCategory? preferredCategory,
+                                               bool noDuplicateCategory, SaveSystemClass.CurGameSaveData saveData)
+    {
+        if (!preferredCategory.HasValue) return;
+        if (ActiveRules.Any(r => r.category == preferredCategory.Value)) return;
+
+        var activeIds = ActiveRules.Select(ar => ar.ruleId).ToList();
+        var candidates = _allRules
+                         .Where(r => r.category == preferredCategory.Value)
+                         .Where(r => !ActiveRules.Contains(r))
+                         .Where(r => IsCompatibleWithDB(r.ruleId, activeIds))
+                         .Where(r => r.IsCompatibleWith(ActiveRules))
+                         .Where(r => r.MeetsRequirements(ActiveRules))
+                         .Where(r => !noDuplicateCategory || ActiveRules.All(ar => ar.category != r.category))
+                         .ToList();
+        if (candidates.Count <= 0) return;
+
+        var selected = PickWeightedRule(candidates, act, isBoss);
+        if (selected == null) return;
+
+        ActiveRules.Add(selected);
+        saveData?.ActiveRuleIds?.Add(selected.ruleId);
+    }
+
+    private static bool ContainsAnyDestinyKeyword(string source, params string[] keywords)
+    {
+        if (string.IsNullOrWhiteSpace(source) || keywords == null || keywords.Length == 0)
+            return false;
+
+        for (var i = 0; i < keywords.Length; i++)
+        {
+            var key = keywords[i];
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            if (source.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+
+        return false;
     }
 
     private bool IsCompatibleWithDB(string ruleId, List<string> activeIds)
@@ -209,34 +317,50 @@ public class RuleModifierManager : MonoBehaviour
     {
         var multiplier = 1.0f;
 
-        // 应用章节类别权重
         if (_dbChapterWeights.TryGetValue(act, out var chapterWeight))
             switch (rule.category)
             {
-                case RuleCategory.Base:        multiplier = chapterWeight.f_CoreWeight / 100f; break;
-                case RuleCategory.Process:     multiplier = chapterWeight.f_FlowWeight / 100f; break;
-                case RuleCategory.Information: multiplier = chapterWeight.f_InfoWeight / 100f; break;
-                case RuleCategory.Dice:        multiplier = chapterWeight.f_DiceWeight / 100f; break;
-                case RuleCategory.BuffDebuff
-                    : multiplier = chapterWeight.f_BettingWeight / 100f; break; // 表中列名为BettingWeight，对应增益/下注类
+                case RuleCategory.Base:
+                    multiplier = chapterWeight.f_CoreWeight / 100f;
+                    break;
+                case RuleCategory.Process:
+                    multiplier = chapterWeight.f_FlowWeight / 100f;
+                    break;
+                case RuleCategory.Information:
+                    multiplier = chapterWeight.f_InfoWeight / 100f;
+                    break;
+                case RuleCategory.Dice:
+                    multiplier = chapterWeight.f_DiceWeight / 100f;
+                    break;
+                case RuleCategory.BuffDebuff:
+                    multiplier = chapterWeight.f_BettingWeight / 100f;
+                    break;
             }
 
         var baseWeight = 0;
-        // 优先检查 DB 中是否有该规则的具体权重定义
         if (_dbRules.TryGetValue(rule.ruleId, out var dbRule))
         {
             baseWeight = dbRule.f_Weight;
         }
         else
         {
-            if (isBoss) baseWeight = rule.bossWeight;
+            if (isBoss)
+                baseWeight = rule.bossWeight;
             else
                 switch (act)
                 {
-                    case 1:  baseWeight = rule.act1Weight; break;
-                    case 2:  baseWeight = rule.act2Weight; break;
-                    case 3:  baseWeight = rule.act3Weight; break;
-                    default: baseWeight = rule.act1Weight; break;
+                    case 1:
+                        baseWeight = rule.act1Weight;
+                        break;
+                    case 2:
+                        baseWeight = rule.act2Weight;
+                        break;
+                    case 3:
+                        baseWeight = rule.act3Weight;
+                        break;
+                    default:
+                        baseWeight = rule.act1Weight;
+                        break;
                 }
         }
 
@@ -275,3 +399,4 @@ public class RuleModifierManager : MonoBehaviour
         return param != null ? param.stringValue : defaultValue;
     }
 }
+
