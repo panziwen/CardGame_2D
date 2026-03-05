@@ -36,11 +36,23 @@ public abstract partial class SkillLibrary
         return null;
     }
 
+    public static bool HasSkillImplementation(SkillData skillData)
+    {
+        if (skillData == null) return false;
+        return GetSkillClassTypeByName(skillData.f_SkillName, false) != null;
+    }
+
     private static Type GetSkillClassTypeByName(string skillName)
+    {
+        return GetSkillClassTypeByName(skillName, true);
+    }
+
+    private static Type GetSkillClassTypeByName(string skillName, bool logIfMissing)
     {
         if (string.IsNullOrEmpty(skillName))
         {
-            Debug.LogError("传入的SkillName为空！");
+            if (logIfMissing)
+                Debug.LogError("传入的SkillName为空！");
             return null;
         }
 
@@ -56,7 +68,7 @@ public abstract partial class SkillLibrary
 
         if (result != null)
             SkillTypeCache[skillName] = result;
-        else
+        else if (logIfMissing)
             Debug.LogError($"对于输入的卡牌名称【{skillName}】，未能找到对应的Skill类！");
 
         return result;

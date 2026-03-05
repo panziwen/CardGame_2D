@@ -446,6 +446,11 @@ public class CharacterAttribute : BaseSystem
     public bool TryAddMagicCard(SkillData skillData)
     {
         if (skillData == null) return false;
+        if (!IsMagicSkillExecutable(skillData))
+        {
+            Debug.LogWarning($"{CharacterName} 获得魔法卡失败，技能未实现: {skillData.f_SkillName}");
+            return false;
+        }
         if (MagicCards.Count >= MaxMagicCardCount)
         {
             Debug.Log($"{CharacterName} 魔法卡已满({MagicCards.Count}/{MaxMagicCardCount})，无法获得 {skillData.f_SkillName}");
@@ -460,6 +465,7 @@ public class CharacterAttribute : BaseSystem
 
     public bool TryUseMagicCard(int index = 0)
     {
+        PruneInvalidMagicCards();
         if (!CanUseMagicCardNow())
         {
             BattleAnalyticsSystem.I?.ReportActionReject("Magic", BuildMagicRejectCode(index));
@@ -521,10 +527,12 @@ public class CharacterAttribute : BaseSystem
         if (DataStream.I == null || !DataStream.I.IsCurrentTurnActor(this)) return false;
 
         if (index >= 0 && index < MagicCards.Count)
-            return HasEnoughMomentumForMagicCard(MagicCards[index]);
+            return IsMagicSkillExecutable(MagicCards[index]) &&
+                   HasEnoughMomentumForMagicCard(MagicCards[index]);
 
         for (var i = 0; i < MagicCards.Count; i++)
-            if (HasEnoughMomentumForMagicCard(MagicCards[i]))
+            if (IsMagicSkillExecutable(MagicCards[i]) &&
+                HasEnoughMomentumForMagicCard(MagicCards[i]))
                 return true;
 
         return false;
@@ -599,6 +607,7 @@ public class CharacterAttribute : BaseSystem
             if (!CanUseMagicCardNow(i)) continue;
             var skill = MagicCards[i];
             if (skill == null) continue;
+            if (!IsMagicSkillExecutable(skill)) continue;
 
             var skillName = skill.f_SkillName ?? string.Empty;
             var cost      = GetMagicMomentumCost(skill);
@@ -808,12 +817,25 @@ public class CharacterAttribute : BaseSystem
         if (!IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted)) return "outside_betting_phase";
         if (DataStream.I == null || !DataStream.I.IsCurrentTurnActor(this)) return "not_current_actor";
 
+        if (index >= 0 && index < MagicCards.Count && !IsMagicSkillExecutable(MagicCards[index]))
+            return "magic_skill_invalid";
+
         if (index >= 0 && index < MagicCards.Count && !HasEnoughMomentumForMagicCard(index))
             return "momentum_insufficient";
 
+        var hasExecutableCard = false;
         for (var i = 0; i < MagicCards.Count; i++)
+        {
+            if (!IsMagicSkillExecutable(MagicCards[i]))
+                continue;
+
+            hasExecutableCard = true;
             if (HasEnoughMomentumForMagicCard(i))
                 return "unavailable";
+        }
+
+        if (!hasExecutableCard)
+            return "magic_skill_invalid";
 
         return "momentum_insufficient";
     }
@@ -903,9 +925,7 @@ public class CharacterAttribute : BaseSystem
     private bool ExecuteJokerCard(JokerKind kind, int spentMomentum = 0)
     {
         if (Self == null) return false;
-        var magicPool = DataStream.I?.GetUnlockedMagicSkillPool();
-        if (magicPool == null || magicPool.Count == 0)
-            return false;
+        var magicPool = BuildExecutableMagicPool(DataStream.I?.GetUnlockedMagicSkillPool());
 
         var triggerCount = kind == JokerKind.Big ? BigJokerEffectTriggerCount : SmallJokerEffectTriggerCount;
 
@@ -917,6 +937,12 @@ public class CharacterAttribute : BaseSystem
             jokerContext.MomentumDelta -= spentMomentum;
 
         ApplyArchetypeJokerBonus(kind, ref triggerCount, jokerContext);
+
+        if (magicPool.Count == 0)
+        {
+            SkillFlow.EmitCardPlayEnd(CardType.Joker, Self, targetCharacter: Self.Enemy, jokerKind: kind);
+            return ApplyJokerFallback(kind, jokerContext, "no_executable_magic");
+        }
 
         var executedCount = 0;
         for (var i = 0; i < triggerCount; i++)
@@ -931,15 +957,23 @@ public class CharacterAttribute : BaseSystem
             var effectContext = jokerContext?.Clone() ??
                                 SkillFlow.EmitSkillTiming(TriggerTiming.OnJokerCardPlayed, SkillSourceType.Joker, Self,
                                                           Self.Enemy, jokerKind: kind);
-            effectContext.JokerKind = kind;
-            skill.Trigger(effectContext);
-            skill.TriggerEnd();
-            executedCount++;
+            try
+            {
+                effectContext.JokerKind = kind;
+                skill.Trigger(effectContext);
+                skill.TriggerEnd();
+                executedCount++;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"{CharacterName} 使用{kind}鬼牌触发技能异常: {e.Message}");
+            }
         }
 
         SkillFlow.EmitCardPlayEnd(CardType.Joker, Self, targetCharacter: Self.Enemy, jokerKind: kind);
 
-        if (executedCount <= 0) return false;
+        if (executedCount <= 0)
+            return ApplyJokerFallback(kind, jokerContext, "execute_failed");
 
         Debug.Log($"{CharacterName} 使用{kind}鬼牌，触发 {executedCount} 次效果");
         return true;
@@ -1210,7 +1244,7 @@ public class CharacterAttribute : BaseSystem
         if (skill == null)
         {
             Debug.LogWarning($"{CharacterName} 使用魔法卡失败，未找到技能类: {skillData.f_SkillName}");
-            return false;
+            return ApplyMagicFallback(skillData, "missing_skill_impl");
         }
 
         skill.Setup(skillData, Self, GlobalEventCenter);
@@ -1247,8 +1281,91 @@ public class CharacterAttribute : BaseSystem
         catch (Exception e)
         {
             Debug.LogWarning($"{CharacterName} 使用魔法卡异常: {e.Message}");
-            return false;
+            return ApplyMagicFallback(skillData, $"runtime_exception:{e.GetType().Name}");
         }
+    }
+
+    private static bool IsMagicSkillExecutable(SkillData skillData)
+    {
+        return skillData != null &&
+               !string.IsNullOrWhiteSpace(skillData.f_SkillName) &&
+               SkillLibrary.HasSkillImplementation(skillData);
+    }
+
+    private int PruneInvalidMagicCards()
+    {
+        if (MagicCards == null || MagicCards.Count == 0)
+            return 0;
+
+        var removed = 0;
+        for (var i = MagicCards.Count - 1; i >= 0; i--)
+        {
+            if (IsMagicSkillExecutable(MagicCards[i]))
+                continue;
+
+            removed++;
+            MagicCards.RemoveAt(i);
+        }
+
+        if (removed <= 0)
+            return 0;
+
+        Debug.LogWarning($"{CharacterName} 清理了 {removed} 张不可执行魔法卡。");
+        GlobalUIManager.I?.gamePanel_InGame?.RequestRefresh();
+        return removed;
+    }
+
+    private static List<SkillData> BuildExecutableMagicPool(List<SkillData> source)
+    {
+        var result = new List<SkillData>();
+        if (source == null || source.Count == 0)
+            return result;
+
+        for (var i = 0; i < source.Count; i++)
+        {
+            var skillData = source[i];
+            if (!IsMagicSkillExecutable(skillData))
+                continue;
+            result.Add(skillData);
+        }
+
+        return result;
+    }
+
+    private bool ApplyMagicFallback(SkillData skillData, string reason)
+    {
+        var gained = TryGainMomentum(1, $"MagicFallback:{reason}", true);
+        var tagged = TryAddLinkageTag(LinkageTagType.Guard);
+        var skillName = skillData?.f_SkillName ?? "<null>";
+        if (gained || tagged)
+            GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast("Magic fallback: +1M / +GRD");
+        Debug.LogWarning($"{CharacterName} 魔法卡降级生效 ({skillName}), reason={reason}, gainM={gained}, gainTag={tagged}");
+        return true;
+    }
+
+    private bool ApplyJokerFallback(JokerKind kind, SkillTriggerContext context, string reason)
+    {
+        var fallbackMomentum = kind == JokerKind.Big ? 2 : 1;
+        var fallbackTag      = kind == JokerKind.Big ? LinkageTagType.Pressure : LinkageTagType.Insight;
+        var gained           = TryGainMomentum(fallbackMomentum, $"{kind}JokerFallback:{reason}", true);
+        var tagged           = TryAddLinkageTag(fallbackTag);
+
+        if (gained)
+            MarkContextMomentumDelta(context, fallbackMomentum);
+        if (tagged)
+            MarkContextProducedTag(context, fallbackTag);
+        AppendContextLinkageNote(context, $"Fallback:{reason}");
+
+        if (gained || tagged)
+        {
+            var toast = kind == JokerKind.Big
+                            ? "Big Joker fallback: +2M / +PRS"
+                            : "Small Joker fallback: +1M / +INS";
+            GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast(toast);
+        }
+
+        Debug.LogWarning($"{CharacterName} 使用{kind}鬼牌触发降级效果, reason={reason}, gainM={gained}, gainTag={tagged}");
+        return true;
     }
 
     private void ApplyArchetypeMagicBonus(bool                linkageTriggered, LinkageTagType consumedTag,

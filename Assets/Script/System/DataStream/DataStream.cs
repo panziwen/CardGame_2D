@@ -7,6 +7,21 @@ using Random = UnityEngine.Random;
 
 public class DataStream : CustomSingleton<DataStream>
 {
+    private static readonly string[] ControlMagicBiasKeywords =
+    {
+        "Clairvoyance", "LuckyBlessing", "DivineProtection", "MindLock"
+    };
+
+    private static readonly string[] BurstMagicBiasKeywords =
+    {
+        "CursedTouch", "MisfortuneStrikes", "MindLock", "SpatialDisplacement"
+    };
+
+    private static readonly string[] ComebackMagicBiasKeywords =
+    {
+        "ComebackMoment", "DivineProtection", "LuckyBlessing", "SpatialDisplacement"
+    };
+
     public GameState CurrentState = GameState.NotStarted;
     public Character Player;
     public Character Npc;
@@ -357,6 +372,13 @@ public class DataStream : CustomSingleton<DataStream>
                 delta = -Mathf.Max(5, Mathf.RoundToInt(baseGain * 0.6f));
         }
 
+        var destinyTag = WorldProgress.CurrentIsDestiny
+                             ? NormalizeDestinyTagForMeta(WorldProgress.CurrentDestinyTag)
+                             : string.Empty;
+        var destinyBossDelta = ResolveDestinyBossPointDelta(destinyTag, playerWin, draw);
+        if (destinyBossDelta != 0)
+            delta += destinyBossDelta;
+
         if (WorldProgress.LowSecurityPenaltyMatches > 0 && delta > 0)
             delta = Mathf.Max(1, Mathf.RoundToInt(delta * 0.5f));
 
@@ -384,6 +406,30 @@ public class DataStream : CustomSingleton<DataStream>
                               playerWin,
                               draw);
         UpdateFatePointAfterSettlement(playerWin, draw);
+
+        if (chapterTerminalReachedThisBattle)
+        {
+            var terminalRewardSummary = ApplyChapterTerminalRewards(chapterBefore, out var terminalFateGain,
+                                                                    out var terminalObsessionGain);
+            if (terminalFateGain > 0)
+            {
+                MetaProgress.LastBattleFatePointGain += terminalFateGain;
+                MetaProgress.LastBattleFateSummary =
+                    AppendSummaryLine(MetaProgress.LastBattleFateSummary, $"Terminal clear +{terminalFateGain}");
+            }
+
+            if (terminalObsessionGain > 0)
+            {
+                MetaProgress.LastBattleObsessionGain += terminalObsessionGain;
+                MetaProgress.LastBattleObsessionSummary = AppendSummaryLine(MetaProgress.LastBattleObsessionSummary,
+                    $"Terminal +{terminalObsessionGain} Persistence");
+            }
+
+            if (!string.IsNullOrWhiteSpace(terminalRewardSummary))
+                MetaProgress.LastBattleTrophySummary = AppendSummaryLine(MetaProgress.LastBattleTrophySummary,
+                    terminalRewardSummary);
+        }
+
         TryAutoUnlockByCurrency();
         if (_gameOperation != null && _gameOperation.EnableRoundMetricsLog)
             Debug.Log(BuildMetaStatsSummary());
@@ -419,6 +465,10 @@ public class DataStream : CustomSingleton<DataStream>
                 return preferred;
         }
 
+        var personaPreferred = PickPersonaBiasedMagicSkill(pool);
+        if (personaPreferred != null && (pool.Count == 1 || Random.value < 0.35f))
+            return personaPreferred;
+
         return pool.GetRandomElement();
     }
 
@@ -428,19 +478,77 @@ public class DataStream : CustomSingleton<DataStream>
         if (allMagic == null || allMagic.Count == 0)
             return new List<SkillData>();
 
+        var executableAllMagic = allMagic.FindAll(d => d != null &&
+                                                       !string.IsNullOrWhiteSpace(d.f_SkillName) &&
+                                                       SkillLibrary.HasSkillImplementation(d));
+        if (executableAllMagic.Count == 0)
+            return new List<SkillData>();
+
         var restrictByUnlock = _gameOperation != null && _gameOperation.RestrictMagicByUnlock;
         if (!restrictByUnlock)
-            return allMagic;
+            return executableAllMagic;
 
         EnsureMetaProgressInitialized(false);
         if (MetaProgress.UnlockedMagicSkillIds == null || MetaProgress.UnlockedMagicSkillIds.Count == 0)
-            return allMagic;
+            return executableAllMagic;
 
         var unlocked = new HashSet<string>(MetaProgress.UnlockedMagicSkillIds);
-        var result = allMagic.FindAll(d => d != null                          &&
-                                           !string.IsNullOrWhiteSpace(d.f_ID) &&
-                                           unlocked.Contains(d.f_ID));
-        return result.Count > 0 ? result : allMagic;
+        var result = executableAllMagic.FindAll(d => !string.IsNullOrWhiteSpace(d.f_ID) &&
+                                                     unlocked.Contains(d.f_ID));
+        return result.Count > 0 ? result : executableAllMagic;
+    }
+
+    private SkillData PickPersonaBiasedMagicSkill(List<SkillData> pool)
+    {
+        if (pool == null || pool.Count == 0 || MetaProgress == null)
+            return null;
+
+        var controlScore = MetaProgress.GetObsession(ObsessionType.Rationality) +
+                           MetaProgress.GetObsession(ObsessionType.Luck)        +
+                           Mathf.RoundToInt(MetaProgress.GetObsession(ObsessionType.Paranoia) * 0.5f);
+        var burstScore = MetaProgress.GetObsession(ObsessionType.Madness) +
+                         MetaProgress.GetObsession(ObsessionType.Deceit)  +
+                         MetaProgress.GetObsession(ObsessionType.Arrogance);
+        var comebackScore = MetaProgress.GetObsession(ObsessionType.Unyielding) +
+                            MetaProgress.GetObsession(ObsessionType.Persistence) +
+                            MetaProgress.GetObsession(ObsessionType.Broken);
+
+        string[] targetKeywords;
+        if (burstScore >= controlScore && burstScore >= comebackScore)
+            targetKeywords = BurstMagicBiasKeywords;
+        else if (comebackScore >= controlScore && comebackScore >= burstScore)
+            targetKeywords = ComebackMagicBiasKeywords;
+        else
+            targetKeywords = ControlMagicBiasKeywords;
+
+        var candidates = new List<SkillData>();
+        for (var i = 0; i < pool.Count; i++)
+        {
+            var skill = pool[i];
+            if (skill == null || string.IsNullOrWhiteSpace(skill.f_SkillName))
+                continue;
+            if (!ContainsAnyKeyword(skill.f_SkillName, targetKeywords))
+                continue;
+            candidates.Add(skill);
+        }
+
+        return candidates.Count > 0 ? candidates.GetRandomElement() : null;
+    }
+
+    private static bool ContainsAnyKeyword(string source, IReadOnlyList<string> keywords)
+    {
+        if (string.IsNullOrWhiteSpace(source) || keywords == null || keywords.Count == 0)
+            return false;
+
+        for (var i = 0; i < keywords.Count; i++)
+        {
+            var key = keywords[i];
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            if (source.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+
+        return false;
     }
 
     public bool IsDiceUnlocked(DiceType diceType)
@@ -979,13 +1087,17 @@ public class DataStream : CustomSingleton<DataStream>
                            : draw
                                ? Mathf.Max(0, op.FatePointDrawBonus)
                                : Mathf.Max(0, op.FatePointLoseBonus);
-        var cap          = Mathf.Max(0, op.FatePointMaxPerSettlement);
-        var gain         = Mathf.Clamp(hiddenGain + resultBonus, 0, cap);
+        var destinyTag = WorldProgress != null && WorldProgress.CurrentIsDestiny
+                             ? NormalizeDestinyTagForMeta(WorldProgress.CurrentDestinyTag)
+                             : string.Empty;
+        var destinyBonus = ResolveDestinyFatePointBonus(destinyTag, playerWin, draw);
+        var cap          = Mathf.Max(0, op.FatePointMaxPerSettlement) + Mathf.Max(0, destinyBonus);
+        var gain         = Mathf.Clamp(hiddenGain + resultBonus + Mathf.Max(0, destinyBonus), 0, cap);
 
         MetaProgress.HiddenFateFormulaScore = currentScore;
         MetaProgress.LastBattleFatePointGain = gain;
         MetaProgress.LastBattleFateSummary =
-            $"Fate +{gain} (hiddenDelta {hiddenDelta:F2}, score {currentScore:F2})";
+            $"Fate +{gain} (hiddenDelta {hiddenDelta:F2}, score {currentScore:F2}{(destinyBonus > 0 ? $", destiny +{destinyBonus}" : string.Empty)})";
 
         if (gain > 0)
         {
@@ -994,6 +1106,102 @@ public class DataStream : CustomSingleton<DataStream>
         }
 
         MarkSaveDirty();
+    }
+
+    private string ApplyChapterTerminalRewards(int chapter, out int fateGain, out int obsessionGain)
+    {
+        fateGain      = 0;
+        obsessionGain = 0;
+        EnsureMetaProgressInitialized(false);
+        if (MetaProgress == null)
+            return string.Empty;
+
+        var safeChapter = Mathf.Max(1, chapter);
+        obsessionGain = Mathf.Clamp(1 + (safeChapter - 1) / 2, 1, 3);
+        if (obsessionGain > 0)
+            MetaProgress.AddObsession(ObsessionType.Persistence, obsessionGain);
+
+        if (_gameOperation != null && _gameOperation.EnableFatePointSystem)
+        {
+            fateGain = Mathf.Clamp(6 + safeChapter * 2, 6, 18);
+            if (fateGain > 0)
+            {
+                MetaProgress.FatePointBalance       += fateGain;
+                MetaProgress.FatePointLifetimeEarned += fateGain;
+            }
+        }
+
+        var rewardParts = new List<string>(2)
+        {
+            $"Terminal clear reward: Persistence +{obsessionGain}"
+        };
+        if (fateGain > 0)
+            rewardParts.Add($"Fate +{fateGain}");
+        return string.Join(", ", rewardParts);
+    }
+
+    private static string NormalizeDestinyTagForMeta(string raw)
+    {
+        return string.IsNullOrWhiteSpace(raw) ? string.Empty : raw.Trim();
+    }
+
+    private static int ResolveDestinyBossPointDelta(string destinyTag, bool playerWin, bool draw)
+    {
+        if (string.IsNullOrWhiteSpace(destinyTag) || draw)
+            return 0;
+
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "疯子", "mad"))
+            return playerWin ? 12 : -12;
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "老千", "cheat"))
+            return playerWin ? 10 : -8;
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "借债", "debt"))
+            return playerWin ? 16 : -15;
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "宿命", "fate"))
+            return playerWin ? 14 : -10;
+
+        return 0;
+    }
+
+    private static int ResolveDestinyFatePointBonus(string destinyTag, bool playerWin, bool draw)
+    {
+        if (string.IsNullOrWhiteSpace(destinyTag))
+            return 0;
+
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "疯子", "mad"))
+            return playerWin ? 1 : 0;
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "老千", "cheat"))
+            return playerWin ? 2 : 0;
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "借债", "debt"))
+            return playerWin ? 3 : 1;
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "宿命", "fate"))
+            return playerWin ? 2 : draw ? 2 : 1;
+
+        return 0;
+    }
+
+    private static bool ContainsAnyDestinyKeywordForMeta(string source, params string[] keywords)
+    {
+        if (string.IsNullOrWhiteSpace(source) || keywords == null || keywords.Length == 0)
+            return false;
+
+        for (var i = 0; i < keywords.Length; i++)
+        {
+            var key = keywords[i];
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            if (source.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static string AppendSummaryLine(string source, string addition)
+    {
+        if (string.IsNullOrWhiteSpace(addition))
+            return source ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(source))
+            return addition;
+        return $"{source} | {addition}";
     }
 
     // Hidden formula that folds all core obsession/meta behavior values into one score.

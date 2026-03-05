@@ -324,3 +324,43 @@ powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -Metrics
   - Closure decision:
     - teardown noise reduced by ~50% and no longer blocks strict/manual acceptance signal reading.
     - residual assertions are accepted as non-blocking in current scope because root attribution points to engine/plugin teardown phase and plugin scripts are out of change scope for this pass.
+
+## 12. Functional Pass Notes (2026-03-05, acceptance deferred)
+
+- [x] Magic/Joker action-chain hardening
+  - Unimplemented/invalid magic skills are filtered from runtime pools and hand entries before use.
+  - Magic/Joker execution now applies deterministic fallback effects when no executable effect is available, avoiding hard flow breaks.
+  - Files:
+    - `Assets/Script/OBJ/Character/CharacterAttribute.cs`
+    - `Assets/Script/System/DataStream/DataStream.cs`
+    - `Assets/Script/System/SkillSystem/SkillLibraryBase.cs`
+- [x] Destiny/Boss opening and settlement differentiation uplift
+  - Destiny opening now injects per-tag momentum/state differences; boss opening now applies chapter-aware pressure/counter state.
+  - Destiny tag now influences boss-point and fate-point settlement deltas.
+  - Chapter terminal now grants real settlement rewards (Persistence + Fate) and appends to existing battle summary fields.
+  - Files:
+    - `Assets/Script/System/GameFlowController/GameFlow.cs`
+    - `Assets/Script/System/DataStream/DataStream.cs`
+- [x] AI behavior differentiation for world modes
+  - AI profile now applies dynamic modifiers under current `Boss`/`DestinyTag` context (aggression, bluff, dice risk, all-in threshold, magic/joker tendency).
+  - This increases behavioral variance across normal/boss/destiny tables without changing prefab/UI flow.
+  - File:
+    - `Assets/Script/System/AISystem/AISystem.cs`
+- Validation in this pass:
+  - `dotnet build CardGame_2D.sln -nologo`: `PASS` (`0 error`, warnings only).
+  - Full regression/manual acceptance is intentionally deferred to final integrated run.
+
+## 13. Deferred Gameplay Enhancements (Recorded, Not Started)
+
+- [ ] Boss multi-phase behavior/event package
+  - Scope: add clear phase shifts (early/mid/late streets) with distinct pressure windows and skill/dice cadence.
+  - Status: deferred by schedule; not in current implementation pass.
+- [ ] DestinyTag 2.0 dedicated rule/event packs
+  - Scope: each destiny tag gets a dedicated rule cluster + round events, beyond current opening/settlement modifiers.
+  - Status: deferred by schedule; not in current implementation pass.
+- [ ] Chapter 2/3 content expansion
+  - Scope: add new magic/dice/boss skill content to widen chapter identity and increase replay variation.
+  - Status: deferred by schedule; not in current implementation pass.
+- [ ] Fate economy expansion
+  - Scope: add additional out-of-battle Fate spend loops, not limited to obsession conversion.
+  - Status: deferred by schedule; not in current implementation pass.

@@ -376,6 +376,7 @@ public class GameFlow : BaseSystem
 
         ResetRoundLinkageState();
         ApplyDestinyOpeningState();
+        ApplyBossOpeningState();
         CaptureRoundStartSnapshot();
         EmitRoundSkillTiming(TriggerTiming.OnRoundStart);
         GlobalEventCenter.ChoseDealer.Invoke();
@@ -640,10 +641,43 @@ public class GameFlow : BaseSystem
         var npc    = DataStream.I?.NpcAtt;
         var playerApplied = player != null && player.TryAddLinkageTag(openingTag);
         var npcApplied    = npc    != null && npc.TryAddLinkageTag(openingTag);
-        if (!playerApplied && !npcApplied) return;
+
+        var playerMomentum = ResolveDestinyOpeningMomentum(destinyTag, true);
+        var npcMomentum    = ResolveDestinyOpeningMomentum(destinyTag, false);
+        var playerMomentumApplied = playerMomentum > 0 && player != null &&
+                                    player.TryGainMomentum(playerMomentum, $"DestinyOpen:{destinyTag}", true);
+        var npcMomentumApplied = npcMomentum > 0 && npc != null &&
+                                 npc.TryGainMomentum(npcMomentum, $"DestinyOpen:{destinyTag}", true);
+
+        var cheatVisionDebuffApplied = false;
+        if (IsCheaterDestinyTag(destinyTag) && npc != null)
+        {
+            npc.ApplyLoseVision();
+            cheatVisionDebuffApplied = true;
+        }
+
+        var debtJokerGrantApplied = false;
+        if (IsDebtDestinyTag(destinyTag) && player != null)
+        {
+            player.AddJokerCharge(JokerKind.Small, 1);
+            debtJokerGrantApplied = true;
+        }
+
+        var fateDiceBonusApplied = false;
+        if (IsFateDestinyTag(destinyTag))
+        {
+            if (player != null) player.NextDiceBonus += 1;
+            if (npc    != null) npc.NextDiceBonus    += 1;
+            fateDiceBonusApplied = true;
+        }
+
+        if (!playerApplied && !npcApplied &&
+            !playerMomentumApplied && !npcMomentumApplied &&
+            !cheatVisionDebuffApplied && !debtJokerGrantApplied && !fateDiceBonusApplied)
+            return;
 
         Debug.Log(
-                  $"[Destiny] Opening state applied. destiny={destinyTag}, linkage={openingTag}, player={playerApplied}, npc={npcApplied}");
+                  $"[Destiny] Opening state applied. destiny={destinyTag}, linkage={openingTag}, playerTag={playerApplied}, npcTag={npcApplied}, playerM={playerMomentumApplied}, npcM={npcMomentumApplied}, cheatDebuff={cheatVisionDebuffApplied}, debtJoker={debtJokerGrantApplied}, fateDiceBonus={fateDiceBonusApplied}");
     }
 
     private static string NormalizeDestinyTag(string raw)
@@ -668,6 +702,43 @@ public class GameFlow : BaseSystem
         return LinkageTagType.None;
     }
 
+    private static int ResolveDestinyOpeningMomentum(string destinyTag, bool isPlayer)
+    {
+        if (string.IsNullOrWhiteSpace(destinyTag))
+            return 0;
+
+        if (IsMadDestinyTag(destinyTag))
+            return 1;
+        if (IsCheaterDestinyTag(destinyTag))
+            return isPlayer ? 1 : 0;
+        if (IsDebtDestinyTag(destinyTag))
+            return isPlayer ? 2 : 1;
+        if (IsFateDestinyTag(destinyTag))
+            return 1;
+
+        return 0;
+    }
+
+    private static bool IsMadDestinyTag(string destinyTag)
+    {
+        return ContainsAnyDestinyKeyword(destinyTag, "疯子", "mad");
+    }
+
+    private static bool IsCheaterDestinyTag(string destinyTag)
+    {
+        return ContainsAnyDestinyKeyword(destinyTag, "老千", "cheat");
+    }
+
+    private static bool IsDebtDestinyTag(string destinyTag)
+    {
+        return ContainsAnyDestinyKeyword(destinyTag, "借债", "debt");
+    }
+
+    private static bool IsFateDestinyTag(string destinyTag)
+    {
+        return ContainsAnyDestinyKeyword(destinyTag, "宿命", "fate");
+    }
+
     private static bool ContainsAnyDestinyKeyword(string source, params string[] keywords)
     {
         if (string.IsNullOrWhiteSpace(source) || keywords == null || keywords.Length == 0)
@@ -682,6 +753,32 @@ public class GameFlow : BaseSystem
         }
 
         return false;
+    }
+
+    private static void ApplyBossOpeningState()
+    {
+        var wp = DataStream.I?.WorldProgress;
+        if (wp == null || !wp.CurrentIsBoss)
+            return;
+
+        var chapter = Mathf.Max(1, wp.Chapter);
+        var player  = DataStream.I?.PlayerAtt;
+        var npc     = DataStream.I?.NpcAtt;
+        if (player == null || npc == null)
+            return;
+
+        var npcPressure = npc.TryAddLinkageTag(LinkageTagType.Pressure);
+        var npcMomentum = npc.TryGainMomentum(chapter >= 3 ? 2 : 1, "BossOpening", true);
+        var playerGuard = player.TryAddLinkageTag(LinkageTagType.Guard);
+        var playerMomentum = player.TryGainMomentum(1, "BossOpeningCounter", true);
+
+        if (chapter >= 3)
+            npc.AddJokerCharge(JokerKind.Big, 1);
+        else
+            npc.AddJokerCharge(JokerKind.Small, 1);
+
+        Debug.Log(
+                  $"[Boss] Opening state applied. chapter={chapter}, npcPressure={npcPressure}, npcMomentum={npcMomentum}, playerGuard={playerGuard}, playerMomentum={playerMomentum}");
     }
 
     private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)

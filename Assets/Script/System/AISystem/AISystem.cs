@@ -40,6 +40,7 @@ public class AISystem : BaseSystem
         }
 
         var profile = GetProfile(self.AILevel);
+        profile = ApplyWorldBehaviorModifiers(profile, self, true, context);
 
         // Encourage cross-system chaining: betting AI may use both joker and magic in one betting window.
         var usedJoker = TryUseJokerCard(self, context, profile);
@@ -442,6 +443,7 @@ public class AISystem : BaseSystem
         }
 
         var profile      = GetProfile(character.AILevel);
+        profile = ApplyWorldBehaviorModifiers(profile, character, false, default);
         var handStrength = EvaluateHandStrength(character);
 
         if (!ShouldUseDice(character, handStrength, profile))
@@ -595,6 +597,116 @@ public class AISystem : BaseSystem
             MagicUseBaseChance = ClampOrFallback01(tuning.MagicUseBaseChance, fallback.MagicUseBaseChance),
             JokerUseBaseChance = ClampOrFallback01(tuning.JokerUseBaseChance, fallback.JokerUseBaseChance)
         };
+    }
+
+    private static AIProfile ApplyWorldBehaviorModifiers(AIProfile profile, Character self, bool hasContext,
+                                                         BettingDecisionContext context)
+    {
+        var world = DataStream.I?.WorldProgress;
+        if (world == null)
+            return profile;
+
+        var adjusted = profile;
+        if (world.CurrentIsBoss || self?.AILevel == AILevel.Boss)
+            adjusted = ApplyBossBehaviorModifiers(adjusted, Mathf.Max(1, world.Chapter));
+
+        if (world.CurrentIsDestiny && !string.IsNullOrWhiteSpace(world.CurrentDestinyTag))
+            adjusted = ApplyDestinyBehaviorModifiers(adjusted, world.CurrentDestinyTag, hasContext, context);
+
+        adjusted.Aggression         = Mathf.Clamp01(adjusted.Aggression);
+        adjusted.BluffRate          = Mathf.Clamp01(adjusted.BluffRate);
+        adjusted.RandomJitter       = Mathf.Clamp(adjusted.RandomJitter, 0f, 0.5f);
+        adjusted.DiceUseBase        = Mathf.Clamp01(adjusted.DiceUseBase);
+        adjusted.DiceRiskTolerance  = Mathf.Clamp01(adjusted.DiceRiskTolerance);
+        adjusted.AllInThreshold     = Mathf.Clamp01(adjusted.AllInThreshold);
+        adjusted.RaisePotFactorMin  = Mathf.Clamp(adjusted.RaisePotFactorMin, 0.1f, 2f);
+        adjusted.RaisePotFactorMax  = Mathf.Clamp(adjusted.RaisePotFactorMax, 0.1f, 2.5f);
+        adjusted.MagicUseBaseChance = Mathf.Clamp01(adjusted.MagicUseBaseChance);
+        adjusted.JokerUseBaseChance = Mathf.Clamp01(adjusted.JokerUseBaseChance);
+        return adjusted;
+    }
+
+    private static AIProfile ApplyBossBehaviorModifiers(AIProfile profile, int chapter)
+    {
+        var highChapter = chapter >= 3;
+        profile.Aggression         += highChapter ? 0.12f : 0.08f;
+        profile.BluffRate          += highChapter ? 0.06f : 0.04f;
+        profile.RandomJitter       -= highChapter ? 0.04f : 0.03f;
+        profile.DiceUseBase        += 0.06f;
+        profile.DiceRiskTolerance  += highChapter ? 0.08f : 0.05f;
+        profile.AllInThreshold     -= highChapter ? 0.07f : 0.05f;
+        profile.RaisePotFactorMin  += 0.08f;
+        profile.RaisePotFactorMax  += highChapter ? 0.12f : 0.1f;
+        profile.MagicUseBaseChance += 0.06f;
+        profile.JokerUseBaseChance += highChapter ? 0.1f : 0.08f;
+        return profile;
+    }
+
+    private static AIProfile ApplyDestinyBehaviorModifiers(AIProfile profile, string destinyTag, bool hasContext,
+                                                           BettingDecisionContext context)
+    {
+        if (ContainsAnyDestinyKeyword(destinyTag, "疯子", "mad"))
+        {
+            profile.Aggression        += 0.05f;
+            profile.BluffRate         += 0.08f;
+            profile.RandomJitter      += 0.12f;
+            profile.DiceRiskTolerance += 0.14f;
+            profile.AllInThreshold    -= 0.06f;
+        }
+        else if (ContainsAnyDestinyKeyword(destinyTag, "老千", "cheat"))
+        {
+            profile.Aggression         += 0.04f;
+            profile.BluffRate          += 0.16f;
+            profile.RandomJitter       -= 0.05f;
+            profile.RaisePotFactorMin  += 0.06f;
+            profile.RaisePotFactorMax  += 0.08f;
+            profile.MagicUseBaseChance += 0.1f;
+            profile.JokerUseBaseChance += 0.08f;
+        }
+        else if (ContainsAnyDestinyKeyword(destinyTag, "借债", "debt"))
+        {
+            profile.Aggression         += 0.06f;
+            profile.BluffRate          += 0.04f;
+            profile.DiceUseBase        += 0.08f;
+            profile.DiceRiskTolerance  += 0.09f;
+            profile.AllInThreshold     -= 0.09f;
+            profile.MagicUseBaseChance += 0.06f;
+            profile.JokerUseBaseChance += 0.06f;
+
+            if (hasContext && context.ChipPressure >= 0.3f)
+            {
+                profile.Aggression     += 0.05f;
+                profile.AllInThreshold -= 0.05f;
+            }
+        }
+        else if (ContainsAnyDestinyKeyword(destinyTag, "宿命", "fate"))
+        {
+            profile.RandomJitter       -= 0.08f;
+            profile.DiceUseBase        += 0.1f;
+            profile.DiceRiskTolerance  += 0.05f;
+            profile.MagicUseBaseChance += 0.07f;
+            profile.JokerUseBaseChance += 0.04f;
+            profile.RaisePotFactorMin  += 0.05f;
+        }
+
+        return profile;
+    }
+
+    private static bool ContainsAnyDestinyKeyword(string source, params string[] keywords)
+    {
+        if (string.IsNullOrWhiteSpace(source) || keywords == null || keywords.Length == 0)
+            return false;
+
+        for (var i = 0; i < keywords.Length; i++)
+        {
+            var key = keywords[i];
+            if (string.IsNullOrWhiteSpace(key))
+                continue;
+            if (source.IndexOf(key, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+
+        return false;
     }
 
     private static AIProfile GetFallbackProfile(AILevel level)
