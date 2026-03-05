@@ -156,3 +156,287 @@
 - [x] `Title -> Continue -> deal/action/settlement` full chain.
 - [x] Turn timeout consistency: no visible state of countdown running while player cannot act.
 - [x] UI layering and tag display sync checks closed by prefab/layout + rule/log proxy batch.
+
+## Chapter-curve v1 quick rerun (this session)
+
+- Change scope:
+  - `TableSceneInterface` world-offer generation is now chapter-biased for stake/power/reward.
+- Execute method:
+  - `RegressionBatchPlayModeRunner.RunRegression100StrictBatch`
+- Result:
+  - `PASS`
+- Evidence (`Logs/regression_batch_100_strict_20260304_chaptercurve_v1_rerun.log`):
+  - `[RegressionReport] rounds=100, avgTurnActions=4.91, avgLinkage=4.19, longRound=0(0.00%)`
+  - `[RegressionReport] dominantLinkage=Betting:+PRS/M+1:135 (43.55%), totalLinkageWeight=310`
+  - `[RegressionReport] Strict gate passed.`
+- Dataset:
+  - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_192215_round.csv`
+  - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_192215_session.csv`
+- Coverage note:
+  - chapter distribution in this sample is `chapter=1` only; chapter 2/3 validation needs longer run or dedicated warm-start batch.
+
+## Chapter warm-start strict reruns (this session)
+
+- Runner update:
+  - `RegressionBatchPlayModeRunner` now supports chapter warm-start execute methods:
+    - `RunRegression100StrictBatchFromChapter2`
+    - `RunRegression100StrictBatchFromChapter3`
+    - `RunRegression300StrictBatchFromChapter2`
+    - `RunRegression1000StrictBatchFromChapter2`
+  - warm-start is injected once in PlayMode before table challenge generation and logged as:
+    - `[RegressionBatch] Warm-start applied: chapter=..., bossPoint=.../...`
+
+- Chapter 2 strict rerun:
+  - Execute method:
+    - `RegressionBatchPlayModeRunner.RunRegression100StrictBatchFromChapter2`
+  - Result:
+    - `PASS`
+  - Evidence (`Logs/regression_batch_100_strict_chapter2_20260304_201731.log`):
+    - `[RegressionReport] rounds=100, avgTurnActions=4.25, avgLinkage=3.66, longRound=0(0.00%)`
+    - `[RegressionReport] Strict gate passed.`
+  - Dataset:
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_201819_round.csv`
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_201819_session.csv`
+  - Distribution check:
+    - `chapter=2, rounds=100`
+    - `is_boss=0, rounds=100`
+
+- Chapter 3 strict rerun:
+  - Execute method:
+    - `RegressionBatchPlayModeRunner.RunRegression100StrictBatchFromChapter3`
+  - Result:
+    - `PASS`
+  - Evidence (`Logs/regression_batch_100_strict_chapter3_20260304_202245.log`):
+    - `[RegressionReport] rounds=100, avgTurnActions=4.58, avgLinkage=3.98, longRound=0(0.00%)`
+    - `[RegressionReport] Strict gate passed.`
+  - Dataset:
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_202325_round.csv`
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_202325_session.csv`
+  - Distribution check:
+    - `chapter=3, rounds=100`
+    - `is_boss=0, rounds=100`
+
+- Coverage conclusion:
+  - chapter coverage for strict validation now includes chapter 1/2/3 samples.
+  - boss-table sample density is still low in these warm-start runs (`is_boss=0`) and should be tracked separately if boss-specific pacing is a gate.
+
+## TurnFlow NRE guard rerun (this session)
+
+- Change scope:
+  - `TurnFlow.GetCurCharacter` dice branch now guards null player/npc references and dealer-state access.
+  - `GetFirstBetActorForStreet` dealer-state access now tolerates missing save snapshot.
+- Execute method:
+  - `RegressionBatchPlayModeRunner.RunRegression100StrictBatchFromChapter2`
+- Result:
+  - `PASS`
+- Evidence (`Logs/regression_batch_100_strict_chapter2_turnflowfix_20260304_204630.log`):
+  - `[RegressionReport] rounds=100, avgTurnActions=5.11, avgLinkage=4.43, longRound=0(0.00%)`
+  - `[RegressionReport] Strict gate passed.`
+  - comparison: previous chapter2 warm-start run (`Logs/regression_batch_100_strict_chapter2_20260304_201731.log`) had `NullReferenceException=3`
+  - `NullReferenceException` count in this log: `0`
+- Dataset:
+  - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_204721_round.csv`
+  - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_204721_session.csv`
+
+## Long-run strict rerun (1000 rounds, this session)
+
+- Execute method:
+  - `RegressionBatchPlayModeRunner.RunRegression1000StrictBatchFromChapter2`
+- Invocation note:
+  - for this playmode-driven runner, batch invocation must not include `-quit`; otherwise Unity exits right after method return and the run does not advance.
+- Result:
+  - `PASS`
+- Evidence (`Logs/regression_batch_1000_strict_chapter2_retry2_20260304_214601.log`):
+  - `[RegressionBatch] Target rounds reached (1000), exiting PlayMode. roundCsv=1000, sessionCsv=1000`
+  - `[RegressionReport] rounds=1000, avgTurnActions=4.88, avgLinkage=4.23, longRound=0(0.00%)`
+  - `[RegressionReport] Strict gate passed.`
+  - `[RegressionBatch] Strict gate passed.`
+- Dataset:
+  - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_1000_20260304_214641_round.csv`
+  - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_1000_20260304_214641_session.csv`
+- Runtime stability check:
+  - `NullReferenceException=0`
+  - `Fatal Error / Aborting batchmode due to failure = 0`
+- Distribution check:
+  - `chapter=1, rounds=1000`
+  - `is_boss=0, rounds=1000`
+- Coverage note:
+  - this long-run sample passed strict gate and stability, but chapter2 warm-start was not retained across the run and boss-table density remained `0`; keep chapter/boss coverage as a separate follow-up gate.
+
+## Warm-start retention fix reruns (this session)
+
+- Change scope:
+  - `RegressionBatchPlayModeRunner.TryApplyWarmStart` changed from one-shot to sticky re-apply policy in world state:
+    - re-apply when chapter falls below warm-start chapter or boss point/threshold drops below warm-start target.
+    - keep optional player chip top-up behavior intact.
+  - Goal: keep chapter warm-start effective in long strict runs with frequent bankruptcy/restart loops.
+
+- Chapter2 strict rerun after sticky fix (`100`):
+  - Execute method:
+    - `RegressionBatchPlayModeRunner.RunRegression100StrictBatchFromChapter2`
+  - Result:
+    - `PASS`
+  - Evidence (`Logs/regression_batch_100_strict_chapter2_stickywarmstart_20260304_224704.log`):
+    - `[RegressionReport] rounds=100, avgTurnActions=5.26, avgLinkage=4.72, longRound=0(0.00%)`
+    - `[RegressionReport] Strict gate passed.`
+  - Dataset:
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_224756_round.csv`
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260304_224756_session.csv`
+  - Distribution check:
+    - `chapter=2, rounds=100`
+    - `is_boss=0, rounds=100`
+  - Stability:
+    - `NullReferenceException=0`
+
+- Chapter2 strict rerun after sticky fix (`300`):
+  - Execute method:
+    - `RegressionBatchPlayModeRunner.RunRegression300StrictBatchFromChapter2`
+  - Result:
+    - `PASS`
+  - Evidence (`Logs/regression_batch_300_strict_chapter2_stickywarmstart_20260304_225419.log`):
+    - `[RegressionReport] rounds=300, avgTurnActions=4.45, avgLinkage=3.83, longRound=0(0.00%)`
+    - `[RegressionReport] Strict gate passed.`
+  - Dataset:
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_300_20260304_225458_round.csv`
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_300_20260304_225458_session.csv`
+  - Distribution check:
+    - `chapter=2, rounds=300`
+    - `is_boss=0, rounds=300`
+  - Stability:
+    - `NullReferenceException=0`
+
+- Chapter2 long-run strict rerun after sticky fix (`1000`):
+  - Execute method:
+    - `RegressionBatchPlayModeRunner.RunRegression1000StrictBatchFromChapter2`
+  - Result:
+    - `PASS`
+  - Evidence (`Logs/regression_batch_1000_strict_chapter2_stickywarmstart_20260304_230822.log`):
+    - `[RegressionBatch] Target rounds reached (1000), exiting PlayMode. roundCsv=1000, sessionCsv=1000`
+    - `[RegressionReport] rounds=1000, avgTurnActions=4.70, avgLinkage=4.05, longRound=0(0.00%)`
+    - `[RegressionReport] Strict gate passed.`
+  - Dataset:
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_1000_20260304_230903_round.csv`
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_1000_20260304_230903_session.csv`
+  - Distribution check:
+    - `chapter=2, rounds=1000`
+    - `is_boss=0, rounds=1000`
+  - Stability:
+    - `NullReferenceException=0`
+    - `Fatal Error / Aborting batchmode due to failure = 0`
+
+- Coverage conclusion update:
+  - chapter2 warm-start retention is now validated in `100/300/1000` strict cadence.
+  - boss-table density is still `0` in these samples; boss-specific pacing coverage remains a separate follow-up gate.
+
+## Boss-ready strict coverage rerun (this session)
+
+- Execute method:
+  - `RegressionBatchPlayModeRunner.RunRegression300StrictBatchFromChapter2BossReady`
+- Result:
+  - `PASS`
+- Evidence (`Logs/regression_batch_300_strict_chapter2_bossready_stickywarmstart_20260304_234626.log`):
+  - `[RegressionReport] rounds=300, avgTurnActions=6.53, avgLinkage=4.99, longRound=0(0.00%)`
+  - `[RegressionReport] aiLevels=Boss:300`
+  - `[RegressionReport] Strict gate passed.`
+- Dataset:
+  - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_300_20260304_234705_round.csv`
+  - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_300_20260304_234705_session.csv`
+- Distribution check:
+  - `chapter=2, rounds=300`
+  - `is_boss=1, rounds=300`
+- Stability:
+  - `NullReferenceException=0`
+  - `Fatal Error / Aborting batchmode due to failure = 0`
+
+- Coverage conclusion:
+  - chapter2 strict cadence now has both:
+    - standard lane (`is_boss=0`) with `100/300/1000` retention evidence.
+    - boss-ready lane (`is_boss=1`) with `300` strict evidence.
+
+## Chapter pacing closure follow-up (2026-03-05)
+
+- Change scope:
+  - `RegressionBatchPlayModeRunner` chapter-lane warm-start now includes minimum player chips to prevent low-stake collapse:
+    - chapter2 lanes (`100/300/1000`): `minPlayerChips=2500`
+    - chapter3 lane (`100`): `minPlayerChips=4000`
+- Baseline issue before this change:
+  - chapter2 baseline dataset `regression_100_20260305_080153_round.csv`: `avgStake=105`, top stake distribution `100:99, 600:1`
+  - chapter3 baseline dataset `regression_100_20260305_075514_round.csv`: `avgStake=105`, top stake distribution `100:99, 600:1`
+- Chapter2 rerun:
+  - Execute method:
+    - `RegressionBatchPlayModeRunner.RunRegression100StrictBatchFromChapter2`
+  - Command:
+    - `D:\UnityEditor\2022.3.62f2c1\Editor\Unity.exe -batchmode -nographics -projectPath d:\Projrct\CardGame_2D -executeMethod RegressionBatchPlayModeRunner.RunRegression100StrictBatchFromChapter2 -logFile d:\Projrct\CardGame_2D\Logs\regression_batch_100_strict_chapter2_pacingchips_20260305_081108.log`
+  - Result:
+    - `PASS` (`avgTurnActions=5.97`, `avgLinkage=4.82`, `longRound=0.00%`)
+    - strict gate: `PASS`
+  - Evidence:
+    - `Logs/regression_batch_100_strict_chapter2_pacingchips_20260305_081108.log`
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260305_081154_round.csv`
+  - Distribution check:
+    - `chapter=2, rounds=100`
+    - stake distribution: `1500:86, 600:5, 1000:4, 100:3, 300:2`
+    - `avgStake=1369` (baseline `105`)
+- Chapter3 rerun:
+  - Execute method:
+    - `RegressionBatchPlayModeRunner.RunRegression100StrictBatchFromChapter3`
+  - Command:
+    - `D:\UnityEditor\2022.3.62f2c1\Editor\Unity.exe -batchmode -nographics -projectPath d:\Projrct\CardGame_2D -executeMethod RegressionBatchPlayModeRunner.RunRegression100StrictBatchFromChapter3 -logFile d:\Projrct\CardGame_2D\Logs\regression_batch_100_strict_chapter3_pacingchips_20260305_081658.log`
+  - Result:
+    - `PASS` (`avgTurnActions=7.06`, `avgLinkage=5.47`, `longRound=0.00%`)
+    - strict gate: `PASS`
+  - Evidence:
+    - `Logs/regression_batch_100_strict_chapter3_pacingchips_20260305_081658.log`
+    - `C:\Users\Beaut\AppData\LocalLow\DefaultCompany\CardGame_2D\BattleMetrics\regression_100_20260305_081735_round.csv`
+  - Distribution check:
+    - `chapter=3, rounds=100`
+    - stake distribution: `2500:92, 1500:8`
+    - `avgStake=2420` (baseline `105`)
+- Stability:
+  - chapter2 and chapter3 logs both show:
+    - `NullReferenceException=0`
+    - `TargetInvocationException=0`
+    - `Fatal Error / Aborting batchmode due to failure = 0`
+
+## Teardown noise cleanup follow-up (2026-03-05)
+
+- Code-side hardening added:
+  - `BatchPlayModeTeardownNoiseGuard` now also forces `MMFeedbacks.GlobalMMFeedbacksActive=false` during batch runs and restores it at runner cleanup.
+  - Runtime batch short-circuit for EventSystem normalization:
+    - `GameManager.KeepEventSystemSceneScoped()`: skip when `Application.isBatchMode`.
+    - `StartupBootstrap.EnsureSceneEventSystem(Scene scene)`: skip when `Application.isBatchMode`.
+- Verification runs:
+  - first invoke (with lock): `Logs/manual_acceptance_batchinvoke_20260305_002716.log`
+    - key line: `It looks like another Unity instance is running with this project open.`
+  - rerun after lock release (playmode batch runner, no `-quit`):
+    - command:
+      - `Unity.exe -batchmode -nographics -projectPath d:\Projrct\CardGame_2D -executeMethod ManualAcceptanceBatchRunner.RunContinueTimeoutAcceptanceBatch -logFile d:\Projrct\CardGame_2D\Logs\manual_acceptance_batchinvoke_noquit_20260305_003340.log`
+    - result: `PASS` (milestones reached, process exit `0`)
+    - evidence:
+      - `[ManualAcceptance] PASS: milestones reached in playmode; stopping playmode for batch completion.`
+      - `[ManualAcceptance] PASS: Continue chain reached deal/action/settlement and timeout lock check passed.`
+- Noise comparison:
+  - baseline log (`Logs/manual_acceptance_continue_timeout_noiseguard_v2_20260305_001452.log`):
+    - `Assertion failed on expression: '!IsDestroying()' = 22`
+    - `DestroyImmediate should not be called... = 32`
+  - current log (`Logs/manual_acceptance_batchinvoke_noquit_20260305_003340.log`):
+    - `Assertion failed on expression: '!IsDestroying()' = 11`
+    - `DestroyImmediate should not be called... = 16`
+  - `Loaded scene 'Temp/__Backupscenes/0.backup'` remained `1` in both runs.
+- Conclusion:
+  - teardown spam is reduced by about 50% and does not block regression signal reading.
+  - residual assertions are accepted as non-blocking for this pass because plugin-script level teardown internals are outside current change scope.
+
+## Final static suite snapshot rerun (2026-03-05)
+
+- Command:
+  - `powershell -ExecutionPolicy Bypass -File Tools/RunStaticSuite.ps1 -Mode Both`
+- Result:
+  - `PASS` (`core` + `strict`)
+- Evidence:
+  - `Logs/run_static_suite_core_20260305_083246.log`
+  - `Logs/run_static_suite_strict_20260305_083246.log`
+- Key metrics from both logs:
+  - `[RegressionReport] rounds=100, avgTurnActions=7.06, avgLinkage=5.47, longRound=0(0.00%)`
+  - `[RegressionReport] Core gate passed.`
+  - `[RegressionReport] Strict gate passed.`

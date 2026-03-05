@@ -81,6 +81,21 @@ public class TurnFlow : BaseSystem
         MarkSaveDirty();
         StopTurnTimeout();
 
+        if (_turnPhaseExternal is TurnPhaseExternal.Betting or TurnPhaseExternal.Dice &&
+            (PlayerAtt == null || NpcAtt == null))
+        {
+            Debug.LogWarning(
+                             $"[TurnFlow] Missing participant before phase {_turnPhaseExternal}. playerReady={PlayerAtt != null}, npcReady={NpcAtt != null}. Redirecting scene flow.");
+            DataStream.I.SetCurrentTurnActor(null);
+            DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
+            DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
+            MarkSaveDirty();
+
+            var fallbackScene = PlayerAtt == null ? AppScene.CharacterSelect : AppScene.World;
+            GlobalUIManager.SceneFlow?.LoadScene(fallbackScene);
+            return;
+        }
+
         var resolvedByRules  = GetCurCharacter(_turnPhaseExternal);
         var resolvedByResume = ResolveResumeTurnActor(_turnPhaseExternal);
         curCharacterAtt = resolvedByResume ?? resolvedByRules;
@@ -506,6 +521,12 @@ public class TurnFlow : BaseSystem
 
                 break;
             case TurnPhaseExternal.Dice:
+                if (PlayerAtt == null || NpcAtt == null)
+                {
+                    Debug.LogWarning("GetCurDiceCharacter failed: player or npc is null.");
+                    return null;
+                }
+
                 if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
                 {
                     Debug.Log("GetCurDiceCharacter: someone folded, skip dice phase.");
@@ -518,7 +539,10 @@ public class TurnFlow : BaseSystem
                 if (!PlayerAtt.HasUsedDice || !NpcAtt.HasUsedDice)
                 {
                     if (!PlayerAtt.HasUsedDice && !NpcAtt.HasUsedDice)
-                        return PlayerAtt.SelfSaveData.IsDealer ? NpcAtt : PlayerAtt;
+                    {
+                        var playerIsDealer = PlayerAtt.SelfSaveData != null && PlayerAtt.SelfSaveData.IsDealer;
+                        return playerIsDealer ? NpcAtt : PlayerAtt;
+                    }
                     if (!PlayerAtt.HasUsedDice) return PlayerAtt;
                     if (!NpcAtt.HasUsedDice) return NpcAtt;
                 }
@@ -536,7 +560,7 @@ public class TurnFlow : BaseSystem
     {
         if (PlayerAtt == null || NpcAtt == null) return null;
 
-        var isPlayerDealer = PlayerAtt.SelfSaveData.IsDealer;
+        var isPlayerDealer = PlayerAtt.SelfSaveData != null && PlayerAtt.SelfSaveData.IsDealer;
         var isPreFlop      = DataStream.I.CurrentState == GameState.PreFlopBetting;
 
         // Heads-up hold'em:

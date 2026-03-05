@@ -62,15 +62,16 @@ public class TableSceneInterface : BaseUI
         if (progress.BossPointThreshold <= 0)
             progress.BossPointThreshold = 100;
 
+        var chapter         = Mathf.Max(1, progress.Chapter);
         var enableBossTable = progress.IsBossUnlocked;
         var tableCount      = Random.Range(MinTableCount, MaxTableCount + 1);
         var normalCount     = enableBossTable ? Mathf.Max(2, tableCount - 1) : tableCount;
-        var offers          = GenerateTableOffers(allNpc, normalCount, playerChips);
+        var offers          = GenerateTableOffers(allNpc, normalCount, playerChips, chapter);
 
         if (enableBossTable)
-            TryAppendBossOffer(offers, progress, playerChips);
+            TryAppendBossOffer(offers, progress, playerChips, chapter);
 
-        TryAppendDestinyOffer(offers, allNpc, playerChips);
+        TryAppendDestinyOffer(offers, allNpc, playerChips, chapter);
 
         if (offers.Count == 0)
         {
@@ -100,7 +101,7 @@ public class TableSceneInterface : BaseUI
                                     offers.Select(o =>
                                                       $"{o.NpcData.f_CharacterName}:{o.StakeRequirement}/P{o.PowerLevel}{(o.IsBossTable ? "-BOSS" : string.Empty)}{(o.IsDestinyTable ? $"-{o.DestinyTag}" : string.Empty)}"));
         Debug.Log(
-                  $"[Table] Refreshed tables={offers.Count}, chips={playerChips}, boss={progress.BossPoint}/{progress.BossPointThreshold}, bossPause={progress.BossUnlockPauseMatches}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, offers={offerText}");
+                  $"[Table] Refreshed tables={offers.Count}, chapter={chapter}, chips={playerChips}, boss={progress.BossPoint}/{progress.BossPointThreshold}, bossPause={progress.BossUnlockPauseMatches}, lowSecPenalty={progress.LowSecurityPenaltyMatches}, offers={offerText}");
         TryStartBatchAutoChallenge();
     }
 
@@ -148,44 +149,50 @@ public class TableSceneInterface : BaseUI
     {
         yield return null;
         _batchAutoChallengeRoutine = null;
+        try
+        {
+            if (!this || !isActiveAndEnabled)
+                yield break;
 
-        if (!this || !isActiveAndEnabled)
+            var sceneFlow = GlobalUIManager?.SceneFlow;
+            if (sceneFlow == null || sceneFlow.CurrentScene != AppScene.World)
+                yield break;
+
+            var chips                  = DataStream.I?.PlayerAtt?.Chips         ?? 0;
+            var bossPoint              = DataStream.I?.WorldProgress?.BossPoint ?? 0;
+            var preferBossWhenUnlocked = Application.isBatchMode &&
+                                         (DataStream.I?.WorldProgress?.IsBossUnlocked ?? false);
+            var candidate = _allCharacterTable
+                            .Where(t => t != null &&
+                                        t.cell != null &&
+                                        t.ChallengeInfo != null &&
+                                        t.ChallengeInfo.NpcData != null &&
+                                        t.ChallengeInfo.CanChallenge(chips, bossPoint))
+                            .OrderBy(t => preferBossWhenUnlocked
+                                              ? (t.ChallengeInfo.IsBossTable ? 0 : 1)
+                                              : (t.ChallengeInfo.IsBossTable ? 1 : 0))
+                            .ThenBy(t => t.ChallengeInfo.StakeRequirement)
+                            .FirstOrDefault();
+
+            if (candidate == null)
+            {
+                Debug.LogError("[Table-Batch] No affordable table found for auto challenge.");
+                yield break;
+            }
+
+            var info = candidate.ChallengeInfo;
+            Debug.Log(
+                      $"[Table-Batch] Auto challenge -> {info.NpcData.f_CharacterName}, stake={info.StakeRequirement}, power={info.PowerLevel}, boss={info.IsBossTable}, destiny={info.IsDestinyTable}");
+            candidate.cell.OnPointerClick(null);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[Table-Batch] Auto challenge failed: {e.Message}");
+        }
+        finally
         {
             _batchAutoChallengeQueued = false;
-            yield break;
         }
-
-        var sceneFlow = GlobalUIManager?.SceneFlow;
-        if (sceneFlow == null || sceneFlow.CurrentScene != AppScene.World)
-        {
-            _batchAutoChallengeQueued = false;
-            yield break;
-        }
-
-        var chips     = DataStream.I?.PlayerAtt?.Chips         ?? 0;
-        var bossPoint = DataStream.I?.WorldProgress?.BossPoint ?? 0;
-        var candidate = _allCharacterTable
-                        .Where(t => t != null &&
-                                    t.cell != null &&
-                                    t.ChallengeInfo != null &&
-                                    t.ChallengeInfo.NpcData != null &&
-                                    t.ChallengeInfo.CanChallenge(chips, bossPoint))
-                        .OrderBy(t => t.ChallengeInfo.IsBossTable ? 1 : 0)
-                        .ThenBy(t => t.ChallengeInfo.StakeRequirement)
-                        .FirstOrDefault();
-
-        if (candidate == null)
-        {
-            Debug.LogError("[Table-Batch] No affordable table found for auto challenge.");
-            _batchAutoChallengeQueued = false;
-            yield break;
-        }
-
-        var info = candidate.ChallengeInfo;
-        Debug.Log(
-                  $"[Table-Batch] Auto challenge -> {info.NpcData.f_CharacterName}, stake={info.StakeRequirement}, power={info.PowerLevel}, boss={info.IsBossTable}, destiny={info.IsDestinyTable}");
-        candidate.cell.OnPointerClick(null);
-        _batchAutoChallengeQueued = false;
     }
 
     private void LayoutTableObjects()
@@ -517,14 +524,17 @@ public class TableSceneInterface : BaseUI
         return new Vector2(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius);
     }
 
-    private static List<TableChallengeInfo> GenerateTableOffers(List<CharacterData> allNpc, int tableCount,
-                                                                int                 playerChips)
+    private static List<TableChallengeInfo> GenerateTableOffers(List<CharacterData> allNpc,
+                                                                int                 tableCount,
+                                                                int                 playerChips,
+                                                                int                 chapter)
     {
         var offers         = new List<TableChallengeInfo>();
         var stakeCount     = new Dictionary<int, int>();
         var usedNpc        = new HashSet<string>();
         var powerMap       = BuildNpcPowerMap(allNpc);
-        var playerRefChips = Mathf.Max(StakeLadder[0], playerChips);
+        var safeChapter    = NormalizeChapter(chapter);
+        var playerRefChips = BuildChapterBiasedRefChips(playerChips, safeChapter);
 
         var seedStakes = new List<int>
         {
@@ -536,31 +546,34 @@ public class TableSceneInterface : BaseUI
         foreach (var stake in seedStakes)
         {
             if (offers.Count >= tableCount) break;
-            TryAddOffer(offers, allNpc, powerMap, usedNpc, stakeCount, stake, playerChips);
+            TryAddOffer(offers, allNpc, powerMap, usedNpc, stakeCount, stake, playerChips, safeChapter);
         }
 
         var guard = 0;
         while (offers.Count < tableCount && guard < 80)
         {
             guard++;
-            var randomStake = PickStakeForPlayer(playerRefChips, stakeCount);
-            if (!TryAddOffer(offers, allNpc, powerMap, usedNpc, stakeCount, randomStake, playerChips))
+            var randomStake = PickStakeForPlayer(playerRefChips, stakeCount, safeChapter);
+            if (!TryAddOffer(offers, allNpc, powerMap, usedNpc, stakeCount, randomStake, playerChips, safeChapter))
                 continue;
         }
 
-        EnsureAffordableTable(offers, allNpc, powerMap, usedNpc, stakeCount, playerChips);
+        EnsureAffordableTable(offers, allNpc, powerMap, usedNpc, stakeCount, playerChips, safeChapter);
         return offers;
     }
 
     private static void EnsureAffordableTable(List<TableChallengeInfo> offers,     List<CharacterData> allNpc,
                                               Dictionary<string, int>  powerMap,   HashSet<string>     usedNpc,
-                                              Dictionary<int, int>     stakeCount, int                 playerChips)
+                                              Dictionary<int, int>     stakeCount, int                 playerChips,
+                                              int                      chapter)
     {
         if (offers == null || offers.Count == 0) return;
         if (playerChips < StakeLadder[0]) return;
         if (offers.Any(o => o != null && o.StakeRequirement <= playerChips)) return;
 
-        var affordableStake = GetClosestStake(playerChips, true);
+        var chapterFloor    = ResolveChapterSafeStakeFloor(chapter);
+        var affordableStake = GetClosestStake(Mathf.Max(playerChips, chapterFloor), true);
+        affordableStake = Mathf.Min(affordableStake, GetClosestStake(playerChips, true));
         var replace         = offers.OrderByDescending(o => o.StakeRequirement).FirstOrDefault();
         if (replace == null) return;
 
@@ -568,13 +581,14 @@ public class TableSceneInterface : BaseUI
         if (stakeCount.TryGetValue(replace.StakeRequirement, out var current))
             stakeCount[replace.StakeRequirement] = Mathf.Max(0, current - 1);
 
-        if (!TryAddOffer(offers, allNpc, powerMap, usedNpc, stakeCount, affordableStake, playerChips))
+        if (!TryAddOffer(offers, allNpc, powerMap, usedNpc, stakeCount, affordableStake, playerChips, chapter))
             offers.Add(replace);
     }
 
     private static void TryAppendBossOffer(List<TableChallengeInfo>              offers,
                                            SaveSystemClass.WorldProgressSaveData progress,
-                                           int                                   playerChips)
+                                           int                                   playerChips,
+                                           int                                   chapter)
     {
         if (offers == null || progress == null) return;
         if (!progress.IsBossUnlocked) return;
@@ -589,15 +603,23 @@ public class TableSceneInterface : BaseUI
         var bossNpc = bossPool[Random.Range(0, bossPool.Count)];
         if (bossNpc == null) return;
 
-        var baseStake = GetClosestStake(Mathf.RoundToInt(Mathf.Max(1200, playerChips * 1.2f)), false);
+        var safeChapter = NormalizeChapter(chapter);
+        var baseTarget  = Mathf.RoundToInt(Mathf.Max(1200 + (safeChapter - 1) * 600, playerChips * (1.18f + 0.06f * (safeChapter - 1))));
+        var baseStake   = GetClosestStake(baseTarget, false);
+        var minBossStake = safeChapter switch
+        {
+            1 => 1000,
+            2 => 1500,
+            _ => 2500
+        };
         var info = new TableChallengeInfo
         {
             NpcData              = bossNpc,
-            StakeRequirement     = Mathf.Max(1000, baseStake),
+            StakeRequirement     = Mathf.Max(minBossStake, baseStake),
             PowerLevel           = 5,
             AiLevel              = AILevel.Boss,
-            RewardMultiplier     = 2.2f,
-            NpcBuyIn             = CalculateNpcBuyIn(Mathf.Max(1000, baseStake), 5),
+            RewardMultiplier     = Mathf.Clamp(2.2f + (safeChapter - 1) * 0.15f, 2.2f, 3.2f),
+            NpcBuyIn             = CalculateNpcBuyIn(Mathf.Max(minBossStake, baseStake), 5),
             IsBossTable          = true,
             BossPointRequirement = Mathf.Max(1, progress.BossPointThreshold),
             IsDestinyTable       = false,
@@ -607,8 +629,10 @@ public class TableSceneInterface : BaseUI
         offers.Add(info);
     }
 
-    private static void TryAppendDestinyOffer(List<TableChallengeInfo> offers, List<CharacterData> allNpc,
-                                              int                      playerChips)
+    private static void TryAppendDestinyOffer(List<TableChallengeInfo> offers,
+                                              List<CharacterData>      allNpc,
+                                              int                      playerChips,
+                                              int                      chapter)
     {
         if (offers == null || allNpc == null || allNpc.Count == 0) return;
         var meta = DataStream.I?.MetaProgress;
@@ -628,15 +652,18 @@ public class TableSceneInterface : BaseUI
         var npc       = allNpc[Random.Range(0,        allNpc.Count)];
         if (npc == null) return;
 
-        var stake = GetClosestStake(Mathf.RoundToInt(Mathf.Max(600, playerChips * 1.15f)), false);
+        var safeChapter = NormalizeChapter(chapter);
+        var stakeTarget = Mathf.RoundToInt(Mathf.Max(600 + (safeChapter - 1) * 300, playerChips * (1.12f + 0.06f * (safeChapter - 1))));
+        var stake       = GetClosestStake(stakeTarget, false);
+        var power       = safeChapter >= 3 ? 5 : 4;
         var info = new TableChallengeInfo
         {
             NpcData              = npc,
             StakeRequirement     = Mathf.Max(300, stake),
-            PowerLevel           = 4,
+            PowerLevel           = power,
             AiLevel              = AILevel.Senior,
-            RewardMultiplier     = 1.9f,
-            NpcBuyIn             = CalculateNpcBuyIn(Mathf.Max(300, stake), 4),
+            RewardMultiplier     = Mathf.Clamp(1.9f + (safeChapter - 1) * 0.12f, 1.9f, 2.6f),
+            NpcBuyIn             = CalculateNpcBuyIn(Mathf.Max(300, stake), power),
             IsBossTable          = false,
             BossPointRequirement = 0,
             IsDestinyTable       = true,
@@ -648,7 +675,8 @@ public class TableSceneInterface : BaseUI
 
     private static bool TryAddOffer(List<TableChallengeInfo> offers,     List<CharacterData> allNpc,
                                     Dictionary<string, int>  powerMap,   HashSet<string>     usedNpc,
-                                    Dictionary<int, int>     stakeCount, int                 stake, int playerChips)
+                                    Dictionary<int, int>     stakeCount, int                 stake, int playerChips,
+                                    int                      chapter)
     {
         if (allNpc == null || allNpc.Count == 0) return false;
         if (stake <= 0) return false;
@@ -657,13 +685,14 @@ public class TableSceneInterface : BaseUI
         if (sameStake >= MaxSameStakeCount)
             return false;
 
-        var power = RollPowerLevel(stake, playerChips, offers.Count(o => o.PowerLevel >= 5));
+        var safeChapter = NormalizeChapter(chapter);
+        var power = RollPowerLevel(stake, playerChips, offers.Count(o => o.PowerLevel >= 5), safeChapter);
         var npc   = PickNpcForPower(allNpc, powerMap, power, usedNpc);
         if (npc == null) return false;
 
         var tierIndex                = Array.IndexOf(StakeLadder, stake);
         if (tierIndex < 0) tierIndex = 0;
-        var rewardMultiplier         = CalculateRewardMultiplier(tierIndex, power);
+        var rewardMultiplier         = CalculateRewardMultiplier(tierIndex, power, safeChapter);
 
         var info = new TableChallengeInfo
         {
@@ -686,10 +715,11 @@ public class TableSceneInterface : BaseUI
         return true;
     }
 
-    private static int PickStakeForPlayer(int playerRefChips, Dictionary<int, int> stakeCount)
+    private static int PickStakeForPlayer(int playerRefChips, Dictionary<int, int> stakeCount, int chapter)
     {
         var weights  = new List<(int stake, float weight)>();
-        var refValue = Mathf.Max(StakeLadder[0], playerRefChips);
+        var safeChapter = NormalizeChapter(chapter);
+        var refValue = BuildChapterBiasedRefChips(playerRefChips, safeChapter);
         var meta     = DataStream.I?.MetaProgress;
         if (meta != null)
         {
@@ -708,6 +738,9 @@ public class TableSceneInterface : BaseUI
 
             var distance = Mathf.Abs(Mathf.Log(stake) - Mathf.Log(refValue));
             var weight   = 1f / (1f + distance);
+            if (safeChapter == 2 && stake >= 1000) weight *= 1.12f;
+            if (safeChapter >= 3 && stake >= 1500) weight *= 1.22f;
+            if (safeChapter >= 3 && stake <= 300)  weight *= 0.65f;
             weights.Add((stake, weight));
         }
 
@@ -738,9 +771,10 @@ public class TableSceneInterface : BaseUI
         return StakeLadder[StakeLadder.Length - 1];
     }
 
-    private static int RollPowerLevel(int stake, int playerChips, int powerFiveCount)
+    private static int RollPowerLevel(int stake, int playerChips, int powerFiveCount, int chapter)
     {
         var ratio   = stake / (float)Mathf.Max(StakeLadder[0], playerChips);
+        ratio += (NormalizeChapter(chapter) - 1) * 0.08f;
         var weights = new List<(int power, float weight)>();
 
         if (ratio <= 0.7f)
@@ -768,6 +802,8 @@ public class TableSceneInterface : BaseUI
 
         if (powerFiveCount >= MaxPowerFiveCount)
             weights = weights.Where(w => w.power != 5).ToList();
+
+        ApplyChapterPowerBias(weights, chapter);
 
         var meta = DataStream.I?.MetaProgress;
         if (meta != null && weights.Count > 0)
@@ -873,10 +909,78 @@ public class TableSceneInterface : BaseUI
         };
     }
 
-    private static float CalculateRewardMultiplier(int stakeTierIndex, int power)
+    private static float CalculateRewardMultiplier(int stakeTierIndex, int power, int chapter)
     {
-        var value = 1f + 0.12f * Mathf.Max(0, stakeTierIndex) + 0.16f * Mathf.Max(0, power - 1);
+        var safeChapter = NormalizeChapter(chapter);
+        var value = 1f
+                    + 0.12f * Mathf.Max(0, stakeTierIndex)
+                    + 0.16f * Mathf.Max(0, power - 1)
+                    + (safeChapter - 1) * 0.08f;
         return Mathf.Clamp(value, 1f, 3.5f);
+    }
+
+    private static int NormalizeChapter(int chapter)
+    {
+        return Mathf.Clamp(chapter, 1, 3);
+    }
+
+    private static float ResolveChapterStakeBias(int chapter)
+    {
+        return NormalizeChapter(chapter) switch
+        {
+            1 => 1.00f,
+            2 => 1.18f,
+            _ => 1.35f
+        };
+    }
+
+    private static int ResolveChapterSafeStakeFloor(int chapter)
+    {
+        return NormalizeChapter(chapter) switch
+        {
+            1 => 100,
+            2 => 300,
+            _ => 600
+        };
+    }
+
+    private static int BuildChapterBiasedRefChips(int chips, int chapter)
+    {
+        var safeChapter = NormalizeChapter(chapter);
+        var baseValue   = Mathf.Max(StakeLadder[0], chips);
+        var biased      = Mathf.RoundToInt(baseValue * ResolveChapterStakeBias(safeChapter));
+        if (chips >= ResolveChapterSafeStakeFloor(safeChapter))
+            biased = Mathf.Max(biased, ResolveChapterSafeStakeFloor(safeChapter));
+        return Mathf.Max(StakeLadder[0], biased);
+    }
+
+    private static void ApplyChapterPowerBias(List<(int power, float weight)> weights, int chapter)
+    {
+        if (weights == null || weights.Count == 0) return;
+        var safeChapter = NormalizeChapter(chapter);
+        if (safeChapter <= 1) return;
+
+        for (var i = 0; i < weights.Count; i++)
+        {
+            var (power, weight) = weights[i];
+            var w = weight;
+            if (safeChapter == 2)
+            {
+                if (power <= 2) w *= 0.80f;
+                if (power == 3) w *= 1.06f;
+                if (power >= 4) w *= 1.25f;
+            }
+            else
+            {
+                if (power == 1) w *= 0.35f;
+                if (power == 2) w *= 0.72f;
+                if (power == 3) w *= 1.12f;
+                if (power == 4) w *= 1.35f;
+                if (power >= 5) w *= 1.55f;
+            }
+
+            weights[i] = (power, Mathf.Clamp(w, 0.01f, 8f));
+        }
     }
 
     private static int CalculateNpcBuyIn(int stake, int power)

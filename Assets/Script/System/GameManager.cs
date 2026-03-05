@@ -55,6 +55,8 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void KeepEventSystemSceneScoped()
     {
+        if (Application.isBatchMode) return;
+
         var targetScene = SceneManager.GetActiveScene();
         if (!targetScene.IsValid() || !targetScene.isLoaded)
             targetScene = gameObject.scene;

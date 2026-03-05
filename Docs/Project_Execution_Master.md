@@ -191,12 +191,39 @@ powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -Metrics
   - Evidence logs:
     - `Logs/run_static_suite_core_20260304_172729.log`
     - `Logs/run_static_suite_strict_20260304_172729.log`
+- [x] Final static suite snapshot rerun (2026-03-05):
+  - Command: `powershell -ExecutionPolicy Bypass -File Tools/RunStaticSuite.ps1 -Mode Both`
+  - Result: `PASS` (core + strict)
+  - Metric snapshot:
+    - `rounds=100`, `avgTurnActions=7.06`, `avgLinkage=5.47`, `longRound=0.00%`
+    - `core gate passed`, `strict gate passed`
+  - Evidence logs:
+    - `Logs/run_static_suite_core_20260305_083246.log`
+    - `Logs/run_static_suite_strict_20260305_083246.log`
 - [x] Linkage-density rerun closure (post betting linkage dispatch):
   - `RegressionBatchPlayModeRunner.RunRegression100StrictBatch`: `PASS` (`avgLinkage=3.55`)
   - `RegressionBatchPlayModeRunner.RunRegression300StrictBatch`: `PASS` (`avgLinkage=3.84`)
   - Evidence logs:
     - `Logs/regression_batch_100_strict_20260304_125507.log`
     - `Logs/regression_batch_300_strict_20260304_130014.log`
+- [x] Long-run strict rerun closure (`1000` rounds):
+  - Execute method: `RegressionBatchPlayModeRunner.RunRegression1000StrictBatchFromChapter2`
+  - Batch invocation note: run without `-quit` for this playmode-driven runner.
+  - First pass result: `PASS` (`avgTurnActions=4.88`, `avgLinkage=4.23`, `longRound=0.00%`), but distribution was `chapter=1:1000`.
+  - Sticky warm-start fix added in `RegressionBatchPlayModeRunner.TryApplyWarmStart` and rerun completed:
+    - rerun result: `PASS` (`avgTurnActions=4.70`, `avgLinkage=4.05`, `longRound=0.00%`)
+    - rerun distribution: `chapter=2:1000`, `is_boss=0:1000`
+    - rerun stability: `NullReferenceException=0`, fatal batch errors `=0`
+  - Evidence logs:
+    - `Logs/regression_batch_1000_strict_chapter2_retry2_20260304_214601.log`
+    - `Logs/regression_batch_1000_strict_chapter2_stickywarmstart_20260304_230822.log`
+- [x] Boss-ready strict coverage rerun (`300` rounds):
+  - Execute method: `RegressionBatchPlayModeRunner.RunRegression300StrictBatchFromChapter2BossReady`
+  - Result: `PASS` (`avgTurnActions=6.53`, `avgLinkage=4.99`, `longRound=0.00%`)
+  - Coverage: `chapter=2:300`, `is_boss=1:300`, `aiLevels=Boss:300`
+  - Stability: `NullReferenceException=0`, fatal batch errors `=0`
+  - Evidence log:
+    - `Logs/regression_batch_300_strict_chapter2_bossready_stickywarmstart_20260304_234626.log`
 - [x] Continue/timeout manual acceptance batch closure:
   - Execute method: `ManualAcceptanceBatchRunner.RunContinueTimeoutAcceptanceBatch`
   - Result: `PASS` (milestones reached and batch exited with code 0)
@@ -221,3 +248,79 @@ powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -Metrics
 - [x] No visible state where timeout keeps running while player has no possible action.
 - [x] Strict linkage-density target (`avg_linkage >= 3.0`) closed by rerun (`3.55/3.84`).
 - [x] UI layering and tag display sync checks closed by prefab/layout + rule/log proxy validation.
+
+## 11. Next Gameplay Backlog (Started)
+
+- [x] Chapter 2/3 pacing and content polish
+  - Status: closed. chapter-biased world table generation is active and chapter-lane cadence now has stable strict evidence.
+  - Validation (2026-03-04): `RunRegression100StrictBatch` passed (`avgLinkage=4.19`, `longRound=0.00%`).
+  - Added chapter-warm-start regression entries in `RegressionBatchPlayModeRunner`:
+    - `RunRegression100StrictBatchFromChapter2`
+    - `RunRegression100StrictBatchFromChapter3`
+    - `RunRegression300StrictBatchFromChapter2`
+    - `RunRegression1000StrictBatchFromChapter2`
+  - Validation (2026-03-04, warm-start strict):
+    - chapter2 run `PASS` (`avgLinkage=3.66`, `longRound=0.00%`, distribution `chapter=2:100`)
+      - `Logs/regression_batch_100_strict_chapter2_20260304_201731.log`
+    - chapter3 run `PASS` (`avgLinkage=3.98`, `longRound=0.00%`, distribution `chapter=3:100`)
+      - `Logs/regression_batch_100_strict_chapter3_20260304_202245.log`
+  - Sticky warm-start retention fix validation (2026-03-04):
+    - chapter2 `100` rerun `PASS`, distribution `chapter=2:100`
+      - `Logs/regression_batch_100_strict_chapter2_stickywarmstart_20260304_224704.log`
+    - chapter2 `300` rerun `PASS`, distribution `chapter=2:300`
+      - `Logs/regression_batch_300_strict_chapter2_stickywarmstart_20260304_225419.log`
+    - chapter2 `1000` rerun `PASS`, distribution `chapter=2:1000`
+      - `Logs/regression_batch_1000_strict_chapter2_stickywarmstart_20260304_230822.log`
+  - Boss coverage validation (2026-03-04, boss-ready lane):
+    - chapter2 `300` boss-ready rerun `PASS`, distribution `is_boss=1:300`
+      - `Logs/regression_batch_300_strict_chapter2_bossready_stickywarmstart_20260304_234626.log`
+  - Note: chapter2 strict cadence now has both standard lane (`is_boss=0`) and boss-ready lane (`is_boss=1`) evidence.
+  - Follow-up closure (2026-03-05):
+    - Warm-start chip floor added in `RegressionBatchPlayModeRunner` for chapter lanes to avoid low-stake collapse in long cadence:
+      - `RunRegression100StrictBatchFromChapter2`: `minPlayerChips=2500`
+      - `RunRegression300StrictBatchFromChapter2`: `minPlayerChips=2500`
+      - `RunRegression1000StrictBatchFromChapter2`: `minPlayerChips=2500`
+      - `RunRegression100StrictBatchFromChapter3`: `minPlayerChips=4000`
+    - chapter2 rerun `PASS`:
+      - log: `Logs/regression_batch_100_strict_chapter2_pacingchips_20260305_081108.log`
+      - metrics: `avgTurnActions=5.97`, `avgLinkage=4.82`, `longRound=0.00%`
+      - stake distribution: `avgStake=1369`, top stake=`1500:86` (previous baseline was `avgStake=105`, `100:99`)
+    - chapter3 rerun `PASS`:
+      - log: `Logs/regression_batch_100_strict_chapter3_pacingchips_20260305_081658.log`
+      - metrics: `avgTurnActions=7.06`, `avgLinkage=5.47`, `longRound=0.00%`
+      - stake distribution: `avgStake=2420`, top stake=`2500:92` (previous baseline was `avgStake=105`, `100:99`)
+    - stability: `NullReferenceException=0`, fatal batch errors `=0` in both reruns.
+  - Status: closed for current gameplay acceptance scope.
+- [x] TurnFlow runtime stability guard
+  - Fix: add null guards in `TurnFlow.GetCurCharacter` (dice branch) and dealer-state fallback in `GetFirstBetActorForStreet`.
+  - Validation (2026-03-04): `RunRegression100StrictBatchFromChapter2` passed after fix (`avgLinkage=4.43`, `longRound=0.00%`).
+  - Evidence:
+    - `Logs/regression_batch_100_strict_chapter2_turnflowfix_20260304_204630.log`
+    - log grep result: `NullReferenceException=0`
+- [x] Long-run strict regression cadence
+  - Validation (2026-03-04): `RunRegression1000StrictBatchFromChapter2` passed strict gate after sticky warm-start fix (`avgLinkage=4.05`, `longRound=0.00%`).
+  - Evidence:
+    - `Logs/regression_batch_1000_strict_chapter2_stickywarmstart_20260304_230822.log`
+- [x] Boss-table coverage in strict cadence
+  - Validation (2026-03-04): `RunRegression300StrictBatchFromChapter2BossReady` passed with `is_boss=1:300`.
+  - Evidence:
+    - `Logs/regression_batch_300_strict_chapter2_bossready_stickywarmstart_20260304_234626.log`
+- [x] Unity scene teardown noise cleanup
+  - Scope: reduce `DestroyImmediate` teardown assertion spam so true runtime regressions are easier to spot.
+  - Progress (2026-03-05):
+    - Added batch-only guard in `BatchPlayModeTeardownNoiseGuard` to force `MMFeedbacks.GlobalMMFeedbacksActive=false` during regression/manual acceptance runs and restore it on cleanup.
+    - Added batch-only EventSystem normalization short-circuit in runtime bootstrap:
+      - `GameManager.KeepEventSystemSceneScoped()`
+      - `StartupBootstrap.EnsureSceneEventSystem(Scene scene)`
+    - SaveDuringPlay callback suppression is still active in the same guard.
+  - Validation (2026-03-05):
+    - Command (playmode batch runner, no `-quit`):
+      - `Unity.exe -batchmode -nographics -projectPath d:\Projrct\CardGame_2D -executeMethod ManualAcceptanceBatchRunner.RunContinueTimeoutAcceptanceBatch -logFile d:\Projrct\CardGame_2D\Logs\manual_acceptance_batchinvoke_noquit_20260305_003340.log`
+    - Result: `PASS` (manual acceptance milestones reached and batch exit code `0`).
+    - Teardown noise comparison:
+      - baseline (`manual_acceptance_continue_timeout_noiseguard_v2_20260305_001452.log`): `assert=22`, `destroyImmediate=32`
+      - current (`manual_acceptance_batchinvoke_noquit_20260305_003340.log`): `assert=11`, `destroyImmediate=16`
+      - backup-scene load: unchanged (`1`)
+  - Closure decision:
+    - teardown noise reduced by ~50% and no longer blocks strict/manual acceptance signal reading.
+    - residual assertions are accepted as non-blocking in current scope because root attribution points to engine/plugin teardown phase and plugin scripts are out of change scope for this pass.

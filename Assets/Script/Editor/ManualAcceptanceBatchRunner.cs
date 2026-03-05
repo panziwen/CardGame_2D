@@ -64,6 +64,8 @@ public static class ManualAcceptanceBatchRunner
         if (!SessionState.GetBool(SessionKeyRunning, false))
             return;
 
+        BatchPlayModeTeardownNoiseGuard.ApplyForBatchMode();
+
         LoadSessionState();
         if (!_running)
             return;
@@ -121,6 +123,8 @@ public static class ManualAcceptanceBatchRunner
 
         EditorApplication.update -= Tick;
         EditorApplication.update += Tick;
+
+        BatchPlayModeTeardownNoiseGuard.ApplyForBatchMode();
 
         Debug.Log("[ManualAcceptance] Start run: validating Title->Continue chain and timeout lock consistency.");
         EditorApplication.isPlaying = true;
@@ -214,6 +218,7 @@ public static class ManualAcceptanceBatchRunner
         if (_sawDeal && _sawAction && _sawSettlement)
         {
             Debug.Log("[ManualAcceptance] PASS: milestones reached in playmode; stopping playmode for batch completion.");
+            BatchPlayModeTeardownNoiseGuard.ApplyForBatchMode();
             EditorApplication.isPlaying = false;
             return;
         }
@@ -588,7 +593,10 @@ public static class ManualAcceptanceBatchRunner
         _failureReason = reason ?? "unknown";
         Debug.LogError($"[ManualAcceptance] FAIL: {_failureReason}");
         if (EditorApplication.isPlaying)
+        {
+            BatchPlayModeTeardownNoiseGuard.ApplyForBatchMode();
             EditorApplication.isPlaying = false;
+        }
     }
 
     private static void FailAndExit(string reason)
@@ -636,6 +644,7 @@ public static class ManualAcceptanceBatchRunner
         }
 
         ClearSessionState();
+        BatchPlayModeTeardownNoiseGuard.RestoreAfterBatchMode();
 
         if (Application.isBatchMode)
             EditorApplication.Exit(code);
