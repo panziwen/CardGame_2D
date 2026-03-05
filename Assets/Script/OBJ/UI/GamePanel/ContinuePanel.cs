@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Text;
-using DG.Tweening;
 using TMPro;
 using UnityEngine;
 
@@ -18,9 +17,8 @@ public class ContinuePanel : BaseUI
 
     private Coroutine _autoContinueFailSafeCoroutine;
     private bool      _loggedMissingRoundResultSummaryBinding;
-    private Tween     _panelPunchTween;
-    private Tween     _resultBodyTween;
-    private Tween     _resultMetaTween;
+    private Vector3   _panelBaseScale = Vector3.one;
+    private bool      _panelBaseScaleCached;
     private bool      _roundEndListenerBound;
 
     private void OnDestroy()
@@ -261,59 +259,43 @@ public class ContinuePanel : BaseUI
         StopResultTweens();
         if (roundResultTitle != null)
         {
-            PulseText(roundResultTitle, 0.24f, 0.28f);
-            FlashText(roundResultTitle, new Color(1f, 0.96f, 0.72f, 1f), 0.2f);
+            UITextTweenFx.Pulse(roundResultTitle, 0.24f, 0.28f);
+            UITextTweenFx.Flash(roundResultTitle, new Color(1f, 0.96f, 0.72f, 1f), 0.2f);
         }
 
         if (roundResultBody != null)
-            _resultBodyTween = roundResultBody.rectTransform
-                                              .DOPunchScale(new Vector3(0.09f, 0.09f, 0f), 0.2f, 1, 0.2f);
+            UITextTweenFx.Pulse(roundResultBody, 0.09f, 0.2f);
 
         if (roundResultMeta != null)
-            _resultMetaTween = roundResultMeta.rectTransform
-                                              .DOPunchScale(new Vector3(0.06f, 0.06f, 0f), 0.16f, 1, 0.18f);
+            UITextTweenFx.Pulse(roundResultMeta, 0.06f, 0.16f);
 
         if (transform is RectTransform panelRect)
-            _panelPunchTween = panelRect.DOPunchScale(new Vector3(0.04f, 0.04f, 0f), 0.24f, 1, 0.14f);
+        {
+            CachePanelBaseScale(panelRect);
+            OBJAnimationUtil.PlayUiClickBounce(panelRect, _panelBaseScale, 0.04f, 0.24f);
+        }
     }
 
     private void StopResultTweens()
     {
-        if (_resultBodyTween != null)
-        {
-            _resultBodyTween.Kill();
-            _resultBodyTween = null;
-        }
+        UITextTweenFx.Stop(roundResultTitle);
+        UITextTweenFx.Stop(roundResultBody);
+        UITextTweenFx.Stop(roundResultMeta);
+        UITextTweenFx.Stop(roundResultSummary);
 
-        if (_resultMetaTween != null)
+        if (transform is RectTransform panelRect)
         {
-            _resultMetaTween.Kill();
-            _resultMetaTween = null;
-        }
-
-        if (_panelPunchTween != null)
-        {
-            _panelPunchTween.Kill();
-            _panelPunchTween = null;
+            if (_panelBaseScaleCached)
+                OBJAnimationUtil.StopUiScaleAnimation(panelRect, _panelBaseScale);
+            else
+                OBJAnimationUtil.StopUiScaleAnimation(panelRect);
         }
     }
 
-    private static void PulseText(TMP_Text text, float punch, float duration)
+    private void CachePanelBaseScale(RectTransform panelRect)
     {
-        if (text == null) return;
-        var rect = text.rectTransform;
-        rect.DOKill();
-        rect.localScale = Vector3.one;
-        rect.DOPunchScale(new Vector3(punch, punch, 0f), duration, 1, 0.22f);
-    }
-
-    private static void FlashText(TMP_Text text, Color flashColor, float duration)
-    {
-        if (text == null) return;
-        text.DOKill();
-        var baseColor = text.color;
-        var sequence  = DOTween.Sequence();
-        sequence.Append(text.DOColor(flashColor, duration * 0.5f));
-        sequence.Append(text.DOColor(baseColor,  duration * 0.5f));
+        if (_panelBaseScaleCached || panelRect == null) return;
+        _panelBaseScale = panelRect.localScale;
+        _panelBaseScaleCached = true;
     }
 }

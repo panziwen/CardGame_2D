@@ -62,8 +62,8 @@ MonoBehaviour:
   TutorialHintBettingDoneOnTurn: 'T2/3: Open Dice, pick one, then press Use or Cancel.'
   TutorialHintBettingDoneWait: 'T2/3: Betting done. Wait for your dice phase.'
   TutorialHintDiceDone: 'T3/3: Round ending soon. Press Continue after result.'
-  EnableVfx: 0
-  EnableTextFx: 0
+  EnableVfx: 1
+  EnableTextFx: 1
   MaxChapterCount: 3
   ReturnToStartOnChapterTerminal: 1
   EnableAutoUnlockByCurrency: 1

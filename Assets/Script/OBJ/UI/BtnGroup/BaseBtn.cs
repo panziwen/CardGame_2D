@@ -1,4 +1,3 @@
-using DG.Tweening;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
@@ -10,53 +9,83 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     public Button   self;
     public TMP_Text Text;
 
-    [Header("DOTween FX")] [SerializeField]
+    [Header("UI FX")] [SerializeField]
     private bool enablePointerTween = true;
 
+    [SerializeField] private bool    enableTextClickFx = true;
     [SerializeField] private float   hoverScale    = 1.06f;
     [SerializeField] private float   hoverDuration = 0.12f;
+    [SerializeField] private float   pressScale    = 0.94f;
+    [SerializeField] private float   pressDuration = 0.08f;
+    [SerializeField] private float   releaseDuration = 0.11f;
     [SerializeField] private float   clickPunch    = 0.1f;
     [SerializeField] private float   clickDuration = 0.14f;
+    [SerializeField] private Color   clickFlashColor = new(1f, 0.96f, 0.78f, 1f);
     private                  Vector3 _baseScale    = Vector3.one;
     private                  bool    _baseScaleCached;
-    private                  Tween   _scaleTween;
+    private                  bool    _isHovering;
+    private                  bool    _isPressed;
 
     private void OnEnable()
     {
         CacheBaseScaleIfNeeded();
+        _isHovering = false;
+        _isPressed  = false;
     }
 
     private void OnDisable()
     {
-        _scaleTween?.Kill();
-        _scaleTween = null;
-        if (_baseScaleCached)
-            transform.localScale = _baseScale;
+        _isHovering = false;
+        _isPressed  = false;
+        if (_baseScaleCached) OBJAnimationUtil.StopUiScaleAnimation(transform, _baseScale);
+        UITextTweenFx.Stop(Text);
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (!enablePointerTween || !FxSwitch.AllowTextFx()) return;
+        if (!CanPlayPointerFx(eventData)) return;
         CacheBaseScaleIfNeeded();
-        _scaleTween?.Kill();
-        transform.localScale = _baseScale;
-        _scaleTween          = transform.DOPunchScale(new Vector3(clickPunch, clickPunch, 0f), clickDuration, 1, 0.2f);
+        var clickBase = _isHovering ? _baseScale * hoverScale : _baseScale;
+        OBJAnimationUtil.PlayUiClickBounce(transform, clickBase, clickPunch, clickDuration);
+
+        if (!enableTextClickFx || Text == null) return;
+        UITextTweenFx.Pulse(Text, 0.08f, Mathf.Max(0.1f, clickDuration));
+        UITextTweenFx.Flash(Text, clickFlashColor, Mathf.Max(0.1f, clickDuration * 0.95f));
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (!enablePointerTween || !FxSwitch.AllowTextFx()) return;
         CacheBaseScaleIfNeeded();
-        _scaleTween?.Kill();
-        _scaleTween = transform.DOScale(_baseScale * hoverScale, hoverDuration).SetEase(Ease.OutQuad);
+        _isHovering = true;
+        if (_isPressed) return;
+        OBJAnimationUtil.PlayUiScale(transform, _baseScale * hoverScale, hoverDuration);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
         if (!enablePointerTween || !FxSwitch.AllowTextFx()) return;
         CacheBaseScaleIfNeeded();
-        _scaleTween?.Kill();
-        _scaleTween = transform.DOScale(_baseScale, hoverDuration).SetEase(Ease.OutQuad);
+        _isHovering = false;
+        if (_isPressed) return;
+        OBJAnimationUtil.PlayUiRelease(transform, _baseScale, hoverDuration);
+    }
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if (!CanPlayPointerFx(eventData)) return;
+        CacheBaseScaleIfNeeded();
+        _isPressed = true;
+        OBJAnimationUtil.PlayUiPress(transform, _baseScale, pressScale, pressDuration);
+    }
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        if (!enablePointerTween || !FxSwitch.AllowTextFx()) return;
+        CacheBaseScaleIfNeeded();
+        _isPressed = false;
+        var target = _isHovering ? _baseScale * hoverScale : _baseScale;
+        OBJAnimationUtil.PlayUiScale(transform, target, releaseDuration);
     }
 
     public abstract void Connect(GameFlow gameFlow);
@@ -74,5 +103,12 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
         if (_baseScaleCached) return;
         _baseScale       = transform.localScale;
         _baseScaleCached = true;
+    }
+
+    private bool CanPlayPointerFx(PointerEventData eventData)
+    {
+        if (!enablePointerTween || !FxSwitch.AllowTextFx()) return false;
+        if (eventData == null) return true;
+        return eventData.button == PointerEventData.InputButton.Left;
     }
 }

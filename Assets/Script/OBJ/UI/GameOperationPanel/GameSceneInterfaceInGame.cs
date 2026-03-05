@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
-using DG.Tweening;
 using TMPro;
 using UnityEngine;
 
@@ -46,8 +45,6 @@ public class GameSceneInterfaceInGame : BaseUI
     private                  int       _totalOperation;
 
     private CanvasGroup _turnIndicatorCanvasGroup;
-    private Tween       _turnPhasePulseTween;
-    private Tween       _turnTimeoutPulseTween;
 
     private void Update()
     {
@@ -816,36 +813,28 @@ public class GameSceneInterfaceInGame : BaseUI
 
     private void StopTextFeedbackTweens()
     {
-        if (_turnPhasePulseTween != null)
-        {
-            _turnPhasePulseTween.Kill();
-            _turnPhasePulseTween = null;
-        }
-
-        if (_turnTimeoutPulseTween != null)
-        {
-            _turnTimeoutPulseTween.Kill();
-            _turnTimeoutPulseTween = null;
-        }
+        UITextTweenFx.Stop(turnPhaseText);
+        UITextTweenFx.Stop(turnActorText);
+        UITextTweenFx.Stop(turnHintSummaryText);
+        UITextTweenFx.Stop(tutorialHintText);
+        UITextTweenFx.Stop(turnTimeoutText);
     }
 
     private void PlayTurnPhaseTextFeedback()
     {
         if (!FxSwitch.AllowTextFx()) return;
         if (turnPhaseText == null) return;
-        _turnPhasePulseTween?.Kill();
-        PulseText(turnPhaseText, 0.16f, 0.2f);
-        FlashText(turnPhaseText, new Color(0.76f, 0.92f, 1f, 1f), 0.18f);
+        UITextTweenFx.Pulse(turnPhaseText, 0.16f, 0.2f);
+        UITextTweenFx.Flash(turnPhaseText, new Color(0.76f, 0.92f, 1f, 1f), 0.18f);
     }
 
     private void PlayTurnTimeoutTextFeedback(float ratio)
     {
         if (!FxSwitch.AllowTextFx()) return;
         if (turnTimeoutText == null) return;
-        _turnTimeoutPulseTween?.Kill();
         var punch = ratio <= 0.25f ? 0.24f : 0.16f;
         var dur   = ratio <= 0.25f ? 0.24f : 0.16f;
-        PulseText(turnTimeoutText, punch, dur);
+        UITextTweenFx.Pulse(turnTimeoutText, punch, dur);
     }
 
     private void TryPlayTurnPhaseVfx()
@@ -875,25 +864,6 @@ public class GameSceneInterfaceInGame : BaseUI
         return null;
     }
 
-    private static void PulseText(TMP_Text text, float punch, float duration)
-    {
-        if (text == null) return;
-        var rect = text.rectTransform;
-        rect.DOKill();
-        rect.localScale = Vector3.one;
-        rect.DOPunchScale(new Vector3(punch, punch, 0f), duration, 1, 0.2f);
-    }
-
-    private static void FlashText(TMP_Text text, Color flashColor, float duration)
-    {
-        if (text == null) return;
-        text.DOKill();
-        var baseColor = text.color;
-        var sequence  = DOTween.Sequence();
-        sequence.Append(text.DOColor(flashColor, duration * 0.5f));
-        sequence.Append(text.DOColor(baseColor,  duration * 0.5f));
-    }
-
     private void TryPlayStreetStamp(GameState state)
     {
         if (state == _lastStreetStampState) return;
@@ -903,8 +873,8 @@ public class GameSceneInterfaceInGame : BaseUI
 
         if (turnPhaseText != null && FxSwitch.AllowTextFx())
         {
-            PulseText(turnPhaseText, 0.28f, 0.24f);
-            FlashText(turnPhaseText, new Color(1f, 0.93f, 0.66f, 1f), 0.2f);
+            UITextTweenFx.Pulse(turnPhaseText, 0.28f, 0.24f);
+            UITextTweenFx.Flash(turnPhaseText, new Color(1f, 0.93f, 0.66f, 1f), 0.2f);
         }
 
         var dataSet = ResolveFxDataSet();

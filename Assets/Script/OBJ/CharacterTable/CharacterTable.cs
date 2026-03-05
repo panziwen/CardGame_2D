@@ -1,4 +1,3 @@
-﻿using DG.Tweening;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -80,9 +79,6 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
     // Current game flow used for scene transition.
     private GameFlow _gameFlow;
-    private Tween    _hoverLockTextTween;
-    private Tween    _hoverScaleTween;
-    private Tween    _hoverTableColorTween;
     private bool     _isHovering;
     private float    _lastBossAmbientAt = -999f;
     private bool     _loggedMissingBindings;
@@ -386,20 +382,18 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         }
 
         var targetScale = enter ? _baseScale * Mathf.Max(1f, hoverScale) : _baseScale;
-        _hoverScaleTween = transform.DOScale(targetScale, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
+        OBJAnimationUtil.PlayUiScale(transform, targetScale, Mathf.Max(0.06f, hoverDuration));
 
         if (TableImage != null)
         {
             var targetColor = enter ? Color.Lerp(_styleTableColor, hoverTableTint, 0.24f) : _styleTableColor;
-            _hoverTableColorTween =
-                TableImage.DOColor(targetColor, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
+            OBJAnimationUtil.PlayGraphicColor(TableImage, targetColor, Mathf.Max(0.06f, hoverDuration));
         }
 
         if (LockText != null && LockText.gameObject.activeSelf)
         {
             var targetLockColor = enter ? hoverLockTextColor : lockReasonColor;
-            _hoverLockTextTween =
-                LockText.DOColor(targetLockColor, Mathf.Max(0.06f, hoverDuration)).SetEase(Ease.OutQuad);
+            UITextTweenFx.ColorTo(LockText, targetLockColor, Mathf.Max(0.06f, hoverDuration));
             if (enter)
             {
                 UITextTweenFx.Pulse(LockText, 0.12f, 0.16f);
@@ -423,23 +417,9 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
 
     private void StopHoverTweens()
     {
-        if (_hoverScaleTween != null)
-        {
-            _hoverScaleTween.Kill();
-            _hoverScaleTween = null;
-        }
-
-        if (_hoverTableColorTween != null)
-        {
-            _hoverTableColorTween.Kill();
-            _hoverTableColorTween = null;
-        }
-
-        if (_hoverLockTextTween != null)
-        {
-            _hoverLockTextTween.Kill();
-            _hoverLockTextTween = null;
-        }
+        OBJAnimationUtil.StopUiScaleAnimation(transform);
+        OBJAnimationUtil.StopGraphicColorAnimation(TableImage);
+        UITextTweenFx.Stop(LockText);
     }
 
     private void CacheBaseScaleIfNeeded()
@@ -499,3 +479,4 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     }
 #endif
 }
+

@@ -404,8 +404,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                                ? FlipAndAckFailSafe
                                : AckDealCheckOnce;
 
-        var tween = OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, onArrived);
-        if (tween == null)
+        var started = OBJAnimationUtil.SendCardUIRuntime(this, DealStartPos, box.posOrigin, onArrived);
+        if (!started)
             AckDealCheckOnce();
     }
 

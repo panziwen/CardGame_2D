@@ -62,10 +62,7 @@ public class BetDis : BaseUI
     private                  Tween         _panelScaleTween;
     private                  Vector2       _skillToastBasePos;
     private                  bool          _skillToastBasePosCached;
-    private                  Tween         _skillToastMoveTween;
     private                  Coroutine     _skillToastRoutine;
-    private                  Tween         _skillToastScaleTween;
-    private                  Tween         _skillTraceFlashTween;
     private                  bool          _visibilityInitialized;
 
     private void OnEnable()
@@ -103,11 +100,8 @@ public class BetDis : BaseUI
         StopToastRoutine();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
-        if (_skillTraceFlashTween != null)
-        {
-            _skillTraceFlashTween.Kill();
-            _skillTraceFlashTween = null;
-        }
+        UITextTweenFx.Stop(skillTrace);
+        UITextTweenFx.Stop(skillToastText);
 
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
         var ec = ds.EventCenter;
@@ -382,20 +376,7 @@ public class BetDis : BaseUI
     {
         if (skillTrace == null || !FxSwitch.AllowTextFx()) return;
         UITextTweenFx.Pulse(skillTrace, 0.08f, 0.12f);
-        if (_skillTraceFlashTween != null)
-        {
-            _skillTraceFlashTween.Kill();
-            _skillTraceFlashTween = null;
-        }
-
-        var duration  = Mathf.Max(0.06f, skillTraceFlashDuration);
-        var baseColor = skillTrace.color;
-        _skillTraceFlashTween = skillTrace.DOColor(skillTraceNewestColor, duration * 0.5f)
-                                          .OnComplete(() =>
-                                          {
-                                              if (skillTrace == null) return;
-                                              _skillTraceFlashTween = skillTrace.DOColor(baseColor, duration * 0.5f);
-                                          });
+        UITextTweenFx.Flash(skillTrace, skillTraceNewestColor, Mathf.Max(0.06f, skillTraceFlashDuration));
     }
 
     private static string BuildToastMessage(SkillTriggerContext context, string actor, string source)
@@ -472,6 +453,13 @@ public class BetDis : BaseUI
             }
 
             skillToastText.text = message;
+            UITextTweenFx.Stop(skillToastText);
+            if (skillToastText != null)
+            {
+                var toastColor = skillToastText.color;
+                toastColor.a         = 1f;
+                skillToastText.color = toastColor;
+            }
             if (!_skillToastBasePosCached)
             {
                 _skillToastBasePos       = skillToastRoot.anchoredPosition;
@@ -486,9 +474,7 @@ public class BetDis : BaseUI
             skillToastRoot.gameObject.SetActive(true);
             if (FxSwitch.AllowTextFx())
             {
-                _skillToastMoveTween =
-                    skillToastRoot.DOAnchorPos(_skillToastBasePos, enterDuration).SetEase(Ease.OutQuad);
-                _skillToastScaleTween = skillToastRoot.DOScale(1f, enterDuration).SetEase(Ease.OutBack);
+                OBJAnimationUtil.PlayUiRectMoveScale(skillToastRoot, _skillToastBasePos, Vector3.one, enterDuration);
                 FlashText(skillToastText, new Color(1f, 0.96f, 0.72f, 1f), enterDuration);
             }
             else
@@ -501,11 +487,11 @@ public class BetDis : BaseUI
             StopSkillToastTweens();
             if (FxSwitch.AllowTextFx())
             {
-                _skillToastMoveTween = skillToastRoot
-                                       .DOAnchorPos(_skillToastBasePos + new Vector2(0f, skillToastLiftOffset * 0.45f),
-                                                    exitDuration)
-                                       .SetEase(Ease.InQuad);
-                _skillToastScaleTween = skillToastRoot.DOScale(0.97f, exitDuration).SetEase(Ease.InQuad);
+                OBJAnimationUtil.PlayUiRectMoveScale(skillToastRoot,
+                                                     _skillToastBasePos + new Vector2(0f, skillToastLiftOffset * 0.45f),
+                                                     Vector3.one * 0.97f,
+                                                     exitDuration);
+                UITextTweenFx.ScaleFadeOut(skillToastText, 1.03f, 0.92f, exitDuration);
                 yield return new WaitForSeconds(exitDuration);
             }
         }
@@ -518,6 +504,7 @@ public class BetDis : BaseUI
                 skillToastRoot.anchoredPosition = _skillToastBasePos;
             skillToastRoot.localScale = Vector3.one;
         }
+        UITextTweenFx.Stop(skillToastText);
 
         _skillToastRoutine = null;
     }
@@ -535,28 +522,14 @@ public class BetDis : BaseUI
 
     private void StopSkillToastTweens()
     {
-        if (_skillToastMoveTween != null)
-        {
-            _skillToastMoveTween.Kill();
-            _skillToastMoveTween = null;
-        }
-
-        if (_skillToastScaleTween != null)
-        {
-            _skillToastScaleTween.Kill();
-            _skillToastScaleTween = null;
-        }
+        OBJAnimationUtil.StopUiRectMoveScaleAnimation(skillToastRoot);
+        UITextTweenFx.Stop(skillToastText);
     }
 
     private static void FlashText(TMP_Text text, Color flashColor, float duration)
     {
         if (!FxSwitch.AllowTextFx()) return;
-        if (text == null) return;
-        text.DOKill();
-        var baseColor = text.color;
-        var sequence  = DOTween.Sequence();
-        sequence.Append(text.DOColor(flashColor, duration * 0.5f));
-        sequence.Append(text.DOColor(baseColor,  duration * 0.5f));
+        UITextTweenFx.Flash(text, flashColor, duration);
     }
 
     private void EnsureSkillToastIfNeeded()

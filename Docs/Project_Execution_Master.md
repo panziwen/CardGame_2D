@@ -364,3 +364,24 @@ powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -Metrics
 - [ ] Fate economy expansion
   - Scope: add additional out-of-battle Fate spend loops, not limited to obsession conversion.
   - Status: deferred by schedule; not in current implementation pass.
+
+## 14. Project-Only Gameplay Work Tags (Recorded, Not Started)
+
+- [ ] Tutorial depth expansion
+  - Tags: `gameplay`, `onboarding`, `project-only`, `deferred`
+  - Scope: extend tutorial beyond first-round basics (counterplay, recovery, and round-to-round decision loops).
+- [ ] Magic/Joker identity hardening (reduce fallback dependency)
+  - Tags: `gameplay`, `combat`, `skills`, `project-only`, `deferred`
+  - Scope: replace generic fallback outcomes with clearer skill-specific behavior and stronger action identity.
+- [ ] Meta unlock progression 2.0 (event/challenge driven)
+  - Tags: `meta`, `progression`, `project-only`, `deferred`
+  - Scope: move beyond index/formula unlock pacing by adding event/challenge-based unlock routes.
+- [ ] AI strategic memory and adaptive style switching
+  - Tags: `ai`, `combat`, `project-only`, `deferred`
+  - Scope: add per-round memory/stateful adaptation, not only coefficient shifts by boss/destiny context.
+- [ ] Trophy gameplay hooks
+  - Tags: `meta`, `replayability`, `project-only`, `deferred`
+  - Scope: bind trophy states to gameplay-affecting hooks (limited buffs/options/routes), not only summary counters.
+- [ ] World table offer diversity tuning
+  - Tags: `world`, `encounter`, `project-only`, `deferred`
+  - Scope: improve table-offer variety/tension, including destiny-table appearance rhythm and choice pressure.
