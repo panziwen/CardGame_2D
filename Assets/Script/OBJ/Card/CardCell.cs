@@ -7,25 +7,25 @@ using UnityEngine.EventSystems;
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler, IPoolable
 {
-    public                     CardBox       box;
-    [SerializeField] protected Face          CardFont;
-    public                     Sprite        frontSprite;
-    public                     Sprite        backSprite;
-    public                     BelongTo      owner;
-    public                     Draggable2D   draggable2D;
-    public                     Vector3       DealStartPos;
-    private                    Vector2       _dragLocalOffset;
-    private                    RectTransform _dragParentRect;
-    private                    RectTransform _dragRect;
-    private                    bool          _isDealAnimating;
-    private                    bool          _isDragging;
-    private                    int           _originIndex;
-    private                    SkillData     _skillData;
-    private                    bool          _suppressDealAck;
+    public                     CardBox           box;
+    [SerializeField] protected Face              CardFont;
+    public                     Sprite            frontSprite;
+    public                     Sprite            backSprite;
+    public                     BelongTo          owner;
+    public                     Draggable2D       draggable2D;
+    public                     Vector3           DealStartPos;
     private                    AllGameUseDataSet _allGameUseDataSet;
-    public                     CardAttribute Attribute = new();
-    private                    Tween         backTween;
-    public                     Skill         Skill { get; private set; }
+    private                    Vector2           _dragLocalOffset;
+    private                    RectTransform     _dragParentRect;
+    private                    RectTransform     _dragRect;
+    private                    bool              _isDealAnimating;
+    private                    bool              _isDragging;
+    private                    int               _originIndex;
+    private                    SkillData         _skillData;
+    private                    bool              _suppressDealAck;
+    public                     CardAttribute     Attribute = new();
+    private                    Tween             backTween;
+    public                     Skill             Skill { get; private set; }
 
     public        CardType CardType              { get; private set; } = CardType.Poker;
     public        bool     IsConcealedForPlayer  { get; private set; }

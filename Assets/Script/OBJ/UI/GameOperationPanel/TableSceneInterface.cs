@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -25,8 +26,8 @@ public class TableSceneInterface : BaseUI
     private const           int MaxPowerFiveCount = 1;
     private static readonly int[] StakeLadder = { 100, 300, 600, 1000, 1500, 2500, 4000, 5000, 8000 };
     private readonly        List<CharacterTableParent> _allCharacterTable = new();
-    private                 Coroutine                 _batchAutoChallengeRoutine;
-    private                 bool                      _batchAutoChallengeQueued;
+    private                 bool _batchAutoChallengeQueued;
+    private                 Coroutine _batchAutoChallengeRoutine;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -113,6 +114,7 @@ public class TableSceneInterface : BaseUI
             StopCoroutine(_batchAutoChallengeRoutine);
             _batchAutoChallengeRoutine = null;
         }
+
         _batchAutoChallengeQueued = false;
         ClearAllTables();
     }
@@ -145,7 +147,7 @@ public class TableSceneInterface : BaseUI
         _batchAutoChallengeRoutine = StartCoroutine(BatchAutoChallengeRoutine());
     }
 
-    private System.Collections.IEnumerator BatchAutoChallengeRoutine()
+    private IEnumerator BatchAutoChallengeRoutine()
     {
         yield return null;
         _batchAutoChallengeRoutine = null;
@@ -158,19 +160,21 @@ public class TableSceneInterface : BaseUI
             if (sceneFlow == null || sceneFlow.CurrentScene != AppScene.World)
                 yield break;
 
-            var chips                  = DataStream.I?.PlayerAtt?.Chips         ?? 0;
-            var bossPoint              = DataStream.I?.WorldProgress?.BossPoint ?? 0;
+            var chips     = DataStream.I?.PlayerAtt?.Chips         ?? 0;
+            var bossPoint = DataStream.I?.WorldProgress?.BossPoint ?? 0;
             var preferBossWhenUnlocked = Application.isBatchMode &&
                                          (DataStream.I?.WorldProgress?.IsBossUnlocked ?? false);
             var candidate = _allCharacterTable
-                            .Where(t => t != null &&
-                                        t.cell != null &&
-                                        t.ChallengeInfo != null &&
+                            .Where(t => t                       != null &&
+                                        t.cell                  != null &&
+                                        t.ChallengeInfo         != null &&
                                         t.ChallengeInfo.NpcData != null &&
                                         t.ChallengeInfo.CanChallenge(chips, bossPoint))
                             .OrderBy(t => preferBossWhenUnlocked
-                                              ? (t.ChallengeInfo.IsBossTable ? 0 : 1)
-                                              : (t.ChallengeInfo.IsBossTable ? 1 : 0))
+                                              ? t.ChallengeInfo.IsBossTable ? 0 : 1
+                                              : t.ChallengeInfo.IsBossTable
+                                                  ? 1
+                                                  : 0)
                             .ThenBy(t => t.ChallengeInfo.StakeRequirement)
                             .FirstOrDefault();
 
@@ -574,7 +578,7 @@ public class TableSceneInterface : BaseUI
         var chapterFloor    = ResolveChapterSafeStakeFloor(chapter);
         var affordableStake = GetClosestStake(Mathf.Max(playerChips, chapterFloor), true);
         affordableStake = Mathf.Min(affordableStake, GetClosestStake(playerChips, true));
-        var replace         = offers.OrderByDescending(o => o.StakeRequirement).FirstOrDefault();
+        var replace = offers.OrderByDescending(o => o.StakeRequirement).FirstOrDefault();
         if (replace == null) return;
 
         offers.Remove(replace);
@@ -604,8 +608,9 @@ public class TableSceneInterface : BaseUI
         if (bossNpc == null) return;
 
         var safeChapter = NormalizeChapter(chapter);
-        var baseTarget  = Mathf.RoundToInt(Mathf.Max(1200 + (safeChapter - 1) * 600, playerChips * (1.18f + 0.06f * (safeChapter - 1))));
-        var baseStake   = GetClosestStake(baseTarget, false);
+        var baseTarget = Mathf.RoundToInt(Mathf.Max(1200 + (safeChapter - 1) * 600,
+                                                    playerChips * (1.18f + 0.06f * (safeChapter - 1))));
+        var baseStake = GetClosestStake(baseTarget, false);
         var minBossStake = safeChapter switch
         {
             1 => 1000,
@@ -653,9 +658,11 @@ public class TableSceneInterface : BaseUI
         if (npc == null) return;
 
         var safeChapter = NormalizeChapter(chapter);
-        var stakeTarget = Mathf.RoundToInt(Mathf.Max(600 + (safeChapter - 1) * 300, playerChips * (1.12f + 0.06f * (safeChapter - 1))));
-        var stake       = GetClosestStake(stakeTarget, false);
-        var power       = safeChapter >= 3 ? 5 : 4;
+        var stakeTarget =
+            Mathf.RoundToInt(Mathf.Max(600 + (safeChapter - 1) * 300,
+                                       playerChips * (1.12f + 0.06f * (safeChapter - 1))));
+        var stake = GetClosestStake(stakeTarget, false);
+        var power = safeChapter >= 3 ? 5 : 4;
         var info = new TableChallengeInfo
         {
             NpcData              = npc,
@@ -686,8 +693,8 @@ public class TableSceneInterface : BaseUI
             return false;
 
         var safeChapter = NormalizeChapter(chapter);
-        var power = RollPowerLevel(stake, playerChips, offers.Count(o => o.PowerLevel >= 5), safeChapter);
-        var npc   = PickNpcForPower(allNpc, powerMap, power, usedNpc);
+        var power       = RollPowerLevel(stake, playerChips, offers.Count(o => o.PowerLevel >= 5), safeChapter);
+        var npc         = PickNpcForPower(allNpc, powerMap, power, usedNpc);
         if (npc == null) return false;
 
         var tierIndex                = Array.IndexOf(StakeLadder, stake);
@@ -717,10 +724,10 @@ public class TableSceneInterface : BaseUI
 
     private static int PickStakeForPlayer(int playerRefChips, Dictionary<int, int> stakeCount, int chapter)
     {
-        var weights  = new List<(int stake, float weight)>();
+        var weights     = new List<(int stake, float weight)>();
         var safeChapter = NormalizeChapter(chapter);
-        var refValue = BuildChapterBiasedRefChips(playerRefChips, safeChapter);
-        var meta     = DataStream.I?.MetaProgress;
+        var refValue    = BuildChapterBiasedRefChips(playerRefChips, safeChapter);
+        var meta        = DataStream.I?.MetaProgress;
         if (meta != null)
         {
             var madness     = meta.GetObsession(ObsessionType.Madness);
@@ -736,11 +743,11 @@ public class TableSceneInterface : BaseUI
             if (sameStake >= MaxSameStakeCount)
                 continue;
 
-            var distance = Mathf.Abs(Mathf.Log(stake) - Mathf.Log(refValue));
-            var weight   = 1f / (1f + distance);
+            var distance                                  = Mathf.Abs(Mathf.Log(stake) - Mathf.Log(refValue));
+            var weight                                    = 1f / (1f + distance);
             if (safeChapter == 2 && stake >= 1000) weight *= 1.12f;
             if (safeChapter >= 3 && stake >= 1500) weight *= 1.22f;
-            if (safeChapter >= 3 && stake <= 300)  weight *= 0.65f;
+            if (safeChapter >= 3 && stake <= 300) weight  *= 0.65f;
             weights.Add((stake, weight));
         }
 
@@ -773,7 +780,7 @@ public class TableSceneInterface : BaseUI
 
     private static int RollPowerLevel(int stake, int playerChips, int powerFiveCount, int chapter)
     {
-        var ratio   = stake / (float)Mathf.Max(StakeLadder[0], playerChips);
+        var ratio = stake / (float)Mathf.Max(StakeLadder[0], playerChips);
         ratio += (NormalizeChapter(chapter) - 1) * 0.08f;
         var weights = new List<(int power, float weight)>();
 
@@ -913,8 +920,8 @@ public class TableSceneInterface : BaseUI
     {
         var safeChapter = NormalizeChapter(chapter);
         var value = 1f
-                    + 0.12f * Mathf.Max(0, stakeTierIndex)
-                    + 0.16f * Mathf.Max(0, power - 1)
+                    + 0.12f             * Mathf.Max(0, stakeTierIndex)
+                    + 0.16f             * Mathf.Max(0, power - 1)
                     + (safeChapter - 1) * 0.08f;
         return Mathf.Clamp(value, 1f, 3.5f);
     }

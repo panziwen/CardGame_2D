@@ -343,10 +343,10 @@ public class DataStream : CustomSingleton<DataStream>
                 var chapterLimit = Mathf.Max(0, _gameOperation?.MaxChapterCount ?? 0);
                 if (chapterLimit > 0 && WorldProgress.Chapter >= chapterLimit)
                 {
-                    WorldProgress.ChapterTerminalReached = true;
-                    WorldProgress.ChapterTerminalAt      = Mathf.Max(1, WorldProgress.Chapter);
+                    WorldProgress.ChapterTerminalReached      = true;
+                    WorldProgress.ChapterTerminalAt           = Mathf.Max(1, WorldProgress.Chapter);
                     WorldProgress.ChapterTerminalPendingPopup = true;
-                    chapterTerminalReachedThisBattle     = true;
+                    chapterTerminalReachedThisBattle          = true;
                 }
                 else
                 {
@@ -383,17 +383,17 @@ public class DataStream : CustomSingleton<DataStream>
             delta = Mathf.Max(1, Mathf.RoundToInt(delta * 0.5f));
 
         var before = WorldProgress.BossPoint;
-        WorldProgress.BossPoint           = Mathf.Max(0, before + delta);
-        WorldProgress.LastBossPointDelta  = WorldProgress.BossPoint - before;
-        WorldProgress.LastBattlePlayerWin = playerWin;
-        WorldProgress.LastBattleDraw      = draw;
-        WorldProgress.LastBattleWasBoss   = WorldProgress.CurrentIsBoss;
+        WorldProgress.BossPoint            = Mathf.Max(0, before + delta);
+        WorldProgress.LastBossPointDelta   = WorldProgress.BossPoint - before;
+        WorldProgress.LastBattlePlayerWin  = playerWin;
+        WorldProgress.LastBattleDraw       = draw;
+        WorldProgress.LastBattleWasBoss    = WorldProgress.CurrentIsBoss;
         WorldProgress.LastBattleWasDestiny = WorldProgress.CurrentIsDestiny;
         WorldProgress.LastBattleDestinyTag = WorldProgress.CurrentDestinyTag;
-        WorldProgress.LastBattleStake     = WorldProgress.CurrentStake;
-        WorldProgress.LastBattlePower     = WorldProgress.CurrentPower;
-        WorldProgress.LastChapterFrom     = chapterBefore;
-        WorldProgress.LastChapterTo       = Mathf.Max(1, WorldProgress.Chapter);
+        WorldProgress.LastBattleStake      = WorldProgress.CurrentStake;
+        WorldProgress.LastBattlePower      = WorldProgress.CurrentPower;
+        WorldProgress.LastChapterFrom      = chapterBefore;
+        WorldProgress.LastChapterTo        = Mathf.Max(1, WorldProgress.Chapter);
 
         if (WorldProgress.LowSecurityPenaltyMatches > 0) WorldProgress.LowSecurityPenaltyMatches--;
         if (WorldProgress.BossUnlockPauseMatches    > 0) WorldProgress.BossUnlockPauseMatches--;
@@ -422,12 +422,12 @@ public class DataStream : CustomSingleton<DataStream>
             {
                 MetaProgress.LastBattleObsessionGain += terminalObsessionGain;
                 MetaProgress.LastBattleObsessionSummary = AppendSummaryLine(MetaProgress.LastBattleObsessionSummary,
-                    $"Terminal +{terminalObsessionGain} Persistence");
+                                                                            $"Terminal +{terminalObsessionGain} Persistence");
             }
 
             if (!string.IsNullOrWhiteSpace(terminalRewardSummary))
                 MetaProgress.LastBattleTrophySummary = AppendSummaryLine(MetaProgress.LastBattleTrophySummary,
-                    terminalRewardSummary);
+                                                                         terminalRewardSummary);
         }
 
         TryAutoUnlockByCurrency();
@@ -478,7 +478,7 @@ public class DataStream : CustomSingleton<DataStream>
         if (allMagic == null || allMagic.Count == 0)
             return new List<SkillData>();
 
-        var executableAllMagic = allMagic.FindAll(d => d != null &&
+        var executableAllMagic = allMagic.FindAll(d => d != null                                 &&
                                                        !string.IsNullOrWhiteSpace(d.f_SkillName) &&
                                                        SkillLibrary.HasSkillImplementation(d));
         if (executableAllMagic.Count == 0)
@@ -509,7 +509,7 @@ public class DataStream : CustomSingleton<DataStream>
         var burstScore = MetaProgress.GetObsession(ObsessionType.Madness) +
                          MetaProgress.GetObsession(ObsessionType.Deceit)  +
                          MetaProgress.GetObsession(ObsessionType.Arrogance);
-        var comebackScore = MetaProgress.GetObsession(ObsessionType.Unyielding) +
+        var comebackScore = MetaProgress.GetObsession(ObsessionType.Unyielding)  +
                             MetaProgress.GetObsession(ObsessionType.Persistence) +
                             MetaProgress.GetObsession(ObsessionType.Broken);
 
@@ -763,7 +763,7 @@ public class DataStream : CustomSingleton<DataStream>
             return false;
         }
 
-        MetaProgress.FatePointBalance          = Mathf.Max(0, MetaProgress.FatePointBalance - spendPoints);
+        MetaProgress.FatePointBalance          =  Mathf.Max(0, MetaProgress.FatePointBalance - spendPoints);
         MetaProgress.FatePointLifetimeSpent    += spendPoints;
         MetaProgress.TotalFateToObsessionSpent += spendPoints;
         MetaProgress.AddObsession(type, gain);
@@ -1079,9 +1079,9 @@ public class DataStream : CustomSingleton<DataStream>
         if (baseline < 0f)
             baseline = currentScore;
 
-        var hiddenDelta  = Mathf.Max(0f, currentScore - baseline);
-        var hiddenGain   = Mathf.FloorToInt(hiddenDelta * Mathf.Max(0f, op.FateHiddenDeltaToPointScale));
-        var resultBonus  = op.FatePointBasePerSettlement;
+        var hiddenDelta = Mathf.Max(0f, currentScore - baseline);
+        var hiddenGain  = Mathf.FloorToInt(hiddenDelta * Mathf.Max(0f, op.FateHiddenDeltaToPointScale));
+        var resultBonus = op.FatePointBasePerSettlement;
         resultBonus += playerWin
                            ? Mathf.Max(0, op.FatePointWinBonus)
                            : draw
@@ -1094,14 +1094,14 @@ public class DataStream : CustomSingleton<DataStream>
         var cap          = Mathf.Max(0, op.FatePointMaxPerSettlement) + Mathf.Max(0, destinyBonus);
         var gain         = Mathf.Clamp(hiddenGain + resultBonus + Mathf.Max(0, destinyBonus), 0, cap);
 
-        MetaProgress.HiddenFateFormulaScore = currentScore;
+        MetaProgress.HiddenFateFormulaScore  = currentScore;
         MetaProgress.LastBattleFatePointGain = gain;
         MetaProgress.LastBattleFateSummary =
             $"Fate +{gain} (hiddenDelta {hiddenDelta:F2}, score {currentScore:F2}{(destinyBonus > 0 ? $", destiny +{destinyBonus}" : string.Empty)})";
 
         if (gain > 0)
         {
-            MetaProgress.FatePointBalance       += gain;
+            MetaProgress.FatePointBalance        += gain;
             MetaProgress.FatePointLifetimeEarned += gain;
         }
 
@@ -1126,7 +1126,7 @@ public class DataStream : CustomSingleton<DataStream>
             fateGain = Mathf.Clamp(6 + safeChapter * 2, 6, 18);
             if (fateGain > 0)
             {
-                MetaProgress.FatePointBalance       += fateGain;
+                MetaProgress.FatePointBalance        += fateGain;
                 MetaProgress.FatePointLifetimeEarned += fateGain;
             }
         }
@@ -1498,7 +1498,8 @@ public class DataStream : CustomSingleton<DataStream>
         if (_roundBehavior.PlayerAllInActions > 0)
         {
             var add = _roundBehavior.PlayerAllInActions * 3;
-            AddGain(gainMap, ObsessionType.Madness, add, $"All-in x{_roundBehavior.PlayerAllInActions} (+{add} Madness)",
+            AddGain(gainMap, ObsessionType.Madness, add,
+                    $"All-in x{_roundBehavior.PlayerAllInActions} (+{add} Madness)",
                     gainReasons);
         }
 
@@ -1871,17 +1872,17 @@ public class DataStream : CustomSingleton<DataStream>
             var needs = new List<string>();
             if (!IsHiddenPersonaGateSatisfied(meta))
                 needs.Add("Persona");
-            AppendNeed(needs, "Trophy:",        meta.Trophies?.Count ?? 0,                     TrophyCount);
-            AppendNeed(needs, "AllIn:",         meta.TotalAllInActions,                        AllInCount);
-            AppendNeed(needs, "BluffSuccess:",  meta.TotalBluffSuccess,                        BluffSuccessCount);
-            AppendNeed(needs, "Comeback:",      meta.TotalComebackWins,                        ComebackCount);
-            AppendNeed(needs, "Bankruptcy:",    meta.TotalBankruptTriggered,                   BankruptcyCount);
+            AppendNeed(needs, "Trophy:",       meta.Trophies?.Count ?? 0,   TrophyCount);
+            AppendNeed(needs, "AllIn:",        meta.TotalAllInActions,      AllInCount);
+            AppendNeed(needs, "BluffSuccess:", meta.TotalBluffSuccess,      BluffSuccessCount);
+            AppendNeed(needs, "Comeback:",     meta.TotalComebackWins,      ComebackCount);
+            AppendNeed(needs, "Bankruptcy:",   meta.TotalBankruptTriggered, BankruptcyCount);
             return needs.Count <= 0 ? "OK" : $"Need {string.Join(" ", needs)}";
         }
 
         private bool IsHiddenPersonaGateSatisfied(SaveSystemClass.MetaProgressSaveData meta)
         {
-            if (meta == null) return false;
+            if (meta                                         == null) return false;
             if (meta.GetObsession(ObsessionType.Madness)     < Madness) return false;
             if (meta.GetObsession(ObsessionType.Deceit)      < Deceit) return false;
             if (meta.GetObsession(ObsessionType.Paranoia)    < Paranoia) return false;

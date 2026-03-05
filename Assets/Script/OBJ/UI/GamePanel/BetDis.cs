@@ -460,6 +460,7 @@ public class BetDis : BaseUI
                 toastColor.a         = 1f;
                 skillToastText.color = toastColor;
             }
+
             if (!_skillToastBasePosCached)
             {
                 _skillToastBasePos       = skillToastRoot.anchoredPosition;
@@ -504,6 +505,7 @@ public class BetDis : BaseUI
                 skillToastRoot.anchoredPosition = _skillToastBasePos;
             skillToastRoot.localScale = Vector3.one;
         }
+
         UITextTweenFx.Stop(skillToastText);
 
         _skillToastRoutine = null;

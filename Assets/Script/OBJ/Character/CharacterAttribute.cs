@@ -451,6 +451,7 @@ public class CharacterAttribute : BaseSystem
             Debug.LogWarning($"{CharacterName} 获得魔法卡失败，技能未实现: {skillData.f_SkillName}");
             return false;
         }
+
         if (MagicCards.Count >= MaxMagicCardCount)
         {
             Debug.Log($"{CharacterName} 魔法卡已满({MagicCards.Count}/{MaxMagicCardCount})，无法获得 {skillData.f_SkillName}");
@@ -1287,7 +1288,7 @@ public class CharacterAttribute : BaseSystem
 
     private static bool IsMagicSkillExecutable(SkillData skillData)
     {
-        return skillData != null &&
+        return skillData != null                                 &&
                !string.IsNullOrWhiteSpace(skillData.f_SkillName) &&
                SkillLibrary.HasSkillImplementation(skillData);
     }
@@ -1334,8 +1335,8 @@ public class CharacterAttribute : BaseSystem
 
     private bool ApplyMagicFallback(SkillData skillData, string reason)
     {
-        var gained = TryGainMomentum(1, $"MagicFallback:{reason}", true);
-        var tagged = TryAddLinkageTag(LinkageTagType.Guard);
+        var gained    = TryGainMomentum(1, $"MagicFallback:{reason}", true);
+        var tagged    = TryAddLinkageTag(LinkageTagType.Guard);
         var skillName = skillData?.f_SkillName ?? "<null>";
         if (gained || tagged)
             GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast("Magic fallback: +1M / +GRD");

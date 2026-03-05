@@ -1287,7 +1287,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
 
     private static bool HasFatalCharacterRuntimeState(SaveSystemClass.CharacterSaveData saveData)
     {
-        if (saveData == null) return false;
+        if (saveData       == null) return false;
         if (saveData.Chips < 0) return true;
         if (saveData.CurrentBet < 0 || saveData.RoundContribution < 0 || saveData.LastBetAmount < 0) return true;
         if (saveData.BigJokerBoostUsedThisBattleCount < 0) return true;

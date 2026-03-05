@@ -295,7 +295,7 @@ public class ContinuePanel : BaseUI
     private void CachePanelBaseScale(RectTransform panelRect)
     {
         if (_panelBaseScaleCached || panelRect == null) return;
-        _panelBaseScale = panelRect.localScale;
+        _panelBaseScale       = panelRect.localScale;
         _panelBaseScaleCached = true;
     }
 }

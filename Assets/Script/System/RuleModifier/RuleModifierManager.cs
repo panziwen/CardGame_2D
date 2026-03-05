@@ -90,18 +90,18 @@ public class RuleModifierManager : MonoBehaviour
         var saveData = DataStream.I.CurGameSaveData;
         saveData.ActiveRuleIds.Clear();
 
-        var chapter = act;
-        RuleGenPolicyData policy = null;
+        var               chapter = act;
+        RuleGenPolicyData policy  = null;
         if (_dbPolicies.TryGetValue(chapter, out var p))
             policy = p;
         else
             policy = _dbPolicies.Values.OrderBy(x => x.f_Chapter).LastOrDefault();
 
-        var coreCount           = policy != null ? policy.f_CoreCount : 1;
-        var extraMin            = policy != null ? policy.f_ExtraMin : 0;
-        var extraMax            = policy != null ? policy.f_ExtraMax : 2;
-        var noDuplicateCategory = policy == null || policy.f_NoDuplicateCategory == 1;
-        var normalizedDestinyTag = NormalizeDestinyTag(destinyTag);
+        var coreCount                = policy != null ? policy.f_CoreCount : 1;
+        var extraMin                 = policy != null ? policy.f_ExtraMin : 0;
+        var extraMax                 = policy != null ? policy.f_ExtraMax : 2;
+        var noDuplicateCategory      = policy == null || policy.f_NoDuplicateCategory == 1;
+        var normalizedDestinyTag     = NormalizeDestinyTag(destinyTag);
         var preferredDestinyCategory = ResolveDestinyPreferredCategory(normalizedDestinyTag);
         if (isBoss)
         {
@@ -172,8 +172,8 @@ public class RuleModifierManager : MonoBehaviour
         return string.IsNullOrWhiteSpace(destinyTag) ? string.Empty : destinyTag.Trim();
     }
 
-    private static void ApplyDestinyPolicyOverrides(string destinyTag, ref int coreCount, ref int extraMin,
-                                                    ref int extraMax, ref bool noDuplicateCategory)
+    private static void ApplyDestinyPolicyOverrides(string  destinyTag, ref int  coreCount, ref int extraMin,
+                                                    ref int extraMax,   ref bool noDuplicateCategory)
     {
         if (string.IsNullOrWhiteSpace(destinyTag))
             return;
@@ -199,8 +199,8 @@ public class RuleModifierManager : MonoBehaviour
         else if (ContainsAnyDestinyKeyword(destinyTag, DebtTagZh, "debt"))
         {
             coreCount = Mathf.Max(coreCount, 2);
-            extraMin  = Mathf.Max(extraMin, 1);
-            extraMax  = Mathf.Max(extraMax, 2);
+            extraMin  = Mathf.Max(extraMin,  1);
+            extraMax  = Mathf.Max(extraMax,  2);
         }
         else if (ContainsAnyDestinyKeyword(destinyTag, FateTagZh, "fate"))
         {
@@ -233,7 +233,7 @@ public class RuleModifierManager : MonoBehaviour
         return null;
     }
 
-    private void TryInjectPreferredDestinyRule(int act, bool isBoss, RuleCategory? preferredCategory,
+    private void TryInjectPreferredDestinyRule(int  act,                 bool isBoss, RuleCategory? preferredCategory,
                                                bool noDuplicateCategory, SaveSystemClass.CurGameSaveData saveData)
     {
         if (!preferredCategory.HasValue) return;
@@ -399,4 +399,3 @@ public class RuleModifierManager : MonoBehaviour
         return param != null ? param.stringValue : defaultValue;
     }
 }
-

@@ -479,4 +479,3 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     }
 #endif
 }
-

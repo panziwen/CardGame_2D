@@ -6,10 +6,10 @@ using UnityEngine;
 
 public static class UITextTweenFx
 {
-    private static readonly Dictionary<UnityEngine.Object, int> s_Tokens = new();
-    private static readonly List<UnityEngine.Object>            s_DeadKeys = new();
-    private static          int                                 s_TokenSerial;
-    private static          bool                                s_UseCustomAnimator = true;
+    private static readonly Dictionary<Object, int> s_Tokens   = new();
+    private static readonly List<Object>            s_DeadKeys = new();
+    private static          int                     s_TokenSerial;
+    private static          bool                    s_UseCustomAnimator = true;
 
     public static void SetCustomAnimatorEnabled(bool enabled)
     {
@@ -19,14 +19,14 @@ public static class UITextTweenFx
     public static void Stop(TMP_Text text)
     {
         if (text == null) return;
-        OBJAnimationUtil.StopTextScaleFade(text, resetScale: true, resetAlpha: false);
+        OBJAnimationUtil.StopTextScaleFade(text, true, false);
         Cancel(text);
-        text.DOKill(false);
+        text.DOKill();
 
         var rect = text.rectTransform;
         if (rect == null) return;
         Cancel(rect);
-        rect.DOKill(false);
+        rect.DOKill();
         rect.localScale = Vector3.one;
     }
 
@@ -37,7 +37,7 @@ public static class UITextTweenFx
         if (rect == null) return;
 
         var resolvedDuration = Mathf.Max(0.01f, duration);
-        var resolvedPunch    = Mathf.Max(0f, punch);
+        var resolvedPunch    = Mathf.Max(0f,    punch);
 
         Stop(text);
         if (s_UseCustomAnimator && TryRunCustom(PulseRoutine(rect, resolvedPunch, resolvedDuration, BeginToken(rect))))
@@ -58,7 +58,7 @@ public static class UITextTweenFx
         var baseColor        = text.color;
 
         Cancel(text);
-        text.DOKill(false);
+        text.DOKill();
 
         if (s_UseCustomAnimator &&
             TryRunCustom(FlashRoutine(text, baseColor, flashColor, resolvedDuration, BeginToken(text))))
@@ -80,7 +80,7 @@ public static class UITextTweenFx
         var startColor       = text.color;
 
         Cancel(text);
-        text.DOKill(false);
+        text.DOKill();
 
         if (s_UseCustomAnimator &&
             TryRunCustom(ColorToRoutine(text, startColor, targetColor, resolvedDuration, BeginToken(text))))
@@ -94,7 +94,8 @@ public static class UITextTweenFx
             tween.SetLink(text.gameObject, LinkBehaviour.KillOnDestroy);
     }
 
-    public static void ScaleFadeOut(TMP_Text text, float fromScale = 1.06f, float toScale = 0.92f, float duration = 0.14f)
+    public static void ScaleFadeOut(TMP_Text text, float fromScale = 1.06f, float toScale = 0.92f,
+                                    float    duration = 0.14f)
     {
         if (text == null) return;
         if (OBJAnimationUtil.PlayTextScaleFade(text, fromScale, toScale, 1f, 0f, duration))
@@ -113,11 +114,11 @@ public static class UITextTweenFx
                 yield break;
 
             var t       = Mathf.Clamp01(elapsed / duration);
-            var pulse   = Mathf.Sin(t * Mathf.PI);
-            var damping = 1f - t * 0.35f;
+            var pulse   = Mathf.Sin(t           * Mathf.PI);
+            var damping = 1f - t     * 0.35f;
             var scale   = 1f + punch * Mathf.Max(0f, pulse) * damping;
-            rect.localScale = new Vector3(scale, scale, 1f);
-            elapsed += Mathf.Max(0f, Time.deltaTime);
+            rect.localScale =  new Vector3(scale, scale, 1f);
+            elapsed         += Mathf.Max(0f, Time.deltaTime);
             yield return null;
         }
 
@@ -163,7 +164,8 @@ public static class UITextTweenFx
         Complete(text, token);
     }
 
-    private static IEnumerator ColorToRoutine(TMP_Text text, Color startColor, Color targetColor, float duration, int token)
+    private static IEnumerator ColorToRoutine(TMP_Text text, Color startColor, Color targetColor, float duration,
+                                              int      token)
     {
         var elapsed = 0f;
         while (elapsed < duration)
@@ -174,8 +176,8 @@ public static class UITextTweenFx
                 yield break;
 
             var t = Mathf.Clamp01(elapsed / duration);
-            text.color = Color.LerpUnclamped(startColor, targetColor, EaseOutCubic(t));
-            elapsed += Mathf.Max(0f, Time.deltaTime);
+            text.color =  Color.LerpUnclamped(startColor, targetColor, EaseOutCubic(t));
+            elapsed    += Mathf.Max(0f, Time.deltaTime);
             yield return null;
         }
 
@@ -194,7 +196,7 @@ public static class UITextTweenFx
         return CoroutineHost.I.Run(routine) != null;
     }
 
-    private static int BeginToken(UnityEngine.Object key)
+    private static int BeginToken(Object key)
     {
         if (key == null) return -1;
         CleanupDeadKeys();
@@ -205,14 +207,14 @@ public static class UITextTweenFx
         return token;
     }
 
-    private static bool IsTokenActive(UnityEngine.Object key, int token)
+    private static bool IsTokenActive(Object key, int token)
     {
         if (key == null || token <= 0)
             return false;
         return s_Tokens.TryGetValue(key, out var active) && active == token;
     }
 
-    private static void Complete(UnityEngine.Object key, int token)
+    private static void Complete(Object key, int token)
     {
         if (key == null || token <= 0)
             return;
@@ -220,7 +222,7 @@ public static class UITextTweenFx
             s_Tokens.Remove(key);
     }
 
-    private static void Cancel(UnityEngine.Object key)
+    private static void Cancel(Object key)
     {
         if (key == null) return;
         s_Tokens.Remove(key);

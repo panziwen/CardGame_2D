@@ -109,14 +109,10 @@ public static class BattleRegressionReportTool
         if (!TryFindLatestRoundCsv(out var roundCsvPath, out var sessionCsvPath, minRoundsRequired))
         {
             if (minRoundsRequired > 0)
-            {
                 Debug.LogError(
                                $"[RegressionReport] No *_round.csv with at least {minRoundsRequired} rounds found under persistent metrics folder.");
-            }
             else
-            {
                 Debug.LogError("[RegressionReport] No *_round.csv found under persistent metrics folder.");
-            }
 
             return false;
         }
@@ -412,7 +408,7 @@ public static class BattleRegressionReportTool
 
         try
         {
-            var count = 0;
+            var       count  = 0;
             using var reader = new StreamReader(roundCsvPath);
             if (reader.ReadLine() == null)
                 return 0;

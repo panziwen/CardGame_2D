@@ -187,7 +187,7 @@ public class GameOperation : CusScriptableObject
     public bool EnableFatePointSystem = true;
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(0)]
-    public int FatePointBasePerSettlement = 0;
+    public int FatePointBasePerSettlement;
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(0)]
     public int FatePointWinBonus = 1;

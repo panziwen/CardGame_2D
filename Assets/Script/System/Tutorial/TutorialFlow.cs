@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class TutorialFlow : BaseSystem
 {
-    private       bool _active;
+    private bool _active;
 
     private GameOperation _gameOperation;
     private string        _lastHint = string.Empty;
@@ -94,12 +94,12 @@ public class TutorialFlow : BaseSystem
         if (_stage <= TutorialGuideProfile.StageNone)
         {
             _stage = TutorialGuideProfile.StageIntro;
-            ds.SetTutorialProgress(_stage, false, false);
+            ds.SetTutorialProgress(_stage, false);
         }
 
         if (TutorialGuideProfile.IsCompleted(_stage))
         {
-            ds.SetTutorialProgress(TutorialGuideProfile.StageCompleted, true, false);
+            ds.SetTutorialProgress(TutorialGuideProfile.StageCompleted, true);
             _active = false;
             ClearHint();
             return;
@@ -114,7 +114,7 @@ public class TutorialFlow : BaseSystem
         if (nextStage <= _stage) return;
 
         _stage = TutorialGuideProfile.ClampStage(nextStage);
-        DataStream.I?.SetTutorialProgress(_stage, false, false);
+        DataStream.I?.SetTutorialProgress(_stage, false);
         RefreshHint(true);
     }
 
@@ -238,7 +238,8 @@ public static class TutorialGuideProfile
         return false;
     }
 
-    public static string BuildHint(GameOperation gameOperation, int stage, bool isPlayerBettingTurn, bool isPlayerDiceTurn)
+    public static string BuildHint(GameOperation gameOperation, int stage, bool isPlayerBettingTurn,
+                                   bool          isPlayerDiceTurn)
     {
         return ClampStage(stage) switch
         {
@@ -254,7 +255,7 @@ public static class TutorialGuideProfile
                                               "T2/3: Betting done. Wait for your dice phase."),
             StageDiceDone => Resolve(gameOperation?.TutorialHintDiceDone,
                                      "T3/3: Round ending soon. Press Continue after result."),
-            _             => string.Empty
+            _ => string.Empty
         };
     }
 

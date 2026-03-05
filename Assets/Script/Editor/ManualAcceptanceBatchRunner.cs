@@ -1,61 +1,50 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
 
 public static class ManualAcceptanceBatchRunner
 {
-    private const string GameOperationAssetPath = "Assets/Resources/DataSet/GameOperation.asset";
-    private const string StartScenePath         = "Assets/Scenes/Game_Title.unity";
-    private const double MaxRunMinutes          = 10.0;
-    private const string SessionKeyPrefix       = "ManualAcceptanceRunner.";
-    private const string SessionKeyRunning      = SessionKeyPrefix + "Running";
-    private const string SessionKeyStartedTicks = SessionKeyPrefix + "StartedTicks";
-    private const string SessionKeyPrevStartScenePath = SessionKeyPrefix + "PrevStartScenePath";
-    private const string SessionKeyContinueInvoked = SessionKeyPrefix + "ContinueInvoked";
-    private const string SessionKeySavePrepared = SessionKeyPrefix + "SavePrepared";
-    private const string SessionKeySawDeal = SessionKeyPrefix + "SawDeal";
-    private const string SessionKeySawAction = SessionKeyPrefix + "SawAction";
-    private const string SessionKeySawSettlement = SessionKeyPrefix + "SawSettlement";
+    private const string GameOperationAssetPath         = "Assets/Resources/DataSet/GameOperation.asset";
+    private const string StartScenePath                 = "Assets/Scenes/Game_Title.unity";
+    private const double MaxRunMinutes                  = 10.0;
+    private const string SessionKeyPrefix               = "ManualAcceptanceRunner.";
+    private const string SessionKeyRunning              = SessionKeyPrefix + "Running";
+    private const string SessionKeyStartedTicks         = SessionKeyPrefix + "StartedTicks";
+    private const string SessionKeyPrevStartScenePath   = SessionKeyPrefix + "PrevStartScenePath";
+    private const string SessionKeyContinueInvoked      = SessionKeyPrefix + "ContinueInvoked";
+    private const string SessionKeySavePrepared         = SessionKeyPrefix + "SavePrepared";
+    private const string SessionKeySawDeal              = SessionKeyPrefix + "SawDeal";
+    private const string SessionKeySawAction            = SessionKeyPrefix + "SawAction";
+    private const string SessionKeySawSettlement        = SessionKeyPrefix + "SawSettlement";
     private const string SessionKeyLockedTimeoutSeconds = SessionKeyPrefix + "LockedTimeoutSeconds";
-    private const string SessionKeyLastProgressSecond = SessionKeyPrefix + "LastProgressSecond";
-    private const string SessionKeyFailureReason = SessionKeyPrefix + "FailureReason";
-    private const string SessionKeySnapshotCaptured = SessionKeyPrefix + "SnapshotCaptured";
-    private const string SessionKeySnapshotJson = SessionKeyPrefix + "SnapshotJson";
-    private const float  LockedTimeoutFailThreshold = 0.25f;
+    private const string SessionKeyLastProgressSecond   = SessionKeyPrefix + "LastProgressSecond";
+    private const string SessionKeyFailureReason        = SessionKeyPrefix + "FailureReason";
+    private const string SessionKeySnapshotCaptured     = SessionKeyPrefix + "SnapshotCaptured";
+    private const string SessionKeySnapshotJson         = SessionKeyPrefix + "SnapshotJson";
+    private const float  LockedTimeoutFailThreshold     = 0.25f;
 
-    [Serializable]
-    private sealed class GameOperationSnapshot
-    {
-        public bool EnableAutoPlayForPlayer;
-        public bool AutoContinueNextRound;
-        public int  AutoContinueMaxRounds;
-        public float AutoContinueDelay;
-        public bool EnableTurnTimeoutAutoAction;
-        public bool TurnTimeoutControlPlayerByAI;
-        public bool EnableVfx;
-        public bool EnableTextFx;
-    }
-
-    private static bool     _running;
-    private static bool     _continueInvoked;
-    private static bool     _savePrepared;
-    private static bool     _sawDeal;
-    private static bool     _sawAction;
-    private static bool     _sawSettlement;
-    private static bool     _snapshotCaptured;
-    private static DateTime _startedAtUtc;
-    private static string   _previousPlayModeStartScenePath = string.Empty;
-    private static float    _lockedTimeoutSeconds;
-    private static float    _startUiWaitSeconds;
-    private static int      _lastProgressSecond = -1;
-    private static string   _failureReason      = string.Empty;
-    private static double   _lastStartUiMissingLogAt;
-    private static double   _lastContinueInvokeErrorLogAt;
+    private static bool                  _running;
+    private static bool                  _continueInvoked;
+    private static bool                  _savePrepared;
+    private static bool                  _sawDeal;
+    private static bool                  _sawAction;
+    private static bool                  _sawSettlement;
+    private static bool                  _snapshotCaptured;
+    private static DateTime              _startedAtUtc;
+    private static string                _previousPlayModeStartScenePath = string.Empty;
+    private static float                 _lockedTimeoutSeconds;
+    private static float                 _startUiWaitSeconds;
+    private static int                   _lastProgressSecond = -1;
+    private static string                _failureReason      = string.Empty;
+    private static double                _lastStartUiMissingLogAt;
+    private static double                _lastContinueInvokeErrorLogAt;
     private static GameOperationSnapshot _snapshot;
 
     [InitializeOnLoadMethod]
@@ -105,19 +94,19 @@ public static class ManualAcceptanceBatchRunner
                                               : string.Empty;
         EditorSceneManager.playModeStartScene = startScene;
 
-        _running            = true;
-        _continueInvoked    = false;
-        _savePrepared       = false;
-        _sawDeal            = false;
-        _sawAction          = false;
-        _sawSettlement      = false;
-        _snapshotCaptured   = _snapshot != null;
-        _startedAtUtc       = DateTime.UtcNow;
-        _lockedTimeoutSeconds = 0f;
-        _startUiWaitSeconds   = 0f;
-        _lastProgressSecond   = -1;
-        _failureReason        = string.Empty;
-        _lastStartUiMissingLogAt = 0d;
+        _running                      = true;
+        _continueInvoked              = false;
+        _savePrepared                 = false;
+        _sawDeal                      = false;
+        _sawAction                    = false;
+        _sawSettlement                = false;
+        _snapshotCaptured             = _snapshot != null;
+        _startedAtUtc                 = DateTime.UtcNow;
+        _lockedTimeoutSeconds         = 0f;
+        _startUiWaitSeconds           = 0f;
+        _lastProgressSecond           = -1;
+        _failureReason                = string.Empty;
+        _lastStartUiMissingLogAt      = 0d;
         _lastContinueInvokeErrorLogAt = 0d;
         SaveSessionState();
 
@@ -184,7 +173,7 @@ public static class ManualAcceptanceBatchRunner
         }
 
         var sceneFlow = SceneFlowController.Active;
-        var scene = sceneFlow != null ? sceneFlow.CurrentScene : ResolveSceneFallback();
+        var scene     = sceneFlow != null ? sceneFlow.CurrentScene : ResolveSceneFallback();
 
         if (!_continueInvoked)
         {
@@ -224,15 +213,12 @@ public static class ManualAcceptanceBatchRunner
         }
 
         if (scene == AppScene.CharacterSelect || scene == AppScene.World)
-        {
             FailAndStopPlay($"unexpected scene after continue: {scene}");
-            return;
-        }
     }
 
     private static AppScene ResolveSceneFallback()
     {
-        var sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        var sceneName = SceneManager.GetActiveScene().name;
         return sceneName switch
         {
             "Game_Start"           => AppScene.Start,
@@ -262,12 +248,12 @@ public static class ManualAcceptanceBatchRunner
         ds.EndResumeFromSave();
         ds.DestroyAllCharacterRuntimeObjects();
 
-        ds.PlayerSaveData ??= new SaveSystemClass.CharacterSaveData();
-        ds.NpcSaveData    ??= new SaveSystemClass.CharacterSaveData();
+        ds.PlayerSaveData  ??= new SaveSystemClass.CharacterSaveData();
+        ds.NpcSaveData     ??= new SaveSystemClass.CharacterSaveData();
         ds.CurGameSaveData ??= new SaveSystemClass.CurGameSaveData();
-        ds.WorldProgress  ??= new SaveSystemClass.WorldProgressSaveData();
-        ds.MetaProgress   ??= new SaveSystemClass.MetaProgressSaveData();
-        ds.GameSetting    ??= new SaveSystemClass.GameSettingSaveData();
+        ds.WorldProgress   ??= new SaveSystemClass.WorldProgressSaveData();
+        ds.MetaProgress    ??= new SaveSystemClass.MetaProgressSaveData();
+        ds.GameSetting     ??= new SaveSystemClass.GameSettingSaveData();
 
         ds.PlayerSaveData.SetData(playerData);
         ds.NpcSaveData.SetData(npcData);
@@ -290,25 +276,25 @@ public static class ManualAcceptanceBatchRunner
         ds.CurGameSaveData.SetSavedGameState(GameState.NotStarted);
         ds.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
         ds.CurGameSaveData.SetSavedTurnActorRole(SaveSystemClass.CurGameSaveData.TurnActorRoleNone);
-        ds.CurGameSaveData.SidePot ??= new System.Collections.Generic.Dictionary<string, int>();
+        ds.CurGameSaveData.SidePot ??= new Dictionary<string, int>();
         ds.CurGameSaveData.SidePot.Clear();
         if (!string.IsNullOrWhiteSpace(ds.PlayerSaveData.CharacterName))
             ds.CurGameSaveData.SidePot[ds.PlayerSaveData.CharacterName] = 0;
         if (!string.IsNullOrWhiteSpace(ds.NpcSaveData.CharacterName))
             ds.CurGameSaveData.SidePot[ds.NpcSaveData.CharacterName] = 0;
 
-        ds.WorldProgress.HasActiveChallenge     = true;
-        ds.WorldProgress.CurrentNpcCID          = npcData.f_CID;
-        ds.WorldProgress.CurrentNpcName         = npcData.f_CharacterName;
-        ds.WorldProgress.CurrentStake           = 100;
-        ds.WorldProgress.CurrentPower           = 1;
-        ds.WorldProgress.CurrentRewardMult      = 1f;
-        ds.WorldProgress.CurrentIsBoss          = false;
-        ds.WorldProgress.CurrentAiLevel         = AILevel.Junior;
-        ds.WorldProgress.CurrentIsDestiny       = false;
-        ds.WorldProgress.CurrentDestinyTag      = string.Empty;
-        ds.WorldProgress.ContinueEntryEnabled   = true;
-        ds.WorldProgress.ChapterTerminalReached = false;
+        ds.WorldProgress.HasActiveChallenge          = true;
+        ds.WorldProgress.CurrentNpcCID               = npcData.f_CID;
+        ds.WorldProgress.CurrentNpcName              = npcData.f_CharacterName;
+        ds.WorldProgress.CurrentStake                = 100;
+        ds.WorldProgress.CurrentPower                = 1;
+        ds.WorldProgress.CurrentRewardMult           = 1f;
+        ds.WorldProgress.CurrentIsBoss               = false;
+        ds.WorldProgress.CurrentAiLevel              = AILevel.Junior;
+        ds.WorldProgress.CurrentIsDestiny            = false;
+        ds.WorldProgress.CurrentDestinyTag           = string.Empty;
+        ds.WorldProgress.ContinueEntryEnabled        = true;
+        ds.WorldProgress.ChapterTerminalReached      = false;
         ds.WorldProgress.ChapterTerminalPendingPopup = false;
 
         ds.CurrentState = GameState.NotStarted;
@@ -337,21 +323,21 @@ public static class ManualAcceptanceBatchRunner
             return false;
         }
 
-        var startUi = UnityEngine.Object.FindFirstObjectByType<StartSceneInterface>(FindObjectsInactive.Include);
+        var startUi = Object.FindFirstObjectByType<StartSceneInterface>(FindObjectsInactive.Include);
         if (startUi == null)
         {
             _startUiWaitSeconds += Time.unscaledDeltaTime;
             if (EditorApplication.timeSinceStartup - _lastStartUiMissingLogAt > 1.0d)
             {
                 _lastStartUiMissingLogAt = EditorApplication.timeSinceStartup;
-                var activeSceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                var activeSceneName = SceneManager.GetActiveScene().name;
                 Debug.Log(
                           $"[ManualAcceptance] Waiting StartSceneInterface... wait={_startUiWaitSeconds:F1}s, sceneFlow={scene}, activeScene={activeSceneName}");
             }
 
             if (_startUiWaitSeconds >= 6f)
             {
-                var activeSceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                var activeSceneName = SceneManager.GetActiveScene().name;
                 Debug.LogError(
                                $"[ManualAcceptance] StartSceneInterface missing too long. sceneFlow={scene}, activeScene={activeSceneName}");
                 hardFail = true;
@@ -367,7 +353,7 @@ public static class ManualAcceptanceBatchRunner
         }
 
         var flowField = typeof(BaseUI).GetField("_flow", BindingFlags.Instance | BindingFlags.NonPublic);
-        var flow = flowField?.GetValue(startUi) as SceneFlowController;
+        var flow      = flowField?.GetValue(startUi) as SceneFlowController;
         if (flow == null)
         {
             _startUiWaitSeconds += Time.unscaledDeltaTime;
@@ -392,7 +378,7 @@ public static class ManualAcceptanceBatchRunner
             return true;
 
         var method = typeof(StartSceneInterface).GetMethod("OnContinueClicked",
-                                                            BindingFlags.Instance | BindingFlags.NonPublic);
+                                                           BindingFlags.Instance | BindingFlags.NonPublic);
         if (method == null)
         {
             Debug.LogError("[ManualAcceptance] StartSceneInterface.OnContinueClicked not found.");
@@ -514,11 +500,12 @@ public static class ManualAcceptanceBatchRunner
         var state = ds.CurrentState;
         if (!_sawDeal &&
             state is GameState.DealHoleCards or GameState.PreFlopBetting or GameState.DealFlop or GameState.FlopBetting
-                or GameState.DealTurn or GameState.TurnBetting or GameState.DealRiver or GameState.RiverBetting)
+                     or GameState.DealTurn or GameState.TurnBetting or GameState.DealRiver or GameState.RiverBetting)
             _sawDeal = true;
 
         if (!_sawAction &&
-            state is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting)
+            state is GameState.PreFlopBetting or GameState.FlopBetting or GameState.TurnBetting
+                     or GameState.RiverBetting)
             _sawAction = true;
         if (!_sawAction && ds.CurrentTurnActor != null &&
             ds.CurrentTurnPhase is TurnPhaseExternal.Betting or TurnPhaseExternal.Dice)
@@ -611,22 +598,22 @@ public static class ManualAcceptanceBatchRunner
         EditorApplication.update -= Tick;
 
         var previousPlayModeStartScenePath = _previousPlayModeStartScenePath;
-        var snapshot = _snapshot;
+        var snapshot                       = _snapshot;
 
-        _running              = false;
-        _continueInvoked      = false;
-        _savePrepared         = false;
-        _sawDeal              = false;
-        _sawAction            = false;
-        _sawSettlement        = false;
-        _snapshotCaptured     = false;
-        _lockedTimeoutSeconds = 0f;
-        _startUiWaitSeconds   = 0f;
-        _lastProgressSecond   = -1;
-        _failureReason        = string.Empty;
-        _lastStartUiMissingLogAt = 0d;
-        _lastContinueInvokeErrorLogAt = 0d;
-        _snapshot             = null;
+        _running                        = false;
+        _continueInvoked                = false;
+        _savePrepared                   = false;
+        _sawDeal                        = false;
+        _sawAction                      = false;
+        _sawSettlement                  = false;
+        _snapshotCaptured               = false;
+        _lockedTimeoutSeconds           = 0f;
+        _startUiWaitSeconds             = 0f;
+        _lastProgressSecond             = -1;
+        _failureReason                  = string.Empty;
+        _lastStartUiMissingLogAt        = 0d;
+        _lastContinueInvokeErrorLogAt   = 0d;
+        _snapshot                       = null;
         _previousPlayModeStartScenePath = string.Empty;
 
         SceneAsset previousPlayModeStartScene = null;
@@ -653,18 +640,19 @@ public static class ManualAcceptanceBatchRunner
     private static void SaveSessionState()
     {
         SessionState.SetBool(SessionKeyRunning, _running);
-        SessionState.SetString(SessionKeyStartedTicks, _startedAtUtc.Ticks.ToString());
+        SessionState.SetString(SessionKeyStartedTicks,       _startedAtUtc.Ticks.ToString());
         SessionState.SetString(SessionKeyPrevStartScenePath, _previousPlayModeStartScenePath ?? string.Empty);
         SessionState.SetBool(SessionKeyContinueInvoked, _continueInvoked);
-        SessionState.SetBool(SessionKeySavePrepared, _savePrepared);
-        SessionState.SetBool(SessionKeySawDeal, _sawDeal);
-        SessionState.SetBool(SessionKeySawAction, _sawAction);
-        SessionState.SetBool(SessionKeySawSettlement, _sawSettlement);
+        SessionState.SetBool(SessionKeySavePrepared,    _savePrepared);
+        SessionState.SetBool(SessionKeySawDeal,         _sawDeal);
+        SessionState.SetBool(SessionKeySawAction,       _sawAction);
+        SessionState.SetBool(SessionKeySawSettlement,   _sawSettlement);
         SessionState.SetFloat(SessionKeyLockedTimeoutSeconds, _lockedTimeoutSeconds);
         SessionState.SetInt(SessionKeyLastProgressSecond, _lastProgressSecond);
         SessionState.SetString(SessionKeyFailureReason, _failureReason ?? string.Empty);
         SessionState.SetBool(SessionKeySnapshotCaptured, _snapshotCaptured);
-        SessionState.SetString(SessionKeySnapshotJson, _snapshot != null ? JsonUtility.ToJson(_snapshot) : string.Empty);
+        SessionState.SetString(SessionKeySnapshotJson,
+                               _snapshot != null ? JsonUtility.ToJson(_snapshot) : string.Empty);
     }
 
     private static void LoadSessionState()
@@ -672,10 +660,10 @@ public static class ManualAcceptanceBatchRunner
         _running                        = SessionState.GetBool(SessionKeyRunning, false);
         _previousPlayModeStartScenePath = SessionState.GetString(SessionKeyPrevStartScenePath, string.Empty);
         _continueInvoked                = SessionState.GetBool(SessionKeyContinueInvoked, false);
-        _savePrepared                   = SessionState.GetBool(SessionKeySavePrepared, false);
-        _sawDeal                        = SessionState.GetBool(SessionKeySawDeal, false);
-        _sawAction                      = SessionState.GetBool(SessionKeySawAction, false);
-        _sawSettlement                  = SessionState.GetBool(SessionKeySawSettlement, false);
+        _savePrepared                   = SessionState.GetBool(SessionKeySavePrepared,    false);
+        _sawDeal                        = SessionState.GetBool(SessionKeySawDeal,         false);
+        _sawAction                      = SessionState.GetBool(SessionKeySawAction,       false);
+        _sawSettlement                  = SessionState.GetBool(SessionKeySawSettlement,   false);
         _lockedTimeoutSeconds           = SessionState.GetFloat(SessionKeyLockedTimeoutSeconds, 0f);
         _lastProgressSecond             = SessionState.GetInt(SessionKeyLastProgressSecond, -1);
         _failureReason                  = SessionState.GetString(SessionKeyFailureReason, string.Empty);
@@ -714,28 +702,28 @@ public static class ManualAcceptanceBatchRunner
         if (op == null) return;
         _snapshot = new GameOperationSnapshot
         {
-            EnableAutoPlayForPlayer = op.EnableAutoPlayForPlayer,
-            AutoContinueNextRound = op.AutoContinueNextRound,
-            AutoContinueMaxRounds = op.AutoContinueMaxRounds,
-            AutoContinueDelay = op.AutoContinueDelay,
-            EnableTurnTimeoutAutoAction = op.EnableTurnTimeoutAutoAction,
+            EnableAutoPlayForPlayer      = op.EnableAutoPlayForPlayer,
+            AutoContinueNextRound        = op.AutoContinueNextRound,
+            AutoContinueMaxRounds        = op.AutoContinueMaxRounds,
+            AutoContinueDelay            = op.AutoContinueDelay,
+            EnableTurnTimeoutAutoAction  = op.EnableTurnTimeoutAutoAction,
             TurnTimeoutControlPlayerByAI = op.TurnTimeoutControlPlayerByAI,
-            EnableVfx = op.EnableVfx,
-            EnableTextFx = op.EnableTextFx
+            EnableVfx                    = op.EnableVfx,
+            EnableTextFx                 = op.EnableTextFx
         };
     }
 
     private static void ApplyManualAcceptanceMode(GameOperation op)
     {
         if (op == null) return;
-        op.EnableAutoPlayForPlayer     = false;
-        op.AutoContinueNextRound       = false;
-        op.AutoContinueMaxRounds       = Mathf.Max(1, op.AutoContinueMaxRounds);
-        op.AutoContinueDelay           = 0f;
-        op.EnableTurnTimeoutAutoAction = true;
+        op.EnableAutoPlayForPlayer      = false;
+        op.AutoContinueNextRound        = false;
+        op.AutoContinueMaxRounds        = Mathf.Max(1, op.AutoContinueMaxRounds);
+        op.AutoContinueDelay            = 0f;
+        op.EnableTurnTimeoutAutoAction  = true;
         op.TurnTimeoutControlPlayerByAI = true;
-        op.EnableVfx                   = false;
-        op.EnableTextFx                = false;
+        op.EnableVfx                    = false;
+        op.EnableTextFx                 = false;
     }
 
     private static void RestoreSnapshot(GameOperation op, GameOperationSnapshot snapshot)
@@ -749,6 +737,19 @@ public static class ManualAcceptanceBatchRunner
         op.TurnTimeoutControlPlayerByAI = snapshot.TurnTimeoutControlPlayerByAI;
         op.EnableVfx                    = snapshot.EnableVfx;
         op.EnableTextFx                 = snapshot.EnableTextFx;
+    }
+
+    [Serializable]
+    private sealed class GameOperationSnapshot
+    {
+        public bool  EnableAutoPlayForPlayer;
+        public bool  AutoContinueNextRound;
+        public int   AutoContinueMaxRounds;
+        public float AutoContinueDelay;
+        public bool  EnableTurnTimeoutAutoAction;
+        public bool  TurnTimeoutControlPlayerByAI;
+        public bool  EnableVfx;
+        public bool  EnableTextFx;
     }
 }
 #endif

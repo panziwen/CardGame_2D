@@ -6,21 +6,22 @@ using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 public static class OBJAnimationUtil
 {
-    private static readonly Dictionary<BelongTo, List<CardCell>> characterCards = new();
-    private static          GameOperation                        _gameOperation;
-    public static           float                                duration         = 0.5f; // 翻转耗时
-    private static readonly HashSet<CardCell>                    s_FlippingCards  = new();
     private const           float                                MinTweenDuration = 0.08f;
     private const           float                                MaxTweenDuration = 0.85f;
     private const           float                                PosEpsilon       = 0.2f;
     private const           float                                RotEpsilon       = 0.15f;
     private const           float                                ScaleEpsilon     = 0.001f;
+    private static readonly Dictionary<BelongTo, List<CardCell>> characterCards   = new();
+    private static          GameOperation                        _gameOperation;
+    public static           float                                duration        = 0.5f; // 翻转耗时
+    private static readonly HashSet<CardCell>                    s_FlippingCards = new();
     private static          bool                                 s_TweenConfigured;
     private static          bool                                 s_UseCustomAnimator = true;
-    private static readonly Dictionary<UnityEngine.Object, int>  s_CustomAnimTokens  = new();
+    private static readonly Dictionary<Object, int>              s_CustomAnimTokens  = new();
     private static          int                                  s_CustomAnimSerial;
 
     public static void Configure(GameOperation gameOperation)
@@ -40,7 +41,7 @@ public static class OBJAnimationUtil
     {
         if (target == null) return;
         CancelCustomAnimation(target);
-        target.DOKill(false);
+        target.DOKill();
         if (resetScale.HasValue)
             target.localScale = resetScale.Value;
     }
@@ -51,7 +52,7 @@ public static class OBJAnimationUtil
     {
         if (target == null) return;
         CancelCustomAnimation(target);
-        target.DOKill(false);
+        target.DOKill();
         if (resetPosition && resetAnchoredPosition.HasValue)
             target.anchoredPosition = resetAnchoredPosition.Value;
         if (resetScale && resetLocalScale.HasValue)
@@ -70,7 +71,7 @@ public static class OBJAnimationUtil
         var startScale       = target.localScale;
 
         CancelCustomAnimation(target);
-        target.DOKill(false);
+        target.DOKill();
 
         if (s_UseCustomAnimator)
         {
@@ -95,7 +96,7 @@ public static class OBJAnimationUtil
     {
         if (graphic == null) return;
         CancelCustomAnimation(graphic);
-        graphic.DOKill(false);
+        graphic.DOKill();
         if (resetColor.HasValue)
             graphic.color = resetColor.Value;
     }
@@ -109,7 +110,7 @@ public static class OBJAnimationUtil
         var resolvedDuration = Mathf.Clamp(durationSec, 0.04f, 0.42f);
 
         CancelCustomAnimation(graphic);
-        graphic.DOKill(false);
+        graphic.DOKill();
 
         if (s_UseCustomAnimator)
         {
@@ -156,7 +157,7 @@ public static class OBJAnimationUtil
         var resolvedDur   = Mathf.Clamp(durationSec, 0.06f, 0.32f);
 
         CancelCustomAnimation(target);
-        target.DOKill(false);
+        target.DOKill();
         target.localScale = baseScale;
 
         if (s_UseCustomAnimator)
@@ -235,11 +236,11 @@ public static class OBJAnimationUtil
         if (text.rectTransform != null)
             CancelCustomAnimation(text.rectTransform);
 
-        text.DOKill(false);
+        text.DOKill();
         var rect = text.rectTransform;
         if (rect != null)
         {
-            rect.DOKill(false);
+            rect.DOKill();
             if (resetScale)
                 rect.localScale = Vector3.one;
         }
@@ -270,7 +271,7 @@ public static class OBJAnimationUtil
 
         s_FlippingCards.Add(card);
 
-        card.transform.DOKill(false);
+        card.transform.DOKill();
         var originScale = card.transform.localScale;
 
         var isFront = card.IsFaceUp;
@@ -383,7 +384,7 @@ public static class OBJAnimationUtil
                               if (rt == null || card == null || card.box == null)
                               {
                                   if (posTween != null && posTween.IsActive())
-                                      posTween.Kill(false);
+                                      posTween.Kill();
                                   return;
                               }
 
@@ -551,7 +552,7 @@ public static class OBJAnimationUtil
                 continue;
             }
 
-            rt.DOKill(false);
+            rt.DOKill();
             var go = rt.gameObject;
             if (go == null) continue;
 
@@ -579,7 +580,7 @@ public static class OBJAnimationUtil
         EnsureTweenConfigured();
         if (!IsValidLayoutCard(card)) return;
         var rt = (RectTransform)card.box.transform;
-        rt.DOKill(false);
+        rt.DOKill();
 
         var currentZ                  = rt.localEulerAngles.z;
         if (currentZ > 180f) currentZ -= 360f;
@@ -819,7 +820,6 @@ public static class OBJAnimationUtil
             }
 
             if (keepLayout && card != null && card.box != null)
-            {
                 try
                 {
                     AddCard(card);
@@ -828,7 +828,6 @@ public static class OBJAnimationUtil
                 {
                     Debug.LogError($"SendCardUI(custom) AddCard failed: {ex}");
                 }
-            }
 
             onArrived?.Invoke();
         }
@@ -993,7 +992,7 @@ public static class OBJAnimationUtil
         var startScale  = target.localScale;
 
         CancelCustomAnimation(target);
-        target.DOKill(false);
+        target.DOKill();
 
         if (s_UseCustomAnimator)
         {
@@ -1187,7 +1186,7 @@ public static class OBJAnimationUtil
         return CoroutineHost.I.Run(routine) != null;
     }
 
-    private static int BeginCustomAnimation(UnityEngine.Object key)
+    private static int BeginCustomAnimation(Object key)
     {
         if (key == null) return -1;
         CleanupDeadCustomAnimationKeys();
@@ -1198,14 +1197,14 @@ public static class OBJAnimationUtil
         return token;
     }
 
-    private static bool IsCustomAnimationActive(UnityEngine.Object key, int token)
+    private static bool IsCustomAnimationActive(Object key, int token)
     {
         if (key == null || token <= 0)
             return false;
         return s_CustomAnimTokens.TryGetValue(key, out var active) && active == token;
     }
 
-    private static void CompleteCustomAnimation(UnityEngine.Object key, int token)
+    private static void CompleteCustomAnimation(Object key, int token)
     {
         if (key == null || token <= 0)
             return;
@@ -1213,7 +1212,7 @@ public static class OBJAnimationUtil
             s_CustomAnimTokens.Remove(key);
     }
 
-    private static void CancelCustomAnimation(UnityEngine.Object key)
+    private static void CancelCustomAnimation(Object key)
     {
         if (key == null) return;
         s_CustomAnimTokens.Remove(key);

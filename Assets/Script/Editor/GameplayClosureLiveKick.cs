@@ -5,13 +5,13 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// One-shot validator kick while Unity editor is already open.
-/// Create trigger file Temp/gameplay_closure_live.trigger to run.
+///     One-shot validator kick while Unity editor is already open.
+///     Create trigger file Temp/gameplay_closure_live.trigger to run.
 /// </summary>
 public static class GameplayClosureLiveKick
 {
     private const string TriggerFilePath = "Temp/gameplay_closure_live.trigger";
-    private const string ResultLogDir = "Logs";
+    private const string ResultLogDir    = "Logs";
 
     [InitializeOnLoadMethod]
     private static void Initialize()
@@ -38,7 +38,7 @@ public static class GameplayClosureLiveKick
         }
 
         Directory.CreateDirectory(ResultLogDir);
-        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var stamp      = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         var resultPath = Path.Combine(ResultLogDir, $"gameplay_closure_live_{stamp}.log");
 
         try

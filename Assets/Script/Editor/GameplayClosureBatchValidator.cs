@@ -2,12 +2,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using TMPro;
 
 public static class GameplayClosureBatchValidator
 {
@@ -70,7 +68,7 @@ public static class GameplayClosureBatchValidator
 
         if (!op.EnableTutorialGuide)
             failures.Add("tutorial_guide_disabled");
-        if (string.IsNullOrWhiteSpace(op.TutorialHintIntroOnTurn) ||
+        if (string.IsNullOrWhiteSpace(op.TutorialHintIntroOnTurn)       ||
             string.IsNullOrWhiteSpace(op.TutorialHintBettingDoneOnTurn) ||
             string.IsNullOrWhiteSpace(op.TutorialHintDiceDone))
             failures.Add("tutorial_hint_text_missing");
@@ -78,7 +76,7 @@ public static class GameplayClosureBatchValidator
 
     private static void ValidateDestinyAndTerminalWiring(List<string> failures)
     {
-        if (!File.Exists(GameFlowPath) || !File.Exists(RuleModifierManagerPath) ||
+        if (!File.Exists(GameFlowPath)   || !File.Exists(RuleModifierManagerPath) ||
             !File.Exists(DataStreamPath) || !File.Exists(WorldUiPath))
         {
             failures.Add("missing_source_files_for_destiny_terminal_check");
@@ -195,12 +193,14 @@ public static class GameplayClosureBatchValidator
         var diceCode = File.ReadAllText(DicePanelPath);
         if (!diceCode.Contains("GetRerollBlockedReason", StringComparison.Ordinal))
             failures.Add("reroll_block_reason_method_missing");
-        if (!diceCode.Contains("if (player.Momentum < cost) return $\"need {cost} Momentum.\"", StringComparison.Ordinal))
+        if (!diceCode.Contains("if (player.Momentum < cost) return $\"need {cost} Momentum.\"",
+                               StringComparison.Ordinal))
             failures.Add("reroll_momentum_guard_text_missing");
         if (!diceCode.Contains("if (!player.TrySpendMomentum(cost, \"DiceReroll\"))", StringComparison.Ordinal))
             failures.Add("reroll_try_spend_momentum_guard_missing");
 
-        var spendGuardIndex = diceCode.IndexOf("if (!player.TrySpendMomentum(cost, \"DiceReroll\"))", StringComparison.Ordinal);
+        var spendGuardIndex =
+            diceCode.IndexOf("if (!player.TrySpendMomentum(cost, \"DiceReroll\"))", StringComparison.Ordinal);
         var refreshReturnIndex = spendGuardIndex >= 0
                                      ? diceCode.IndexOf("RefreshDiceDetailAndState();", spendGuardIndex,
                                                         StringComparison.Ordinal)
@@ -253,13 +253,15 @@ public static class GameplayClosureBatchValidator
             }
 
             var diceRect = BuildLocalRect(inGame.dice != null ? inGame.dice.GetComponent<RectTransform>() : null);
-            var magicRect = BuildLocalRect(inGame.magicCard != null ? inGame.magicCard.GetComponent<RectTransform>() : null);
-            var bettingRect = BuildLocalRect(inGame.betting != null ? inGame.betting.GetComponent<RectTransform>() : null);
+            var magicRect =
+                BuildLocalRect(inGame.magicCard != null ? inGame.magicCard.GetComponent<RectTransform>() : null);
+            var bettingRect =
+                BuildLocalRect(inGame.betting != null ? inGame.betting.GetComponent<RectTransform>() : null);
 
             if (hasHandRect)
             {
-                CheckLocalOverlap("DiceBtn_vs_Hand",    diceRect, handRect,    0.35f, failures);
-                CheckLocalOverlap("MagicBtn_vs_Hand",   magicRect, handRect,   0.35f, failures);
+                CheckLocalOverlap("DiceBtn_vs_Hand",    diceRect,    handRect, 0.35f, failures);
+                CheckLocalOverlap("MagicBtn_vs_Hand",   magicRect,   handRect, 0.35f, failures);
                 CheckLocalOverlap("BettingBtn_vs_Hand", bettingRect, handRect, 0.35f, failures);
             }
 
@@ -313,15 +315,17 @@ public static class GameplayClosureBatchValidator
                                              ? inGame.NpcIcon.GetComponent<RectTransform>()
                                              : null);
             var diceRect = BuildLocalRect(inGame.dice != null ? inGame.dice.GetComponent<RectTransform>() : null);
-            var magicRect = BuildLocalRect(inGame.magicCard != null ? inGame.magicCard.GetComponent<RectTransform>() : null);
-            var bettingRect = BuildLocalRect(inGame.betting != null ? inGame.betting.GetComponent<RectTransform>() : null);
+            var magicRect =
+                BuildLocalRect(inGame.magicCard != null ? inGame.magicCard.GetComponent<RectTransform>() : null);
+            var bettingRect =
+                BuildLocalRect(inGame.betting != null ? inGame.betting.GetComponent<RectTransform>() : null);
 
-            CheckLocalOverlap("Runtime_DiceBtn_vs_Hand",    diceRect, handRect,    0.35f, failures);
-            CheckLocalOverlap("Runtime_MagicBtn_vs_Hand",   magicRect, handRect,   0.35f, failures);
-            CheckLocalOverlap("Runtime_BettingBtn_vs_Hand", bettingRect, handRect, 0.35f, failures);
-            CheckLocalOverlap("Runtime_DiceBtn_vs_NpcInfo", diceRect, npcRect,     0.45f, failures);
-            CheckLocalOverlap("Runtime_MagicBtn_vs_NpcInfo", magicRect, npcRect,    0.45f, failures);
-            CheckLocalOverlap("Runtime_BettingBtn_vs_NpcInfo", bettingRect, npcRect, 0.45f, failures);
+            CheckLocalOverlap("Runtime_DiceBtn_vs_Hand",       diceRect,    handRect, 0.35f, failures);
+            CheckLocalOverlap("Runtime_MagicBtn_vs_Hand",      magicRect,   handRect, 0.35f, failures);
+            CheckLocalOverlap("Runtime_BettingBtn_vs_Hand",    bettingRect, handRect, 0.35f, failures);
+            CheckLocalOverlap("Runtime_DiceBtn_vs_NpcInfo",    diceRect,    npcRect,  0.45f, failures);
+            CheckLocalOverlap("Runtime_MagicBtn_vs_NpcInfo",   magicRect,   npcRect,  0.45f, failures);
+            CheckLocalOverlap("Runtime_BettingBtn_vs_NpcInfo", bettingRect, npcRect,  0.45f, failures);
         }
         catch (Exception e)
         {
@@ -330,7 +334,6 @@ public static class GameplayClosureBatchValidator
         finally
         {
             if (previousSetup != null && previousSetup.Length > 0)
-            {
                 try
                 {
                     EditorSceneManager.RestoreSceneManagerSetup(previousSetup);
@@ -339,7 +342,6 @@ public static class GameplayClosureBatchValidator
                 {
                     Debug.LogWarning($"[GameplayClosure] Failed to restore scene setup after runtime UI check: {e.Message}");
                 }
-            }
         }
     }
 
@@ -393,7 +395,7 @@ public static class GameplayClosureBatchValidator
             return new Rect();
 
         var allRects = root.GetComponentsInChildren<RectTransform>(true);
-        var best = new Rect();
+        var best     = new Rect();
         var bestArea = 0f;
         foreach (var rect in allRects)
         {
@@ -402,11 +404,11 @@ public static class GameplayClosureBatchValidator
                 continue;
 
             var candidate = BuildLocalRect(rect);
-            var area = candidate.width * candidate.height;
+            var area      = candidate.width * candidate.height;
             if (area <= bestArea)
                 continue;
 
-            best = candidate;
+            best     = candidate;
             bestArea = area;
         }
 
@@ -481,7 +483,7 @@ public static class GameplayClosureBatchValidator
             return;
         }
 
-        var header = lines[0].Split(',');
+        var header          = lines[0].Split(',');
         var idxLinkageCount = IndexOfHeader(header, "linkage_count");
         var idxStreetReset  = IndexOfHeader(header, "street_reset_violation");
         var idxSources      = IndexOfHeader(header, "linkage_sources");
@@ -492,12 +494,12 @@ public static class GameplayClosureBatchValidator
             return;
         }
 
-        var roundCount = 0;
-        var linkageTotal = 0;
+        var roundCount       = 0;
+        var linkageTotal     = 0;
         var streetResetTotal = 0;
-        var hasControl = false;  // INS
-        var hasBurst   = false;  // PRS
-        var hasComeback = false; // GRD/CHS
+        var hasControl       = false; // INS
+        var hasBurst         = false; // PRS
+        var hasComeback      = false; // GRD/CHS
 
         for (var i = 1; i < lines.Length; i++)
         {
@@ -641,8 +643,8 @@ public static class GameplayClosureBatchValidator
         if (files == null || files.Length == 0)
             return latest;
 
-        string best = string.Empty;
-        DateTime bestTime = DateTime.MinValue;
+        var best     = string.Empty;
+        var bestTime = DateTime.MinValue;
         foreach (var file in files)
         {
             if (!File.Exists(file))
@@ -655,7 +657,7 @@ public static class GameplayClosureBatchValidator
             var t = File.GetLastWriteTimeUtc(file);
             if (string.IsNullOrWhiteSpace(best) || t > bestTime)
             {
-                best = file;
+                best     = file;
                 bestTime = t;
             }
         }

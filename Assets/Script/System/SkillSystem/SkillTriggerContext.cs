@@ -12,21 +12,21 @@ public enum SkillSourceType
 
 public class SkillTriggerContext
 {
-    public TriggerTiming   Timing             { get; set; } = TriggerTiming.None;
-    public SkillSourceType SourceType         { get; set; } = SkillSourceType.None;
-    public Character       SourceCharacter    { get; set; }
-    public Character       TargetCharacter    { get; set; }
-    public CardCell        SourceCard         { get; set; }
-    public PokerData       BurnedCard         { get; set; }
-    public DiceSkill       DiceSkill          { get; set; }
-    public JokerKind       JokerKind          { get; set; } = JokerKind.None;
-    public ActionType      BettingAction      { get; set; } = ActionType.None;
-    public GameState       GameState          { get; set; } = GameState.NotStarted;
-    public bool            LinkageTriggered   { get; set; }
-    public LinkageTagType  ProducedLinkageTag { get; set; } = LinkageTagType.None;
-    public LinkageTagType  ConsumedLinkageTag { get; set; } = LinkageTagType.None;
-    public int             MomentumDelta      { get; set; }
-    public string          LinkageNote        { get; set; } = string.Empty;
+    public TriggerTiming   Timing              { get; set; } = TriggerTiming.None;
+    public SkillSourceType SourceType          { get; set; } = SkillSourceType.None;
+    public Character       SourceCharacter     { get; set; }
+    public Character       TargetCharacter     { get; set; }
+    public CardCell        SourceCard          { get; set; }
+    public PokerData       BurnedCard          { get; set; }
+    public DiceSkill       DiceSkill           { get; set; }
+    public JokerKind       JokerKind           { get; set; } = JokerKind.None;
+    public ActionType      BettingAction       { get; set; } = ActionType.None;
+    public GameState       GameState           { get; set; } = GameState.NotStarted;
+    public bool            LinkageTriggered    { get; set; }
+    public LinkageTagType  ProducedLinkageTag  { get; set; } = LinkageTagType.None;
+    public LinkageTagType  ConsumedLinkageTag  { get; set; } = LinkageTagType.None;
+    public int             MomentumDelta       { get; set; }
+    public string          LinkageNote         { get; set; } = string.Empty;
     public int             EffectDispatchCount { get; set; }
 
     private CharacterAttribute ResolveLinkageOwner(Character preferred = null)
@@ -109,21 +109,21 @@ public class SkillTriggerContext
     {
         return new SkillTriggerContext
         {
-            Timing             = Timing,
-            SourceType         = SourceType,
-            SourceCharacter    = SourceCharacter,
-            TargetCharacter    = TargetCharacter,
-            SourceCard         = SourceCard,
-            BurnedCard         = BurnedCard,
-            DiceSkill          = DiceSkill,
-            JokerKind          = JokerKind,
-            BettingAction      = BettingAction,
-            GameState          = GameState,
-            LinkageTriggered   = LinkageTriggered,
-            ProducedLinkageTag = ProducedLinkageTag,
-            ConsumedLinkageTag = ConsumedLinkageTag,
-            MomentumDelta      = MomentumDelta,
-            LinkageNote        = LinkageNote,
+            Timing              = Timing,
+            SourceType          = SourceType,
+            SourceCharacter     = SourceCharacter,
+            TargetCharacter     = TargetCharacter,
+            SourceCard          = SourceCard,
+            BurnedCard          = BurnedCard,
+            DiceSkill           = DiceSkill,
+            JokerKind           = JokerKind,
+            BettingAction       = BettingAction,
+            GameState           = GameState,
+            LinkageTriggered    = LinkageTriggered,
+            ProducedLinkageTag  = ProducedLinkageTag,
+            ConsumedLinkageTag  = ConsumedLinkageTag,
+            MomentumDelta       = MomentumDelta,
+            LinkageNote         = LinkageNote,
             EffectDispatchCount = EffectDispatchCount
         };
     }

@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class AISystem : BaseSystem
 {
@@ -442,7 +444,7 @@ public class AISystem : BaseSystem
             return;
         }
 
-        var profile      = GetProfile(character.AILevel);
+        var profile = GetProfile(character.AILevel);
         profile = ApplyWorldBehaviorModifiers(profile, character, false, default);
         var handStrength = EvaluateHandStrength(character);
 
@@ -702,7 +704,7 @@ public class AISystem : BaseSystem
             var key = keywords[i];
             if (string.IsNullOrWhiteSpace(key))
                 continue;
-            if (source.IndexOf(key, System.StringComparison.OrdinalIgnoreCase) >= 0)
+            if (source.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
                 return true;
         }
 

@@ -24,16 +24,16 @@ public class StartSceneInterface : BaseUI
     [SerializeField]                  private TitleBtn      btnDebugRoundPreset;
     [SerializeField]                  private TitleBtn      btnDebugMetaStats;
     [SerializeField]                  private bool          debugEntryVisible = true;
-    private                                   bool          _canContinue;
-    private                                   Coroutine     _batchRegressionAutoStartRoutine;
-    private                                   bool          _batchRegressionAutoStartQueued;
-    private                                   bool          _batchRegressionSceneLoadIssued;
-    private                                   bool          _debugButtonsBound;
-    private                                   bool          _lastSettingsPanelOpen;
-    private                                   bool          _loggedMissingDebugBindings;
-    private                                   bool          _loggedMissingMainButtons;
 
-    [FoldoutGroup("TXT"), SerializeField] private TextMeshProUGUI title;
+    [FoldoutGroup("TXT")] [SerializeField] private TextMeshProUGUI title;
+    private                                        bool            _batchRegressionAutoStartQueued;
+    private                                        Coroutine       _batchRegressionAutoStartRoutine;
+    private                                        bool            _batchRegressionSceneLoadIssued;
+    private                                        bool            _canContinue;
+    private                                        bool            _debugButtonsBound;
+    private                                        bool            _lastSettingsPanelOpen;
+    private                                        bool            _loggedMissingDebugBindings;
+    private                                        bool            _loggedMissingMainButtons;
 
     private void Update()
     {
@@ -201,10 +201,10 @@ public class StartSceneInterface : BaseUI
         if (!Application.isBatchMode || op == null) return;
 
         var scale = Mathf.Clamp(op.BatchTimeScale, 1f, 32f);
-        if (scale <= 1.01f) return;
+        if (scale          <= 1.01f) return;
         if (Time.timeScale >= scale - 0.01f) return;
 
-        Time.timeScale = scale;
+        Time.timeScale      = scale;
         Time.fixedDeltaTime = 0.02f / scale;
         Debug.Log(
                   $"[StartUI-Batch] Apply timeScale={Time.timeScale:F1}, fixedDeltaTime={Time.fixedDeltaTime:F4}");
@@ -239,10 +239,10 @@ public class StartSceneInterface : BaseUI
 
         if (debugStatusText != null)
         {
-            var ds        = DataStream.I;
-            var chapter   = Mathf.Max(1, ds?.WorldProgress?.Chapter        ?? 1);
-            var fate      = Mathf.Max(0, ds?.MetaProgress?.FatePointBalance ?? 0);
-            var trophy    = Mathf.Max(0, ds?.MetaProgress?.Trophies?.Count ?? 0);
+            var ds      = DataStream.I;
+            var chapter = Mathf.Max(1, ds?.WorldProgress?.Chapter         ?? 1);
+            var fate    = Mathf.Max(0, ds?.MetaProgress?.FatePointBalance ?? 0);
+            var trophy  = Mathf.Max(0, ds?.MetaProgress?.Trophies?.Count  ?? 0);
             debugStatusText.text =
                 $"Debug Entry | AutoPlay={autoPlay} | AutoRound={autoContinue}\nChapter={chapter} | Fate={fate} | Trophy={trophy} | Delay={roundDelay:F2}s";
         }
@@ -612,6 +612,7 @@ public class StartSceneInterface : BaseUI
             StopCoroutine(_batchRegressionAutoStartRoutine);
             _batchRegressionAutoStartRoutine = null;
         }
+
         _batchRegressionAutoStartQueued = false;
         _batchRegressionSceneLoadIssued = false;
         // 解绑事件
@@ -625,4 +626,3 @@ public class StartSceneInterface : BaseUI
 
     #endregion
 }
-

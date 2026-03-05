@@ -71,9 +71,10 @@ public partial class SkillLibrary
 
             if (LinkageContext != null)
             {
-                LinkageContext.LinkageTriggered = true;
-                LinkageContext.MomentumDelta -= cost;
+                LinkageContext.LinkageTriggered =  true;
+                LinkageContext.MomentumDelta    -= cost;
             }
+
             return true;
         }
 
@@ -86,9 +87,10 @@ public partial class SkillLibrary
 
             if (LinkageContext != null)
             {
-                LinkageContext.LinkageTriggered = true;
-                LinkageContext.MomentumDelta += amount;
+                LinkageContext.LinkageTriggered =  true;
+                LinkageContext.MomentumDelta    += amount;
             }
+
             return true;
         }
 

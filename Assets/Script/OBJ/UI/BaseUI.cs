@@ -37,7 +37,7 @@ public class BaseUI : MonoBase, ISceneInterface
     {
         IsOpen = true;
         gameObject.SetActive(true);
-        transform.ApplyTransToChildren(true);
+        transform.ApplyTransToChildren();
     }
 
     public virtual void Hide()

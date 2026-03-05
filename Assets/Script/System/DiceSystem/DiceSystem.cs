@@ -558,7 +558,7 @@ public class DiceSystem : BaseSystem
             if (owner != null)
                 dice.InitDiceFromSave(owner, diceData);
 
-            var normalized = DataStream.I?.BuildDiceSaveData(dice, true);
+            var normalized = DataStream.I?.BuildDiceSaveData(dice);
             if (normalized != null)
                 saveDice[i] = normalized;
 
@@ -606,7 +606,7 @@ public class DiceSystem : BaseSystem
         foreach (var dice in PublicDiceCells)
         {
             if (dice == null) continue;
-            var saveData = DataStream.I.BuildDiceSaveData(dice, true);
+            var saveData = DataStream.I.BuildDiceSaveData(dice);
             if (saveData == null) continue;
             pool.Add(saveData);
         }

@@ -339,8 +339,8 @@ public class TurnFlow : BaseSystem
 
     private bool TryFastForwardLockedTurn(CharacterAttribute actor, TurnPhaseExternal phase, int stamp)
     {
-        if (actor == null) return false;
-        if (stamp != _turnTimeoutStamp) return false;
+        if (actor        == null) return false;
+        if (stamp        != _turnTimeoutStamp) return false;
         if (DataStream.I == null) return false;
         if (!DataStream.I.IsCurrentTurnActor(actor)) return false;
         if (DataStream.I.CurrentTurnPhase != phase) return false;
@@ -543,6 +543,7 @@ public class TurnFlow : BaseSystem
                         var playerIsDealer = PlayerAtt.SelfSaveData != null && PlayerAtt.SelfSaveData.IsDealer;
                         return playerIsDealer ? NpcAtt : PlayerAtt;
                     }
+
                     if (!PlayerAtt.HasUsedDice) return PlayerAtt;
                     if (!NpcAtt.HasUsedDice) return NpcAtt;
                 }

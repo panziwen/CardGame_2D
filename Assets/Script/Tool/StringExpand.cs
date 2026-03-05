@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+
 public static class StringExpand
 {
     public static readonly Dictionary<string, LocalizationData> DictionaryKey =
         new(StringComparer.OrdinalIgnoreCase);
+
     public static readonly Dictionary<string, LocalizationData> DictionaryZh =
         new(StringComparer.OrdinalIgnoreCase);
+
     public static readonly Dictionary<string, LocalizationData> DictionaryEn =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -46,8 +49,8 @@ public static class StringExpand
 
         var key = origin.Trim();
         if (DictionaryKey.TryGetValue(key, out var byKey)) return SetValue(byKey, origin);
-        if (DictionaryEn.TryGetValue(key,  out var byEn)) return SetValue(byEn,  origin);
-        if (DictionaryZh.TryGetValue(key,  out var byZh)) return SetValue(byZh,  origin);
+        if (DictionaryEn.TryGetValue(key, out var byEn)) return SetValue(byEn,    origin);
+        if (DictionaryZh.TryGetValue(key, out var byZh)) return SetValue(byZh,    origin);
 
         return origin;
     }
@@ -71,7 +74,7 @@ public static class StringExpand
     public static void ApplyTransToChildren(this GameObject root, bool includeInactive = true)
     {
         if (root == null) return;
-        ApplyTransToChildren(root.transform, includeInactive);
+        root.transform.ApplyTransToChildren(includeInactive);
     }
 
     private static void EnsureCache()
@@ -106,7 +109,8 @@ public static class StringExpand
                 continue;
             }
 
-            if (char.IsWhiteSpace(ch) || ch is '-' or '+' or '.' or ',' or ':' or '/' or '%' or '(' or ')' or '[' or ']')
+            if (char.IsWhiteSpace(ch) ||
+                ch is '-' or '+' or '.' or ',' or ':' or '/' or '%' or '(' or ')' or '[' or ']')
                 continue;
 
             return false;
@@ -131,10 +135,10 @@ public static class StringExpand
         };
 
         if (string.IsNullOrWhiteSpace(result))
-            result = !string.IsNullOrWhiteSpace(data.f_en) ? data.f_en :
-                     !string.IsNullOrWhiteSpace(data.f_zh) ? data.f_zh :
+            result = !string.IsNullOrWhiteSpace(data.f_en)  ? data.f_en :
+                     !string.IsNullOrWhiteSpace(data.f_zh)  ? data.f_zh :
                      !string.IsNullOrWhiteSpace(data.f_Key) ? data.f_Key :
-                     fallback;
+                                                              fallback;
 
         return result;
     }

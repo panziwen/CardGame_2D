@@ -9,19 +9,18 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     public Button   self;
     public TMP_Text Text;
 
-    [Header("UI FX")] [SerializeField]
-    private bool enablePointerTween = true;
+    [Header("UI FX")] [SerializeField] private bool enablePointerTween = true;
 
     [SerializeField] private bool    enableTextClickFx = true;
-    [SerializeField] private float   hoverScale    = 1.06f;
-    [SerializeField] private float   hoverDuration = 0.12f;
-    [SerializeField] private float   pressScale    = 0.94f;
-    [SerializeField] private float   pressDuration = 0.08f;
-    [SerializeField] private float   releaseDuration = 0.11f;
-    [SerializeField] private float   clickPunch    = 0.1f;
-    [SerializeField] private float   clickDuration = 0.14f;
-    [SerializeField] private Color   clickFlashColor = new(1f, 0.96f, 0.78f, 1f);
-    private                  Vector3 _baseScale    = Vector3.one;
+    [SerializeField] private float   hoverScale        = 1.06f;
+    [SerializeField] private float   hoverDuration     = 0.12f;
+    [SerializeField] private float   pressScale        = 0.94f;
+    [SerializeField] private float   pressDuration     = 0.08f;
+    [SerializeField] private float   releaseDuration   = 0.11f;
+    [SerializeField] private float   clickPunch        = 0.1f;
+    [SerializeField] private float   clickDuration     = 0.14f;
+    [SerializeField] private Color   clickFlashColor   = new(1f, 0.96f, 0.78f, 1f);
+    private                  Vector3 _baseScale        = Vector3.one;
     private                  bool    _baseScaleCached;
     private                  bool    _isHovering;
     private                  bool    _isPressed;
@@ -49,7 +48,7 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
         OBJAnimationUtil.PlayUiClickBounce(transform, clickBase, clickPunch, clickDuration);
 
         if (!enableTextClickFx || Text == null) return;
-        UITextTweenFx.Pulse(Text, 0.08f, Mathf.Max(0.1f, clickDuration));
+        UITextTweenFx.Pulse(Text, 0.08f, Mathf.Max(0.1f,           clickDuration));
         UITextTweenFx.Flash(Text, clickFlashColor, Mathf.Max(0.1f, clickDuration * 0.95f));
     }
 
@@ -108,7 +107,7 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     private bool CanPlayPointerFx(PointerEventData eventData)
     {
         if (!enablePointerTween || !FxSwitch.AllowTextFx()) return false;
-        if (eventData == null) return true;
+        if (eventData           == null) return true;
         return eventData.button == PointerEventData.InputButton.Left;
     }
 }

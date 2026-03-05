@@ -8,35 +8,35 @@ using Random = UnityEngine.Random;
 
 public class DiceCell : OBJ, IPoolable
 {
-    public                   SpriteRenderer   spriteRenderer;
-    public                   Image            valueBg;
-    public                   TMP_Text         value;
-    [SerializeField] private Color            settleFlashColor      = new(1f, 0.93f, 0.62f, 1f);
-    [SerializeField] private float            settleFlashDuration   = 0.16f;
-    [SerializeField] private float            settlePunch           = 0.22f;
-    [SerializeField] private float            settlePunchDuration   = 0.2f;
-    [SerializeField] private Vector3          settleVfxLocalOffset  = new(0f, -0.06f, 0f);
-    [SerializeField] private float            settleVfxRecycleDelay = 0.24f;
-    public                   Draggable2D      draggable2D;
-    public                   BelongTo         owner;
-    private                  DiceFace         _curFace = new();
-    private                  Action<DiceCell> _onRollResolved;
-    private                  Tween            _previewTween;
-    private                  float            _rollTime = 1f;
-    private                  Tween            _rollTween;
-    private                  bool             _valueBgMissingLogged;
-    private                  Tween            _valueColorTween;
-    private                  Tween            _valuePunchTween;
+    public                   SpriteRenderer    spriteRenderer;
+    public                   Image             valueBg;
+    public                   TMP_Text          value;
+    [SerializeField] private Color             settleFlashColor      = new(1f, 0.93f, 0.62f, 1f);
+    [SerializeField] private float             settleFlashDuration   = 0.16f;
+    [SerializeField] private float             settlePunch           = 0.22f;
+    [SerializeField] private float             settlePunchDuration   = 0.2f;
+    [SerializeField] private Vector3           settleVfxLocalOffset  = new(0f, -0.06f, 0f);
+    [SerializeField] private float             settleVfxRecycleDelay = 0.24f;
+    public                   Draggable2D       draggable2D;
+    public                   BelongTo          owner;
+    [SerializeField] private bool              useCustomRollAnimator = true;
     private                  AllGameUseDataSet _allGameUseDataSet;
-    private                  Coroutine        _rollCoroutine;
-    private                  Coroutine        _settleFxCoroutine;
-    private                  int              _rollAnimToken;
-    private                  int              _settleFxToken;
-    private                  Vector3          _restScale = Vector3.one;
-    private                  Color            _settleFxBaseColor;
-    private                  bool             _settleFxColorCaptured;
-    [SerializeField] private bool             useCustomRollAnimator = true;
-    public                   DiceAttribute    DiceAttribute { get; private set; }
+    private                  DiceFace          _curFace = new();
+    private                  Action<DiceCell>  _onRollResolved;
+    private                  Tween             _previewTween;
+    private                  Vector3           _restScale = Vector3.one;
+    private                  int               _rollAnimToken;
+    private                  Coroutine         _rollCoroutine;
+    private                  float             _rollTime = 1f;
+    private                  Tween             _rollTween;
+    private                  Color             _settleFxBaseColor;
+    private                  bool              _settleFxColorCaptured;
+    private                  Coroutine         _settleFxCoroutine;
+    private                  int               _settleFxToken;
+    private                  bool              _valueBgMissingLogged;
+    private                  Tween             _valueColorTween;
+    private                  Tween             _valuePunchTween;
+    public                   DiceAttribute     DiceAttribute { get; private set; }
 
     public void OnSpawnedFromPool()
     {
@@ -47,15 +47,15 @@ public class DiceCell : OBJ, IPoolable
         ResetForPool();
     }
 
-    public void Init(DiceAttribute attribute, Action<DiceCell> onRollResolved = null,
+    public void Init(DiceAttribute attribute,            Action<DiceCell>  onRollResolved    = null,
                      GameOperation gameOperation = null, AllGameUseDataSet allGameUseDataSet = null)
     {
         StopRollTweens();
-        DiceAttribute       = attribute;
-        _onRollResolved     = onRollResolved;
+        DiceAttribute   = attribute;
+        _onRollResolved = onRollResolved;
         if (allGameUseDataSet != null)
             _allGameUseDataSet = allGameUseDataSet;
-        _rollTime           = Mathf.Max(0.35f, gameOperation != null ? gameOperation.DiceRollTime : 1f);
+        _rollTime = Mathf.Max(0.35f, gameOperation != null ? gameOperation.DiceRollTime : 1f);
         EnsureValueBgReference();
         ApplyDiceTypeVisual();
         owner = DiceAttribute?.Owner == null
@@ -64,7 +64,7 @@ public class DiceCell : OBJ, IPoolable
                         ? BelongTo.Player
                         : BelongTo.Npc;
         gameObject.SetActive(true);
-        _restScale = transform.localScale;
+        _restScale         = transform.localScale;
         transform.rotation = Quaternion.identity;
         Roll();
     }
@@ -88,7 +88,8 @@ public class DiceCell : OBJ, IPoolable
         if (useCustomRollAnimator && isActiveAndEnabled)
         {
             var token = ++_rollAnimToken;
-            _rollCoroutine = StartCoroutine(RollCustomRoutine(token, rollTime, previewSides, previewWindow, baseScale, spinTarget));
+            _rollCoroutine =
+                StartCoroutine(RollCustomRoutine(token, rollTime, previewSides, previewWindow, baseScale, spinTarget));
             return;
         }
 
@@ -130,14 +131,14 @@ public class DiceCell : OBJ, IPoolable
             _previewTween.SetLink(gameObject, LinkBehaviour.KillOnDestroy);
     }
 
-    private IEnumerator RollCustomRoutine(int token, float rollTime, int previewSides, float previewWindow,
+    private IEnumerator RollCustomRoutine(int     token,     float   rollTime, int previewSides, float previewWindow,
                                           Vector3 baseScale, Vector3 spinTarget)
     {
-        var nextPreviewAt = 0f;
-        var slowPhaseStart = rollTime * 0.78f;
-        var spinPhaseLength = Mathf.Max(0.001f, slowPhaseStart);
+        var nextPreviewAt     = 0f;
+        var slowPhaseStart    = rollTime * 0.78f;
+        var spinPhaseLength   = Mathf.Max(0.001f, slowPhaseStart);
         var settlePhaseLength = Mathf.Max(0.001f, rollTime - slowPhaseStart);
-        var pulseFadeStart = rollTime * 0.62f;
+        var pulseFadeStart    = rollTime * 0.62f;
 
         var elapsed = 0f;
         while (elapsed < rollTime)
@@ -145,21 +146,22 @@ public class DiceCell : OBJ, IPoolable
             if (!IsRollTokenActive(token))
                 yield break;
 
-            var t = Mathf.Clamp01(elapsed / Mathf.Max(0.001f, rollTime));
+            var t        = Mathf.Clamp01(elapsed / Mathf.Max(0.001f, rollTime));
             var rotation = ResolveRollRotation(elapsed, spinTarget, spinPhaseLength, settlePhaseLength, slowPhaseStart);
             transform.rotation = Quaternion.Euler(rotation);
 
             var pulseWeight = t < pulseFadeStart / Mathf.Max(0.001f, rollTime)
                                   ? 1f
-                                  : 1f - Mathf.Clamp01((elapsed - pulseFadeStart) / Mathf.Max(0.001f, rollTime - pulseFadeStart));
-            var pulse = Mathf.Sin(t * Mathf.PI * 6f);
+                                  : 1f - Mathf.Clamp01((elapsed - pulseFadeStart) /
+                                                       Mathf.Max(0.001f, rollTime - pulseFadeStart));
+            var pulse      = Mathf.Sin(t * Mathf.PI * 6f);
             var scaleBoost = 1f + 0.07f * Mathf.Max(0f, pulse) * pulseWeight;
             transform.localScale = baseScale * scaleBoost;
 
             if (value != null && elapsed >= nextPreviewAt)
             {
                 nextPreviewAt = elapsed + previewWindow * Mathf.Lerp(0.82f, 1.18f, Random.value);
-                value.text = Random.Range(1, previewSides + 1).ToString();
+                value.text    = Random.Range(1, previewSides + 1).ToString();
             }
 
             elapsed += Mathf.Max(0f, Time.deltaTime);
@@ -269,6 +271,7 @@ public class DiceCell : OBJ, IPoolable
             StopCoroutine(_rollCoroutine);
             _rollCoroutine = null;
         }
+
         ++_settleFxToken;
         if (_settleFxCoroutine != null)
         {
@@ -280,10 +283,10 @@ public class DiceCell : OBJ, IPoolable
         _previewTween?.Kill();
         _valuePunchTween?.Kill();
         _valueColorTween?.Kill();
-        _rollTween       = null;
-        _previewTween    = null;
-        _valuePunchTween = null;
-        _valueColorTween = null;
+        _rollTween           = null;
+        _previewTween        = null;
+        _valuePunchTween     = null;
+        _valueColorTween     = null;
         transform.rotation   = Quaternion.identity;
         transform.localScale = _restScale;
         if (value != null)
@@ -292,6 +295,7 @@ public class DiceCell : OBJ, IPoolable
             if (_settleFxColorCaptured)
                 value.color = _settleFxBaseColor;
         }
+
         _settleFxColorCaptured = false;
     }
 
@@ -300,8 +304,8 @@ public class DiceCell : OBJ, IPoolable
         return token == _rollAnimToken && this != null && gameObject != null && gameObject.activeInHierarchy;
     }
 
-    private static Vector3 ResolveRollRotation(float elapsed, Vector3 spinTarget, float spinPhaseLength,
-                                               float settlePhaseLength, float slowPhaseStart)
+    private static Vector3 ResolveRollRotation(float elapsed,           Vector3 spinTarget, float spinPhaseLength,
+                                               float settlePhaseLength, float   slowPhaseStart)
     {
         if (elapsed < slowPhaseStart)
         {
@@ -370,14 +374,14 @@ public class DiceCell : OBJ, IPoolable
         rect.localScale = Vector3.one;
         _valuePunchTween = rect.DOPunchScale(new Vector3(settlePunch, settlePunch, 0f),
                                              Mathf.Max(0.01f, settlePunchDuration), 1, 0.2f)
-                              .SetUpdate(UpdateType.Late)
-                              .SetRecyclable(true);
+                               .SetUpdate(UpdateType.Late)
+                               .SetRecyclable(true);
 
         var baseColor = _settleFxBaseColor;
         var duration  = Mathf.Max(0.01f, settleFlashDuration);
-        var seq       = DOTween.Sequence()
-                               .SetUpdate(UpdateType.Late)
-                               .SetRecyclable(true);
+        var seq = DOTween.Sequence()
+                         .SetUpdate(UpdateType.Late)
+                         .SetRecyclable(true);
         seq.Append(value.DOColor(settleFlashColor, duration * 0.5f));
         seq.Append(value.DOColor(baseColor,        duration * 0.5f));
         seq.OnComplete(() => { _settleFxColorCaptured = false; });
@@ -403,7 +407,7 @@ public class DiceCell : OBJ, IPoolable
 
         var duration      = Mathf.Max(0.01f, settleFlashDuration);
         var halfDuration  = duration * 0.5f;
-        var punchDuration = Mathf.Max(0.01f, settlePunchDuration);
+        var punchDuration = Mathf.Max(0.01f,    settlePunchDuration);
         var totalDuration = Mathf.Max(duration, punchDuration);
         var elapsed       = 0f;
 
@@ -432,8 +436,8 @@ public class DiceCell : OBJ, IPoolable
             if (elapsed < punchDuration)
             {
                 var t       = Mathf.Clamp01(elapsed / punchDuration);
-                var pulse   = Mathf.Sin(t * Mathf.PI);
-                var damping = 1f - t * 0.35f;
+                var pulse   = Mathf.Sin(t           * Mathf.PI);
+                var damping = 1f - t           * 0.35f;
                 var scale   = 1f + settlePunch * Mathf.Max(0f, pulse) * damping;
                 rect.localScale = new Vector3(scale, scale, 1f);
             }

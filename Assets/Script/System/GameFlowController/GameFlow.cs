@@ -12,8 +12,8 @@ public class GameFlow : BaseSystem
 
     // 记录触发 SomeOneAllIn 时的原始阶段，用于决定接下来应该发哪些公共牌
     private GameState     _allInOriginState = GameState.NotStarted;
-    private Coroutine     _endRoundFailSafeCoroutine;
     private bool          _endRoundFailSafeAllowAutoAdvance;
+    private Coroutine     _endRoundFailSafeCoroutine;
     private GameOperation _gameOperation;
     private bool          _hasRoundStartSnapshot;
     private int           _phaseCompletedStamp = -1;
@@ -357,8 +357,8 @@ public class GameFlow : BaseSystem
         if (RuleModifierManager.I != null && !DataStream.I.IsResumingGame)
         {
             // 获取当前Act与是否是Boss
-            var act    = 1;
-            var isBoss = false;
+            var act        = 1;
+            var isBoss     = false;
             var destinyTag = string.Empty;
             if (DataStream.I.WorldProgress != null)
             {
@@ -504,10 +504,10 @@ public class GameFlow : BaseSystem
             DataStream.I.SetCurrentTurnActor(null);
             DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
             GlobalEventCenter.DS_BackToWorld.Invoke();
-            var progress = DataStream.I?.WorldProgress;
-            var chapterTerminalReached = progress != null && progress.ChapterTerminalReached;
-            var chapterTerminalPopupPending = progress != null && progress.ChapterTerminalPendingPopup;
-            var jumpToStartOnTerminal = _gameOperation == null || _gameOperation.ReturnToStartOnChapterTerminal;
+            var progress                    = DataStream.I?.WorldProgress;
+            var chapterTerminalReached      = progress       != null && progress.ChapterTerminalReached;
+            var chapterTerminalPopupPending = progress       != null && progress.ChapterTerminalPendingPopup;
+            var jumpToStartOnTerminal       = _gameOperation == null || _gameOperation.ReturnToStartOnChapterTerminal;
             var targetScene = chapterTerminalReached && jumpToStartOnTerminal && !chapterTerminalPopupPending
                                   ? AppScene.Start
                                   : AppScene.World;
@@ -637,8 +637,8 @@ public class GameFlow : BaseSystem
         var openingTag = ResolveDestinyOpeningTag(destinyTag);
         if (openingTag == LinkageTagType.None) return;
 
-        var player = DataStream.I?.PlayerAtt;
-        var npc    = DataStream.I?.NpcAtt;
+        var player        = DataStream.I?.PlayerAtt;
+        var npc           = DataStream.I?.NpcAtt;
         var playerApplied = player != null && player.TryAddLinkageTag(openingTag);
         var npcApplied    = npc    != null && npc.TryAddLinkageTag(openingTag);
 
@@ -659,7 +659,7 @@ public class GameFlow : BaseSystem
         var debtJokerGrantApplied = false;
         if (IsDebtDestinyTag(destinyTag) && player != null)
         {
-            player.AddJokerCharge(JokerKind.Small, 1);
+            player.AddJokerCharge(JokerKind.Small);
             debtJokerGrantApplied = true;
         }
 
@@ -671,8 +671,8 @@ public class GameFlow : BaseSystem
             fateDiceBonusApplied = true;
         }
 
-        if (!playerApplied && !npcApplied &&
-            !playerMomentumApplied && !npcMomentumApplied &&
+        if (!playerApplied            && !npcApplied            &&
+            !playerMomentumApplied    && !npcMomentumApplied    &&
             !cheatVisionDebuffApplied && !debtJokerGrantApplied && !fateDiceBonusApplied)
             return;
 
@@ -767,15 +767,15 @@ public class GameFlow : BaseSystem
         if (player == null || npc == null)
             return;
 
-        var npcPressure = npc.TryAddLinkageTag(LinkageTagType.Pressure);
-        var npcMomentum = npc.TryGainMomentum(chapter >= 3 ? 2 : 1, "BossOpening", true);
-        var playerGuard = player.TryAddLinkageTag(LinkageTagType.Guard);
+        var npcPressure    = npc.TryAddLinkageTag(LinkageTagType.Pressure);
+        var npcMomentum    = npc.TryGainMomentum(chapter >= 3 ? 2 : 1, "BossOpening", true);
+        var playerGuard    = player.TryAddLinkageTag(LinkageTagType.Guard);
         var playerMomentum = player.TryGainMomentum(1, "BossOpeningCounter", true);
 
         if (chapter >= 3)
-            npc.AddJokerCharge(JokerKind.Big, 1);
+            npc.AddJokerCharge(JokerKind.Big);
         else
-            npc.AddJokerCharge(JokerKind.Small, 1);
+            npc.AddJokerCharge(JokerKind.Small);
 
         Debug.Log(
                   $"[Boss] Opening state applied. chapter={chapter}, npcPressure={npcPressure}, npcMomentum={npcMomentum}, playerGuard={playerGuard}, playerMomentum={playerMomentum}");
@@ -801,7 +801,7 @@ public class GameFlow : BaseSystem
         if (_endRoundFailSafeCoroutine == null) return;
         if (CoroutineHost.I != null)
             CoroutineHost.I.StopRunning(_endRoundFailSafeCoroutine);
-        _endRoundFailSafeCoroutine = null;
+        _endRoundFailSafeCoroutine        = null;
         _endRoundFailSafeAllowAutoAdvance = false;
     }
 
@@ -925,6 +925,7 @@ public class BattleAnalyticsSystem : BaseSystem
     private       int                   _npcRoundWinCount;
     private       int                   _playerRoundWinCount;
     private       string                _roundMetricsCsvPath = string.Empty;
+    private       bool                  _roundMetricsInitialized;
     private       int                   _roundStartNpcChips;
     private       int                   _roundStartPlayerChips;
     private       int                   _sessionBigJokerOverLimitRoundCount;
@@ -937,7 +938,6 @@ public class BattleAnalyticsSystem : BaseSystem
     private       int                   _sumRoundMainPot;
     private       int                   _sumRoundSkillTriggers;
     private       int                   _sumRoundTurnActions;
-    private       bool                  _roundMetricsInitialized;
     public static BattleAnalyticsSystem I { get; private set; }
 
     public void Init(GameOperation gameOperation)
@@ -1014,8 +1014,8 @@ public class BattleAnalyticsSystem : BaseSystem
     {
         if (context == null) return;
 
-        var isPlayerRoundStart = context.Timing == TriggerTiming.OnRoundStart &&
-                                 context.SourceCharacter != null              &&
+        var isPlayerRoundStart = context.Timing          == TriggerTiming.OnRoundStart &&
+                                 context.SourceCharacter != null                       &&
                                  context.SourceCharacter.IsPlayer;
         if (isPlayerRoundStart && !_roundMetricsInitialized)
             BeginRoundMetrics();

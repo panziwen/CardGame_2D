@@ -10,43 +10,26 @@ using Object = UnityEngine.Object;
 
 public static class RegressionBatchPlayModeRunner
 {
-    private const string GameOperationAssetPath = "Assets/Resources/DataSet/GameOperation.asset";
-    private const string StartScenePath         = "Assets/Scenes/Game_Title.unity";
-    private const double MaxRunMinutes          = 35.0;
-    private const double MaxRunMinutesLong      = 75.0;
-    private const string SessionKeyPrefix       = "RegressionBatchRunner.";
-    private const string SessionKeyRunning      = SessionKeyPrefix + "Running";
-    private const string SessionKeyStopRequested = SessionKeyPrefix + "StopRequested";
-    private const string SessionKeyStartedTicks  = SessionKeyPrefix + "StartedTicks";
-    private const string SessionKeyTargetRounds  = SessionKeyPrefix + "TargetRounds";
-    private const string SessionKeyRunPrefix     = SessionKeyPrefix + "RunPrefix";
-    private const string SessionKeyRoundCsvPath  = SessionKeyPrefix + "RoundCsvPath";
-    private const string SessionKeySessionCsvPath = SessionKeyPrefix + "SessionCsvPath";
-    private const string SessionKeyLastProgressBucket = SessionKeyPrefix + "LastProgressBucket";
-    private const string SessionKeySnapshotCaptured = SessionKeyPrefix + "SnapshotCaptured";
-    private const string SessionKeySnapshotJson = SessionKeyPrefix + "SnapshotJson";
-    private const string SessionKeyPrevStartScenePath = SessionKeyPrefix + "PrevStartScenePath";
-    private const string SessionKeyWarmStartChapter = SessionKeyPrefix + "WarmStartChapter";
+    private const string GameOperationAssetPath            = "Assets/Resources/DataSet/GameOperation.asset";
+    private const string StartScenePath                    = "Assets/Scenes/Game_Title.unity";
+    private const double MaxRunMinutes                     = 35.0;
+    private const double MaxRunMinutesLong                 = 75.0;
+    private const string SessionKeyPrefix                  = "RegressionBatchRunner.";
+    private const string SessionKeyRunning                 = SessionKeyPrefix + "Running";
+    private const string SessionKeyStopRequested           = SessionKeyPrefix + "StopRequested";
+    private const string SessionKeyStartedTicks            = SessionKeyPrefix + "StartedTicks";
+    private const string SessionKeyTargetRounds            = SessionKeyPrefix + "TargetRounds";
+    private const string SessionKeyRunPrefix               = SessionKeyPrefix + "RunPrefix";
+    private const string SessionKeyRoundCsvPath            = SessionKeyPrefix + "RoundCsvPath";
+    private const string SessionKeySessionCsvPath          = SessionKeyPrefix + "SessionCsvPath";
+    private const string SessionKeyLastProgressBucket      = SessionKeyPrefix + "LastProgressBucket";
+    private const string SessionKeySnapshotCaptured        = SessionKeyPrefix + "SnapshotCaptured";
+    private const string SessionKeySnapshotJson            = SessionKeyPrefix + "SnapshotJson";
+    private const string SessionKeyPrevStartScenePath      = SessionKeyPrefix + "PrevStartScenePath";
+    private const string SessionKeyWarmStartChapter        = SessionKeyPrefix + "WarmStartChapter";
     private const string SessionKeyWarmStartBossPointRatio = SessionKeyPrefix + "WarmStartBossPointRatio";
-    private const string SessionKeyWarmStartApplied = SessionKeyPrefix + "WarmStartApplied";
+    private const string SessionKeyWarmStartApplied        = SessionKeyPrefix + "WarmStartApplied";
     private const string SessionKeyWarmStartMinPlayerChips = SessionKeyPrefix + "WarmStartMinPlayerChips";
-
-    [Serializable]
-    private sealed class RegressionFlowSnapshot
-    {
-        public bool   EnableAutoPlayForPlayer;
-        public bool   AutoContinueNextRound;
-        public int    AutoContinueMaxRounds;
-        public float  AutoContinueDelay;
-        public bool   EnableRoundMetricsLog;
-        public bool   EnableMetricsCsvExport;
-        public bool   EnableTurnTimeoutAutoAction;
-        public bool   TurnTimeoutControlPlayerByAI;
-        public bool   MetricsCsvAppend;
-        public float  BatchTimeScale;
-        public string MetricsCsvDirectoryName;
-        public string MetricsCsvFilePrefix;
-    }
 
     private static bool                   _running;
     private static bool                   _snapshotCaptured;
@@ -55,11 +38,11 @@ public static class RegressionBatchPlayModeRunner
     private static double                 _lastPollAt;
     private static int                    _lastProgressBucket;
     private static int                    _targetRounds;
-    private static string                 _runPrefix    = string.Empty;
-    private static string                 _roundCsvPath = string.Empty;
-    private static string                 _sessionCsvPath = string.Empty;
+    private static string                 _runPrefix                      = string.Empty;
+    private static string                 _roundCsvPath                   = string.Empty;
+    private static string                 _sessionCsvPath                 = string.Empty;
     private static string                 _previousPlayModeStartScenePath = string.Empty;
-    private static int                    _warmStartChapter = 1;
+    private static int                    _warmStartChapter               = 1;
     private static float                  _warmStartBossPointRatio;
     private static int                    _warmStartMinPlayerChips;
     private static bool                   _warmStartApplied;
@@ -163,15 +146,15 @@ public static class RegressionBatchPlayModeRunner
                                               : string.Empty;
         EditorSceneManager.playModeStartScene = startScene;
 
-        _running            = true;
-        _stopRequested      = false;
-        _startedAtUtc       = DateTime.UtcNow;
-        _lastPollAt         = 0d;
-        _lastProgressBucket = -1;
-        _warmStartChapter   = Mathf.Max(1, warmStartChapter);
+        _running                 = true;
+        _stopRequested           = false;
+        _startedAtUtc            = DateTime.UtcNow;
+        _lastPollAt              = 0d;
+        _lastProgressBucket      = -1;
+        _warmStartChapter        = Mathf.Max(1, warmStartChapter);
         _warmStartBossPointRatio = Mathf.Clamp01(warmStartBossPointRatio);
         _warmStartMinPlayerChips = Mathf.Max(0, warmStartMinPlayerChips);
-        _warmStartApplied   = _warmStartChapter <= 1;
+        _warmStartApplied        = _warmStartChapter <= 1;
         SaveSessionState();
 
         EditorApplication.update -= Tick;
@@ -202,9 +185,9 @@ public static class RegressionBatchPlayModeRunner
             if (EditorApplication.timeSinceStartup - _lastPollAt < 1.0d) return;
             _lastPollAt = EditorApplication.timeSinceStartup;
 
-            var roundCount   = CountRoundRows(_roundCsvPath);
-            var sessionCount = CountSessionRounds(_sessionCsvPath);
-            var observedCount = Mathf.Max(roundCount, sessionCount);
+            var roundCount     = CountRoundRows(_roundCsvPath);
+            var sessionCount   = CountSessionRounds(_sessionCsvPath);
+            var observedCount  = Mathf.Max(roundCount, sessionCount);
             var progressBucket = observedCount / 50;
             if (progressBucket > 0 && progressBucket != _lastProgressBucket)
             {
@@ -256,20 +239,20 @@ public static class RegressionBatchPlayModeRunner
         if (world.HasActiveChallenge)
             return;
 
-        var chapter = Mathf.Max(2, _warmStartChapter);
-        var threshold = Mathf.Max(100, 100 + (chapter - 1) * 20);
+        var chapter         = Mathf.Max(2,   _warmStartChapter);
+        var threshold       = Mathf.Max(100, 100 + (chapter - 1) * 20);
         var targetBossPoint = Mathf.RoundToInt(threshold * Mathf.Clamp01(_warmStartBossPointRatio));
 
-        var playerAttChips = ds.PlayerAtt != null ? ds.PlayerAtt.Chips : 0;
+        var playerAttChips  = ds.PlayerAtt      != null ? ds.PlayerAtt.Chips : 0;
         var playerSaveChips = ds.PlayerSaveData != null ? ds.PlayerSaveData.Chips : 0;
         var shouldTopUpPlayerChips = _warmStartMinPlayerChips > 0 &&
-                                     (playerAttChips < _warmStartMinPlayerChips ||
+                                     (playerAttChips  < _warmStartMinPlayerChips ||
                                       playerSaveChips < _warmStartMinPlayerChips);
 
-        var shouldApplyWorldWarmStart = !_warmStartApplied ||
-                                        world.Chapter < chapter ||
+        var shouldApplyWorldWarmStart = !_warmStartApplied                    ||
+                                        world.Chapter            < chapter    ||
                                         world.BossPointThreshold != threshold ||
-                                        world.BossPoint < targetBossPoint;
+                                        world.BossPoint          < targetBossPoint;
         if (!shouldApplyWorldWarmStart && !shouldTopUpPlayerChips)
             return;
 
@@ -314,8 +297,10 @@ public static class RegressionBatchPlayModeRunner
 
         var lineCount = 0;
         using (var reader = new StreamReader(roundCsvPath))
+        {
             while (reader.ReadLine() != null)
                 lineCount++;
+        }
 
         return Mathf.Max(0, lineCount - 1);
     }
@@ -327,6 +312,7 @@ public static class RegressionBatchPlayModeRunner
 
         string lastLine = null;
         using (var reader = new StreamReader(sessionCsvPath))
+        {
             while (!reader.EndOfStream)
             {
                 var line = reader.ReadLine();
@@ -334,6 +320,7 @@ public static class RegressionBatchPlayModeRunner
                     continue;
                 lastLine = line;
             }
+        }
 
         if (string.IsNullOrWhiteSpace(lastLine) || lastLine.StartsWith("time,", StringComparison.OrdinalIgnoreCase))
             return 0;
@@ -386,15 +373,15 @@ public static class RegressionBatchPlayModeRunner
 
     private static void SaveSessionState()
     {
-        SessionState.SetBool(SessionKeyRunning,            _running);
-        SessionState.SetBool(SessionKeyStopRequested,      _stopRequested);
-        SessionState.SetString(SessionKeyStartedTicks,     _startedAtUtc.Ticks.ToString());
-        SessionState.SetInt(SessionKeyTargetRounds,        _targetRounds);
-        SessionState.SetString(SessionKeyRunPrefix,        _runPrefix ?? string.Empty);
-        SessionState.SetString(SessionKeyRoundCsvPath,     _roundCsvPath ?? string.Empty);
-        SessionState.SetString(SessionKeySessionCsvPath,   _sessionCsvPath ?? string.Empty);
-        SessionState.SetInt(SessionKeyLastProgressBucket,  _lastProgressBucket);
-        SessionState.SetBool(SessionKeySnapshotCaptured,   _snapshotCaptured);
+        SessionState.SetBool(SessionKeyRunning,       _running);
+        SessionState.SetBool(SessionKeyStopRequested, _stopRequested);
+        SessionState.SetString(SessionKeyStartedTicks, _startedAtUtc.Ticks.ToString());
+        SessionState.SetInt(SessionKeyTargetRounds, _targetRounds);
+        SessionState.SetString(SessionKeyRunPrefix,      _runPrefix      ?? string.Empty);
+        SessionState.SetString(SessionKeyRoundCsvPath,   _roundCsvPath   ?? string.Empty);
+        SessionState.SetString(SessionKeySessionCsvPath, _sessionCsvPath ?? string.Empty);
+        SessionState.SetInt(SessionKeyLastProgressBucket, _lastProgressBucket);
+        SessionState.SetBool(SessionKeySnapshotCaptured, _snapshotCaptured);
         SessionState.SetString(SessionKeySnapshotJson,
                                _snapshot != null ? JsonUtility.ToJson(_snapshot) : string.Empty);
         SessionState.SetString(SessionKeyPrevStartScenePath, _previousPlayModeStartScenePath ?? string.Empty);
@@ -406,19 +393,19 @@ public static class RegressionBatchPlayModeRunner
 
     private static void LoadSessionState()
     {
-        _running            = SessionState.GetBool(SessionKeyRunning, false);
-        _stopRequested      = SessionState.GetBool(SessionKeyStopRequested, false);
-        _targetRounds       = Mathf.Max(1, SessionState.GetInt(SessionKeyTargetRounds, 1));
-        _runPrefix          = SessionState.GetString(SessionKeyRunPrefix, string.Empty);
-        _roundCsvPath       = SessionState.GetString(SessionKeyRoundCsvPath, string.Empty);
-        _sessionCsvPath     = SessionState.GetString(SessionKeySessionCsvPath, string.Empty);
-        _lastProgressBucket = SessionState.GetInt(SessionKeyLastProgressBucket, -1);
-        _snapshotCaptured   = SessionState.GetBool(SessionKeySnapshotCaptured, false);
+        _running                        = SessionState.GetBool(SessionKeyRunning,       false);
+        _stopRequested                  = SessionState.GetBool(SessionKeyStopRequested, false);
+        _targetRounds                   = Mathf.Max(1, SessionState.GetInt(SessionKeyTargetRounds, 1));
+        _runPrefix                      = SessionState.GetString(SessionKeyRunPrefix,      string.Empty);
+        _roundCsvPath                   = SessionState.GetString(SessionKeyRoundCsvPath,   string.Empty);
+        _sessionCsvPath                 = SessionState.GetString(SessionKeySessionCsvPath, string.Empty);
+        _lastProgressBucket             = SessionState.GetInt(SessionKeyLastProgressBucket, -1);
+        _snapshotCaptured               = SessionState.GetBool(SessionKeySnapshotCaptured, false);
         _previousPlayModeStartScenePath = SessionState.GetString(SessionKeyPrevStartScenePath, string.Empty);
-        _warmStartChapter = Mathf.Max(1, SessionState.GetInt(SessionKeyWarmStartChapter, 1));
-        _warmStartBossPointRatio = Mathf.Clamp01(SessionState.GetFloat(SessionKeyWarmStartBossPointRatio, 0f));
-        _warmStartMinPlayerChips = Mathf.Max(0, SessionState.GetInt(SessionKeyWarmStartMinPlayerChips, 0));
-        _warmStartApplied = SessionState.GetBool(SessionKeyWarmStartApplied, _warmStartChapter <= 1);
+        _warmStartChapter               = Mathf.Max(1, SessionState.GetInt(SessionKeyWarmStartChapter, 1));
+        _warmStartBossPointRatio        = Mathf.Clamp01(SessionState.GetFloat(SessionKeyWarmStartBossPointRatio, 0f));
+        _warmStartMinPlayerChips        = Mathf.Max(0, SessionState.GetInt(SessionKeyWarmStartMinPlayerChips, 0));
+        _warmStartApplied               = SessionState.GetBool(SessionKeyWarmStartApplied, _warmStartChapter <= 1);
 
         var startedTicksText = SessionState.GetString(SessionKeyStartedTicks, "0");
         if (long.TryParse(startedTicksText, out var ticks) && ticks > 0)
@@ -464,17 +451,17 @@ public static class RegressionBatchPlayModeRunner
     {
         EditorApplication.update -= Tick;
 
-        _running       = false;
-        _stopRequested = false;
-        _lastPollAt    = 0d;
-        _runPrefix     = string.Empty;
-        _roundCsvPath  = string.Empty;
-        _sessionCsvPath = string.Empty;
-        _lastProgressBucket = -1;
-        _warmStartChapter = 1;
+        _running                 = false;
+        _stopRequested           = false;
+        _lastPollAt              = 0d;
+        _runPrefix               = string.Empty;
+        _roundCsvPath            = string.Empty;
+        _sessionCsvPath          = string.Empty;
+        _lastProgressBucket      = -1;
+        _warmStartChapter        = 1;
         _warmStartBossPointRatio = 0f;
         _warmStartMinPlayerChips = 0;
-        _warmStartApplied = false;
+        _warmStartApplied        = false;
 
         SceneAsset previousPlayModeStartScene = null;
         if (!string.IsNullOrWhiteSpace(_previousPlayModeStartScenePath))
@@ -499,13 +486,30 @@ public static class RegressionBatchPlayModeRunner
         if (Application.isBatchMode)
             EditorApplication.Exit(code);
     }
+
+    [Serializable]
+    private sealed class RegressionFlowSnapshot
+    {
+        public bool   EnableAutoPlayForPlayer;
+        public bool   AutoContinueNextRound;
+        public int    AutoContinueMaxRounds;
+        public float  AutoContinueDelay;
+        public bool   EnableRoundMetricsLog;
+        public bool   EnableMetricsCsvExport;
+        public bool   EnableTurnTimeoutAutoAction;
+        public bool   TurnTimeoutControlPlayerByAI;
+        public bool   MetricsCsvAppend;
+        public float  BatchTimeScale;
+        public string MetricsCsvDirectoryName;
+        public string MetricsCsvFilePrefix;
+    }
 }
 
 internal static class BatchPlayModeTeardownNoiseGuard
 {
-    private static bool _applied;
-    private static bool _mmFeedbackStateCaptured;
-    private static bool _mmFeedbackPreviousValue = true;
+    private static bool      _applied;
+    private static bool      _mmFeedbackStateCaptured;
+    private static bool      _mmFeedbackPreviousValue = true;
     private static FieldInfo _mmFeedbackGlobalSwitchField;
 
     internal static void ApplyForBatchMode()
@@ -517,7 +521,7 @@ internal static class BatchPlayModeTeardownNoiseGuard
 
         try
         {
-            var candidates = FindSaveDuringPlayTypes();
+            var candidates       = FindSaveDuringPlayTypes();
             var removedCallbacks = 0;
             var disabledSwitches = 0;
 
@@ -561,7 +565,7 @@ internal static class BatchPlayModeTeardownNoiseGuard
 
     private static List<Type> FindSaveDuringPlayTypes()
     {
-        var result = new List<Type>(2);
+        var result     = new List<Type>(2);
         var assemblies = AppDomain.CurrentDomain.GetAssemblies();
         for (var i = 0; i < assemblies.Length; i++)
         {
@@ -606,7 +610,7 @@ internal static class BatchPlayModeTeardownNoiseGuard
             if (method.IsStatic)
             {
                 var del = Delegate.CreateDelegate(typeof(Action<PlayModeStateChange>), method, false) as
-                          Action<PlayModeStateChange>;
+                              Action<PlayModeStateChange>;
                 if (del == null) continue;
                 EditorApplication.playModeStateChanged -= del;
                 count++;
@@ -622,7 +626,7 @@ internal static class BatchPlayModeTeardownNoiseGuard
                 var instance = instances[j];
                 if (instance == null) continue;
                 var del = Delegate.CreateDelegate(typeof(Action<PlayModeStateChange>), instance, method, false) as
-                          Action<PlayModeStateChange>;
+                              Action<PlayModeStateChange>;
                 if (del == null) continue;
                 EditorApplication.playModeStateChanged -= del;
                 count++;
@@ -698,26 +702,26 @@ internal static class BatchPlayModeTeardownNoiseGuard
 
     private static bool LooksLikePlayModeStateHandler(MethodInfo method)
     {
-        if (method == null) return false;
+        if (method            == null) return false;
         if (method.ReturnType != typeof(void)) return false;
 
         var parameters = method.GetParameters();
-        if (parameters.Length != 1) return false;
+        if (parameters.Length           != 1) return false;
         if (parameters[0].ParameterType != typeof(PlayModeStateChange)) return false;
 
         var methodName = method.Name ?? string.Empty;
-        return methodName.Contains("Play", StringComparison.OrdinalIgnoreCase) &&
+        return methodName.Contains("Play",  StringComparison.OrdinalIgnoreCase) &&
                methodName.Contains("State", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool LooksLikeToggleName(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return false;
-        return name.Contains("enable", StringComparison.OrdinalIgnoreCase) ||
+        return name.Contains("enable",  StringComparison.OrdinalIgnoreCase) ||
                name.Contains("enabled", StringComparison.OrdinalIgnoreCase) ||
-               name.Contains("active", StringComparison.OrdinalIgnoreCase) ||
+               name.Contains("active",  StringComparison.OrdinalIgnoreCase) ||
                name.Contains("disable", StringComparison.OrdinalIgnoreCase) ||
-               name.Contains("save", StringComparison.OrdinalIgnoreCase);
+               name.Contains("save",    StringComparison.OrdinalIgnoreCase);
     }
 
     private static void ApplyMmFeedbackGlobalMute()
@@ -792,4 +796,3 @@ internal static class BatchPlayModeTeardownNoiseGuard
     }
 }
 #endif
-

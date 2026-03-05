@@ -18,12 +18,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     [Header("World HUD")] [SerializeField] private TMP_Text chapterText;
 
-    [SerializeField] private TMP_Text chipsText;
-    [SerializeField] private TMP_Text bossPointText;
-    [SerializeField] private TMP_Text bossStateText;
-    [SerializeField] private TMP_Text lowSecurityText;
-    [SerializeField] private TMP_Text worldSummaryText;
-    [SerializeField] private TitleBtn worldBackStartBtn;
+    [SerializeField] private TMP_Text        chipsText;
+    [SerializeField] private TMP_Text        bossPointText;
+    [SerializeField] private TMP_Text        bossStateText;
+    [SerializeField] private TMP_Text        lowSecurityText;
+    [SerializeField] private TMP_Text        worldSummaryText;
+    [SerializeField] private TitleBtn        worldBackStartBtn;
     [SerializeField] private MetaUnlockPanel metaUnlockPanelBindings;
 
     [Header("Bankruptcy Popup")] [SerializeField]
@@ -548,6 +548,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             meta.LastBattleObsessionSummary = string.Empty;
             meta.LastBattleTrophySummary    = string.Empty;
         }
+
         wp.ChapterTerminalPendingPopup = false;
 
         SaveSystemSever.I?.MarkDirty();
@@ -1315,4 +1316,3 @@ public class GameSceneInterfaceNotInGame : BaseUI
             preBattleLoadoutPanelRoot.gameObject.SetActive(false);
     }
 }
-

@@ -357,13 +357,13 @@ public class BettingSystem : BaseSystem
             // 假设这里指的是加注额度的调整。
         }
 
-        var raiseAmount = Mathf.Clamp(Math.Max(desiredRaise, minRaise), minRaise, maxRaiseByStack);
-        var totalToBet  = toCall + raiseAmount;
-        SkillTriggerContext ctx = null;
+        var                 raiseAmount = Mathf.Clamp(Math.Max(desiredRaise, minRaise), minRaise, maxRaiseByStack);
+        var                 totalToBet  = toCall + raiseAmount;
+        SkillTriggerContext ctx         = null;
 
         if (totalToBet > 0)
         {
-            ctx           = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
+            ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
             var actualBet = Math.Min(totalToBet, character.Chips);
             LogAction(character, ActionType.Raise,
                       $"attempt totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");

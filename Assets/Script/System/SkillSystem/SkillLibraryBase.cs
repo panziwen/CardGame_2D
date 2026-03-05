@@ -38,7 +38,7 @@ public abstract partial class SkillLibrary
 
     public static bool HasSkillImplementation(SkillData skillData)
     {
-        if (skillData == null) return false;
+        if (skillData                                                == null) return false;
         return GetSkillClassTypeByName(skillData.f_SkillName, false) != null;
     }
 

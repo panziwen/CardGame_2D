@@ -233,16 +233,16 @@ public class SaveSystemClass
             EnsureDiceListValid(CurGameSaveData.PublicDicePool);
             EnsureDiceListValid(PlayerSaveData.DiceInHand);
             EnsureDiceListValid(NpcSaveData.DiceInHand);
-            WorldProgress.Chapter                   = Mathf.Max(1,   WorldProgress.Chapter);
-            WorldProgress.BossPoint                 = Mathf.Max(0,   WorldProgress.BossPoint);
-            WorldProgress.BossPointThreshold        = Mathf.Max(100, WorldProgress.BossPointThreshold);
-            WorldProgress.LowSecurityPenaltyMatches = Mathf.Max(0,   WorldProgress.LowSecurityPenaltyMatches);
-            WorldProgress.BossUnlockPauseMatches    = Mathf.Max(0,   WorldProgress.BossUnlockPauseMatches);
-            WorldProgress.ChapterRestartCount       = Mathf.Max(0,   WorldProgress.ChapterRestartCount);
-            WorldProgress.LastChapterFrom           = Mathf.Max(1,   WorldProgress.LastChapterFrom);
-            WorldProgress.LastChapterTo             = Mathf.Max(1,   WorldProgress.LastChapterTo);
-            WorldProgress.LastRoundIndex            = Mathf.Max(0,   WorldProgress.LastRoundIndex);
-            WorldProgress.ChapterTerminalAt         = Mathf.Max(0,   WorldProgress.ChapterTerminalAt);
+            WorldProgress.Chapter                   =   Mathf.Max(1,   WorldProgress.Chapter);
+            WorldProgress.BossPoint                 =   Mathf.Max(0,   WorldProgress.BossPoint);
+            WorldProgress.BossPointThreshold        =   Mathf.Max(100, WorldProgress.BossPointThreshold);
+            WorldProgress.LowSecurityPenaltyMatches =   Mathf.Max(0,   WorldProgress.LowSecurityPenaltyMatches);
+            WorldProgress.BossUnlockPauseMatches    =   Mathf.Max(0,   WorldProgress.BossUnlockPauseMatches);
+            WorldProgress.ChapterRestartCount       =   Mathf.Max(0,   WorldProgress.ChapterRestartCount);
+            WorldProgress.LastChapterFrom           =   Mathf.Max(1,   WorldProgress.LastChapterFrom);
+            WorldProgress.LastChapterTo             =   Mathf.Max(1,   WorldProgress.LastChapterTo);
+            WorldProgress.LastRoundIndex            =   Mathf.Max(0,   WorldProgress.LastRoundIndex);
+            WorldProgress.ChapterTerminalAt         =   Mathf.Max(0,   WorldProgress.ChapterTerminalAt);
             WorldProgress.CurrentNpcCID             ??= string.Empty;
             WorldProgress.CurrentNpcName            ??= string.Empty;
             WorldProgress.CurrentDestinyTag         ??= string.Empty;
@@ -670,24 +670,24 @@ public class SaveSystemClass
         public string  CurrentDestinyTag = string.Empty; // Destiny table tag text.
 
         // Last battle / last settlement result.
-        public int  LastBossPointDelta;       // Boss points gained/lost in last settled battle.
-        public bool LastBattlePlayerWin;      // True if player won last settled battle.
-        public bool LastBattleDraw;           // True if last settled battle was a draw.
-        public bool LastBattleWasBoss;        // True if last settled battle was boss table.
-        public bool LastBattleWasDestiny;     // True if last settled battle was destiny table.
+        public int    LastBossPointDelta;                  // Boss points gained/lost in last settled battle.
+        public bool   LastBattlePlayerWin;                 // True if player won last settled battle.
+        public bool   LastBattleDraw;                      // True if last settled battle was a draw.
+        public bool   LastBattleWasBoss;                   // True if last settled battle was boss table.
+        public bool   LastBattleWasDestiny;                // True if last settled battle was destiny table.
         public string LastBattleDestinyTag = string.Empty; // Destiny tag used in last settled battle.
-        public int  LastBattleStake;          // Stake of last settled battle.
-        public int  LastBattlePower;          // Power tier of last settled battle.
-        public int  LastRoundPlayerChipDelta; // Player chips delta in last round.
-        public int  LastRoundNpcChipDelta;    // NPC chips delta in last round.
-        public int  LastRoundIndex;           // 1-based round index within current challenge.
+        public int    LastBattleStake;                     // Stake of last settled battle.
+        public int    LastBattlePower;                     // Power tier of last settled battle.
+        public int    LastRoundPlayerChipDelta;            // Player chips delta in last round.
+        public int    LastRoundNpcChipDelta;               // NPC chips delta in last round.
+        public int    LastRoundIndex;                      // 1-based round index within current challenge.
 
         public string LastBankruptResolution = string.Empty; // "LowSecurity" / "RestartChapter" / empty.
 
-        public int  LastChapterFrom = 1;    // Previous chapter index in last chapter-up event.
-        public int  LastChapterTo   = 1;    // New chapter index in last chapter-up event.
-        public bool ChapterTerminalReached; // True when final chapter terminal state is reached.
-        public int  ChapterTerminalAt;      // Chapter index where terminal state was reached.
+        public int  LastChapterFrom = 1;         // Previous chapter index in last chapter-up event.
+        public int  LastChapterTo   = 1;         // New chapter index in last chapter-up event.
+        public bool ChapterTerminalReached;      // True when final chapter terminal state is reached.
+        public int  ChapterTerminalAt;           // Chapter index where terminal state was reached.
         public bool ChapterTerminalPendingPopup; // Show terminal clear popup once on world HUD.
 
         // Boss table can be challenged only when threshold reached and no pause penalty is active.

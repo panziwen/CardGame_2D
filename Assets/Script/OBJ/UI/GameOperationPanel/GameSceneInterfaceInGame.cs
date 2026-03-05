@@ -57,7 +57,7 @@ public class GameSceneInterfaceInGame : BaseUI
         if (!EnsureBattleParticipantsReady())
             return;
 
-        SaveSystemSever.I?.SetContinueEntryFlag(true, true);
+        SaveSystemSever.I?.SetContinueEntryFlag(true);
 
         InitBtn();
         CharacterIconInit();
@@ -414,23 +414,24 @@ public class GameSceneInterfaceInGame : BaseUI
         {
             var payload =
                 ClampSingleLine(
-                    $"{ "Street".Trans()}: {street.Trans()} | " +
-                    $"{ "Phase".Trans()}: {phaseLabel.Trans()} | " +
-                    $"{ "Actor".Trans()}: {actor.Trans()} | " +
-                    $"{ "State".Trans()}: {stateLabel.Trans()}",
-                    80);
+                                $"{"Street".Trans()}: {street.Trans()} | "    +
+                                $"{"Phase".Trans()}: {phaseLabel.Trans()} | " +
+                                $"{"Actor".Trans()}: {actor.Trans()} | "      +
+                                $"{"State".Trans()}: {stateLabel.Trans()}",
+                                80);
             changed                   = !string.Equals(_lastTurnIndicatorPayload, payload, StringComparison.Ordinal);
             _lastTurnIndicatorPayload = payload;
             if (turnPhaseText != null)
             {
-                turnPhaseText.text          = $"{ "Street".Trans()}: {street.Trans()} | { "Phase".Trans()}: {phaseLabel.Trans()}";
+                turnPhaseText.text = $"{"Street".Trans()}: {street.Trans()} | {"Phase".Trans()}: {phaseLabel.Trans()}";
                 turnPhaseText.raycastTarget = false;
             }
 
             if (turnActorText != null)
             {
                 var detailLinkage = BuildDetailLinkageSummary(actorAtt);
-                turnActorText.text          = $"{ "Actor".Trans()}: {actor.Trans()} | { "State".Trans()}: {stateLabel.Trans()}{detailLinkage}";
+                turnActorText.text =
+                    $"{"Actor".Trans()}: {actor.Trans()} | {"State".Trans()}: {stateLabel.Trans()}{detailLinkage}";
                 turnActorText.raycastTarget = false;
                 turnActorText.gameObject.SetActive(true);
             }
@@ -535,7 +536,7 @@ public class GameSceneInterfaceInGame : BaseUI
             turnTimeoutText.gameObject.SetActive(true);
 
         var seconds = Mathf.CeilToInt(Mathf.Max(0f, remain));
-        var text    = paused ? $"Pause".Trans() + " " + $"{seconds}s" : $"{seconds}s";
+        var text    = paused ? "Pause".Trans() + " " + $"{seconds}s" : $"{seconds}s";
         if (!string.Equals(turnTimeoutText.text, text, StringComparison.Ordinal))
             turnTimeoutText.text = text;
 
@@ -561,8 +562,8 @@ public class GameSceneInterfaceInGame : BaseUI
         var player = ds?.PlayerAtt;
         if (player == null)
         {
-            SetMagicTexts($"{ "Magic".Trans()}/{ "Joker".Trans()}: -",
-                          $"{ "Unavailable".Trans()}: { "player runtime missing".Trans()}.");
+            SetMagicTexts($"{"Magic".Trans()}/{"Joker".Trans()}: -",
+                          $"{"Unavailable".Trans()}: {"player runtime missing".Trans()}.");
             return;
         }
 
@@ -570,9 +571,9 @@ public class GameSceneInterfaceInGame : BaseUI
         var smallRemain = Mathf.Max(0, player.SmallJokerUsePerRoundLimit - player.SmallJokerUsedThisRoundCount);
         var bigRemain   = Mathf.Max(0, player.BigJokerUsePerRoundLimit   - player.BigJokerUsedThisRoundCount);
         var rule =
-            $"{ "Magic".Trans()} {player.MagicCardCount} ({magicRemain}/{player.MagicCardUsePerBettingTurn}) | "      +
-            $"{ "Joker S".Trans()} {player.SmallJokerCharges} ({smallRemain}/{player.SmallJokerUsePerRoundLimit}) | " +
-            $"{ "Joker B".Trans()} {player.BigJokerCharges} ({bigRemain}/{player.BigJokerUsePerRoundLimit}) | "       +
+            $"{"Magic".Trans()} {player.MagicCardCount} ({magicRemain}/{player.MagicCardUsePerBettingTurn}) | "      +
+            $"{"Joker S".Trans()} {player.SmallJokerCharges} ({smallRemain}/{player.SmallJokerUsePerRoundLimit}) | " +
+            $"{"Joker B".Trans()} {player.BigJokerCharges} ({bigRemain}/{player.BigJokerUsePerRoundLimit}) | "       +
             $"+{player.ExtraJokerCount}";
         var reason = BuildMagicUnavailableReason(player);
         SetMagicTexts(rule, reason);
@@ -583,24 +584,24 @@ public class GameSceneInterfaceInGame : BaseUI
         var ds = DataStream.I;
         if (player == null || ds == null) return "Unavailable.".Trans();
         if (ds.CurrentTurnPhase != TurnPhaseExternal.Betting)
-            return $"{ "Unavailable".Trans()}: { "not in betting phase".Trans()}.";
+            return $"{"Unavailable".Trans()}: {"not in betting phase".Trans()}.";
         if (!ds.IsCurrentTurnActor(player))
-            return $"{ "Unavailable".Trans()}: { "not your turn".Trans()}.";
+            return $"{"Unavailable".Trans()}: {"not your turn".Trans()}.";
         if (player.ActionType is ActionType.Fold or ActionType.AllIn)
-            return $"{ "Unavailable".Trans()}: { "already fold/all-in".Trans()}.";
+            return $"{"Unavailable".Trans()}: {"already fold/all-in".Trans()}.";
 
         if (player.CanUseAnyJoker())
-            return $"{ "Action".Trans()}: { "open Magic panel and use Small/Big Joker".Trans()}.";
+            return $"{"Action".Trans()}: {"open Magic panel and use Small/Big Joker".Trans()}.";
 
         if (player.CanUseMagicCardNow())
-            return $"{ "Action".Trans()}: { "open Magic panel and choose one card to use".Trans()}.";
+            return $"{"Action".Trans()}: {"open Magic panel and choose one card to use".Trans()}.";
 
         if (player.IsSilenced)
-            return $"{ "Unavailable".Trans()}: { "silenced (magic blocked)".Trans()}.";
+            return $"{"Unavailable".Trans()}: {"silenced (magic blocked)".Trans()}.";
 
         if (player.MagicCardCount    <= 0 && player.ExtraJokerCount <= 0 &&
             player.SmallJokerCharges <= 0 && player.BigJokerCharges <= 0)
-            return $"{ "Unavailable".Trans()}: { "no magic card or joker charge".Trans()}.";
+            return $"{"Unavailable".Trans()}: {"no magic card or joker charge".Trans()}.";
 
         var smallNeedMomentum = player.HasJokerResourceReady(JokerKind.Small) &&
                                 !player.HasEnoughMomentumForJoker(JokerKind.Small);
@@ -610,20 +611,21 @@ public class GameSceneInterfaceInGame : BaseUI
         {
             var reasons = new List<string>(2);
             if (smallNeedMomentum)
-                reasons.Add($"{ "Small Joker need".Trans()} {player.GetJokerMomentumCost(JokerKind.Small)} { "Momentum".Trans()}");
+                reasons.Add($"{"Small Joker need".Trans()} {player.GetJokerMomentumCost(JokerKind.Small)} {"Momentum".Trans()}");
             if (bigNeedMomentum)
-                reasons.Add($"{ "Big Joker need".Trans()} {player.GetJokerMomentumCost(JokerKind.Big)} { "Momentum".Trans()}");
-            return $"{ "Unavailable".Trans()}: " + string.Join(", ", reasons) + ".";
+                reasons.Add($"{"Big Joker need".Trans()} {player.GetJokerMomentumCost(JokerKind.Big)} {"Momentum".Trans()}");
+            return $"{"Unavailable".Trans()}: " + string.Join(", ", reasons) + ".";
         }
 
         if (player.MagicUsedThisBettingTurn >= player.MagicCardUsePerBettingTurn)
-            return $"{ "Unavailable".Trans()}: { "magic use cap reached this betting turn".Trans()}.";
+            return $"{"Unavailable".Trans()}: {"magic use cap reached this betting turn".Trans()}.";
 
         if (player.MagicCardCount > 0 && !player.CanUseMagicCardNow())
         {
             var minNeed = player.GetCheapestMagicMomentumCost();
             if (minNeed > player.Momentum)
-                return $"{ "Unavailable".Trans()}: { "magic needs at least".Trans()} {minNeed} { "Momentum".Trans()} ({ "now".Trans()} {player.Momentum}).";
+                return
+                    $"{"Unavailable".Trans()}: {"magic needs at least".Trans()} {minNeed} {"Momentum".Trans()} ({"now".Trans()} {player.Momentum}).";
         }
 
         return "Unavailable.".Trans();
@@ -752,7 +754,7 @@ public class GameSceneInterfaceInGame : BaseUI
         if (ds == null)
             return string.Empty;
         if (ds.CurrentState is GameState.Showdown or GameState.EndRound)
-            return $"{ "Waiting".Trans()}: { "settlement in progress".Trans()}.";
+            return $"{"Waiting".Trans()}: {"settlement in progress".Trans()}.";
 
         var player = ds.PlayerAtt;
         if (player == null)
@@ -761,39 +763,39 @@ public class GameSceneInterfaceInGame : BaseUI
         if (!ds.IsCurrentTurnActor(player))
         {
             if (actorAtt != null && actorAtt != player && !string.IsNullOrWhiteSpace(actorAtt.CharacterName))
-                return $"{ "Waiting".Trans()}: {actorAtt.CharacterName.Trans()} { "action".Trans()}.";
-            return $"{ "Waiting".Trans()}: { "opponent action".Trans()}.";
+                return $"{"Waiting".Trans()}: {actorAtt.CharacterName.Trans()} {"action".Trans()}.";
+            return $"{"Waiting".Trans()}: {"opponent action".Trans()}.";
         }
 
         if (phase == TurnPhaseExternal.Betting)
         {
             if (player.ActionType is ActionType.Fold or ActionType.AllIn)
-                return $"{ "Action locked".Trans()}: { "fold/all-in".Trans()}.";
+                return $"{"Action locked".Trans()}: {"fold/all-in".Trans()}.";
             if (player.HasActed)
-                return $"{ "Action done".Trans()}. { "Waiting phase end".Trans()}.";
+                return $"{"Action done".Trans()}. {"Waiting phase end".Trans()}.";
 
             var npc      = ds.NpcAtt;
             var toCall   = Mathf.Max(0, (npc?.CurrentBet ?? 0) - player.CurrentBet);
             var canRaise = !player.OnlyCall && player.Chips > toCall;
             if (toCall > 0)
                 return canRaise
-                           ? $"{ "Allowed".Trans()}: { "Call".Trans()} / { "Raise".Trans()} / { "Fold".Trans()} ({ "to call".Trans()} {toCall})"
-                           : $"{ "Allowed".Trans()}: { "Call".Trans()} / { "Fold".Trans()} ({ "to call".Trans()} {toCall})";
+                           ? $"{"Allowed".Trans()}: {"Call".Trans()} / {"Raise".Trans()} / {"Fold".Trans()} ({"to call".Trans()} {toCall})"
+                           : $"{"Allowed".Trans()}: {"Call".Trans()} / {"Fold".Trans()} ({"to call".Trans()} {toCall})";
             return canRaise
-                       ? $"{ "Allowed".Trans()}: { "Check".Trans()} / { "Raise".Trans()} / { "Fold".Trans()}"
-                       : $"{ "Allowed".Trans()}: { "Check".Trans()} / { "Fold".Trans()}";
+                       ? $"{"Allowed".Trans()}: {"Check".Trans()} / {"Raise".Trans()} / {"Fold".Trans()}"
+                       : $"{"Allowed".Trans()}: {"Check".Trans()} / {"Fold".Trans()}";
         }
 
         if (phase == TurnPhaseExternal.Dice)
         {
             if (player.HasUsedDice)
-                return $"{ "Action done".Trans()}: { "dice already used".Trans()}.";
+                return $"{"Action done".Trans()}: {"dice already used".Trans()}.";
             if (player.dicePackger == null || player.dicePackger.Count == 0)
-                return $"{ "No dice available".Trans()}.";
-            return $"{ "Allowed".Trans()}: { "Use".Trans()} / { "Reroll".Trans()} / { "Cancel".Trans()}";
+                return $"{"No dice available".Trans()}.";
+            return $"{"Allowed".Trans()}: {"Use".Trans()} / {"Reroll".Trans()} / {"Cancel".Trans()}";
         }
 
-        return $"{ "Waiting".Trans()}: { "next phase".Trans()}.";
+        return $"{"Waiting".Trans()}: {"next phase".Trans()}.";
     }
 
     private void EnsureTurnIndicatorCanvasGroup(RectTransform panelRoot)
@@ -825,7 +827,7 @@ public class GameSceneInterfaceInGame : BaseUI
         if (!FxSwitch.AllowTextFx()) return;
         if (turnPhaseText == null) return;
         UITextTweenFx.Pulse(turnPhaseText, 0.16f, 0.2f);
-        UITextTweenFx.Flash(turnPhaseText, new Color(0.76f, 0.92f, 1f, 1f), 0.18f);
+        UITextTweenFx.Flash(turnPhaseText, new Color(0.76f, 0.92f, 1f, 1f));
     }
 
     private void PlayTurnTimeoutTextFeedback(float ratio)
@@ -941,8 +943,9 @@ public class GameSceneInterfaceInGame : BaseUI
     private static string BuildCompactPhasePayload(string             street,   string phaseLabel, string actor,
                                                    CharacterAttribute actorAtt, string timeoutSuffix)
     {
-        var safeActor      = ClampSingleLine(actor, 14);
-        var payload        = $"{ "Street".Trans()} {street.Trans()} | { "Phase".Trans()} {phaseLabel.Trans()} | { "Actor".Trans()} {safeActor.Trans()}";
+        var safeActor = ClampSingleLine(actor, 14);
+        var payload =
+            $"{"Street".Trans()} {street.Trans()} | {"Phase".Trans()} {phaseLabel.Trans()} | {"Actor".Trans()} {safeActor.Trans()}";
         var compactLinkage = BuildCompactLinkageSummary(actorAtt);
         if (!string.IsNullOrWhiteSpace(compactLinkage))
             payload += $" | {compactLinkage}";
@@ -954,7 +957,7 @@ public class GameSceneInterfaceInGame : BaseUI
     private static string BuildInlineTimeoutSuffix(float remain, bool paused)
     {
         var seconds = Mathf.CeilToInt(Mathf.Max(0f, remain));
-        return paused ? $"| { "Pause".Trans()} {seconds}s" : $"| {seconds}s";
+        return paused ? $"| {"Pause".Trans()} {seconds}s" : $"| {seconds}s";
     }
 
     private TMP_Text ResolveTextByName(string targetName)
@@ -986,8 +989,8 @@ public class GameSceneInterfaceInGame : BaseUI
         if (actorAtt == null) return string.Empty;
         var tags = BuildTagList(actorAtt, 2);
         return string.IsNullOrWhiteSpace(tags)
-                   ? $" | { "Momentum".Trans()}: {actorAtt.Momentum} | { "Tags".Trans()}: -"
-                   : $" | { "Momentum".Trans()}: {actorAtt.Momentum} | { "Tags".Trans()}: {tags}";
+                   ? $" | {"Momentum".Trans()}: {actorAtt.Momentum} | {"Tags".Trans()}: -"
+                   : $" | {"Momentum".Trans()}: {actorAtt.Momentum} | {"Tags".Trans()}: {tags}";
     }
 
     private static string BuildTagList(CharacterAttribute actorAtt, int maxCount)
