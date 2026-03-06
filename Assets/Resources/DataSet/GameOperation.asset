@@ -103,6 +103,131 @@ MonoBehaviour:
   FateToLuckPerPoint: 1
   FateToArrogancePerPoint: 1
   EnableAIDecisionLog: 0
+  EnableAIDecisionSummaryLog: 0
+  AIDecisionSummaryInterval: 30
+  EnableBossStageScript: 1
+  EnableLongTermMemory: 1
+  EnableDestinyMemoryModel: 1
+  BossLinePackage:
+    PackageRollRandomLerp: 0.22
+    OpeningTrapBiasBase: 0.54
+    OpeningTrapPotentialWeight: 0.24
+    OpeningLineTrapRateWeight: 0.18
+    MidfightPressureBiasBase: 0.56
+    MidfightStagePressureWeight: 0.2
+    MidfightLineBluffRateWeight: 0.12
+    FinisherKillBiasBase: 0.62
+    FinisherStagePressureWeight: 0.22
+    FinisherLineThinValueRateWeight: 0.1
+    OpeningTrapPotFactorDelta: -0.08
+    MidfightPressurePotFactorDelta: 0.09
+    FinisherKillPotFactorBaseDelta: 0.14
+    FinisherKillPotFactorPressureWeight: 0.08
+  DestinyMemoryWeights:
+    DefaultModel:
+      BlendScale: 1
+      AggressionWeight: 1
+      FoldWeight: 1
+      RaiseWeight: 1
+      CallWeight: 1
+      CommitWeight: 1
+      AggroCommitWeight: 1
+    MadModel:
+      BlendScale: 1.2
+      AggressionWeight: 1.24
+      FoldWeight: 0.84
+      RaiseWeight: 1.28
+      CallWeight: 0.82
+      CommitWeight: 1.06
+      AggroCommitWeight: 1.25
+    CheatModel:
+      BlendScale: 1.12
+      AggressionWeight: 1.06
+      FoldWeight: 1.05
+      RaiseWeight: 1.14
+      CallWeight: 0.9
+      CommitWeight: 0.96
+      AggroCommitWeight: 1.08
+    DebtModel:
+      BlendScale: 0.92
+      AggressionWeight: 0.82
+      FoldWeight: 1.22
+      RaiseWeight: 0.82
+      CallWeight: 1.2
+      CommitWeight: 1.1
+      AggroCommitWeight: 0.86
+    FateModel:
+      BlendScale: 1.04
+      AggressionWeight: 1
+      FoldWeight: 1
+      RaiseWeight: 1
+      CallWeight: 1
+      CommitWeight: 1
+      AggroCommitWeight: 1
+  OpponentTypeClassifier:
+    MinimumReadConfidence: 0.32
+    NitFoldThreshold: 0.58
+    NitAggressionMax: 0.52
+    LagAggressionThreshold: 0.64
+    LagRaiseRateThreshold: 0.28
+    LagFoldMax: 0.5
+    CallingStationCallThreshold: 0.4
+    CallingStationFoldMax: 0.26
+    CallingStationRaiseMax: 0.24
+    ManiacAggressionThreshold: 0.78
+    ManiacAggroCommitThreshold: 0.62
+    ManiacVolatilityThreshold: 0.62
+    VolatilityWeight: 0.28
+    PressureWeight: 0.18
+  AIDifficultyLayer:
+    Junior:
+      BaseScoreScale: 0.96
+      ExploitLineBiasScale: 0.72
+      PhaseReadBiasScale: 0.74
+      BossBiasScale: 0.84
+      RandomnessScale: 1.32
+      CheckOffset: 0.04
+      CallOffset: 0.06
+      FoldOffset: 0.06
+      RaiseOffset: -0.05
+      AllInOffset: -0.08
+      PressureFoldBonus: 0.2
+    Intermediate:
+      BaseScoreScale: 1
+      ExploitLineBiasScale: 1
+      PhaseReadBiasScale: 1
+      BossBiasScale: 1
+      RandomnessScale: 1
+      CheckOffset: 0
+      CallOffset: 0
+      FoldOffset: 0
+      RaiseOffset: 0
+      AllInOffset: 0
+      PressureFoldBonus: 0
+    Senior:
+      BaseScoreScale: 1.04
+      ExploitLineBiasScale: 1.14
+      PhaseReadBiasScale: 1.12
+      BossBiasScale: 1.08
+      RandomnessScale: 0.82
+      CheckOffset: -0.02
+      CallOffset: 0
+      FoldOffset: -0.04
+      RaiseOffset: 0.03
+      AllInOffset: 0.02
+      PressureFoldBonus: 0.08
+    Boss:
+      BaseScoreScale: 1.08
+      ExploitLineBiasScale: 1.24
+      PhaseReadBiasScale: 1.26
+      BossBiasScale: 1.2
+      RandomnessScale: 0.66
+      CheckOffset: -0.04
+      CallOffset: -0.02
+      FoldOffset: -0.06
+      RaiseOffset: 0.05
+      AllInOffset: 0.04
+      PressureFoldBonus: 0.04
   JuniorAI:
     Aggression: 0.24
     BluffRate: 0.03
@@ -114,6 +239,17 @@ MonoBehaviour:
     RaisePotFactorMax: 0.8
     MagicUseBaseChance: 0.34
     JokerUseBaseChance: 0.24
+    EquitySampleMultiplier: 0.85
+    EquityEarlyStopError: 0.1
+    EnemyRangeTightnessBias: -0.02
+    RaiseProbeScale: 1.05
+    RaisePressureScale: 0.92
+    RaiseValueScale: 0.9
+    RaisePolarizedScale: 0.84
+    LineBluffRate: 0.1
+    LineTrapRate: 0.16
+    LineThinValueRate: 0.18
+    LineHeroCallRate: 0.14
   IntermediateAI:
     Aggression: 0.45
     BluffRate: 0.08
@@ -125,6 +261,17 @@ MonoBehaviour:
     RaisePotFactorMax: 1
     MagicUseBaseChance: 0.42
     JokerUseBaseChance: 0.32
+    EquitySampleMultiplier: 1
+    EquityEarlyStopError: 0.082
+    EnemyRangeTightnessBias: 0
+    RaiseProbeScale: 1
+    RaisePressureScale: 1
+    RaiseValueScale: 1
+    RaisePolarizedScale: 1
+    LineBluffRate: 0.2
+    LineTrapRate: 0.24
+    LineThinValueRate: 0.3
+    LineHeroCallRate: 0.28
   SeniorAI:
     Aggression: 0.62
     BluffRate: 0.16
@@ -136,6 +283,17 @@ MonoBehaviour:
     RaisePotFactorMax: 1.25
     MagicUseBaseChance: 0.5
     JokerUseBaseChance: 0.4
+    EquitySampleMultiplier: 1.15
+    EquityEarlyStopError: 0.068
+    EnemyRangeTightnessBias: 0.02
+    RaiseProbeScale: 0.95
+    RaisePressureScale: 1.08
+    RaiseValueScale: 1.12
+    RaisePolarizedScale: 1.18
+    LineBluffRate: 0.28
+    LineTrapRate: 0.34
+    LineThinValueRate: 0.42
+    LineHeroCallRate: 0.38
   BossAI:
     Aggression: 0.78
     BluffRate: 0.24
@@ -147,3 +305,14 @@ MonoBehaviour:
     RaisePotFactorMax: 1.45
     MagicUseBaseChance: 0.58
     JokerUseBaseChance: 0.48
+    EquitySampleMultiplier: 1.3
+    EquityEarlyStopError: 0.056
+    EnemyRangeTightnessBias: 0.04
+    RaiseProbeScale: 0.9
+    RaisePressureScale: 1.12
+    RaiseValueScale: 1.2
+    RaisePolarizedScale: 1.32
+    LineBluffRate: 0.36
+    LineTrapRate: 0.48
+    LineThinValueRate: 0.52
+    LineHeroCallRate: 0.44

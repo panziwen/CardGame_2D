@@ -763,6 +763,7 @@ public class SaveSystemClass
         public List<string>          UnlockedMagicSkillIds = new();
         public List<string>          UnlockedDiceTypes     = new();
         public List<TableBattleStat> TableStats            = new();
+        public List<OpponentMemoryStat> OpponentMemoryStats = new();
 
         public int TotalObsession => Obsession?.Total ?? 0;
 
@@ -812,11 +813,13 @@ public class SaveSystemClass
             UnlockedMagicSkillIds ??= new List<string>();
             UnlockedDiceTypes     ??= new List<string>();
             TableStats            ??= new List<TableBattleStat>();
+            OpponentMemoryStats   ??= new List<OpponentMemoryStat>();
 
             NormalizeList(UnlockedCharacterCids);
             NormalizeList(UnlockedMagicSkillIds);
             NormalizeList(UnlockedDiceTypes);
             NormalizeTableStats(TableStats);
+            NormalizeOpponentMemoryStats(OpponentMemoryStats);
             NormalizeTrophies(Trophies);
         }
 
@@ -904,6 +907,63 @@ public class SaveSystemClass
                 if (!seen.Add(t.TrophyId))
                     list.RemoveAt(i);
             }
+        }
+
+        private static void NormalizeOpponentMemoryStats(List<OpponentMemoryStat> list)
+        {
+            if (list == null) return;
+
+            var merged = new Dictionary<string, OpponentMemoryStat>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in list)
+            {
+                if (item == null) continue;
+
+                item.OpponentKey = item.OpponentKey?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(item.OpponentKey))
+                    continue;
+
+                item.Aggression          = Mathf.Clamp01(item.Aggression);
+                item.FoldTendency        = Mathf.Clamp01(item.FoldTendency);
+                item.RaiseRate           = Mathf.Clamp01(item.RaiseRate);
+                item.CallRate            = Mathf.Clamp01(item.CallRate);
+                item.VoluntaryCommitRate = Mathf.Clamp01(item.VoluntaryCommitRate);
+                item.AggroCommitRate     = Mathf.Clamp01(item.AggroCommitRate);
+                item.Rounds              = Mathf.Max(0, item.Rounds);
+                item.Matches             = Mathf.Max(0, item.Matches);
+
+                if (!merged.TryGetValue(item.OpponentKey, out var existing))
+                {
+                    merged[item.OpponentKey] = new OpponentMemoryStat
+                    {
+                        OpponentKey         = item.OpponentKey,
+                        Aggression          = item.Aggression,
+                        FoldTendency        = item.FoldTendency,
+                        RaiseRate           = item.RaiseRate,
+                        CallRate            = item.CallRate,
+                        VoluntaryCommitRate = item.VoluntaryCommitRate,
+                        AggroCommitRate     = item.AggroCommitRate,
+                        Rounds              = item.Rounds,
+                        Matches             = item.Matches
+                    };
+                    continue;
+                }
+
+                var totalRounds = Mathf.Max(1, existing.Rounds + item.Rounds);
+                var oldWeight   = existing.Rounds / (float)totalRounds;
+                var newWeight   = item.Rounds      / (float)totalRounds;
+                existing.Aggression          = Mathf.Clamp01(existing.Aggression * oldWeight + item.Aggression * newWeight);
+                existing.FoldTendency        = Mathf.Clamp01(existing.FoldTendency * oldWeight + item.FoldTendency * newWeight);
+                existing.RaiseRate           = Mathf.Clamp01(existing.RaiseRate * oldWeight + item.RaiseRate * newWeight);
+                existing.CallRate            = Mathf.Clamp01(existing.CallRate * oldWeight + item.CallRate * newWeight);
+                existing.VoluntaryCommitRate = Mathf.Clamp01(existing.VoluntaryCommitRate * oldWeight + item.VoluntaryCommitRate * newWeight);
+                existing.AggroCommitRate     = Mathf.Clamp01(existing.AggroCommitRate * oldWeight + item.AggroCommitRate * newWeight);
+                existing.Rounds              = Mathf.Max(existing.Rounds, item.Rounds);
+                existing.Matches             = Mathf.Max(existing.Matches, item.Matches);
+                merged[item.OpponentKey]     = existing;
+            }
+
+            list.Clear();
+            list.AddRange(merged.Values.OrderBy(v => v.OpponentKey, StringComparer.OrdinalIgnoreCase));
         }
 
         public int GetObsession(ObsessionType type)
@@ -1013,6 +1073,20 @@ public class SaveSystemClass
             public int  Win;
             public int  Lose;
             public int  Draw;
+        }
+
+        [Serializable]
+        public class OpponentMemoryStat
+        {
+            public string OpponentKey = string.Empty;
+            public float  Aggression;
+            public float  FoldTendency;
+            public float  RaiseRate;
+            public float  CallRate;
+            public float  VoluntaryCommitRate;
+            public float  AggroCommitRate;
+            public int    Rounds;
+            public int    Matches;
         }
     }
 

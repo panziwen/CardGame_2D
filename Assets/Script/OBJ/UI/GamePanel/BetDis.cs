@@ -63,33 +63,38 @@ public class BetDis : BaseUI
     private                  Vector2       _skillToastBasePos;
     private                  bool          _skillToastBasePosCached;
     private                  Coroutine     _skillToastRoutine;
+    private                  EventCenter   _boundEventCenter;
     private                  bool          _visibilityInitialized;
 
     private void OnEnable()
     {
-        GlobalEventCenter.TableSetAllDice.RemoveListener(OnTableSetAllDice);
-        GlobalEventCenter.TableSetAllDice.AddListener(OnTableSetAllDice);
-        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
-        GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(RefreshDice);
-        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
-        GlobalEventCenter.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
-        GlobalEventCenter.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
-        GlobalEventCenter.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
-        GlobalEventCenter.BeforeSkillEffect.AddListener(OnBeforeSkillEffect);
-        GlobalEventCenter.OnSkillEffect.RemoveListener(OnSkillEffect);
-        GlobalEventCenter.OnSkillEffect.AddListener(OnSkillEffect);
-        GlobalEventCenter.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
-        GlobalEventCenter.AfterSkillEffect.AddListener(OnAfterSkillEffect);
-        GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
-        GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
-        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        var ec = GlobalEventCenter;
+        ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
+        ec.TableSetAllDice.AddListener(OnTableSetAllDice);
+        ec.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
+        ec.DS_CurGameSaveDataReset.AddListener(RefreshDice);
+        ec.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+        ec.OnSkillTrigger.AddListener(OnSkillTrigger);
+        ec.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
+        ec.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
+        ec.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
+        ec.BeforeSkillEffect.AddListener(OnBeforeSkillEffect);
+        ec.OnSkillEffect.RemoveListener(OnSkillEffect);
+        ec.OnSkillEffect.AddListener(OnSkillEffect);
+        ec.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
+        ec.AfterSkillEffect.AddListener(OnAfterSkillEffect);
+        ec.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
+        ec.TurnActionCompleted.AddListener(OnTurnActionCompleted);
+        ec.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        ec.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        _boundEventCenter = ec;
         EnsureStatusIconStripsIfNeeded();
         EnsureSkillToastIfNeeded();
         ConfigureSkillTracePresentation();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
+        if (_skillToastRoutine == null && _skillToastQueue.Count > 0 && isActiveAndEnabled)
+            _skillToastRoutine = StartCoroutine(DrainToastQueue());
         RefreshDice();
     }
 
@@ -103,8 +108,7 @@ public class BetDis : BaseUI
         UITextTweenFx.Stop(skillTrace);
         UITextTweenFx.Stop(skillToastText);
 
-        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
-        var ec = ds.EventCenter;
+        var ec = _boundEventCenter ?? GlobalEventCenter;
         ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
         ec.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
         ec.OnSkillTrigger.RemoveListener(OnSkillTrigger);
@@ -114,6 +118,7 @@ public class BetDis : BaseUI
         ec.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
         ec.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
         ec.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        _boundEventCenter = null;
     }
 
     public void InitTxt()
@@ -432,7 +437,7 @@ public class BetDis : BaseUI
         while (_skillToastQueue.Count > Mathf.Max(1, skillToastMaxQueue))
             _skillToastQueue.Dequeue();
 
-        if (_skillToastRoutine == null)
+        if (_skillToastRoutine == null && isActiveAndEnabled)
             _skillToastRoutine = StartCoroutine(DrainToastQueue());
     }
 

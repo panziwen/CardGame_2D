@@ -71,9 +71,23 @@ public class StatusIconStrip : MonoBehaviour
         _layout = iconRoot.GetComponent<HorizontalLayoutGroup>();
         if (_layout == null)
         {
+            var fallbackLayout = GetComponent<HorizontalLayoutGroup>();
+            if (fallbackLayout == null)
+                fallbackLayout = GetComponentInChildren<HorizontalLayoutGroup>(true);
+
+            if (fallbackLayout != null)
+            {
+                _layout  = fallbackLayout;
+                iconRoot = fallbackLayout.transform as RectTransform;
+            }
+        }
+
+        if (_layout == null)
+        {
             if (_loggedMissingLayout) return;
             _loggedMissingLayout = true;
-            Debug.LogError("[StatusIconStrip] Missing HorizontalLayoutGroup on iconRoot. Runtime UI creation/layout is disabled.");
+            var rootName = iconRoot != null ? iconRoot.name : "<null>";
+            Debug.LogWarning($"[StatusIconStrip] iconRoot '{rootName}' has no HorizontalLayoutGroup; status icons will still render but may overlap.");
             return;
         }
 
