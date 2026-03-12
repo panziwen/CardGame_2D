@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 [Serializable]
 public class TableChallengeInfo
@@ -42,6 +43,12 @@ public class CharacterTableParent : OBJ
     private AllGameUseDataSet  _allGameUseDataSet;
     private GameFlow           _gameFlow;
     public  TableChallengeInfo ChallengeInfo { get; private set; }
+    public  Sprite             NormalTable;
+    public  Sprite             FateTable;
+    public  Sprite             ChaosTable;
+    public  Sprite             InsightTable;
+    public  Sprite             GreedTable;
+    public  Sprite             BossTable;
 
     public void Connect(TableChallengeInfo info, GameFlow gameFlow, AllGameUseDataSet allGameUseDataSet)
     {

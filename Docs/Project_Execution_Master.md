@@ -376,9 +376,15 @@ powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -Metrics
 - [ ] Meta unlock progression 2.0 (event/challenge driven)
   - Tags: `meta`, `progression`, `project-only`, `deferred`
   - Scope: move beyond index/formula unlock pacing by adding event/challenge-based unlock routes.
-- [ ] AI strategic memory and adaptive style switching
+- [ ] AI strategic memory and adaptive style switching (v2)
   - Tags: `ai`, `combat`, `project-only`, `deferred`
-  - Scope: add per-round memory/stateful adaptation, not only coefficient shifts by boss/destiny context.
+  - Scope: add per-round memory/stateful adaptation; base opponent-style classifier + difficulty layer are implemented, remaining work is richer state modeling and persistence.
+- [ ] UI interaction feedback restoration (button press + text pop)
+  - Tags: `ui`, `vfx`, `animation`, `project-only`, `deferred`
+  - Scope: restore press-scale and text scale/fade feedback using the custom animation tool (no runtime layout creation).
+- [ ] Animation smoothness pass (deal/dice/labels/toasts)
+  - Tags: `animation`, `vfx`, `project-only`, `deferred`
+  - Scope: migrate remaining UI/gameplay animations into the custom animation tool and tune easing/timing for smoothness.
 - [ ] Trophy gameplay hooks
   - Tags: `meta`, `replayability`, `project-only`, `deferred`
   - Scope: bind trophy states to gameplay-affecting hooks (limited buffs/options/routes), not only summary counters.
