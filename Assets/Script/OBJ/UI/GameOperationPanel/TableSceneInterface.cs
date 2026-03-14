@@ -8,19 +8,6 @@ using Random = UnityEngine.Random;
 
 public class TableSceneInterface : BaseUI
 {
-    private const float LayoutPaddingX               = 120f;
-    private const float LayoutPaddingY               = 90f;
-    private const float LayoutExtraSpacing           = 28f;
-    private const int   LayoutMaxTry                 = 120;
-    private const float LayoutFallbackRadiusStep     = 140f;
-    private const float ReservedTopHudHeight         = 130f;
-    private const float ReservedPlayerHudWidth       = 520f;
-    private const float ReservedPlayerHudHeight      = 360f;
-    private const float ReservedMetaPanelWidth       = 640f;
-    private const float ReservedMetaPanelHeight      = 240f;
-    private const float ReservedTopLeftNoSpawnWidth  = 620f;
-    private const float ReservedTopLeftNoSpawnHeight = 430f;
-
     private const            int MinTableCount = 3;
     private const            int MaxTableCount = 5;
     private const            int MaxSameStakeCount = 2;
@@ -30,6 +17,7 @@ public class TableSceneInterface : BaseUI
     private                  bool _batchAutoChallengeQueued;
     private                  Coroutine _batchAutoChallengeRoutine;
 
+    // 进入世界场景时生成可挑战桌并初始化相关状态。
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
@@ -88,18 +76,14 @@ public class TableSceneInterface : BaseUI
             return;
         }
 
-        foreach (var offer in offers.Where(offer => offer?.NpcData != null))
+        var index = 0;
+        foreach (var npcData in offers.Where(npcData => npcData   != null)
+                                      .TakeWhile(_ => index < allCharacterTable.Count))
         {
-            const int index = 0;
-            foreach (var table in allCharacterTable.Where(table => index < allCharacterTable.Count))
-            {
-                table.Connect(offer, GameFlow, dataSet);
-                table.gameObject.SetActive(true);
-            }
+            allCharacterTable[index].Connect(npcData, GameFlow, dataSet);
+            allCharacterTable[index].gameObject.SetActive(true);
+            index += 1;
         }
-
-        LayoutTableObjects();
-
         var offerText = string.Join(" | ",
                                     offers.Select(o =>
                                                       $"{o.NpcData.f_CharacterName}:{o.StakeRequirement}/P{o.PowerLevel}{(o.IsBossTable ? "-BOSS" : string.Empty)}{(o.IsDestinyTable ? $"-{o.DestinyTag}" : string.Empty)}"));
@@ -108,6 +92,7 @@ public class TableSceneInterface : BaseUI
         TryStartBatchAutoChallenge();
     }
 
+    // 离开场景时清理桌子与自动挑战协程。
     public override void OnSceneExit()
     {
         base.OnSceneExit();
@@ -121,6 +106,7 @@ public class TableSceneInterface : BaseUI
         ClearAllTables();
     }
 
+    // 关闭并隐藏所有桌子条目。
     private void ClearAllTables()
     {
         foreach (var table in allCharacterTable)
@@ -129,6 +115,7 @@ public class TableSceneInterface : BaseUI
         }
     }
 
+    // 判断批量回归流程是否允许自动挑战。
     private static bool IsBatchRegressionAutoFlowEnabled()
     {
         if (!Application.isBatchMode) return false;
@@ -136,6 +123,7 @@ public class TableSceneInterface : BaseUI
         return op != null && op.EnableAutoPlayForPlayer && op.AutoContinueNextRound;
     }
 
+    // 满足条件时启动批量自动挑战协程。
     private void TryStartBatchAutoChallenge()
     {
         if (!IsBatchRegressionAutoFlowEnabled()) return;
@@ -148,6 +136,7 @@ public class TableSceneInterface : BaseUI
         _batchAutoChallengeRoutine = StartCoroutine(BatchAutoChallengeRoutine());
     }
 
+    // 批量模式下自动挑选可挑战桌并触发挑战。
     private IEnumerator BatchAutoChallengeRoutine()
     {
         yield return null;
@@ -200,335 +189,7 @@ public class TableSceneInterface : BaseUI
         }
     }
 
-    private void LayoutTableObjects()
-    {
-        if (allCharacterTable.Count == 0) return;
-
-        var parentRect = transform as RectTransform;
-        if (parentRect != null)
-        {
-            LayoutAsUI(parentRect);
-            return;
-        }
-
-        LayoutAsLocalFallback();
-    }
-
-    private void LayoutAsUI(RectTransform parentRect)
-    {
-        var placed = new List<(Vector2 pos, Vector2 size)>();
-        var halfW  = Mathf.Max(200f, parentRect.rect.width  * 0.5f - LayoutPaddingX);
-        var halfH  = Mathf.Max(140f, parentRect.rect.height * 0.5f - LayoutPaddingY);
-
-        var ordered = allCharacterTable
-                      .Where(t => t != null)
-                      .OrderBy(t => t.ChallengeInfo?.IsBossTable == true ? 1 : 0)
-                      .ThenBy(t => t.ChallengeInfo?.StakeRequirement ?? int.MaxValue)
-                      .ThenBy(t => t.ChallengeInfo?.PowerLevel       ?? int.MaxValue)
-                      .ToList();
-
-        if (ordered.Count == 0) return;
-
-        var nonBoss = ordered.Where(t => t.ChallengeInfo?.IsBossTable != true).ToList();
-        var bosses  = ordered.Where(t => t.ChallengeInfo?.IsBossTable == true).ToList();
-
-        var safeLeft   = -halfW + Mathf.Max(ReservedMetaPanelWidth, ReservedTopLeftNoSpawnWidth) + 88f;
-        var safeRight  = halfW  - 120f;
-        var safeBottom = -halfH + 110f;
-        var safeTop    = halfH  - ReservedTopHudHeight - 96f;
-        if (safeRight - safeLeft < 180f)
-        {
-            safeLeft  = -halfW + 120f;
-            safeRight = halfW  - 120f;
-        }
-
-        if (safeTop - safeBottom < 180f)
-        {
-            safeBottom = -halfH + 120f;
-            safeTop    = halfH  - 120f;
-        }
-
-        var nonBossTargets = BuildCompactTargets(nonBoss, safeLeft, safeRight, safeBottom, safeTop);
-        for (var i = 0; i < nonBoss.Count; i++)
-        {
-            var table = nonBoss[i];
-            var rt    = table.transform as RectTransform;
-            if (rt == null)
-            {
-                PlaceTableLocal(table.transform, ResolveTableSize(table), nonBossTargets[i], placed, halfW, halfH);
-                continue;
-            }
-
-            var target = nonBossTargets[i];
-            PlaceTableUi(rt, target, placed, halfW, halfH);
-        }
-
-        for (var i = 0; i < bosses.Count; i++)
-        {
-            var table = bosses[i];
-            var rt    = table.transform as RectTransform;
-            var size  = rt != null ? ResolveRectSize(rt) : ResolveTableSize(table);
-            var ratio = (i + 1f) / (bosses.Count + 1f);
-            var target = new Vector2(
-                                     safeRight - size.x * 0.52f - 18f,
-                                     Mathf.Lerp(safeTop - size.y * 0.48f - 24f, safeBottom + size.y * 0.55f + 50f,
-                                                ratio * 0.48f)
-                                    );
-            if (rt != null)
-                PlaceTableUi(rt, target, placed, halfW, halfH);
-            else
-                PlaceTableLocal(table.transform, size, target, placed, halfW, halfH);
-        }
-    }
-
-    private static List<Vector2> BuildCompactTargets(
-        List<CharacterTableParent> tables,
-        float                      safeLeft,
-        float                      safeRight,
-        float                      safeBottom,
-        float                      safeTop)
-    {
-        var result = new List<Vector2>();
-        if (tables == null || tables.Count == 0)
-            return result;
-
-        var areaW = Mathf.Max(260f, safeRight - safeLeft);
-        var areaH = Mathf.Max(220f, safeTop   - safeBottom);
-
-        var maxW = 240f;
-        var maxH = 300f;
-        for (var i = 0; i < tables.Count; i++)
-        {
-            var size = ResolveTableSize(tables[i]);
-            maxW = Mathf.Max(maxW, size.x);
-            maxH = Mathf.Max(maxH, size.y);
-        }
-
-        var cellW = maxW + LayoutExtraSpacing + 12f;
-        var cellH = maxH + LayoutExtraSpacing + 8f;
-
-        var count = tables.Count;
-        var cols  = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(count)), 1, count);
-        var rows  = Mathf.CeilToInt((float)count / cols);
-
-        while (cols > 1 && (cols - 1) * cellW > areaW)
-        {
-            cols--;
-            rows = Mathf.CeilToInt((float)count / cols);
-        }
-
-        while (rows > 1 && (rows - 1) * cellH > areaH && cols < count)
-        {
-            cols++;
-            rows = Mathf.CeilToInt((float)count / cols);
-        }
-
-        var centerX = Mathf.Lerp(safeLeft,   safeRight, 0.6f);
-        var centerY = Mathf.Lerp(safeBottom, safeTop,   0.42f);
-
-        var naturalStepX = cols <= 1 ? 0f : areaW / (cols - 1f);
-        var naturalStepY = rows <= 1 ? 0f : areaH / (rows - 1f);
-        var stepX        = cols <= 1 ? 0f : Mathf.Clamp(naturalStepX, cellW, cellW * 1.35f);
-        var stepY        = rows <= 1 ? 0f : Mathf.Clamp(naturalStepY, cellH, cellH * 1.28f);
-
-        var totalW = stepX * (cols - 1f);
-        var totalH = stepY * (rows - 1f);
-        var startX = centerX - totalW * 0.5f;
-        var startY = centerY + totalH * 0.5f;
-
-        for (var i = 0; i < count; i++)
-        {
-            var row = i / cols;
-            var col = i % cols;
-
-            var x = startX + col * stepX;
-            if (rows > 1 && cols > 1 && (row & 1) == 1)
-                x += Mathf.Min(26f, stepX * 0.08f);
-
-            var y = startY - row * stepY;
-            result.Add(new Vector2(x, y));
-        }
-
-        return result;
-    }
-
-    private void LayoutAsLocalFallback()
-    {
-        for (var i = 0; i < allCharacterTable.Count; i++)
-        {
-            var table = allCharacterTable[i];
-            if (table == null) continue;
-
-            var pos = BuildFallbackPos(i);
-            table.transform.localPosition = new Vector3(pos.x, pos.y, 0f);
-        }
-    }
-
-    private static Vector3 RandomInsideBox(float halfW, float halfH)
-    {
-        return new Vector3(Random.Range(-halfW, halfW),
-                           Random.Range(-halfH, halfH),
-                           0f);
-    }
-
-    private static void PlaceTableUi(
-        RectTransform                     rt,
-        Vector2                           target,
-        List<(Vector2 pos, Vector2 size)> placed,
-        float                             halfW,
-        float                             halfH)
-    {
-        var size   = ResolveRectSize(rt);
-        var chosen = ClampInsideBounds(target, size, halfW, halfH);
-        var found  = !HasOverlap(chosen, size, placed) && !OverlapsReservedUiZones(chosen, size, halfW, halfH);
-
-        for (var i = 0; i < LayoutMaxTry && !found; i++)
-        {
-            var radius    = 30f + i * 7f;
-            var angle     = i                                               * 47f * Mathf.Deg2Rad;
-            var offset    = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-            var candidate = ClampInsideBounds(target + offset, size, halfW, halfH);
-            if (HasOverlap(candidate, size, placed)) continue;
-            if (OverlapsReservedUiZones(candidate, size, halfW, halfH)) continue;
-            chosen = candidate;
-            found  = true;
-        }
-
-        if (!found)
-            chosen = ClampInsideBounds(BuildFallbackPos(placed.Count), size, halfW, halfH);
-
-        rt.anchoredPosition = chosen;
-        placed.Add((chosen, size));
-    }
-
-    private static void PlaceTableLocal(
-        Transform                         tr,
-        Vector2                           size,
-        Vector2                           target,
-        List<(Vector2 pos, Vector2 size)> placed,
-        float                             halfW,
-        float                             halfH)
-    {
-        if (tr == null) return;
-
-        var chosen = ClampInsideBounds(target, size, halfW, halfH);
-        var found  = !HasOverlap(chosen, size, placed) && !OverlapsReservedUiZones(chosen, size, halfW, halfH);
-
-        for (var i = 0; i < LayoutMaxTry && !found; i++)
-        {
-            var radius    = 30f + i * 7f;
-            var angle     = i                                               * 47f * Mathf.Deg2Rad;
-            var offset    = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-            var candidate = ClampInsideBounds(target + offset, size, halfW, halfH);
-            if (HasOverlap(candidate, size, placed)) continue;
-            if (OverlapsReservedUiZones(candidate, size, halfW, halfH)) continue;
-            chosen = candidate;
-            found  = true;
-        }
-
-        if (!found)
-            chosen = ClampInsideBounds(BuildFallbackPos(placed.Count), size, halfW, halfH);
-
-        var local = tr.localPosition;
-        tr.localPosition = new Vector3(chosen.x, chosen.y, local.z);
-        placed.Add((chosen, size));
-    }
-
-    private static Vector2 ResolveRectSize(RectTransform rt)
-    {
-        var size = rt.rect.size;
-        if (size.x <= 1f || size.y <= 1f)
-            size = new Vector2(280f, 420f);
-
-        var scale = rt.localScale;
-        return new Vector2(Mathf.Abs(size.x * scale.x), Mathf.Abs(size.y * scale.y));
-    }
-
-    private static Vector2 ResolveTableSize(CharacterTableParent table)
-    {
-        if (table == null) return new Vector2(240f, 320f);
-
-        if (table.transform is RectTransform rootRect)
-            return ResolveRectSize(rootRect);
-
-        var panelRect = table.cell != null && table.cell.canvas != null
-                            ? table.cell.canvas.transform as RectTransform
-                            : null;
-
-        if (panelRect != null)
-            return ResolveRectSize(panelRect);
-
-        return new Vector2(240f, 320f);
-    }
-
-    private static Vector2 ClampInsideBounds(Vector2 center, Vector2 size, float halfW, float halfH)
-    {
-        var clampHalfW = Mathf.Max(80f, halfW - size.x * 0.5f);
-        var clampHalfH = Mathf.Max(80f, halfH - size.y * 0.5f);
-        return new Vector2(
-                           Mathf.Clamp(center.x, -clampHalfW, clampHalfW),
-                           Mathf.Clamp(center.y, -clampHalfH, clampHalfH)
-                          );
-    }
-
-    private static bool HasOverlap(Vector2 candidate, Vector2 size, List<(Vector2 pos, Vector2 size)> placed)
-    {
-        for (var i = 0; i < placed.Count; i++)
-        {
-            var p        = placed[i];
-            var overlapX = Mathf.Abs(candidate.x - p.pos.x) < (size.x + p.size.x) * 0.5f + LayoutExtraSpacing;
-            var overlapY = Mathf.Abs(candidate.y - p.pos.y) < (size.y + p.size.y) * 0.5f + LayoutExtraSpacing;
-            if (overlapX && overlapY) return true;
-        }
-
-        return false;
-    }
-
-    private static bool OverlapsReservedUiZones(Vector2 center, Vector2 size, float halfW, float halfH)
-    {
-        var halfSize = size * 0.5f;
-        var min      = center - halfSize;
-        var max      = center + halfSize;
-
-        // Top world HUD strip.
-        var topMin = new Vector2(-halfW, halfH - ReservedTopHudHeight);
-        var topMax = new Vector2(halfW,  halfH);
-        if (RectOverlap(min, max, topMin, topMax)) return true;
-
-        // Top-left player icon/info block.
-        var playerMin = new Vector2(-halfW, halfH - ReservedPlayerHudHeight);
-        var playerMax = new Vector2(-halfW        + ReservedPlayerHudWidth, halfH);
-        if (RectOverlap(min, max, playerMin, playerMax)) return true;
-
-        // Additional guard to keep NPC tables away from the whole top-left HUD area.
-        var topLeftGuardMin = new Vector2(-halfW, halfH - ReservedTopLeftNoSpawnHeight);
-        var topLeftGuardMax = new Vector2(-halfW        + ReservedTopLeftNoSpawnWidth, halfH);
-        if (RectOverlap(min, max, topLeftGuardMin, topLeftGuardMax)) return true;
-
-        // Bottom-left meta unlock panel block.
-        var metaMin = new Vector2(-halfW,                          -halfH);
-        var metaMax = new Vector2(-halfW + ReservedMetaPanelWidth, -halfH + ReservedMetaPanelHeight);
-        if (RectOverlap(min, max, metaMin, metaMax)) return true;
-
-        return false;
-    }
-
-    private static bool RectOverlap(Vector2 aMin, Vector2 aMax, Vector2 bMin, Vector2 bMax)
-    {
-        var overlapX = aMin.x < bMax.x && aMax.x > bMin.x;
-        var overlapY = aMin.y < bMax.y && aMax.y > bMin.y;
-        return overlapX && overlapY;
-    }
-
-    private static Vector2 BuildFallbackPos(int index)
-    {
-        var layer  = index                  / 8;
-        var ring   = index                  % 8;
-        var angle  = ring                   * 45f * Mathf.Deg2Rad;
-        var radius = (1 + layer)            * LayoutFallbackRadiusStep;
-        return new Vector2(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius);
-    }
-
+    // 生成一轮桌子挑战列表（含推荐 stake/power 的分布）。
     private static List<TableChallengeInfo> GenerateTableOffers(List<CharacterData> allNpc,
                                                                 int                 tableCount,
                                                                 int                 playerChips,
@@ -567,6 +228,7 @@ public class TableSceneInterface : BaseUI
         return offers;
     }
 
+    // 确保本轮至少存在一张玩家可负担的桌子。
     private static void EnsureAffordableTable(List<TableChallengeInfo> offers,     List<CharacterData> allNpc,
                                               Dictionary<string, int>  powerMap,   HashSet<string>     usedNpc,
                                               Dictionary<int, int>     stakeCount, int                 playerChips,
@@ -590,6 +252,7 @@ public class TableSceneInterface : BaseUI
             offers.Add(replace);
     }
 
+    // 在 Boss 解锁时追加一张 Boss 桌。
     private static void TryAppendBossOffer(List<TableChallengeInfo>              offers,
                                            SaveSystemClass.WorldProgressSaveData progress,
                                            int                                   playerChips,
@@ -635,6 +298,7 @@ public class TableSceneInterface : BaseUI
         offers.Add(info);
     }
 
+    // 在命运桌解锁时追加一张命运桌（每轮最多一张）。
     private static void TryAppendDestinyOffer(List<TableChallengeInfo> offers,
                                               List<CharacterData>      allNpc,
                                               int                      playerChips,
@@ -681,6 +345,7 @@ public class TableSceneInterface : BaseUI
         offers.Add(info);
     }
 
+    // 尝试追加一张常规桌（stake/power/NPC 去重约束）。
     private static bool TryAddOffer(List<TableChallengeInfo> offers,     List<CharacterData> allNpc,
                                     Dictionary<string, int>  powerMap,   HashSet<string>     usedNpc,
                                     Dictionary<int, int>     stakeCount, int                 stake, int playerChips,
@@ -723,6 +388,7 @@ public class TableSceneInterface : BaseUI
         return true;
     }
 
+    // 按玩家筹码与章节偏置抽取 stake。
     private static int PickStakeForPlayer(int playerRefChips, Dictionary<int, int> stakeCount, int chapter)
     {
         var weights        = new List<(int stake, float weight)>();
@@ -770,6 +436,7 @@ public class TableSceneInterface : BaseUI
         return WeightedPickStake(weights);
     }
 
+    // 将目标值映射到最接近的 stake 档位。
     private static int GetClosestStake(int target, bool preferLower)
     {
         if (preferLower)
@@ -791,6 +458,7 @@ public class TableSceneInterface : BaseUI
         return StakeLadder[StakeLadder.Length - 1];
     }
 
+    // 根据 stake/筹码/章节权重抽取桌子强度等级。
     private static int RollPowerLevel(int stake, int playerChips, int powerFiveCount, int chapter)
     {
         var ratio = stake / (float)Mathf.Max(StakeLadder[0], playerChips);
@@ -862,6 +530,7 @@ public class TableSceneInterface : BaseUI
         return WeightedPickPower(weights);
     }
 
+    // 按目标强度从 NPC 池中挑选合适角色（优先未使用）。
     private static CharacterData PickNpcForPower(List<CharacterData> allNpc, Dictionary<string, int> powerMap,
                                                  int                 targetPower,
                                                  HashSet<string>     usedNpc)
@@ -877,6 +546,7 @@ public class TableSceneInterface : BaseUI
         return unused ?? ordered.FirstOrDefault();
     }
 
+    // 预估并缓存 NPC 强度映射。
     private static Dictionary<string, int> BuildNpcPowerMap(List<CharacterData> allNpc)
     {
         var map = new Dictionary<string, int>();
@@ -892,6 +562,7 @@ public class TableSceneInterface : BaseUI
         return map;
     }
 
+    // 获取 NPC 强度（优先读取缓存）。
     private static int GetNpcPower(Dictionary<string, int> powerMap, CharacterData npc)
     {
         if (npc == null) return 3;
@@ -902,6 +573,7 @@ public class TableSceneInterface : BaseUI
     }
 
 
+    // 基于描述关键词粗略估计 NPC 强度。
     private static int EstimateNpcPower(CharacterData npc)
     {
         if (npc == null) return 3;
@@ -920,6 +592,7 @@ public class TableSceneInterface : BaseUI
         return Mathf.Clamp(score, 1, 5);
     }
 
+    // 判断字符串是否包含任一关键词。
     private static bool ContainsAny(string source, params string[] keys)
     {
         if (string.IsNullOrWhiteSpace(source) || keys == null || keys.Length == 0) return false;
@@ -932,6 +605,7 @@ public class TableSceneInterface : BaseUI
         return false;
     }
 
+    // 将强度映射到 AI 等级（批量模式可抬高最低等级）。
     private static AILevel MapPowerToAiLevel(int power)
     {
         var level = power switch
@@ -955,6 +629,7 @@ public class TableSceneInterface : BaseUI
         return level;
     }
 
+    // 计算本桌奖励倍数。
     private static float CalculateRewardMultiplier(int stakeTierIndex, int power, int chapter)
     {
         var safeChapter = NormalizeChapter(chapter);
@@ -965,11 +640,13 @@ public class TableSceneInterface : BaseUI
         return Mathf.Clamp(value, 1f, 3.5f);
     }
 
+    // 统一章节范围到有效区间。
     private static int NormalizeChapter(int chapter)
     {
         return Mathf.Clamp(chapter, 1, 3);
     }
 
+    // 章节对应的 stake 偏置倍率。
     private static float ResolveChapterStakeBias(int chapter)
     {
         return NormalizeChapter(chapter) switch
@@ -980,6 +657,7 @@ public class TableSceneInterface : BaseUI
         };
     }
 
+    // 章节最低安全 stake 下限。
     private static int ResolveChapterSafeStakeFloor(int chapter)
     {
         return NormalizeChapter(chapter) switch
@@ -990,6 +668,7 @@ public class TableSceneInterface : BaseUI
         };
     }
 
+    // 根据章节偏置修正参考筹码值。
     private static int BuildChapterBiasedRefChips(int chips, int chapter)
     {
         var safeChapter = NormalizeChapter(chapter);
@@ -1000,6 +679,7 @@ public class TableSceneInterface : BaseUI
         return Mathf.Max(StakeLadder[0], biased);
     }
 
+    // 根据章节对 power 权重进行整体偏置。
     private static void ApplyChapterPowerBias(List<(int power, float weight)> weights, int chapter)
     {
         if (weights == null || weights.Count == 0) return;
@@ -1029,12 +709,14 @@ public class TableSceneInterface : BaseUI
         }
     }
 
+    // 计算 NPC 买入筹码。
     private static int CalculateNpcBuyIn(int stake, int power)
     {
         var multiplier = 0.9f + 0.12f * Mathf.Clamp(power, 1, 5);
         return Mathf.Max(200, Mathf.RoundToInt(stake * multiplier));
     }
 
+    // 按权重抽取 power 值。
     private static int WeightedPickPower(List<(int value, float weight)> weighted)
     {
         if (weighted == null || weighted.Count == 0) return 0;
@@ -1058,6 +740,7 @@ public class TableSceneInterface : BaseUI
         return weighted[weighted.Count - 1].value;
     }
 
+    // 按权重抽取 stake 档位。
     private static int WeightedPickStake(List<(int stake, float weight)> weighted)
     {
         if (weighted == null || weighted.Count == 0) return StakeLadder[0];
