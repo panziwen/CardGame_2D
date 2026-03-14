@@ -115,6 +115,12 @@ public class GameOperation : CusScriptableObject
     public float BatchTimeScale = 8f;
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public bool EnableBatchMinAiLevel = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
+    public AILevel BatchMinAiLevel = AILevel.Intermediate;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
     public bool EnableRoundMetricsLog = true;
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Debug")]
@@ -145,19 +151,26 @@ public class GameOperation : CusScriptableObject
     public bool EnableTutorialGuide = true;
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
-    public string TutorialHintIntroOnTurn = "T1/3: Open Betting, then choose Check or Call.";
+    public string TutorialHintIntroOnTurn = "T1/5: Open Betting, then choose Check or Call.";
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
-    public string TutorialHintIntroWait = "T1/3: Wait until betting turn comes to you.";
+    public string TutorialHintIntroWait = "T1/5: Wait until betting turn comes to you.";
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
-    public string TutorialHintBettingDoneOnTurn = "T2/3: Open Dice, pick one, then press Use or Cancel.";
+    public string TutorialHintBettingDoneOnTurn = "T2/5: Open Dice, pick one, then press Use or Cancel.";
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
-    public string TutorialHintBettingDoneWait = "T2/3: Betting done. Wait for your dice phase.";
+    public string TutorialHintBettingDoneWait = "T2/5: Betting done. Wait for your dice phase.";
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
-    public string TutorialHintDiceDone = "T3/3: Round ending soon. Press Continue after result.";
+    public string TutorialHintDiceDone = "T3/5: Try using a Magic or Joker card when available.";
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
+    public string TutorialHintMagicOrJoker =
+        "T4/5: Trigger a linkage combo by producing or consuming a tag.";
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/Flow/Tutorial")] [MultiLineProperty(2)]
+    public string TutorialHintLinkage = "T5/5: Round ending soon. Press Continue after result.";
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/FX")]
     public bool EnableVfx = true;
@@ -185,6 +198,39 @@ public class GameOperation : CusScriptableObject
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")]
     public bool EnableFatePointSystem = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")]
+    public bool EnableFateUnlockCost = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(0)]
+    public int FateUnlockCharacterBaseCost = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(0)]
+    public int FateUnlockMagicBaseCost = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(0)]
+    public int FateUnlockDiceBaseCost = 2;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(0)]
+    public int FateUnlockStepCost = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(0)]
+    public int FateUnlockCostCap = 8;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(1f)]
+    public float FateUnlockBossMultiplier = 2f;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")]
+    public bool EnableFateTicketExchange = true;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(1)]
+    public int FateTicketBaseCost = 3;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(0)]
+    public int FateTicketStepCost = 1;
+
+    [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint/Spend")] [MinValue(0)]
+    public int FateTicketCostCap = 10;
 
     [BoxGroup("BaseSystem")] [FoldoutGroup("BaseSystem/MetaProgress/FatePoint")] [MinValue(0)]
     public int FatePointBasePerSettlement;

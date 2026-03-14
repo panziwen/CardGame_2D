@@ -6,6 +6,15 @@ using Random = UnityEngine.Random;
 
 public class RuleModifierManager : MonoBehaviour
 {
+    private enum DestinyFlavor
+    {
+        None,
+        Mad,
+        Cheat,
+        Debt,
+        Fate
+    }
+
     private readonly Dictionary<int, RuleChapterWeightData> _dbChapterWeights = new();
     private readonly List<RuleConflictData>                 _dbConflicts      = new();
     private readonly Dictionary<int, RuleGenPolicyData>     _dbPolicies       = new();
@@ -127,6 +136,18 @@ public class RuleModifierManager : MonoBehaviour
         var extraCount = Random.Range(extraMin, extraMax + 1);
         var otherPool  = _allRules.Where(r => r.category != RuleCategory.Base).ToList();
 
+        var destinyFlavor = ResolveDestinyFlavor(normalizedDestinyTag);
+        var destinyPack   = BuildDestinyRulePack(destinyFlavor, out var destinyKeywords);
+        var destinyTarget = ResolveDestinyRuleCount(destinyFlavor, isBoss);
+        var destinyInjected =
+            TryInjectDestinyRulePack(act, isBoss, destinyPack, noDuplicateCategory, saveData,
+                                     Mathf.Min(destinyTarget, extraCount));
+        extraCount = Mathf.Max(0, extraCount - destinyInjected);
+
+        var destinySet = destinyPack != null && destinyPack.Count > 0
+                             ? new HashSet<RuleModifierSO>(destinyPack)
+                             : null;
+
         for (var i = 0; i < extraCount; i++)
         {
             var activeIds = ActiveRules.Select(ar => ar.ruleId).ToList();
@@ -140,7 +161,15 @@ public class RuleModifierManager : MonoBehaviour
 
             if (candidates.Count == 0) break;
 
-            var selectedExtra = PickWeightedRule(candidates, act, isBoss);
+            RuleModifierSO selectedExtra = null;
+            if (destinySet != null && destinySet.Count > 0)
+            {
+                var destinyCandidates = candidates.Where(r => destinySet.Contains(r)).ToList();
+                if (destinyCandidates.Count > 0)
+                    selectedExtra = PickWeightedRule(destinyCandidates, act, isBoss);
+            }
+
+            selectedExtra ??= PickWeightedRule(candidates, act, isBoss);
             if (selectedExtra == null) continue;
 
             ActiveRules.Add(selectedExtra);
@@ -157,7 +186,8 @@ public class RuleModifierManager : MonoBehaviour
 
         var destinySuffix = string.IsNullOrWhiteSpace(normalizedDestinyTag)
                                 ? string.Empty
-                                : $", destiny={normalizedDestinyTag}";
+                                : $", destiny={normalizedDestinyTag}, destinyPack={destinyPack.Count}, injected={destinyInjected}" +
+                                  (string.IsNullOrWhiteSpace(destinyKeywords) ? string.Empty : $", keys={destinyKeywords}");
         Debug.Log(
                   $"[RuleModifierManager] Act {act} (Boss:{isBoss}) Generated {ActiveRules.Count} rules{destinySuffix}: {report}");
 
@@ -231,6 +261,122 @@ public class RuleModifierManager : MonoBehaviour
             return RuleCategory.Dice;
 
         return null;
+    }
+
+    private static DestinyFlavor ResolveDestinyFlavor(string destinyTag)
+    {
+        if (string.IsNullOrWhiteSpace(destinyTag))
+            return DestinyFlavor.None;
+
+        const string MadTagZh   = "\u75AF\u5B50";
+        const string CheatTagZh = "\u8001\u5343";
+        const string DebtTagZh  = "\u501F\u503A";
+        const string FateTagZh  = "\u5BBF\u547D";
+
+        if (ContainsAnyDestinyKeyword(destinyTag, MadTagZh, "mad", "crazy", "chaos", "\u75AF", "\u4E71", "\u70C8"))
+            return DestinyFlavor.Mad;
+        if (ContainsAnyDestinyKeyword(destinyTag, CheatTagZh, "cheat", "trick", "rig", "steal", "\u8BC8", "\u9A97",
+                                      "\u5077"))
+            return DestinyFlavor.Cheat;
+        if (ContainsAnyDestinyKeyword(destinyTag, DebtTagZh, "debt", "tax", "interest", "loan", "cost", "\u503A",
+                                      "\u5229", "\u7A0E"))
+            return DestinyFlavor.Debt;
+        if (ContainsAnyDestinyKeyword(destinyTag, FateTagZh, "fate", "destiny", "oracle", "\u547D", "\u5BBF\u547D",
+                                      "\u9884\u8A00"))
+            return DestinyFlavor.Fate;
+
+        return DestinyFlavor.None;
+    }
+
+    private static int ResolveDestinyRuleCount(DestinyFlavor flavor, bool isBoss)
+    {
+        if (flavor == DestinyFlavor.None) return 0;
+        var count = flavor is DestinyFlavor.Mad or DestinyFlavor.Fate ? 2 : 1;
+        if (isBoss)
+            count = Mathf.Max(count, 2);
+        return count;
+    }
+
+    private List<RuleModifierSO> BuildDestinyRulePack(DestinyFlavor flavor, out string keywordSummary)
+    {
+        keywordSummary = string.Empty;
+        if (flavor == DestinyFlavor.None)
+            return new List<RuleModifierSO>();
+
+        var keywords = GetDestinyRuleKeywords(flavor);
+        keywordSummary = string.Join("|", keywords.Where(k => !string.IsNullOrWhiteSpace(k)));
+
+        var matched = _allRules
+                      .Where(r => r != null && IsRuleKeywordMatch(r, keywords))
+                      .ToList();
+
+        if (matched.Count == 0)
+            return new List<RuleModifierSO>();
+
+        var nonBase = matched.Where(r => r.category != RuleCategory.Base).ToList();
+        return nonBase.Count > 0 ? nonBase : matched;
+    }
+
+    private static string[] GetDestinyRuleKeywords(DestinyFlavor flavor)
+    {
+        return flavor switch
+        {
+            DestinyFlavor.Mad   => new[] { "mad", "crazy", "chaos", "\u75AF", "\u4E71", "\u66B4", "\u70C8" },
+            DestinyFlavor.Cheat => new[] { "cheat", "trick", "rig", "steal", "bluff", "\u8BC8", "\u9A97", "\u5077" },
+            DestinyFlavor.Debt  => new[] { "debt", "tax", "interest", "loan", "cost", "drain", "\u503A", "\u7A0E",
+                                           "\u5229" },
+            DestinyFlavor.Fate  => new[] { "fate", "destiny", "oracle", "wheel", "\u547D", "\u5BBF\u547D", "\u8F6E",
+                                           "\u9884\u8A00" },
+            _                   => Array.Empty<string>()
+        };
+    }
+
+    private static bool IsRuleKeywordMatch(RuleModifierSO rule, string[] keywords)
+    {
+        if (rule == null || keywords == null || keywords.Length == 0)
+            return false;
+
+        var hay = $"{rule.ruleId} {rule.ruleName} {rule.ruleDescription}";
+        for (var i = 0; i < keywords.Length; i++)
+        {
+            var key = keywords[i];
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            if (hay.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+
+        return false;
+    }
+
+    private int TryInjectDestinyRulePack(int act, bool isBoss, List<RuleModifierSO> destinyPack,
+                                         bool noDuplicateCategory, SaveSystemClass.CurGameSaveData saveData,
+                                         int desiredCount)
+    {
+        if (destinyPack == null || destinyPack.Count <= 0 || desiredCount <= 0)
+            return 0;
+
+        var injected = 0;
+        for (var i = 0; i < desiredCount; i++)
+        {
+            var activeIds = ActiveRules.Select(ar => ar.ruleId).ToList();
+            var candidates = destinyPack
+                             .Where(r => !ActiveRules.Contains(r))
+                             .Where(r => IsCompatibleWithDB(r.ruleId, activeIds))
+                             .Where(r => r.IsCompatibleWith(ActiveRules))
+                             .Where(r => r.MeetsRequirements(ActiveRules))
+                             .Where(r => !noDuplicateCategory || ActiveRules.All(ar => ar.category != r.category))
+                             .ToList();
+            if (candidates.Count == 0) break;
+
+            var selected = PickWeightedRule(candidates, act, isBoss);
+            if (selected == null) break;
+
+            ActiveRules.Add(selected);
+            saveData?.ActiveRuleIds?.Add(selected.ruleId);
+            injected++;
+        }
+
+        return injected;
     }
 
     private void TryInjectPreferredDestinyRule(int  act,                 bool isBoss, RuleCategory? preferredCategory,

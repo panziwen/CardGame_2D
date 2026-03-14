@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,23 +18,18 @@ public class DiceCell : OBJ, IPoolable
     [SerializeField] private float             settleVfxRecycleDelay = 0.24f;
     public                   Draggable2D       draggable2D;
     public                   BelongTo          owner;
-    [SerializeField] private bool              useCustomRollAnimator = true;
     private                  AllGameUseDataSet _allGameUseDataSet;
     private                  DiceFace          _curFace = new();
     private                  Action<DiceCell>  _onRollResolved;
-    private                  Tween             _previewTween;
     private                  Vector3           _restScale = Vector3.one;
     private                  int               _rollAnimToken;
     private                  Coroutine         _rollCoroutine;
     private                  float             _rollTime = 1f;
-    private                  Tween             _rollTween;
     private                  Color             _settleFxBaseColor;
     private                  bool              _settleFxColorCaptured;
     private                  Coroutine         _settleFxCoroutine;
     private                  int               _settleFxToken;
     private                  bool              _valueBgMissingLogged;
-    private                  Tween             _valueColorTween;
-    private                  Tween             _valuePunchTween;
     public                   DiceAttribute     DiceAttribute { get; private set; }
 
     public void OnSpawnedFromPool()
@@ -85,50 +79,15 @@ public class DiceCell : OBJ, IPoolable
                                      Random.Range(540f, 1080f),
                                      Random.Range(900f, 1800f));
 
-        if (useCustomRollAnimator && isActiveAndEnabled)
+        if (!isActiveAndEnabled)
         {
-            var token = ++_rollAnimToken;
-            _rollCoroutine =
-                StartCoroutine(RollCustomRoutine(token, rollTime, previewSides, previewWindow, baseScale, spinTarget));
+            SetDiceVale();
             return;
         }
 
-        var rollSequence = DOTween.Sequence()
-                                  .SetUpdate(UpdateType.Late)
-                                  .SetRecyclable(true);
-        rollSequence.Append(transform.DORotate(spinTarget, rollTime * 0.78f, RotateMode.FastBeyond360)
-                                     .SetEase(Ease.OutQuart));
-        rollSequence.Append(transform.DORotate(Vector3.zero, rollTime * 0.22f)
-                                     .SetEase(Ease.OutCubic));
-        rollSequence.Join(transform.DOScale(baseScale * 1.07f, rollTime * 0.2f)
-                                   .SetLoops(3, LoopType.Yoyo)
-                                   .SetEase(Ease.InOutSine));
-        rollSequence.OnComplete(() =>
-        {
-            transform.rotation   = Quaternion.identity;
-            transform.localScale = baseScale;
-            SetDiceVale();
-        });
-        rollSequence.OnKill(() =>
-        {
-            transform.rotation   = Quaternion.identity;
-            transform.localScale = baseScale;
-        });
-        if (gameObject != null)
-            rollSequence.SetLink(gameObject, LinkBehaviour.KillOnDestroy);
-        _rollTween = rollSequence;
-
-        _previewTween = DOVirtual.Float(0f, rollTime, rollTime, t =>
-                                 {
-                                     if (t < nextPreviewAt) return;
-                                     nextPreviewAt = t + previewWindow * Mathf.Lerp(0.82f, 1.18f, Random.value);
-                                     value.text    = Random.Range(1, previewSides + 1).ToString();
-                                 })
-                                 .SetEase(Ease.Linear)
-                                 .SetUpdate(UpdateType.Late)
-                                 .SetRecyclable(true);
-        if (gameObject != null)
-            _previewTween.SetLink(gameObject, LinkBehaviour.KillOnDestroy);
+        var token = ++_rollAnimToken;
+        _rollCoroutine =
+            StartCoroutine(RollCustomRoutine(token, rollTime, previewSides, previewWindow, baseScale, spinTarget));
     }
 
     private IEnumerator RollCustomRoutine(int     token,     float   rollTime, int previewSides, float previewWindow,
@@ -179,9 +138,6 @@ public class DiceCell : OBJ, IPoolable
 
     private void SetDiceVale()
     {
-        _previewTween?.Kill();
-        _previewTween = null;
-
         DiceSkill skill = null;
         if (DiceAttribute != null)
         {
@@ -279,14 +235,6 @@ public class DiceCell : OBJ, IPoolable
             _settleFxCoroutine = null;
         }
 
-        _rollTween?.Kill();
-        _previewTween?.Kill();
-        _valuePunchTween?.Kill();
-        _valueColorTween?.Kill();
-        _rollTween           = null;
-        _previewTween        = null;
-        _valuePunchTween     = null;
-        _valueColorTween     = null;
         transform.rotation   = Quaternion.identity;
         transform.localScale = _restScale;
         if (value != null)
@@ -359,41 +307,15 @@ public class DiceCell : OBJ, IPoolable
         _settleFxBaseColor     = value.color;
         _settleFxColorCaptured = true;
 
-        if (useCustomRollAnimator && isActiveAndEnabled)
+        if (!isActiveAndEnabled)
         {
-            var token = _settleFxToken;
-            _settleFxCoroutine = StartCoroutine(SettleTextFxCustomRoutine(token));
+            value.color = _settleFxBaseColor;
+            _settleFxColorCaptured = false;
             return;
         }
 
-        var rect = value.rectTransform;
-        rect.DOKill();
-        _valuePunchTween?.Kill();
-        _valueColorTween?.Kill();
-
-        rect.localScale = Vector3.one;
-        _valuePunchTween = rect.DOPunchScale(new Vector3(settlePunch, settlePunch, 0f),
-                                             Mathf.Max(0.01f, settlePunchDuration), 1, 0.2f)
-                               .SetUpdate(UpdateType.Late)
-                               .SetRecyclable(true);
-
-        var baseColor = _settleFxBaseColor;
-        var duration  = Mathf.Max(0.01f, settleFlashDuration);
-        var seq = DOTween.Sequence()
-                         .SetUpdate(UpdateType.Late)
-                         .SetRecyclable(true);
-        seq.Append(value.DOColor(settleFlashColor, duration * 0.5f));
-        seq.Append(value.DOColor(baseColor,        duration * 0.5f));
-        seq.OnComplete(() => { _settleFxColorCaptured = false; });
-        seq.OnKill(() =>
-        {
-            if (value != null)
-                value.color = baseColor;
-            _settleFxColorCaptured = false;
-        });
-        if (gameObject != null)
-            seq.SetLink(gameObject, LinkBehaviour.KillOnDestroy);
-        _valueColorTween = seq;
+        var token = _settleFxToken;
+        _settleFxCoroutine = StartCoroutine(SettleTextFxCustomRoutine(token));
     }
 
     private IEnumerator SettleTextFxCustomRoutine(int token)

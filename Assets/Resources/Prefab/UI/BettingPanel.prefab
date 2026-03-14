@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!1 &736862575571840256
 GameObject:
@@ -137,6 +137,16 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 3342771846422930837}
   Text: {fileID: 3792267152917973397}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
 --- !u!1 &1866267404612249245
 GameObject:
   m_ObjectHideFlags: 0
@@ -408,6 +418,16 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 740903948452156518}
   Text: {fileID: 544307172376775956}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
 --- !u!1 &2125826066924755138
 GameObject:
   m_ObjectHideFlags: 0
@@ -545,6 +565,16 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 877770448480514726}
   Text: {fileID: 2522307602100512164}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
 --- !u!1 &2178924044822128242
 GameObject:
   m_ObjectHideFlags: 0
@@ -682,6 +712,16 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 8951920325777340534}
   Text: {fileID: 480005011727620092}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
 --- !u!1 &3237455294735624890
 GameObject:
   m_ObjectHideFlags: 0
@@ -1163,6 +1203,16 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 7965732138405287618}
   Text: {fileID: 1753690178884732324}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
 --- !u!1 &5757318314934787302
 GameObject:
   m_ObjectHideFlags: 0

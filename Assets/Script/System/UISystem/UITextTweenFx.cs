@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
 using TMPro;
 using UnityEngine;
 
@@ -21,12 +20,10 @@ public static class UITextTweenFx
         if (text == null) return;
         OBJAnimationUtil.StopTextScaleFade(text, true, false);
         Cancel(text);
-        text.DOKill();
 
         var rect = text.rectTransform;
         if (rect == null) return;
         Cancel(rect);
-        rect.DOKill();
         rect.localScale = Vector3.one;
     }
 
@@ -40,15 +37,16 @@ public static class UITextTweenFx
         var resolvedPunch    = Mathf.Max(0f,    punch);
 
         Stop(text);
-        if (s_UseCustomAnimator && TryRunCustom(PulseRoutine(rect, resolvedPunch, resolvedDuration, BeginToken(rect))))
+        if (!s_UseCustomAnimator)
+        {
+            rect.localScale = Vector3.one;
+            return;
+        }
+
+        if (TryRunCustom(PulseRoutine(rect, resolvedPunch, resolvedDuration, BeginToken(rect))))
             return;
 
         rect.localScale = Vector3.one;
-        var tween = rect.DOPunchScale(new Vector3(resolvedPunch, resolvedPunch, 0f), resolvedDuration, 1, 0.2f)
-                        .SetUpdate(UpdateType.Late)
-                        .SetRecyclable(true);
-        if (text.gameObject != null)
-            tween.SetLink(text.gameObject, LinkBehaviour.KillOnDestroy);
     }
 
     public static void Flash(TMP_Text text, Color flashColor, float duration = 0.18f)
@@ -58,19 +56,15 @@ public static class UITextTweenFx
         var baseColor        = text.color;
 
         Cancel(text);
-        text.DOKill();
-
-        if (s_UseCustomAnimator &&
-            TryRunCustom(FlashRoutine(text, baseColor, flashColor, resolvedDuration, BeginToken(text))))
+        if (!s_UseCustomAnimator)
+        {
+            text.color = baseColor;
             return;
+        }
 
-        var sequence = DOTween.Sequence()
-                              .SetUpdate(UpdateType.Late)
-                              .SetRecyclable(true);
-        sequence.Append(text.DOColor(flashColor, resolvedDuration * 0.5f));
-        sequence.Append(text.DOColor(baseColor,  resolvedDuration * 0.5f));
-        if (text.gameObject != null)
-            sequence.SetLink(text.gameObject, LinkBehaviour.KillOnDestroy);
+        if (TryRunCustom(FlashRoutine(text, baseColor, flashColor, resolvedDuration, BeginToken(text))))
+            return;
+        text.color = baseColor;
     }
 
     public static void ColorTo(TMP_Text text, Color targetColor, float duration = 0.12f)
@@ -80,18 +74,15 @@ public static class UITextTweenFx
         var startColor       = text.color;
 
         Cancel(text);
-        text.DOKill();
-
-        if (s_UseCustomAnimator &&
-            TryRunCustom(ColorToRoutine(text, startColor, targetColor, resolvedDuration, BeginToken(text))))
+        if (!s_UseCustomAnimator)
+        {
+            text.color = targetColor;
             return;
+        }
 
-        var tween = text.DOColor(targetColor, resolvedDuration)
-                        .SetEase(Ease.OutQuad)
-                        .SetUpdate(UpdateType.Late)
-                        .SetRecyclable(true);
-        if (text.gameObject != null)
-            tween.SetLink(text.gameObject, LinkBehaviour.KillOnDestroy);
+        if (TryRunCustom(ColorToRoutine(text, startColor, targetColor, resolvedDuration, BeginToken(text))))
+            return;
+        text.color = targetColor;
     }
 
     public static void ScaleFadeOut(TMP_Text text, float fromScale = 1.06f, float toScale = 0.92f,
@@ -118,7 +109,7 @@ public static class UITextTweenFx
             var damping = 1f - t     * 0.35f;
             var scale   = 1f + punch * Mathf.Max(0f, pulse) * damping;
             rect.localScale =  new Vector3(scale, scale, 1f);
-            elapsed         += Mathf.Max(0f, Time.deltaTime);
+            elapsed         += Mathf.Max(0f, Time.unscaledDeltaTime);
             yield return null;
         }
 
@@ -152,7 +143,7 @@ public static class UITextTweenFx
                 text.color = Color.LerpUnclamped(flashColor, baseColor, EaseInOutSine(t));
             }
 
-            elapsed += Mathf.Max(0f, Time.deltaTime);
+            elapsed += Mathf.Max(0f, Time.unscaledDeltaTime);
             yield return null;
         }
 
@@ -177,7 +168,7 @@ public static class UITextTweenFx
 
             var t = Mathf.Clamp01(elapsed / duration);
             text.color =  Color.LerpUnclamped(startColor, targetColor, EaseOutCubic(t));
-            elapsed    += Mathf.Max(0f, Time.deltaTime);
+            elapsed    += Mathf.Max(0f, Time.unscaledDeltaTime);
             yield return null;
         }
 

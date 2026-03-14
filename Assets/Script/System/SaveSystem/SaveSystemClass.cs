@@ -755,6 +755,9 @@ public class SaveSystemClass
         public int    TotalFateToObsessionSpent;
         public int    LastBattleFatePointGain;
         public string LastBattleFateSummary = string.Empty;
+        public int    ChallengeUnlockTickets;
+        public int    ChallengeUnlockTicketsSpent;
+        public string LastBattleChallengeSummary = string.Empty;
 
         // Hidden accumulator for converting long-term behavior metrics to Fate points.
         public float HiddenFateFormulaScore = -1f;
@@ -770,8 +773,10 @@ public class SaveSystemClass
         public void EnsureValid()
         {
             TutorialStage = Mathf.Max(0, TutorialStage);
+            if (TutorialStage >= TutorialGuideProfile.StageCompleted)
+                TutorialCompleted = true;
             if (TutorialCompleted)
-                TutorialStage = Mathf.Max(4, TutorialStage);
+                TutorialStage = Mathf.Max(TutorialGuideProfile.StageCompleted, TutorialStage);
             TotalUnlockCount             =   Mathf.Max(0, TotalUnlockCount);
             AutoUnlockCount              =   Mathf.Max(0, AutoUnlockCount);
             TotalTableSelected           =   Mathf.Max(0, TotalTableSelected);
@@ -798,9 +803,12 @@ public class SaveSystemClass
             FatePointLifetimeSpent       =   Mathf.Max(0, FatePointLifetimeSpent);
             TotalFateToObsessionSpent    =   Mathf.Max(0, TotalFateToObsessionSpent);
             LastBattleFatePointGain      =   Mathf.Max(0, LastBattleFatePointGain);
+            ChallengeUnlockTickets       =   Mathf.Max(0, ChallengeUnlockTickets);
+            ChallengeUnlockTicketsSpent  =   Mathf.Max(0, ChallengeUnlockTicketsSpent);
             LastBattleObsessionSummary   ??= string.Empty;
             LastBattleTrophySummary      ??= string.Empty;
             LastBattleFateSummary        ??= string.Empty;
+            LastBattleChallengeSummary   ??= string.Empty;
             if (float.IsNaN(HiddenFateFormulaScore) || float.IsInfinity(HiddenFateFormulaScore) ||
                 HiddenFateFormulaScore < -1f)
                 HiddenFateFormulaScore = -1f;

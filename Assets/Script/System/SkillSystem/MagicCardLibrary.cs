@@ -565,4 +565,360 @@ public partial class SkillLibrary
             Debug.Log($"镜像混乱：双方各重铸一张手牌 ({changedSelf}/{changedEnemy})");
         }
     }
+
+    public class AetherShield : BaseMagicCard // 以太护盾 增益类魔法卡	本轮坏事转好事，并强化下一次骰子
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "AetherShield")) return;
+
+            Owner.Attribute.ConvertBadToGood = true;
+            Owner.Attribute.LuckBonus += 1;
+
+            if (HasConsumedTag(LinkageTagType.Guard))
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Guard boost: +1 next dice.");
+            }
+
+            TryProduceTag(LinkageTagType.Guard);
+            Debug.Log($"{Owner.CharacterName} 使用以太护盾，坏事转好事并强化下次骰子");
+        }
+    }
+
+    public class OracleSeal : BaseMagicCard // OracleSeal Buff magic: stabilize and reveal tempo.
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "OracleSeal")) return;
+
+            var cleared = Owner.Attribute.ConsumeLoseVision();
+            Owner.Attribute.NextDiceBonus += 1;
+            if (cleared)
+            {
+                Owner.Attribute.LuckBonus += 1;
+                AppendLinkageNote("OracleSeal: cleared vision loss.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Insight))
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Insight boost: +1 next dice.");
+            }
+
+            TryProduceTag(LinkageTagType.Insight);
+            Debug.Log($"{Owner.CharacterName} 使用 OracleSeal，稳定视野并强化骰子");
+        }
+    }
+
+    public class MomentumSiphon : BaseMagicCard // 动量虹吸 变换类魔法卡	抽取对手动量并制造洞察
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "MomentumSiphon")) return;
+
+            var enemy = Owner.Enemy.Attribute;
+            var stolen = enemy.Momentum > 0 && enemy.TrySpendMomentum(1, "MomentumSiphon");
+            if (stolen)
+            {
+                if (TryGainMagicMomentum(1, "MomentumSiphon"))
+                    AppendLinkageNote("Siphon: +1 Momentum.");
+            }
+            else
+            {
+                AppendLinkageNote("Siphon: enemy has no momentum.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Insight))
+            {
+                enemy.ApplyLoseVision();
+                AppendLinkageNote("Insight boost: enemy loses vision.");
+            }
+
+            TryProduceTag(LinkageTagType.Insight);
+            Debug.Log($"{Owner.CharacterName} 使用动量虹吸，抽取对手动量");
+        }
+    }
+
+    public class FortuneVeil : BaseMagicCard // 命运帷幕 增益类魔法卡	根据局势提供护盾或好运
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "FortuneVeil")) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                if (TryGainMagicMomentum(1, "FortuneVeilBehind"))
+                    AppendLinkageNote("Behind: +1 Momentum.");
+                TryProduceTag(LinkageTagType.Guard);
+            }
+            else
+            {
+                Owner.Attribute.ConvertBadToGood = true;
+                Owner.Attribute.LuckBonus += 1;
+                TryProduceTag(LinkageTagType.Insight);
+            }
+
+            if (HasConsumedTag(LinkageTagType.Guard))
+            {
+                Owner.Attribute.LuckBonus += 1;
+                AppendLinkageNote("Guard boost: +1 Luck.");
+            }
+            else if (HasConsumedTag(LinkageTagType.Insight))
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Insight boost: +1 next dice.");
+            }
+
+            Debug.Log($"{Owner.CharacterName} 使用命运帷幕，调整节奏并强化骰子");
+        }
+    }
+
+    public class TemporalEdge : BaseMagicCard // 时隙刃 变换类魔法卡	回溯敌方部分下注并获得压力增益
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "TemporalEdge")) return;
+
+            var pot = DataStream.I?.CurGameSaveData?.MainPot ?? 0;
+            if (pot > 0 && Owner.Enemy.LastBetAmount > 0)
+            {
+                var rollbackTry = Mathf.Max(1, Owner.Enemy.LastBetAmount / 2);
+                var actualRollback = Mathf.Min(rollbackTry, pot);
+                if (actualRollback > 0)
+                {
+                    Owner.Enemy.Attribute.RollbackBet(actualRollback);
+                    DataStream.I.CurGameSaveData.RemoveFromPot(actualRollback);
+                }
+            }
+
+            if (HasConsumedTag(LinkageTagType.Pressure) && TryGainMagicMomentum(1, "TemporalEdgePressure"))
+                AppendLinkageNote("Pressure boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Pressure);
+            Debug.Log($"{Owner.CharacterName} 使用时隙刃，回溯敌方下注并制造压力");
+        }
+    }
+
+    public class FateTether : BaseMagicCard // 命运牵引 变换类魔法卡	落后时积势，领先时干扰对手
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "FateTether")) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                if (TryGainMagicMomentum(1, "FateTetherBehind"))
+                    AppendLinkageNote("Behind: +1 Momentum.");
+                TryProduceTag(LinkageTagType.Guard);
+            }
+            else
+            {
+                if (enemy != null) enemy.ApplyLoseVision();
+                TryProduceTag(LinkageTagType.Pressure);
+                if (HasConsumedTag(LinkageTagType.Pressure) && TryGainMagicMomentum(1, "FateTetherPressure"))
+                    AppendLinkageNote("Pressure boost: +1 Momentum.");
+            }
+
+            Debug.Log($"{Owner.CharacterName} 使用命运牵引，牵制对手并调整节奏");
+        }
+    }
+
+    public class ChaosLoop : BaseMagicCard // ChaosLoop Transform magic: reroll both hands for tempo swings.
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "ChaosLoop")) return;
+
+            var selfChanged  = ReplaceRandomHandCard(Owner);
+            var enemyChanged = ReplaceRandomHandCard(Owner.Enemy);
+
+            if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "ChaosLoopChaos"))
+                AppendLinkageNote("Chaos boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Chaos);
+            Debug.Log($"{Owner.CharacterName} 使用 ChaosLoop，重铸双方手牌 ({selfChanged}/{enemyChanged})");
+        }
+    }
+
+    public class InsightBargain : BaseMagicCard // InsightBargain 魔法卡：落后时聚势，领先时遮断对手视野
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "InsightBargain")) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                if (TryGainMagicMomentum(1, "InsightBargainBehind"))
+                    AppendLinkageNote("Behind: +1 Momentum.");
+                Owner.Attribute.NextDiceBonus += 1;
+            }
+            else if (enemy != null)
+            {
+                if (!enemy.IsImmuneToNegativeMagic)
+                {
+                    enemy.ApplyLoseVision();
+                    AppendLinkageNote("Ahead: enemy loses vision.");
+                }
+                else
+                {
+                    Owner.Attribute.LuckBonus += 1;
+                    AppendLinkageNote("Enemy immune: +1 Luck.");
+                }
+            }
+
+            TryProduceTag(LinkageTagType.Insight);
+            Debug.Log($"{Owner.CharacterName} 使用 InsightBargain，调整视野与节奏");
+        }
+    }
+
+    public class PressureExchange : BaseMagicCard // PressureExchange 魔法卡：交换压力节奏
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "PressureExchange")) return;
+
+            var enemy = Owner.Enemy?.Attribute;
+            if (enemy != null && enemy.HasLinkageTag(LinkageTagType.Pressure) &&
+                enemy.TryConsumeLinkageTag(LinkageTagType.Pressure))
+            {
+                if (TryGainMagicMomentum(1, "PressureExchangeDrain"))
+                    AppendLinkageNote("Drain: +1 Momentum.");
+            }
+            else if (enemy != null && !enemy.IsImmuneToNegativeMagic)
+            {
+                enemy.TryAddLinkageTag(LinkageTagType.Pressure);
+                AppendLinkageNote("Applied enemy pressure.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Guard))
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Guard boost: +1 next dice.");
+            }
+
+            TryProduceTag(LinkageTagType.Pressure);
+            Debug.Log($"{Owner.CharacterName} 使用 PressureExchange，交换压力节奏");
+        }
+    }
+
+    public class GuardedRefill : BaseMagicCard // GuardedRefill 魔法卡：重铸弱牌并强化防守
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "GuardedRefill")) return;
+
+            var changed = ReplaceWeakestHandCard(Owner);
+            if (changed && HasConsumedTag(LinkageTagType.Guard))
+            {
+                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(Owner));
+                AppendLinkageNote("Guard boost: extra draw.");
+            }
+
+            TryProduceTag(LinkageTagType.Guard);
+            Debug.Log($"{Owner.CharacterName} 使用 GuardedRefill，重铸弱牌并补强防守");
+        }
+    }
+
+    public class DominionShift : BaseMagicCard // DominionShift 魔法卡：锁定对手节奏
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "DominionShift")) return;
+
+            var enemy = Owner.Enemy?.Attribute;
+            if (enemy != null && !enemy.IsImmuneToNegativeMagic)
+            {
+                enemy.OnlyCall = true;
+                enemy.ApplyLoseVision();
+                AppendLinkageNote("Enemy locked to call.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Pressure) && TryGainMagicMomentum(1, "DominionShiftPressure"))
+                AppendLinkageNote("Pressure boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Pressure);
+            Debug.Log($"{Owner.CharacterName} 使用 DominionShift，压制对手决策");
+        }
+    }
+
+    public class DreadReprisal : BaseMagicCard // DreadReprisal 魔法卡：落后补偿/领先压迫
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "DreadReprisal")) return;
+
+            var enemy  = Owner.Enemy.Attribute;
+            var behind = Owner.Attribute.Chips < enemy.Chips;
+            var bigBlind = Mathf.Max(20, DataStream.I?.CurGameSaveData?.BigBlind ?? 20);
+            if (behind)
+            {
+                var gap   = Mathf.Max(0, enemy.Chips - Owner.Attribute.Chips);
+                var bonus = Mathf.Max(bigBlind, Mathf.RoundToInt(gap * 0.08f));
+                Owner.Attribute.Event.CharacterModifyChips.Invoke(bonus);
+                Owner.Attribute.NextDiceBonus += 1;
+                TryProduceTag(LinkageTagType.Guard);
+                AppendLinkageNote($"Behind: chip bonus {bonus}.");
+            }
+            else
+            {
+                var tax = Mathf.Max(bigBlind, Mathf.RoundToInt(enemy.Chips * 0.05f));
+                enemy.Event.CharacterModifyChips.Invoke(-tax);
+                TryProduceTag(LinkageTagType.Pressure);
+                AppendLinkageNote($"Ahead: enemy tax {tax}.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "DreadReprisalChaos"))
+                AppendLinkageNote("Chaos boost: +1 Momentum.");
+
+            Debug.Log($"{Owner.CharacterName} 使用 DreadReprisal，调整筹码压迫");
+        }
+    }
+
+    public class ChaosDividend : BaseMagicCard // ChaosDividend 魔法卡：混沌压制与回利
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "ChaosDividend")) return;
+
+            var enemy = Owner.Enemy.Attribute;
+            if (!enemy.IsImmuneToNegativeMagic)
+            {
+                enemy.AllDiceBadThisRound = true;
+                enemy.ApplyForceNextDiceBad();
+                AppendLinkageNote("Enemy dice turns bad.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Chaos))
+            {
+                if (TryGainMagicMomentum(1, "ChaosDividendChaos"))
+                    AppendLinkageNote("Chaos boost: +1 Momentum.");
+                Owner.Attribute.NextDiceBonus += 1;
+            }
+
+            TryProduceTag(LinkageTagType.Chaos);
+            Debug.Log($"{Owner.CharacterName} 使用 ChaosDividend，强化混沌节奏");
+        }
+    }
 }

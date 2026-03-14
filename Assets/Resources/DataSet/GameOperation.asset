@@ -47,21 +47,26 @@ MonoBehaviour:
   AutoContinueMaxRounds: 100
   AutoContinueDelay: 0
   BatchTimeScale: 8
+  EnableBatchMinAiLevel: 1
+  BatchMinAiLevel: 1
   EnableRoundMetricsLog: 1
   EnableMetricsCsvExport: 1
   MetricsCsvAppend: 1
   MetricsCsvDirectoryName: BattleMetrics
-  MetricsCsvFilePrefix: regression_100_20260304_125238
+  MetricsCsvFilePrefix: regression_100_20260313_150917
   EnableTurnTimeoutAutoAction: 1
   TurnTimeoutSeconds: 15
   PauseTurnTimeoutWhileSettingsOpen: 1
   TurnTimeoutControlPlayerByAI: 1
   EnableTutorialGuide: 1
-  TutorialHintIntroOnTurn: 'T1/3: Open Betting, then choose Check or Call.'
-  TutorialHintIntroWait: 'T1/3: Wait until betting turn comes to you.'
-  TutorialHintBettingDoneOnTurn: 'T2/3: Open Dice, pick one, then press Use or Cancel.'
-  TutorialHintBettingDoneWait: 'T2/3: Betting done. Wait for your dice phase.'
-  TutorialHintDiceDone: 'T3/3: Round ending soon. Press Continue after result.'
+  TutorialHintIntroOnTurn: 'T1/5: Open Betting, then choose Check or Call.'
+  TutorialHintIntroWait: 'T1/5: Wait until betting turn comes to you.'
+  TutorialHintBettingDoneOnTurn: 'T2/5: Open Dice, pick one, then press Use or Cancel.'
+  TutorialHintBettingDoneWait: 'T2/5: Betting done. Wait for your dice phase.'
+  TutorialHintDiceDone: 'T3/5: Try using a Magic or Joker card when available.'
+  TutorialHintMagicOrJoker: 'T4/5: Trigger a linkage combo by producing or consuming
+    a tag.'
+  TutorialHintLinkage: 'T5/5: Round ending soon. Press Continue after result.'
   EnableVfx: 1
   EnableTextFx: 1
   MaxChapterCount: 3
@@ -71,6 +76,17 @@ MonoBehaviour:
   RestrictDiceByUnlock: 1
   DefaultInitialMagicUnlockCount: 8
   EnableFatePointSystem: 1
+  EnableFateUnlockCost: 1
+  FateUnlockCharacterBaseCost: 1
+  FateUnlockMagicBaseCost: 1
+  FateUnlockDiceBaseCost: 2
+  FateUnlockStepCost: 1
+  FateUnlockCostCap: 8
+  FateUnlockBossMultiplier: 2
+  EnableFateTicketExchange: 1
+  FateTicketBaseCost: 3
+  FateTicketStepCost: 1
+  FateTicketCostCap: 10
   FatePointBasePerSettlement: 0
   FatePointWinBonus: 1
   FatePointDrawBonus: 0

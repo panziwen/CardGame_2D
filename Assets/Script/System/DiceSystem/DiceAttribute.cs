@@ -6,6 +6,24 @@ using Random = UnityEngine.Random;
 
 public class DiceAttribute : BaseSystem
 {
+    private const int   DestinyFaceBias            = 2;
+    private const float DestinyPreferredSkillChance = 0.65f;
+    private static readonly string[] DestinyMadDiceKeywords =
+    {
+        "Chaos", "Mad", "Rage", "Risk", "Wild", "疯", "狂", "乱", "赌", "险"
+    };
+    private static readonly string[] DestinyCheatDiceKeywords =
+    {
+        "Cheat", "Trick", "Rig", "Steal", "Lock", "诈", "骗", "偷", "锁"
+    };
+    private static readonly string[] DestinyDebtDiceKeywords =
+    {
+        "Debt", "Drain", "Tax", "Leech", "Borrow", "债", "借", "吸", "税", "负"
+    };
+    private static readonly string[] DestinyFateDiceKeywords =
+    {
+        "Fate", "Luck", "Fortune", "Bless", "Prophecy", "命", "运", "福", "预", "兆"
+    };
     private float          _luckyValue = 0.5f;
     private DiceCell       _parent;
     public  List<DiceFace> DiceFaces = new();
@@ -248,9 +266,22 @@ public class DiceAttribute : BaseSystem
         }
 
         var neutralFaceNum = faceCount - goodFaceNum - badFaceNum;
-        var g              = DBTool.GetRandomPositiveSkillData(goodFaceNum);
-        var b              = DBTool.GetRandomNegativeSkillData(badFaceNum);
-        var n              = DBTool.GetRandomNeutralSkillData(neutralFaceNum);
+        var worldProgress = DataStream.I?.WorldProgress;
+        var destinyKeywords = Array.Empty<string>();
+        if (worldProgress != null && worldProgress.CurrentIsDestiny &&
+            !string.IsNullOrWhiteSpace(worldProgress.CurrentDestinyTag))
+        {
+            destinyKeywords = ResolveDestinyDiceKeywords(worldProgress.CurrentDestinyTag);
+            ApplyDestinyDiceBias(worldProgress.CurrentDestinyTag, ref goodFaceNum, ref badFaceNum, ref neutralFaceNum);
+        }
+        var chapter = Mathf.Max(1, DataStream.I?.WorldProgress?.Chapter ?? 1);
+        var positivePool = SkillChapterGate.Filter(DBTool.AllPositiveSkillData, chapter);
+        var negativePool = SkillChapterGate.Filter(DBTool.AllNegativeSkillData, chapter);
+        var neutralPool  = SkillChapterGate.Filter(DBTool.AllNeutralSkillData,  chapter);
+
+        var g              = GetRandomSkillData(positivePool, goodFaceNum, destinyKeywords);
+        var b              = GetRandomSkillData(negativePool, badFaceNum, destinyKeywords);
+        var n              = GetRandomSkillData(neutralPool,  neutralFaceNum, destinyKeywords);
         var allSkills      = new List<SkillData>();
         allSkills.AddRange(g);
         allSkills.AddRange(b);
@@ -269,6 +300,111 @@ public class DiceAttribute : BaseSystem
             shuffledDiceFaces[i].InitData(allSkills[i], this);
         for (var i = assignCount; i < faceCount; i++)
             shuffledDiceFaces[i].InitData(null, this);
+    }
+
+    private static void ApplyDestinyDiceBias(string destinyTag, ref int goodFaceNum, ref int badFaceNum,
+                                             ref int neutralFaceNum)
+    {
+        if (string.IsNullOrWhiteSpace(destinyTag))
+            return;
+
+        if (ContainsAnyKeyword(destinyTag, DestinyMadDiceKeywords) ||
+            ContainsAnyKeyword(destinyTag, new[] { "疯子", "mad" }))
+        {
+            ShiftFaceCount(ref neutralFaceNum, ref badFaceNum, DestinyFaceBias);
+            ShiftFaceCount(ref neutralFaceNum, ref goodFaceNum, DestinyFaceBias);
+            return;
+        }
+
+        if (ContainsAnyKeyword(destinyTag, DestinyCheatDiceKeywords) ||
+            ContainsAnyKeyword(destinyTag, new[] { "老千", "cheat" }))
+        {
+            ShiftFaceCount(ref badFaceNum, ref neutralFaceNum, DestinyFaceBias);
+            ShiftFaceCount(ref neutralFaceNum, ref goodFaceNum, DestinyFaceBias);
+            return;
+        }
+
+        if (ContainsAnyKeyword(destinyTag, DestinyDebtDiceKeywords) ||
+            ContainsAnyKeyword(destinyTag, new[] { "借债", "debt" }))
+        {
+            ShiftFaceCount(ref goodFaceNum, ref badFaceNum, DestinyFaceBias);
+            return;
+        }
+
+        if (ContainsAnyKeyword(destinyTag, DestinyFateDiceKeywords) ||
+            ContainsAnyKeyword(destinyTag, new[] { "宿命", "fate" }))
+            ShiftFaceCount(ref neutralFaceNum, ref goodFaceNum, DestinyFaceBias);
+    }
+
+    private static void ShiftFaceCount(ref int from, ref int to, int amount)
+    {
+        if (amount <= 0 || from <= 0)
+            return;
+
+        var move = Math.Min(amount, from);
+        if (move <= 0)
+            return;
+
+        from -= move;
+        to += move;
+    }
+
+    private static string[] ResolveDestinyDiceKeywords(string destinyTag)
+    {
+        if (ContainsAnyKeyword(destinyTag, new[] { "疯子", "mad" }))
+            return DestinyMadDiceKeywords;
+        if (ContainsAnyKeyword(destinyTag, new[] { "老千", "cheat" }))
+            return DestinyCheatDiceKeywords;
+        if (ContainsAnyKeyword(destinyTag, new[] { "借债", "debt" }))
+            return DestinyDebtDiceKeywords;
+        if (ContainsAnyKeyword(destinyTag, new[] { "宿命", "fate" }))
+            return DestinyFateDiceKeywords;
+        return Array.Empty<string>();
+    }
+
+    private static bool ContainsAnyKeyword(string source, IReadOnlyList<string> keywords)
+    {
+        if (string.IsNullOrWhiteSpace(source) || keywords == null || keywords.Count == 0)
+            return false;
+
+        for (var i = 0; i < keywords.Count; i++)
+        {
+            var key = keywords[i];
+            if (string.IsNullOrWhiteSpace(key))
+                continue;
+            if (source.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static List<SkillData> GetRandomSkillData(List<SkillData> pool, int count, string[] preferredKeywords)
+    {
+        var result = new List<SkillData>();
+        if (pool == null || pool.Count == 0 || count <= 0) return result;
+        List<SkillData> preferred = null;
+        if (preferredKeywords != null && preferredKeywords.Length > 0)
+        {
+            preferred = new List<SkillData>();
+            for (var i = 0; i < pool.Count; i++)
+            {
+                var skill = pool[i];
+                if (skill == null || string.IsNullOrWhiteSpace(skill.f_SkillName))
+                    continue;
+                if (!ContainsAnyKeyword(skill.f_SkillName, preferredKeywords))
+                    continue;
+                preferred.Add(skill);
+            }
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            var usePreferred = preferred != null && preferred.Count > 0 && Random.value < DestinyPreferredSkillChance;
+            var pickPool     = usePreferred ? preferred : pool;
+            result.Add(pickPool.RandomList().FirstOrDefault());
+        }
+        return result;
     }
 
     protected override void EventListener()

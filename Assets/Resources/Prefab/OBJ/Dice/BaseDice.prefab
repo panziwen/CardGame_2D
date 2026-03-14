@@ -180,9 +180,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   spriteRenderer: {fileID: 0}
-  valueBg: {fileID: 0}
+  valueBg: {fileID: 2623166234749660197}
   value: {fileID: 1443710273915568452}
-  draggable2D: {fileID: 0}
+  draggable2D: {fileID: 2486788013227472596}
   owner: 0
 --- !u!1 &8074256295359544828
 GameObject:

@@ -409,4 +409,223 @@ public partial class SkillLibrary
             // 同 FriendshipBonus
         }
     }
+
+    public class MomentumBloom : BaseDiceSkill //Positive	获得动量并强化下一次骰子。
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+            var insight = TryConsumeTag(LinkageTagType.Insight);
+            var gain    = insight ? 2 : 1;
+            if (TryGainMomentum(gain, "MomentumBloom", true))
+                AppendLinkageNote($"MomentumBloom: +{gain} Momentum.");
+            if (insight)
+                Owner.Attribute.NextDiceBonus += 1;
+            TryProduceTag(LinkageTagType.Insight);
+        }
+    }
+
+    public class CripplingTax : BaseDiceSkill //Negative	失去筹码并触发下一次坏骰。
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+            var loss = Mathf.Max(1, Mathf.RoundToInt(Owner.Attribute.Chips * 0.12f));
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(-loss);
+            Owner.Attribute.ApplyForceNextDiceBad();
+            TryProduceTag(LinkageTagType.Chaos);
+        }
+    }
+
+    public class TacticalPause : BaseDiceSkill //Neutral	调整节奏并准备下一次行动。
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+            var behind = Owner.Enemy != null && Owner.Attribute.Chips < Owner.Enemy.Attribute.Chips;
+            if (behind)
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                TryProduceTag(LinkageTagType.Guard);
+            }
+            else
+            {
+                Owner.Attribute.LuckBonus += 1;
+                TryProduceTag(LinkageTagType.Insight);
+            }
+        }
+    }
+
+    public class FateWeave : BaseDiceSkill //Neutral	根据局势调整节奏，落后时稳住，领先时强化运气。
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                if (TryGainMomentum(1, "FateWeaveBehind", true))
+                    AppendLinkageNote("Behind: +1 Momentum.");
+                Owner.Attribute.NextDiceBonus += 1;
+                TryProduceTag(LinkageTagType.Guard);
+            }
+            else
+            {
+                Owner.Attribute.LuckBonus += 1;
+                TryProduceTag(LinkageTagType.Insight);
+            }
+        }
+    }
+
+    public class DebtSpiral : BaseDiceSkill //Negative	损失筹码并触发下一次坏骰。
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+
+            var loss = Mathf.Max(1, Mathf.RoundToInt(Owner.Attribute.Chips * 0.08f));
+            if (TryConsumeTag(LinkageTagType.Guard))
+            {
+                loss = Mathf.Max(1, Mathf.RoundToInt(loss * 0.5f));
+                AppendLinkageNote("Guard consumed: loss mitigated.");
+            }
+
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(-loss);
+            Owner.Attribute.ApplyForceNextDiceBad();
+            TryProduceTag(LinkageTagType.Chaos);
+        }
+    }
+
+    public class RiskPivot : BaseDiceSkill //Neutral	RiskPivot shifts tempo based on chip lead.
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                if (TryGainMomentum(1, "RiskPivotBehind", true))
+                    AppendLinkageNote("Behind: +1 Momentum.");
+                Owner.Attribute.NextDiceBonus += 1;
+                TryProduceTag(LinkageTagType.Guard);
+            }
+            else
+            {
+                Owner.Attribute.LuckBonus += 1;
+                if (TryConsumeTag(LinkageTagType.Insight))
+                {
+                    Owner.Attribute.NextDiceBonus += 1;
+                    AppendLinkageNote("Insight boost: +1 next dice.");
+                }
+                TryProduceTag(LinkageTagType.Insight);
+            }
+        }
+    }
+
+    public class PressurePulse : BaseDiceSkill //Positive	PressurePulse pushes momentum with pressure synergy.
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+
+            var consumed = TryConsumeTag(LinkageTagType.Pressure);
+            var gain     = consumed ? 2 : 1;
+            if (TryGainMomentum(gain, "PressurePulse", true))
+                AppendLinkageNote($"PressurePulse: +{gain} Momentum.");
+            Owner.Attribute.NextDiceBonus += 1;
+            TryProduceTag(LinkageTagType.Pressure);
+        }
+    }
+
+    public class LuckySurge : BaseDiceSkill //Positive	幸运突进，提升运气并强化下一次骰子
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+
+            var insight = TryConsumeTag(LinkageTagType.Insight);
+            Owner.Attribute.LuckBonus += insight ? 2 : 1;
+            if (insight)
+                Owner.Attribute.NextDiceBonus += 1;
+
+            if (insight && TryGainMomentum(1, "LuckySurgeInsight", true))
+                AppendLinkageNote("Insight boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Insight);
+        }
+    }
+
+    public class RiskFlicker : BaseDiceSkill //Negative	风险闪烁，触发坏骰并损失筹码
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+
+            if (TryConsumeTag(LinkageTagType.Guard))
+            {
+                TryProduceTag(LinkageTagType.Insight);
+                AppendLinkageNote("Guard consumed: risk softened.");
+                return;
+            }
+
+            var loss = Mathf.Max(1, Mathf.RoundToInt(Owner.Attribute.Chips * 0.06f));
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(-loss);
+            Owner.Attribute.ApplyForceNextDiceBad();
+            TryProduceTag(LinkageTagType.Chaos);
+        }
+    }
+
+    public class DebtDrain : BaseDiceSkill //Negative	债务抽取，限制行动并损失筹码
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+
+            var loss = Mathf.Max(1, Mathf.RoundToInt(Owner.Attribute.Chips * 0.1f));
+            if (TryConsumeTag(LinkageTagType.Guard))
+            {
+                loss = Mathf.Max(1, Mathf.RoundToInt(loss * 0.5f));
+                AppendLinkageNote("Guard consumed: loss mitigated.");
+            }
+
+            Owner.Attribute.Event.CharacterModifyChips.Invoke(-loss);
+            Owner.Attribute.OnlyCall = true;
+            TryProduceTag(LinkageTagType.Pressure);
+        }
+    }
+
+    public class TrickShift : BaseDiceSkill //Neutral	诡计切换，扰乱对手视野并回收节奏
+    {
+        protected override void DiceEffect()
+        {
+            base.DiceEffect();
+            if (Owner?.Attribute == null) return;
+
+            var enemy = Owner.Enemy?.Attribute;
+            if (enemy != null && !enemy.IsImmuneToNegativeMagic)
+            {
+                enemy.ApplyLoseVision();
+                AppendLinkageNote("Enemy loses vision.");
+            }
+
+            if (TryConsumeTag(LinkageTagType.Insight) && TryGainMomentum(1, "TrickShiftInsight", true))
+                AppendLinkageNote("Insight boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Insight);
+        }
+    }
 }

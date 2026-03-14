@@ -1074,4 +1074,318 @@ public partial class SkillLibrary
                 GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
+
+    public class BossMomentumOverclock : BaseCharacterSkill // Boss: 每回合开始获得动量并施加压力
+    {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.CharacterAfterNewTurnReset.AddListener(OnNewRound);
+        }
+
+        private void OnNewRound()
+        {
+            Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (DataStream.I?.WorldProgress != null && DataStream.I.WorldProgress.Chapter < 2) return;
+
+            Owner.Attribute.TryGainMomentum(1, "BossOverclock", true);
+            Owner.Attribute.TryAddLinkageTag(LinkageTagType.Pressure);
+            if (Owner.Enemy != null && Owner.Attribute.Chips < Owner.Enemy.Attribute.Chips)
+                Owner.Attribute.TryAddLinkageTag(LinkageTagType.Guard);
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.CharacterAfterNewTurnReset.RemoveListener(OnNewRound);
+        }
+    }
+
+    public class BossRelentlessRhythm : BaseCharacterSkill // Boss: 自己回合获得骰子节奏优势
+    {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.TurnStart.AddListener(OnTurnStart);
+        }
+
+        private void OnTurnStart(TurnPhaseExternal _)
+        {
+            Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (DataStream.I?.WorldProgress != null && DataStream.I.WorldProgress.Chapter < 3) return;
+            if (DataStream.I == null || !DataStream.I.IsCurrentTurnActor(Owner.Attribute)) return;
+
+            Owner.Attribute.NextDiceBonus = Mathf.Max(Owner.Attribute.NextDiceBonus, 1);
+            Owner.Attribute.LuckBonus     += 1;
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.TurnStart.RemoveListener(OnTurnStart);
+        }
+    }
+
+    public class BossPredatoryRaise : BaseCharacterSkill // Boss: 加注/全下时获得压制动量
+    {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.PlaceBet.AddListener(OnPlaceBet);
+        }
+
+        private void OnPlaceBet(CharacterAttribute attr)
+        {
+            if (attr == Owner?.Attribute) Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (DataStream.I?.WorldProgress != null && DataStream.I.WorldProgress.Chapter < 2) return;
+
+            if (Owner.Attribute.ActionType is ActionType.Raise or ActionType.AllIn)
+            {
+                Owner.Attribute.TryGainMomentum(1, "BossPredatoryRaise", true);
+                Owner.Attribute.TryAddLinkageTag(LinkageTagType.Pressure);
+            }
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.PlaceBet.RemoveListener(OnPlaceBet);
+        }
+    }
+
+    public class BossFinaleBlitz : BaseCharacterSkill // Boss: 终盘强化节奏与混沌压力
+    {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.CharacterAfterNewTurnReset.AddListener(OnNewRound);
+        }
+
+        private void OnNewRound()
+        {
+            Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (DataStream.I?.WorldProgress != null && DataStream.I.WorldProgress.Chapter < 3) return;
+            if (!IsFinisherWindow()) return;
+
+            Owner.Attribute.TryGainMomentum(1, "BossFinaleBlitz", true);
+            Owner.Attribute.TryAddLinkageTag(LinkageTagType.Chaos);
+            Owner.Attribute.NextDiceBonus = Mathf.Max(Owner.Attribute.NextDiceBonus, 1);
+        }
+
+        private bool IsFinisherWindow()
+        {
+            var wp = DataStream.I?.WorldProgress;
+            if (wp == null || !wp.CurrentIsBoss) return false;
+
+            var enemy = Owner?.Enemy?.Attribute;
+            if (enemy == null) return false;
+
+            var roundIndex = Mathf.Max(1, wp.LastRoundIndex + 1);
+            var selfChips  = Mathf.Max(0, Owner.Attribute.Chips);
+            var enemyChips = Mathf.Max(0, enemy.Chips);
+            var total      = Mathf.Max(1, selfChips + enemyChips);
+            var selfShare  = selfChips / (float)total;
+
+            return roundIndex >= 5 || selfShare < 0.42f;
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.CharacterAfterNewTurnReset.RemoveListener(OnNewRound);
+        }
+    }
+
+    public class BossOpeningProbe : BaseCharacterSkill // Boss: 开局试探节奏，强化洞察与骰面
+    {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.CharacterAfterNewTurnReset.AddListener(OnNewRound);
+        }
+
+        private void OnNewRound()
+        {
+            Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || !Owner.IsBoss) return;
+            if (DataStream.I?.WorldProgress != null && DataStream.I.WorldProgress.Chapter < 2) return;
+            if (!IsOpeningWindow()) return;
+
+            Owner.Attribute.TryAddLinkageTag(LinkageTagType.Insight);
+            Owner.Attribute.NextDiceBonus = Mathf.Max(Owner.Attribute.NextDiceBonus, 1);
+            Owner.Attribute.LuckBonus     += 1;
+        }
+
+        private bool IsOpeningWindow()
+        {
+            var wp = DataStream.I?.WorldProgress;
+            if (wp == null || !wp.CurrentIsBoss) return false;
+
+            var enemy = Owner?.Enemy?.Attribute;
+            if (enemy == null) return false;
+
+            var roundIndex = Mathf.Max(1, wp.LastRoundIndex + 1);
+            var selfChips  = Mathf.Max(0, Owner.Attribute.Chips);
+            var enemyChips = Mathf.Max(0, enemy.Chips);
+            var total      = Mathf.Max(1, selfChips + enemyChips);
+            var selfShare  = selfChips / (float)total;
+
+            return roundIndex <= 2 && selfShare >= 0.48f;
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.CharacterAfterNewTurnReset.RemoveListener(OnNewRound);
+        }
+    }
+
+    public class BossMidfightClamp : BaseCharacterSkill // Boss: 中盘压迫节奏
+    {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.CharacterAfterNewTurnReset.AddListener(OnNewRound);
+        }
+
+        private void OnNewRound()
+        {
+            Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || !Owner.IsBoss) return;
+            if (DataStream.I?.WorldProgress != null && DataStream.I.WorldProgress.Chapter < 3) return;
+            if (!IsMidfightWindow()) return;
+
+            Owner.Attribute.TryGainMomentum(1, "BossMidfightClamp", true);
+            Owner.Attribute.TryAddLinkageTag(LinkageTagType.Pressure);
+            if (Owner.Enemy != null && Owner.Attribute.Chips < Owner.Enemy.Attribute.Chips)
+                Owner.Attribute.TryAddLinkageTag(LinkageTagType.Guard);
+        }
+
+        private bool IsMidfightWindow()
+        {
+            var wp = DataStream.I?.WorldProgress;
+            if (wp == null || !wp.CurrentIsBoss) return false;
+
+            var enemy = Owner?.Enemy?.Attribute;
+            if (enemy == null) return false;
+
+            var roundIndex = Mathf.Max(1, wp.LastRoundIndex + 1);
+            var selfChips  = Mathf.Max(0, Owner.Attribute.Chips);
+            var enemyChips = Mathf.Max(0, enemy.Chips);
+            var total      = Mathf.Max(1, selfChips + enemyChips);
+            var selfShare  = selfChips / (float)total;
+
+            var opening  = roundIndex <= 2 && selfShare >= 0.48f;
+            var finisher = roundIndex >= 5 || selfShare < 0.42f;
+            return !opening && !finisher;
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.CharacterAfterNewTurnReset.RemoveListener(OnNewRound);
+        }
+    }
+
+    public class RhythmGuard : BaseCharacterSkill // Passive: gain guard tempo when behind.
+    {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        }
+
+        private void OnSkillTrigger(SkillTriggerContext context)
+        {
+            if (!IsOwnerContext(context, TriggerTiming.OnRoundStart)) return;
+            Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (DataStream.I?.WorldProgress != null && DataStream.I.WorldProgress.Chapter < 2) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                Owner.Attribute.TryGainMomentum(1, "RhythmGuard", true);
+                Owner.Attribute.TryAddLinkageTag(LinkageTagType.Guard);
+            }
+            else
+            {
+                Owner.Attribute.TryAddLinkageTag(LinkageTagType.Insight);
+            }
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+        }
+    }
+
+    public class FinalStand : BaseCharacterSkill // Passive: extra tempo when low on chips.
+    {
+        protected override void OnInit()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.TurnStart.AddListener(OnTurnStart);
+        }
+
+        private void OnTurnStart(TurnPhaseExternal _)
+        {
+            Execute();
+        }
+
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (DataStream.I?.WorldProgress != null && DataStream.I.WorldProgress.Chapter < 3) return;
+            if (DataStream.I == null || !DataStream.I.IsCurrentTurnActor(Owner.Attribute)) return;
+
+            var baseChips = Mathf.Max(1, Owner.Attribute.Data.f_Chips);
+            if (Owner.Attribute.Chips > Mathf.RoundToInt(baseChips * 0.35f))
+                return;
+
+            Owner.Attribute.TryGainMomentum(1, "FinalStand", true);
+            Owner.Attribute.NextDiceBonus = Mathf.Max(Owner.Attribute.NextDiceBonus, 1);
+            Owner.Attribute.TryAddLinkageTag(LinkageTagType.Guard);
+        }
+
+        protected override void OnUnload()
+        {
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.TurnStart.RemoveListener(OnTurnStart);
+        }
+    }
 }

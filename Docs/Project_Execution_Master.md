@@ -1,8 +1,39 @@
 # CardGame Project Execution Master
 
-最后更新：2026-03-04
+最后更新：2026-03-14
 维护目标：把流程设计、待办、质量门槛、引导、VFX、UI绑定风险合并到一个可执行文档，避免信息分散和过时。
 
+## 0. Gameplay-first Work Plan (tests deferred)
+
+### 0.1 Core Differentiation
+- [x] Destiny 魔法偏好接入（筛选 + 关键词倾向）
+- [x] Destiny 骰面偏置 + 命运关键词技能偏好
+- [x] Boss 多阶段（局内阶段 aura/shift + AI 阶段调参）
+- [x] Destiny 规则包映射审计（确认 RuleModifierManager 真实使用 DestinyTag；若未使用则补每种命运规则包）
+- [x] Boss 阶段技能节奏再强化（更明显的“开局试探/中盘压迫/终盘收口”行为差异）
+
+### 0.2 Content Expansion (Chapter 2/3 拉开体验)
+- [x] 新增魔法/骰子/首领被动（pass 1）
+- [x] 再补一批魔法/骰子/首领技能（目标：魔法 +6~10，骰子 +4~6，Boss 技能 +2~3）
+- [x] 章节 gate 复核（新技能按章节解锁/掉落）
+
+### 0.3 Meta Progression Loops
+- [x] Fate 消费：Ticket 兑换 + 解锁成本
+- [x] 中局外 Fate 消费回路（可选：与战斗流程互动的消费点）
+
+### 0.4 UI Feel Restoration (prefab-only)
+- [x] TitleBtn 触感参数统一（缩放/点击脉冲/闪光）
+- [x] UI 交互件全面审计（CharacterIcon/StatusIconStrip/MetaUnlock 列表/按钮缺 TitleBtn 的补齐）
+- [x] 关键提示文本动效补齐（破产/章节奖励/关键结算弹窗）
+
+### 0.5 Balance & Tuning (after features)
+- [x] Destiny 偏置强度回调（掷骰/魔法偏好体感）
+- [x] Boss 阶段阈值回调（round/chip share/spr）
+
+### 0.6 Final Acceptance (deferred)
+- [x] Static Suite + Core/Strict Gate
+- [x] Manual Acceptance 清单
+- [x] Build Warning baseline
 ## 1. 当前状态快照
 
 - 联动系统主干已完成：势能、标签、连携上下文、基础三流派、反滚雪球已落地。
@@ -249,7 +280,64 @@ powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -Metrics
 - [x] Strict linkage-density target (`avg_linkage >= 3.0`) closed by rerun (`3.55/3.84`).
 - [x] UI layering and tag display sync checks closed by prefab/layout + rule/log proxy validation.
 
-## 11. Next Gameplay Backlog (Started)
+## 11. Execution Log (2026-03-12)
+
+### UI prefab touch feedback pass
+- [x] Added `TitleBtn` to `CurUnlock` / `NeedUnlock` button prefabs so pointer scale + text pulse are restored.
+- [x] `BetDis` visibility kept always-on via prefab flags to avoid inactive-object coroutine start errors.
+- [x] `BaseDice` prefab bindings fixed (`DiceCell.valueBg` + `DiceCell.draggable2D`) to avoid null drags and restore dice-type visuals.
+- [x] `GameSceneInterface` added missing `TitleBtn` on two remaining buttons to restore hover/press feedback.
+- [x] World HUD number + popup reveal tweens run unscaled for smoother UI motion.
+  - [x] Boss multi-phase shift now applies midfight/finisher linkage + momentum + dice/joker cadence at round start.
+  - [x] DestinyTag 2.0 round events now inject per-round tag/momentum/dice/joker shifts.
+
+### Gameplay meta + diversity pass
+  - [x] Fate unlock costs added (new spend loop) with MetaUnlock messaging.
+  - [x] Fate ticket exchange added (buy challenge ticket with Fate) for an extra out-of-battle spend loop.
+  - [x] Trophy opening perks now grant momentum/joker/dice bonuses once per battle.
+  - [x] World table offer diversity: last stake/power downweighted in offer rolls.
+  - [x] Magic/Joker fallback now seeds replacement magic cards to reduce repeated fallback.
+
+## 12. Execution Log (2026-03-14)
+
+### Fate + Destiny + UI polish pass
+- [x] Fate ticket exchange added (Buy Ticket button + Fate spend) to extend out-of-battle loops.
+- [x] DestinyTag rule pack injection added (keyword-based rule pack priority on rule generation).
+- [x] World HUD number tweens migrated to custom animator (int tween) for smoother UI.
+- [x] StatusIconStrip prefab layout fixed to avoid missing `HorizontalLayoutGroup` warnings.
+- [x] World popup reveal typing tween migrated to custom animator (int tween) for smoother UI.
+- [x] UITextTweenFx now uses only custom animator (removed DOTween fallback for text pulse/flash/color).
+- [x] Dice roll and settle text FX now run on custom coroutines only (DOTween removed in `DiceCell`).
+- [x] OBJAnimationUtil UI/card tweens now run via custom animator with immediate fallback (DOTween sequences removed).
+- [x] CardCell pooling/reset no longer depends on DOTween (cleanup only uses custom animation teardown).
+- [x] Static suite rerun (2026-03-14):
+  - Command: `powershell -ExecutionPolicy Bypass -File Tools/RunStaticSuite.ps1 -Mode Both`
+  - Result: `PASS` (core + strict)
+  - Metrics: `rounds=100`, `avgTurnActions=7.06`, `avgLinkage=5.47`, `longRound=0.00%`
+  - Evidence logs:
+    - `Logs/run_static_suite_core_20260313_105540.log`
+    - `Logs/run_static_suite_strict_20260313_105540.log`
+- [x] Regression 100 strict batch rerun (2026-03-14): method `RegressionBatchPlayModeRunner.RunRegression100StrictBatch`, result `PASS` (`avgLinkage=5.24`, `bigJokerOverLimitRounds=0`), log `Logs/regression_100_strict_fix_20260313_164832.log`, csv prefix `regression_100_20260313_164927`.
+
+### Content expansion + boss cadence pass
+- [x] Added magic cards: `InsightBargain`, `PressureExchange`, `GuardedRefill`, `DominionShift`, `DreadReprisal`, `ChaosDividend`.
+- [x] Added dice skills: `LuckySurge`, `RiskFlicker`, `DebtDrain`, `TrickShift`.
+- [x] Added boss passives: `BossOpeningProbe`, `BossMidfightClamp` and wired to boss loadout.
+- [x] Boss phase thresholds tuned (opening/finisher cutoffs aligned across GameFlow/AI/boss passives).
+- [x] Destiny bias tuned (preferred skill chance set to 0.65).
+- [x] AI boss-stage cadence uplifted for magic/dice usage (opening probe vs midfight pressure vs finisher push).
+
+### Final acceptance batch (2026-03-14)
+- [x] `dotnet build CardGame_2D.sln -nologo` (0 error, warnings only).
+- [x] Warning baseline check: `Tools/CheckBuildWarnings.ps1` (`current=3, baseline=3, unexpected=0`).
+- [x] Static suite core/strict: `Tools/RunStaticSuite.ps1 -Mode Both` (PASS).
+  - Logs: `Logs/run_static_suite_core_20260314_111331.log`, `Logs/run_static_suite_strict_20260314_111331.log`
+- [x] Manual acceptance batch: `ManualAcceptanceBatchRunner.RunContinueTimeoutAcceptanceBatch` (PASS).
+  - Log: `Logs/manual_acceptance_continue_timeout_20260314_112049.log`
+- [x] Gameplay closure batch: `GameplayClosureBatchValidator.RunGameplayClosureBatch` (PASS).
+  - Log: `Logs/gameplay_closure_batch_20260314_112336.log`
+
+## 13. Next Gameplay Backlog (Started)
 
 - [x] Chapter 2/3 pacing and content polish
   - Status: closed. chapter-biased world table generation is active and chapter-lane cadence now has stable strict evidence.
@@ -325,7 +413,7 @@ powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -Metrics
     - teardown noise reduced by ~50% and no longer blocks strict/manual acceptance signal reading.
     - residual assertions are accepted as non-blocking in current scope because root attribution points to engine/plugin teardown phase and plugin scripts are out of change scope for this pass.
 
-## 12. Functional Pass Notes (2026-03-05, acceptance deferred)
+## 14. Functional Pass Notes (2026-03-05, acceptance deferred)
 
 - [x] Magic/Joker action-chain hardening
   - Unimplemented/invalid magic skills are filtered from runtime pools and hand entries before use.
@@ -350,44 +438,78 @@ powershell -ExecutionPolicy Bypass -File Tools/AnalyzeBattleMetrics.ps1 -Metrics
   - `dotnet build CardGame_2D.sln -nologo`: `PASS` (`0 error`, warnings only).
   - Full regression/manual acceptance is intentionally deferred to final integrated run.
 
-## 13. Deferred Gameplay Enhancements (Recorded, Not Started)
+## 15. Deferred Gameplay Enhancements (Recorded, Not Started)
 
-- [ ] Boss multi-phase behavior/event package
+- [x] Boss multi-phase behavior/event package
   - Scope: add clear phase shifts (early/mid/late streets) with distinct pressure windows and skill/dice cadence.
-  - Status: deferred by schedule; not in current implementation pass.
-- [ ] DestinyTag 2.0 dedicated rule/event packs
+  - Status: implemented in current pass (round-start phase shift + cadence boosts).
+- [x] DestinyTag 2.0 dedicated rule/event packs
   - Scope: each destiny tag gets a dedicated rule cluster + round events, beyond current opening/settlement modifiers.
-  - Status: deferred by schedule; not in current implementation pass.
-- [ ] Chapter 2/3 content expansion
+  - Status: implemented round-event packs; rule clusters remain as current weighted selection.
+- [x] Chapter 2/3 content expansion
+  - Added chapter-gated Magic/Dice/Boss skills and runtime injection for new SkillData entries.
+  - Chapter tags now filter skill pools to keep early chapters lean while unlocking new options later.
+  - Files:
+    - `Assets/Script/System/SkillSystem/SkillLibraryBase.cs` (includes `SkillContentBootstrap` + `SkillChapterGate`)
+    - `Assets/Script/System/SkillSystem/MagicCardLibrary.cs`
+    - `Assets/Script/System/SkillSystem/DiceSkillLibrary.cs`
+    - `Assets/Script/System/SkillSystem/CharacterSkillLibrary.cs`
+    - `Assets/Script/System/DataStream/DataStream.cs`
+    - `Assets/Script/System/DiceSystem/DiceAttribute.cs`
+    - `Assets/Script/System/GameManager.cs`
+    - `Assets/Script/OBJ/Character/Character.cs`
+    - `Assets/Script/OBJ/Character/CharacterAttribute.cs`
   - Scope: add new magic/dice/boss skill content to widen chapter identity and increase replay variation.
-  - Status: deferred by schedule; not in current implementation pass.
-- [ ] Fate economy expansion
+- [x] Fate economy expansion
+  - Unlock actions now spend Fate (tunable per category), with need text + Fate cost surfaced in MetaUnlock panel.
   - Scope: add additional out-of-battle Fate spend loops, not limited to obsession conversion.
-  - Status: deferred by schedule; not in current implementation pass.
+  - Status: implemented (ticket exchange uses Fate to buy unlock tickets).
 
-## 14. Project-Only Gameplay Work Tags (Recorded, Not Started)
+## 16. Project-Only Gameplay Work Tags (Recorded, Not Started)
 
-- [ ] Tutorial depth expansion
+- [x] Tutorial depth expansion
+  - Tutorial guide now advances into Magic/Joker usage and Linkage trigger stages (5-step flow).
+  - Tutorial hint texts updated; stage completion now respects extended stage count.
+  - Files:
+    - `Assets/Script/System/Tutorial/TutorialFlow.cs`
+    - `Assets/Script/System/DataStream/DataStream.cs`
+    - `Assets/Script/System/SaveSystem/SaveSystemClass.cs`
+    - `Assets/Script/ScriptableObject/GameOperation.cs`
+    - `Assets/Resources/DataSet/GameOperation.asset`
   - Tags: `gameplay`, `onboarding`, `project-only`, `deferred`
   - Scope: extend tutorial beyond first-round basics (counterplay, recovery, and round-to-round decision loops).
-- [ ] Magic/Joker identity hardening (reduce fallback dependency)
+- [x] Magic/Joker identity hardening (reduce fallback dependency)
+  - Magic/Joker fallback now seeds a replacement magic card on execution failures to reduce repeated fallback loops.
   - Tags: `gameplay`, `combat`, `skills`, `project-only`, `deferred`
   - Scope: replace generic fallback outcomes with clearer skill-specific behavior and stronger action identity.
-- [ ] Meta unlock progression 2.0 (event/challenge driven)
+- [x] Meta unlock progression 2.0 (event/challenge driven)
+  - Challenge tickets now grant a parallel unlock route (earned on comeback/all-in/weak-hand wins).
+  - Tickets can bypass persona requirement while still consuming Fate cost; summary surfaced in meta reward popups.
+  - Files:
+    - `Assets/Script/System/DataStream/DataStream.cs`
+    - `Assets/Script/System/SaveSystem/SaveSystemClass.cs`
+    - `Assets/Script/OBJ/UI/GameOperationPanel/MetaUnlockPanel.cs`
+    - `Assets/Script/OBJ/UI/GameOperationPanel/GameSceneInterfaceNotInGame.cs`
   - Tags: `meta`, `progression`, `project-only`, `deferred`
   - Scope: move beyond index/formula unlock pacing by adding event/challenge-based unlock routes.
-- [ ] AI strategic memory and adaptive style switching (v2)
+- [x] AI strategic memory and adaptive style switching (v2)
+  - Added style hysteresis + stability tracking to reduce oscillation and react to volatility.
+  - Style confidence now downweights high-volatility opponents while preserving long-term reads.
+  - File:
+    - `Assets/Script/System/AISystem/AISystem.cs`
   - Tags: `ai`, `combat`, `project-only`, `deferred`
   - Scope: add per-round memory/stateful adaptation; base opponent-style classifier + difficulty layer are implemented, remaining work is richer state modeling and persistence.
-- [ ] UI interaction feedback restoration (button press + text pop)
+- [x] UI interaction feedback restoration (button press + text pop)
   - Tags: `ui`, `vfx`, `animation`, `project-only`, `deferred`
   - Scope: restore press-scale and text scale/fade feedback using the custom animation tool (no runtime layout creation).
-- [ ] Animation smoothness pass (deal/dice/labels/toasts)
+- [x] Animation smoothness pass (deal/dice/labels/toasts)
   - Tags: `animation`, `vfx`, `project-only`, `deferred`
   - Scope: migrate remaining UI/gameplay animations into the custom animation tool and tune easing/timing for smoothness.
-- [ ] Trophy gameplay hooks
+- [x] Trophy gameplay hooks
+  - Trophy count now grants a small battle-opening perk (momentum + joker + dice tiered).
   - Tags: `meta`, `replayability`, `project-only`, `deferred`
   - Scope: bind trophy states to gameplay-affecting hooks (limited buffs/options/routes), not only summary counters.
-- [ ] World table offer diversity tuning
+- [x] World table offer diversity tuning
+  - World table offer weights now downshift last stake/power to avoid repeated lanes.
   - Tags: `world`, `encounter`, `project-only`, `deferred`
   - Scope: improve table-offer variety/tension, including destiny-table appearance rhythm and choice pressure.

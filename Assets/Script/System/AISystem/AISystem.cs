@@ -78,6 +78,9 @@ public class AISystem : BaseSystem
         public ActionType LastObservedAction;
         public int        LastObservedRoundContribution;
         public int        LastObservedPot;
+        public OpponentStyle LastStyle;
+        public float      LastStyleConfidence;
+        public float      StyleStability;
     }
 
     private struct OpponentLongTermMemory
@@ -661,13 +664,45 @@ public class AISystem : BaseSystem
         if (ordered.Count == 0)
             return;
 
-        var best = Mathf.Clamp01(ordered[0].Value);
-        var second = ordered.Count > 1 ? Mathf.Clamp01(ordered[1].Value) : 0f;
-        var margin = Mathf.Clamp01(best - second);
-        context.EnemyStyle = ordered[0].Key;
-        context.EnemyStyleConfidence = Mathf.Clamp01(read * 0.62f + margin * 0.38f);
+        var bestScore = Mathf.Clamp01(ordered[0].Value);
+        var secondScore = ordered.Count > 1 ? Mathf.Clamp01(ordered[1].Value) : 0f;
+        var margin = Mathf.Clamp01(bestScore - secondScore);
+        var chosenStyle = ordered[0].Key;
+        var styleConfidence = Mathf.Clamp01(read * 0.62f + margin * 0.38f);
+
+        var enemy = context.Enemy;
+        if (enemy != null && _opponentReads.TryGetValue(enemy.GetInstanceID(), out var state))
+        {
+            if (state.LastStyle != OpponentStyle.Unknown &&
+                styleScores.TryGetValue(state.LastStyle, out var lastScore))
+            {
+                var switchBuffer = 0.08f + (1f - read) * 0.12f + state.StyleStability * 0.12f;
+                if (lastScore + switchBuffer >= bestScore && margin < 0.28f)
+                {
+                    chosenStyle = state.LastStyle;
+                    styleConfidence = Mathf.Max(styleConfidence * 0.85f, state.LastStyleConfidence * 0.72f);
+                }
+            }
+
+            var stabilityTarget = Mathf.Clamp01(margin * 1.15f);
+            var stabilityLerp = state.Samples <= 8 ? 0.6f : 0.25f;
+            state.StyleStability = Mathf.Lerp(state.StyleStability, stabilityTarget, stabilityLerp);
+            if (state.LastStyle != OpponentStyle.Unknown && chosenStyle != state.LastStyle)
+                state.StyleStability = Mathf.Max(0f, state.StyleStability - 0.18f);
+
+            state.LastStyle = chosenStyle;
+            state.LastStyleConfidence = styleConfidence;
+            _opponentReads[enemy.GetInstanceID()] = state;
+        }
+
+        styleConfidence *= 1f - context.EnemyVolatility * 0.22f;
+        context.EnemyStyle = chosenStyle;
+        context.EnemyStyleConfidence = Mathf.Clamp01(styleConfidence);
         if (context.EnemyStyle == OpponentStyle.Balanced && context.EnemyStyleConfidence < 0.4f)
+        {
             context.EnemyStyle = OpponentStyle.Unknown;
+            context.EnemyStyleConfidence = 0f;
+        }
     }
 
     private void ApplyLongTermOpponentMemory(ref BettingDecisionContext context)
@@ -909,14 +944,42 @@ public class AISystem : BaseSystem
         var totalChips = Mathf.Max(1, selfChips + enemyChips);
         var selfShare  = selfChips / (float)totalChips;
 
-        if (roundIndex <= 2 && context.Street <= StreetPhase.Flop && selfShare >= 0.45f)
+        if (roundIndex <= 2 && context.Street <= StreetPhase.Flop && selfShare >= 0.48f)
             return BossStage.Opening;
 
-        var finisherWindow = roundIndex >= 6 ||
+        var finisherWindow = roundIndex >= 5 ||
                              context.Spr < 1.1f ||
-                             selfShare < 0.4f ||
+                             selfShare < 0.42f ||
                              context.ChipPressure > 0.34f;
         if (finisherWindow)
+            return BossStage.Finisher;
+
+        return BossStage.Midfight;
+    }
+
+    private static BossStage ResolveBossStageForDice(Character self)
+    {
+        var world = DataStream.I?.WorldProgress;
+        if (self == null || self.Attribute == null || world == null)
+            return BossStage.None;
+
+        if (!world.CurrentIsBoss && self.AILevel != AILevel.Boss)
+            return BossStage.None;
+
+        var enemy = self.Enemy?.Attribute;
+        if (enemy == null)
+            return BossStage.None;
+
+        var roundIndex = Mathf.Max(1, world.LastRoundIndex + 1);
+        var selfChips  = Mathf.Max(0, self.Attribute.Chips);
+        var enemyChips = Mathf.Max(0, enemy.Chips);
+        var total      = Mathf.Max(1, selfChips + enemyChips);
+        var selfShare  = selfChips / (float)total;
+
+        if (roundIndex <= 2 && selfShare >= 0.48f)
+            return BossStage.Opening;
+
+        if (roundIndex >= 5 || selfShare < 0.42f)
             return BossStage.Finisher;
 
         return BossStage.Midfight;
@@ -1088,6 +1151,15 @@ public class AISystem : BaseSystem
 
         if (chosen == ActionType.AllIn && context.OnlyCall && context.Self.Chips > context.ToCall)
             chosen = context.ToCall > 0 ? ActionType.Call : ActionType.Check;
+
+        if (chosen == ActionType.Fold && context.ToCall > 0 && context.LegalActions.Contains(ActionType.Call))
+        {
+            var cheapCall = context.ToCall <= Mathf.Max(1, context.Pot * 0.15f) || context.PotOdds <= 0.24f;
+            var playableHand = context.HandStrength > 0.22f || context.DrawPotential > 0.08f ||
+                               context.DecisionConfidence > 0.55f;
+            if (cheapCall && playableHand)
+                chosen = ActionType.Call;
+        }
 
         return chosen;
     }
@@ -1851,6 +1923,7 @@ public class AISystem : BaseSystem
             return false;
 
         var archetype    = GetArchetype(self);
+        var tagCount     = self.Attribute.LinkageTags?.Count ?? 0;
         var weakNeed     = Mathf.Clamp01((0.58f - context.HandStrength) / 0.58f);
         var pressureNeed = Mathf.Clamp01(context.ChipPressure + context.PotOdds * 0.6f);
         var lateStreet   = context.PublicCount >= 4 ? 0.1f : context.PublicCount >= 3 ? 0.05f : 0f;
@@ -1861,6 +1934,7 @@ public class AISystem : BaseSystem
 
         var useChance = profile.JokerUseBaseChance + weakNeed * 0.45f + pressureNeed * 0.32f + lateStreet;
         useChance += (1f                           - context.HandStrength) * 0.1f;
+        useChance += Mathf.Clamp01(0.08f + tagCount * 0.06f + (context.DecisionConfidence < 0.6f ? 0.05f : 0f));
         if (context.ToCall > 0) useChance += 0.06f;
         if (context.HandStrength > StrongHandThreshold && context.ToCall == 0)
             useChance -= 0.12f;
@@ -1928,6 +2002,8 @@ public class AISystem : BaseSystem
             return false;
 
         var archetype  = GetArchetype(self);
+        var tagCount   = self.Attribute.LinkageTags?.Count ?? 0;
+        var cheapestMagicCost = self.Attribute.GetCheapestMagicMomentumCost();
         var weakNeed   = Mathf.Clamp01((0.62f - context.HandStrength) / 0.62f);
         var callStress = Mathf.Clamp01(context.ToCall                 / (float)Mathf.Max(1, self.Chips));
         var lateStreet = context.PublicCount >= 3 ? 0.06f : 0f;
@@ -1938,6 +2014,9 @@ public class AISystem : BaseSystem
 
         var useChance = profile.MagicUseBaseChance + weakNeed * 0.55f + callStress * 0.3f + lateStreet;
         useChance += (1f                           - context.HandStrength) * 0.08f;
+        useChance += Mathf.Clamp01(0.12f + tagCount * 0.07f + (context.DecisionConfidence < 0.6f ? 0.06f : 0f));
+        if (cheapestMagicCost > 0 && self.Attribute.Momentum >= cheapestMagicCost)
+            useChance += 0.1f;
         if (context.ToCall > 0) useChance += 0.05f;
         if (context.HandStrength > 0.82f && context.ToCall == 0)
             useChance -= 0.2f;
@@ -1951,6 +2030,23 @@ public class AISystem : BaseSystem
             useChance += 0.1f;
         if (archetype == LinkageArchetypeType.Comeback && IsBehind(self))
             useChance += 0.08f;
+        switch (context.BossStage)
+        {
+            case BossStage.Opening:
+                useChance -= 0.05f;
+                break;
+            case BossStage.Midfight:
+                useChance += 0.05f;
+                break;
+            case BossStage.Finisher:
+                useChance += 0.12f;
+                break;
+        }
+
+        if (context.Phase == MatchPhase.Endgame)
+            useChance += 0.05f;
+        else if (context.Phase == MatchPhase.Opening)
+            useChance -= 0.03f;
         if (hasAnyTag)
             useChance = Mathf.Max(useChance, profile.MagicUseBaseChance + 0.2f);
         useChance = Mathf.Clamp01(useChance);
@@ -1984,14 +2080,15 @@ public class AISystem : BaseSystem
         var handEval = EvaluateHandEvaluation(character);
         var handStrength = handEval.Strength;
 
-        if (!ShouldUseDice(character, handStrength, handEval.DrawPotential, profile))
+        var bossStage = ResolveBossStageForDice(character);
+        if (!ShouldUseDice(character, handStrength, handEval.DrawPotential, profile, bossStage))
         {
             Debug.Log($"{character.CharacterName} AI({character.AILevel}) keeps dice this turn.");
             GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
             return;
         }
 
-        var dice = SelectBestDice(character, handStrength, handEval.DrawPotential, profile);
+        var dice = SelectBestDice(character, handStrength, handEval.DrawPotential, profile, bossStage);
         if (dice == null)
         {
             GlobalEventCenter.TurnActionCompleted.Invoke(character.Attribute);
@@ -2004,7 +2101,8 @@ public class AISystem : BaseSystem
         character.Attribute.ExecuteUseDice(dice);
     }
 
-    private static bool ShouldUseDice(Character self, float handStrength, float drawPotential, AIProfile profile)
+    private static bool ShouldUseDice(Character self, float handStrength, float drawPotential, AIProfile profile,
+                                      BossStage bossStage)
     {
         if (self == null || self.Attribute == null || self.DiceCount <= 0)
             return false;
@@ -2051,11 +2149,25 @@ public class AISystem : BaseSystem
                 break;
         }
 
+        switch (bossStage)
+        {
+            case BossStage.Opening:
+                useScore -= 0.06f;
+                break;
+            case BossStage.Midfight:
+                useScore += 0.05f;
+                break;
+            case BossStage.Finisher:
+                useScore += 0.12f;
+                break;
+        }
+
         useScore = Mathf.Clamp01(useScore);
         return Random.value < useScore;
     }
 
-    private static DiceAttribute SelectBestDice(Character self, float handStrength, float drawPotential, AIProfile profile)
+    private static DiceAttribute SelectBestDice(Character self, float handStrength, float drawPotential,
+                                                AIProfile profile, BossStage bossStage)
     {
         if (self?.Attribute?.dicePackger == null || self.Attribute.dicePackger.Count == 0)
             return null;
@@ -2087,6 +2199,19 @@ public class AISystem : BaseSystem
             case LinkageArchetypeType.Comeback:
                 if (IsBehind(self))
                     targetSides = Mathf.Lerp(targetSides, 12f, 0.35f);
+                break;
+        }
+
+        switch (bossStage)
+        {
+            case BossStage.Opening:
+                targetSides = Mathf.Lerp(targetSides, 8f, 0.35f);
+                break;
+            case BossStage.Midfight:
+                targetSides = Mathf.Lerp(targetSides, 12f, 0.25f);
+                break;
+            case BossStage.Finisher:
+                targetSides = Mathf.Lerp(targetSides, 16f, 0.45f);
                 break;
         }
 
@@ -2341,29 +2466,41 @@ public class AISystem : BaseSystem
         switch (context.BossStage)
         {
             case BossStage.Opening:
-                adjusted.Aggression += 0.04f;
-                adjusted.RandomJitter -= 0.02f;
-                adjusted.LineTrapRate += 0.08f;
-                adjusted.RaiseProbeScale += 0.08f;
-                adjusted.RaisePressureScale += 0.05f;
+                adjusted.Aggression += 0.05f;
+                adjusted.RandomJitter -= 0.03f;
+                adjusted.LineTrapRate += 0.1f;
+                adjusted.RaiseProbeScale += 0.1f;
+                adjusted.RaisePressureScale += 0.06f;
+                adjusted.MagicUseBaseChance += 0.04f;
+                adjusted.JokerUseBaseChance += 0.04f;
+                adjusted.RaisePotFactorMin -= 0.04f;
+                adjusted.RaisePolarizedScale -= 0.05f;
                 break;
             case BossStage.Midfight:
-                adjusted.Aggression += 0.08f + pressure * 0.06f;
-                adjusted.BluffRate += 0.03f + pressure * 0.04f;
-                adjusted.RaisePressureScale += 0.08f + pressure * 0.12f;
-                adjusted.RaiseValueScale += 0.05f + pressure * 0.08f;
-                adjusted.LineBluffRate += 0.05f + pressure * 0.05f;
-                adjusted.LineThinValueRate += 0.04f + pressure * 0.06f;
+                adjusted.Aggression += 0.1f + pressure * 0.08f;
+                adjusted.BluffRate += 0.04f + pressure * 0.05f;
+                adjusted.RaisePressureScale += 0.12f + pressure * 0.15f;
+                adjusted.RaiseValueScale += 0.08f + pressure * 0.1f;
+                adjusted.LineBluffRate += 0.06f + pressure * 0.06f;
+                adjusted.LineThinValueRate += 0.06f + pressure * 0.08f;
+                adjusted.DiceUseBase += 0.06f;
+                adjusted.DiceRiskTolerance += 0.06f + pressure * 0.05f;
+                adjusted.MagicUseBaseChance += 0.06f;
+                adjusted.JokerUseBaseChance += 0.04f;
                 break;
             case BossStage.Finisher:
-                adjusted.Aggression += 0.12f + pressure * 0.08f;
-                adjusted.BluffRate += 0.02f;
-                adjusted.RandomJitter -= 0.05f;
-                adjusted.AllInThreshold -= 0.1f + pressure * 0.06f;
-                adjusted.RaisePressureScale += 0.16f + pressure * 0.12f;
-                adjusted.RaisePolarizedScale += 0.12f + pressure * 0.14f;
-                adjusted.LineHeroCallRate += 0.06f;
-                adjusted.LineThinValueRate += 0.08f;
+                adjusted.Aggression += 0.16f + pressure * 0.1f;
+                adjusted.BluffRate += 0.03f;
+                adjusted.RandomJitter -= 0.06f;
+                adjusted.AllInThreshold -= 0.14f + pressure * 0.08f;
+                adjusted.RaisePressureScale += 0.22f + pressure * 0.16f;
+                adjusted.RaisePolarizedScale += 0.18f + pressure * 0.18f;
+                adjusted.LineHeroCallRate += 0.08f;
+                adjusted.LineThinValueRate += 0.1f;
+                adjusted.JokerUseBaseChance += 0.1f + pressure * 0.05f;
+                adjusted.MagicUseBaseChance += 0.08f;
+                adjusted.RaisePotFactorMin += 0.04f;
+                adjusted.RaisePotFactorMax += 0.06f;
                 break;
         }
 
@@ -2423,6 +2560,9 @@ public class AISystem : BaseSystem
             profile.AllInThreshold    -= 0.06f;
             profile.LineBluffRate += 0.08f;
             profile.LineHeroCallRate += 0.04f;
+            profile.RaisePressureScale += 0.08f;
+            profile.RaisePolarizedScale += 0.1f;
+            profile.LineTrapRate += 0.05f;
         }
         else if (ContainsAnyDestinyKeyword(destinyTag, "\u8001\u5343", "cheat"))
         {
@@ -2435,6 +2575,9 @@ public class AISystem : BaseSystem
             profile.JokerUseBaseChance += 0.08f;
             profile.LineTrapRate += 0.08f;
             profile.LineThinValueRate += 0.06f;
+            profile.RaiseProbeScale += 0.08f;
+            profile.RaiseValueScale += 0.04f;
+            profile.LineBluffRate += 0.06f;
         }
         else if (ContainsAnyDestinyKeyword(destinyTag, "\u501F\u503A", "debt"))
         {
@@ -2446,11 +2589,14 @@ public class AISystem : BaseSystem
             profile.MagicUseBaseChance += 0.06f;
             profile.JokerUseBaseChance += 0.06f;
             profile.LineHeroCallRate += 0.06f;
+            profile.RaisePressureScale += 0.06f;
+            profile.LineHeroCallRate += 0.02f;
 
             if (hasContext && context.ChipPressure >= 0.3f)
             {
                 profile.Aggression     += 0.05f;
                 profile.AllInThreshold -= 0.05f;
+                profile.JokerUseBaseChance += 0.04f;
             }
         }
         else if (ContainsAnyDestinyKeyword(destinyTag, "\u5BBF\u547D", "fate"))
@@ -2463,6 +2609,9 @@ public class AISystem : BaseSystem
             profile.RaisePotFactorMin  += 0.05f;
             profile.LineTrapRate += 0.05f;
             profile.LineThinValueRate += 0.05f;
+            profile.RaiseValueScale += 0.06f;
+            profile.LineThinValueRate += 0.03f;
+            profile.LineHeroCallRate += 0.03f;
         }
 
         return profile;
@@ -2494,13 +2643,13 @@ public class AISystem : BaseSystem
                 Aggression         = 0.24f,
                 BluffRate          = 0.03f,
                 RandomJitter       = 0.26f,
-                DiceUseBase        = 0.36f,
+                DiceUseBase        = 0.46f,
                 DiceRiskTolerance  = 0.3f,
                 AllInThreshold     = 0.9f,
                 RaisePotFactorMin  = 0.45f,
                 RaisePotFactorMax  = 0.8f,
-                MagicUseBaseChance = 0.2f,
-                JokerUseBaseChance = 0.14f,
+                MagicUseBaseChance = 0.32f,
+                JokerUseBaseChance = 0.26f,
                 EquitySampleMultiplier = 0.85f,
                 EquityEarlyStopError = 0.1f,
                 EnemyRangeTightnessBias = -0.02f,
@@ -2518,13 +2667,13 @@ public class AISystem : BaseSystem
                 Aggression         = 0.45f,
                 BluffRate          = 0.08f,
                 RandomJitter       = 0.17f,
-                DiceUseBase        = 0.48f,
+                DiceUseBase        = 0.58f,
                 DiceRiskTolerance  = 0.48f,
                 AllInThreshold     = 0.82f,
                 RaisePotFactorMin  = 0.5f,
                 RaisePotFactorMax  = 1.0f,
-                MagicUseBaseChance = 0.28f,
-                JokerUseBaseChance = 0.22f,
+                MagicUseBaseChance = 0.44f,
+                JokerUseBaseChance = 0.36f,
                 EquitySampleMultiplier = 1f,
                 EquityEarlyStopError = 0.082f,
                 EnemyRangeTightnessBias = 0f,
@@ -2542,13 +2691,13 @@ public class AISystem : BaseSystem
                 Aggression         = 0.62f,
                 BluffRate          = 0.16f,
                 RandomJitter       = 0.1f,
-                DiceUseBase        = 0.56f,
+                DiceUseBase        = 0.7f,
                 DiceRiskTolerance  = 0.63f,
                 AllInThreshold     = 0.74f,
                 RaisePotFactorMin  = 0.58f,
                 RaisePotFactorMax  = 1.25f,
-                MagicUseBaseChance = 0.36f,
-                JokerUseBaseChance = 0.31f,
+                MagicUseBaseChance = 0.52f,
+                JokerUseBaseChance = 0.46f,
                 EquitySampleMultiplier = 1.15f,
                 EquityEarlyStopError = 0.068f,
                 EnemyRangeTightnessBias = 0.02f,
@@ -2571,8 +2720,8 @@ public class AISystem : BaseSystem
                 AllInThreshold     = 0.68f,
                 RaisePotFactorMin  = 0.65f,
                 RaisePotFactorMax  = 1.45f,
-                MagicUseBaseChance = 0.44f,
-                JokerUseBaseChance = 0.4f,
+                MagicUseBaseChance = 0.56f,
+                JokerUseBaseChance = 0.52f,
                 EquitySampleMultiplier = 1.3f,
                 EquityEarlyStopError = 0.056f,
                 EnemyRangeTightnessBias = 0.04f,
@@ -2590,13 +2739,13 @@ public class AISystem : BaseSystem
                 Aggression         = 0.45f,
                 BluffRate          = 0.08f,
                 RandomJitter       = 0.17f,
-                DiceUseBase        = 0.48f,
+                DiceUseBase        = 0.58f,
                 DiceRiskTolerance  = 0.48f,
                 AllInThreshold     = 0.82f,
                 RaisePotFactorMin  = 0.5f,
                 RaisePotFactorMax  = 1.0f,
-                MagicUseBaseChance = 0.28f,
-                JokerUseBaseChance = 0.22f,
+                MagicUseBaseChance = 0.44f,
+                JokerUseBaseChance = 0.36f,
                 EquitySampleMultiplier = 1f,
                 EquityEarlyStopError = 0.082f,
                 EnemyRangeTightnessBias = 0f,

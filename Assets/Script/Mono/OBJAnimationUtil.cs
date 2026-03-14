@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,7 +18,6 @@ public static class OBJAnimationUtil
     private static          GameOperation                        _gameOperation;
     public static           float                                duration        = 0.5f; // 翻转耗时
     private static readonly HashSet<CardCell>                    s_FlippingCards = new();
-    private static          bool                                 s_TweenConfigured;
     private static          bool                                 s_UseCustomAnimator = true;
     private static readonly Dictionary<Object, int>              s_CustomAnimTokens  = new();
     private static          int                                  s_CustomAnimSerial;
@@ -41,7 +39,6 @@ public static class OBJAnimationUtil
     {
         if (target == null) return;
         CancelCustomAnimation(target);
-        target.DOKill();
         if (resetScale.HasValue)
             target.localScale = resetScale.Value;
     }
@@ -52,7 +49,6 @@ public static class OBJAnimationUtil
     {
         if (target == null) return;
         CancelCustomAnimation(target);
-        target.DOKill();
         if (resetPosition && resetAnchoredPosition.HasValue)
             target.anchoredPosition = resetAnchoredPosition.Value;
         if (resetScale && resetLocalScale.HasValue)
@@ -71,7 +67,6 @@ public static class OBJAnimationUtil
         var startScale       = target.localScale;
 
         CancelCustomAnimation(target);
-        target.DOKill();
 
         if (s_UseCustomAnimator)
         {
@@ -81,14 +76,8 @@ public static class OBJAnimationUtil
                 return true;
         }
 
-        var sequence = DOTween.Sequence()
-                              .SetUpdate(UpdateType.Late)
-                              .SetRecyclable(true);
-        sequence.SetDelay(resolvedDelay);
-        sequence.Join(target.DOAnchorPos(toAnchoredPosition, resolvedDuration).SetEase(Ease.OutCubic));
-        sequence.Join(target.DOScale(toLocalScale, resolvedDuration).SetEase(Ease.OutCubic));
-        if (target.gameObject != null)
-            sequence.SetLink(target.gameObject, LinkBehaviour.KillOnDestroy);
+        target.anchoredPosition = toAnchoredPosition;
+        target.localScale       = toLocalScale;
         return true;
     }
 
@@ -96,7 +85,6 @@ public static class OBJAnimationUtil
     {
         if (graphic == null) return;
         CancelCustomAnimation(graphic);
-        graphic.DOKill();
         if (resetColor.HasValue)
             graphic.color = resetColor.Value;
     }
@@ -110,7 +98,6 @@ public static class OBJAnimationUtil
         var resolvedDuration = Mathf.Clamp(durationSec, 0.04f, 0.42f);
 
         CancelCustomAnimation(graphic);
-        graphic.DOKill();
 
         if (s_UseCustomAnimator)
         {
@@ -119,12 +106,37 @@ public static class OBJAnimationUtil
                 return true;
         }
 
-        var tween = graphic.DOColor(targetColor, resolvedDuration)
-                           .SetEase(Ease.OutCubic)
-                           .SetUpdate(UpdateType.Late)
-                           .SetRecyclable(true);
-        if (graphic.gameObject != null)
-            tween.SetLink(graphic.gameObject, LinkBehaviour.KillOnDestroy);
+        graphic.color = targetColor;
+        return true;
+    }
+
+    public static void StopIntTween(Object key)
+    {
+        if (key == null) return;
+        CancelCustomAnimation(key);
+    }
+
+    public static bool PlayIntTween(Object key, int from, int to, float durationSec, Action<int> onValue,
+                                    Action onComplete = null, bool unscaled = true)
+    {
+        EnsureTweenConfigured();
+        if (onValue == null) return false;
+
+        var resolvedDuration = Mathf.Clamp(durationSec, 0.04f, 1.2f);
+        if (key != null)
+        {
+            CancelCustomAnimation(key);
+        }
+
+        if (key != null && s_UseCustomAnimator)
+        {
+            var token = BeginCustomAnimation(key);
+            if (TryRunCustom(IntTweenRoutine(key, from, to, resolvedDuration, token, onValue, onComplete, unscaled)))
+                return true;
+        }
+
+        onValue(to);
+        onComplete?.Invoke();
         return true;
     }
 
@@ -157,7 +169,6 @@ public static class OBJAnimationUtil
         var resolvedDur   = Mathf.Clamp(durationSec, 0.06f, 0.32f);
 
         CancelCustomAnimation(target);
-        target.DOKill();
         target.localScale = baseScale;
 
         if (s_UseCustomAnimator)
@@ -167,11 +178,7 @@ public static class OBJAnimationUtil
                 return true;
         }
 
-        var tween = target.DOPunchScale(new Vector3(resolvedPunch, resolvedPunch, 0f), resolvedDur, 1, 0.2f)
-                          .SetUpdate(UpdateType.Late)
-                          .SetRecyclable(true);
-        if (target.gameObject != null)
-            tween.SetLink(target.gameObject, LinkBehaviour.KillOnDestroy);
+        target.localScale = baseScale;
         return true;
     }
 
@@ -204,28 +211,14 @@ public static class OBJAnimationUtil
                 return true;
         }
 
+        rect.localScale = Vector3.one * resolvedTo;
         var targetColor = new Color(startColor.r, startColor.g, startColor.b, resolvedAlphaTo);
-        var seq = DOTween.Sequence()
-                         .SetUpdate(UpdateType.Late)
-                         .SetRecyclable(true);
-        seq.Join(rect.DOScale(resolvedTo, resolvedDur).SetEase(Ease.OutCubic));
-        seq.Join(text.DOColor(targetColor, resolvedDur).SetEase(Ease.OutCubic));
-        if (text.gameObject != null)
-            seq.SetLink(text.gameObject, LinkBehaviour.KillOnDestroy);
-        seq.OnComplete(() =>
+        text.color      = targetColor;
+        if (resetOnComplete)
         {
-            if (text == null || rect == null) return;
-            if (!resetOnComplete) return;
             rect.localScale = Vector3.one;
             text.color      = startColor;
-        });
-        seq.OnKill(() =>
-        {
-            if (text == null || rect == null) return;
-            if (!resetOnComplete) return;
-            rect.localScale = Vector3.one;
-            text.color      = startColor;
-        });
+        }
         return true;
     }
 
@@ -236,11 +229,9 @@ public static class OBJAnimationUtil
         if (text.rectTransform != null)
             CancelCustomAnimation(text.rectTransform);
 
-        text.DOKill();
         var rect = text.rectTransform;
         if (rect != null)
         {
-            rect.DOKill();
             if (resetScale)
                 rect.localScale = Vector3.one;
         }
@@ -271,7 +262,6 @@ public static class OBJAnimationUtil
 
         s_FlippingCards.Add(card);
 
-        card.transform.DOKill();
         var originScale = card.transform.localScale;
 
         var isFront = card.IsFaceUp;
@@ -280,78 +270,28 @@ public static class OBJAnimationUtil
         if (s_UseCustomAnimator && TryFlipAniCustom(card, originScale, isFront, action))
             return;
 
-        var flipDuration   = Mathf.Clamp(duration, 0.2f, 0.75f);
-        var shrinkDuration = flipDuration * 0.44f;
-        var expandDuration = flipDuration - shrinkDuration;
-        var seq = DOTween.Sequence()
-                         .SetUpdate(UpdateType.Late)
-                         .SetRecyclable(true);
-
-        // UI 下使用 X 轴压缩翻面比 3D Y 旋转更自然、更稳定
-        seq.Append(card.transform.DOScaleX(0.02f, shrinkDuration).SetEase(Ease.InCubic));
-        seq.Join(card.transform.DOScaleY(originScale.y * 1.01f, shrinkDuration).SetEase(Ease.OutSine));
-
-        // 在中点切换正反面，视觉更自然
-        seq.AppendCallback(() =>
+        if (card != null && card.transform != null)
         {
-            card.IsFaceUp = !isFront;
+            card.transform.localScale = originScale;
+            card.IsFaceUp             = !isFront;
             card.ShowAndHide();
-        });
-
-        seq.Append(card.transform.DOScaleX(originScale.x, expandDuration).SetEase(Ease.OutCubic));
-        seq.Join(card.transform.DOScaleY(originScale.y, expandDuration).SetEase(Ease.OutSine));
-
-        var callbackInvoked = false;
-
-        void InvokeFinishOnce()
-        {
-            if (callbackInvoked) return;
-            callbackInvoked = true;
-            action?.Invoke();
+            card.IsFlipping = false;
         }
 
-        seq.OnComplete(() =>
-        {
-            if (card != null && card.transform != null)
-            {
-                card.transform.localScale = originScale;
-                card.IsFlipping           = false;
-            }
-
-            s_FlippingCards.Remove(card);
-            InvokeFinishOnce();
-        });
-
-        seq.OnKill(() =>
-        {
-            if (card != null && card.transform != null)
-            {
-                card.transform.localScale = originScale;
-                card.IsFlipping           = false;
-                // If tween was killed before midpoint callback toggled face,
-                // force final face state so flow won't block on "still face down".
-                if (card.IsFaceUp == isFront)
-                {
-                    card.IsFaceUp = !isFront;
-                    card.ShowAndHide();
-                }
-            }
-
-            s_FlippingCards.Remove(card);
-            InvokeFinishOnce();
-        });
+        s_FlippingCards.Remove(card);
+        action?.Invoke();
     }
 
     /// <summary>
     ///     UI 发牌动画：从 from 移动到 to，带有弧度和旋转
     /// </summary>
-    public static Tween SendCardUI(CardCell card,                Vector2 from, Vector2 to, Action onArrived = null,
-                                   float    moveDuration = 0.5f, float   arcHeight = 60f)
+    public static bool SendCardUI(CardCell card,                Vector2 from, Vector2 to, Action onArrived = null,
+                                  float    moveDuration = 0.5f, float   arcHeight = 60f)
     {
         EnsureTweenConfigured();
-        if (card == null || card.box == null) return null;
+        if (card == null || card.box == null) return false;
         var rt = card.box.transform as RectTransform;
-        if (rt == null) return null;
+        if (rt == null) return false;
 
         if (from == Vector2.zero && _gameOperation != null) from = _gameOperation.DealStartPos;
 
@@ -359,99 +299,30 @@ public static class OBJAnimationUtil
         var target = to != Vector2.zero ? to : rt.anchoredPosition;
         card.box.posOrigin = target;
 
-        rt.DOKill();
-        rt.anchoredPosition = from;
-        rt.localScale       = Vector3.one * 0.92f;
+        if (s_UseCustomAnimator && TrySendCardUICustom(card, from, target, onArrived, moveDuration, arcHeight))
+            return true;
 
-        // 计算路径和旋转参数
-        var dist                 = Vector2.Distance(from, target);
-        var dir                  = dist     > 0.001f ? (target - from).normalized : Vector2.right;
-        var arcSign              = target.y >= from.y ? 1f : -1f;
-        var curve                = Mathf.Max(arcHeight, dist * 0.14f);
-        var control              = Vector2.Lerp(from, target, 0.5f) + Vector2.up * curve * arcSign;
-        var moveDurationResolved = ResolveDealDuration(moveDuration, dist);
+        rt.anchoredPosition = target;
+        rt.localRotation    = Quaternion.identity;
+        rt.localScale       = Vector3.one;
 
-        var baseZ                                     = 0f;
-        var spinMag                                   = Mathf.Clamp(dist * 0.06f, 18f, 70f);
-        var spinDir                                   = Mathf.Sign(dir.x);
-        if (Mathf.Approximately(spinDir, 0f)) spinDir = 1f;
-        var spinTarget                                = baseZ + spinMag * spinDir;
-
-        var   progress = 0f;
-        Tween posTween = null;
-        posTween = DOTween.To(() => progress, t =>
-                          {
-                              if (rt == null || card == null || card.box == null)
-                              {
-                                  if (posTween != null && posTween.IsActive())
-                                      posTween.Kill();
-                                  return;
-                              }
-
-                              progress = t;
-                              // Use eased path-time to avoid abrupt start/stop velocity.
-                              var pathT     = EaseInOutSine(t);
-                              var oneMinusT = 1f - pathT;
-                              var pos = oneMinusT * oneMinusT * from            +
-                                        2f        * oneMinusT * pathT * control +
-                                        pathT     * pathT     * target;
-                              rt.anchoredPosition = pos;
-
-                              var easedT = Mathf.SmoothStep(0f, 1f, t);
-                              var z      = Mathf.Lerp(spinTarget, 0f, easedT);
-                              rt.localRotation = Quaternion.Euler(0f, 0f, z);
-                              rt.localScale    = Vector3.one * Mathf.Lerp(0.92f, 1f, easedT);
-                          }, 1f, moveDurationResolved)
-                          .SetEase(Ease.OutCubic)
-                          .SetTarget(rt)
-                          .SetUpdate(UpdateType.Late)
-                          .SetRecyclable(true);
-
-        if (rt.gameObject != null)
-            posTween.SetLink(rt.gameObject, LinkBehaviour.KillOnDestroy);
-
-        var arrivedInvoked = false;
-
-        void InvokeArrivedOnce(bool keepLayout)
+        try
         {
-            if (arrivedInvoked) return;
-            arrivedInvoked = true;
-
-            if (rt != null)
-            {
-                rt.localRotation = Quaternion.identity;
-                rt.localScale    = Vector3.one;
-                if (keepLayout)
-                    rt.anchoredPosition = target;
-            }
-
-            if (keepLayout && card != null && card.box != null)
-                try
-                {
-                    AddCard(card);
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogError($"SendCardUI AddCard failed: {ex}");
-                }
-
-            onArrived?.Invoke();
+            AddCard(card);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"SendCardUI AddCard failed: {ex}");
         }
 
-        posTween.OnComplete(() => { InvokeArrivedOnce(true); });
-
-        posTween.OnKill(() => { InvokeArrivedOnce(false); });
-
-        return posTween;
+        onArrived?.Invoke();
+        return true;
     }
 
     public static bool SendCardUIRuntime(CardCell card, Vector2 from, Vector2 to, Action onArrived = null,
                                          float    moveDuration = 0.5f, float arcHeight = 60f)
     {
-        if (s_UseCustomAnimator && TrySendCardUICustom(card, from, to, onArrived, moveDuration, arcHeight))
-            return true;
-
-        return SendCardUI(card, from, to, onArrived, moveDuration, arcHeight) != null;
+        return SendCardUI(card, from, to, onArrived, moveDuration, arcHeight);
     }
 
     public static void AddCard(CardCell card)
@@ -552,23 +423,11 @@ public static class OBJAnimationUtil
                 continue;
             }
 
-            rt.DOKill();
-            var go = rt.gameObject;
-            if (go == null) continue;
-
-            var seq = DOTween.Sequence();
-            seq.Join(rt.DOAnchorPos(targetPos, tweenDuration).SetEase(Ease.OutCubic));
-            seq.Join(rt.DOLocalRotate(new Vector3(0, 0, targetZ), tweenDuration).SetEase(Ease.OutCubic));
-            seq.Join(rt.DOScale(1f, tweenDuration * 0.85f).SetEase(Ease.OutSine));
-            seq.SetDelay(Mathf.Min(0.02f, i       * 0.004f));
-            seq.SetUpdate(UpdateType.Late);
-            seq.SetRecyclable(true);
-            seq.SetLink(go, LinkBehaviour.KillOnDestroy);
-            seq.OnComplete(() =>
-            {
-                if (IsValidLayoutCard(card))
-                    card.ChangePos();
-            });
+            rt.anchoredPosition = targetPos;
+            rt.localRotation    = Quaternion.Euler(0f, 0f, targetZ);
+            rt.localScale       = Vector3.one;
+            if (IsValidLayoutCard(card))
+                card.ChangePos();
 
             // 设置层级，让中间的牌或者右边的牌在上面
             rt.SetSiblingIndex(i);
@@ -580,7 +439,6 @@ public static class OBJAnimationUtil
         EnsureTweenConfigured();
         if (!IsValidLayoutCard(card)) return;
         var rt = (RectTransform)card.box.transform;
-        rt.DOKill();
 
         var currentZ                  = rt.localEulerAngles.z;
         if (currentZ > 180f) currentZ -= 360f;
@@ -590,15 +448,10 @@ public static class OBJAnimationUtil
             TryLiftCardCustom(rt, card.box.posOrigin + new Vector2(0, 34f), targetZ, 0.16f, 1.05f))
             return;
 
-        // 轻抬 + 轻微拉直 + 轻微放大，触摸观感更自然
-        var seq = DOTween.Sequence();
-        seq.Append(rt.DOAnchorPos(card.box.posOrigin + new Vector2(0, 34f), 0.16f).SetEase(Ease.OutCubic));
-        seq.Join(rt.DOLocalRotate(new Vector3(0, 0, targetZ), 0.16f).SetEase(Ease.OutCubic));
-        seq.Join(rt.DOScale(1.05f, 0.16f).SetEase(Ease.OutCubic));
-        seq.SetUpdate(UpdateType.Late);
-        seq.SetRecyclable(true);
-        if (rt.gameObject != null)
-            seq.SetLink(rt.gameObject, LinkBehaviour.KillOnDestroy);
+        // 轻抬 + 轻微拉直 + 轻微放大，触摸观感更自然（即时）
+        rt.anchoredPosition = card.box.posOrigin + new Vector2(0, 34f);
+        rt.localRotation    = Quaternion.Euler(0f, 0f, targetZ);
+        rt.localScale       = Vector3.one * 1.05f;
     }
 
     public static void ReSetCardInHand(CardCell card)
@@ -642,9 +495,7 @@ public static class OBJAnimationUtil
 
     private static void EnsureTweenConfigured()
     {
-        if (s_TweenConfigured) return;
-        DOTween.SetTweensCapacity(1200, 180);
-        s_TweenConfigured = true;
+        // No-op: DOTween fallback removed; kept for call-site compatibility.
     }
 
     private static float ResolveDealDuration(float requestedDuration, float distance)
@@ -992,7 +843,6 @@ public static class OBJAnimationUtil
         var startScale  = target.localScale;
 
         CancelCustomAnimation(target);
-        target.DOKill();
 
         if (s_UseCustomAnimator)
         {
@@ -1001,12 +851,7 @@ public static class OBJAnimationUtil
                 return true;
         }
 
-        var tween = target.DOScale(targetScale, resolvedDur)
-                          .SetEase(Ease.OutCubic)
-                          .SetUpdate(UpdateType.Late)
-                          .SetRecyclable(true);
-        if (target.gameObject != null)
-            tween.SetLink(target.gameObject, LinkBehaviour.KillOnDestroy);
+        target.localScale = targetScale;
         return true;
     }
 
@@ -1025,7 +870,7 @@ public static class OBJAnimationUtil
             var t = Mathf.Clamp01(elapsed / Mathf.Max(0.001f, durationSec));
             var p = EaseOutCubic(t);
             target.localScale =  Vector3.LerpUnclamped(startScale, targetScale, p);
-            elapsed           += Mathf.Max(0f, Time.deltaTime);
+            elapsed           += Mathf.Max(0f, Time.unscaledDeltaTime);
             yield return null;
         }
 
@@ -1050,7 +895,7 @@ public static class OBJAnimationUtil
                     yield break;
                 if (target == null)
                     yield break;
-                wait += Mathf.Max(0f, Time.deltaTime);
+                wait += Mathf.Max(0f, Time.unscaledDeltaTime);
                 yield return null;
             }
         }
@@ -1067,7 +912,7 @@ public static class OBJAnimationUtil
             var p = EaseOutCubic(t);
             target.anchoredPosition =  Vector2.LerpUnclamped(startPos, targetPos, p);
             target.localScale       =  Vector3.LerpUnclamped(startScale, targetScale, p);
-            elapsed                 += Mathf.Max(0f, Time.deltaTime);
+            elapsed                 += Mathf.Max(0f, Time.unscaledDeltaTime);
             yield return null;
         }
 
@@ -1099,7 +944,7 @@ public static class OBJAnimationUtil
             var damping = 1f - t     * 0.4f;
             var scale   = 1f + punch * Mathf.Max(0f, pulse) * damping;
             target.localScale =  baseScale * scale;
-            elapsed           += Mathf.Max(0f, Time.deltaTime);
+            elapsed           += Mathf.Max(0f, Time.unscaledDeltaTime);
             yield return null;
         }
 
@@ -1131,7 +976,7 @@ public static class OBJAnimationUtil
             var scale = Mathf.LerpUnclamped(startScale, targetScale, p);
             rect.localScale =  new Vector3(scale, scale, 1f);
             text.color      =  Color.LerpUnclamped(startColor, endColor, p);
-            elapsed         += Mathf.Max(0f, Time.deltaTime);
+            elapsed         += Mathf.Max(0f, Time.unscaledDeltaTime);
             yield return null;
         }
 
@@ -1167,7 +1012,7 @@ public static class OBJAnimationUtil
             var t = Mathf.Clamp01(elapsed / Mathf.Max(0.001f, durationSec));
             var p = EaseOutCubic(t);
             graphic.color =  Color.LerpUnclamped(startColor, targetColor, p);
-            elapsed       += Mathf.Max(0f, Time.deltaTime);
+            elapsed       += Mathf.Max(0f, Time.unscaledDeltaTime);
             yield return null;
         }
 
@@ -1177,6 +1022,32 @@ public static class OBJAnimationUtil
         if (graphic != null)
             graphic.color = targetColor;
         CompleteCustomAnimation(graphic, token);
+    }
+
+    private static IEnumerator IntTweenRoutine(Object key, int from, int to, float durationSec, int token,
+                                               Action<int> onValue, Action onComplete, bool unscaled)
+    {
+        var elapsed = 0f;
+        while (elapsed < durationSec)
+        {
+            if (!IsCustomAnimationActive(key, token))
+                yield break;
+
+            var t     = Mathf.Clamp01(elapsed / Mathf.Max(0.001f, durationSec));
+            var p     = EaseOutCubic(t);
+            var value = Mathf.RoundToInt(Mathf.LerpUnclamped(from, to, p));
+            onValue(value);
+
+            elapsed += Mathf.Max(0f, unscaled ? Time.unscaledDeltaTime : Time.deltaTime);
+            yield return null;
+        }
+
+        if (!IsCustomAnimationActive(key, token))
+            yield break;
+
+        onValue(to);
+        CompleteCustomAnimation(key, token);
+        onComplete?.Invoke();
     }
 
     private static bool TryRunCustom(IEnumerator routine)

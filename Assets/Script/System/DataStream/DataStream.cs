@@ -9,17 +9,40 @@ public class DataStream : CustomSingleton<DataStream>
 {
     private static readonly string[] ControlMagicBiasKeywords =
     {
-        "Clairvoyance", "LuckyBlessing", "DivineProtection", "MindLock"
+        "Clairvoyance", "LuckyBlessing", "DivineProtection", "MindLock", "AetherShield", "FortuneVeil",
+        "MomentumSiphon", "OracleSeal", "InsightBargain", "GuardedRefill"
     };
 
     private static readonly string[] BurstMagicBiasKeywords =
     {
-        "CursedTouch", "MisfortuneStrikes", "MindLock", "SpatialDisplacement"
+        "CursedTouch", "MisfortuneStrikes", "MindLock", "SpatialDisplacement", "TemporalEdge", "FateTether",
+        "ChaosLoop", "PressureExchange", "DominionShift", "ChaosDividend"
     };
 
     private static readonly string[] ComebackMagicBiasKeywords =
     {
-        "ComebackMoment", "DivineProtection", "LuckyBlessing", "SpatialDisplacement"
+        "ComebackMoment", "DivineProtection", "LuckyBlessing", "SpatialDisplacement", "AetherShield", "FortuneVeil",
+        "GuardedRefill", "DreadReprisal", "InsightBargain"
+    };
+
+    private static readonly string[] DestinyMadMagicKeywords =
+    {
+        "ChaosLoop", "ChaosDividend", "MisfortuneStrikes", "CursedTouch", "MirrorChaos", "WheelOfFate"
+    };
+
+    private static readonly string[] DestinyCheatMagicKeywords =
+    {
+        "Clairvoyance", "MindLock", "SpatialDisplacement", "MomentumSiphon", "OracleSeal", "DominionShift"
+    };
+
+    private static readonly string[] DestinyDebtMagicKeywords =
+    {
+        "TemporalEdge", "FateTether", "FortuneVeil", "AetherShield", "DreadReprisal"
+    };
+
+    private static readonly string[] DestinyFateMagicKeywords =
+    {
+        "WheelOfFate", "HandReforging", "ComebackMoment", "FortuneVeil", "FateTether", "InsightBargain"
     };
 
     public GameState CurrentState = GameState.NotStarted;
@@ -158,9 +181,10 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress == null) return false;
 
         var safeStage     = Mathf.Max(0, stage);
-        var safeCompleted = completed || MetaProgress.TutorialCompleted || safeStage >= 4;
+        var completedStage = TutorialGuideProfile.StageCompleted;
+        var safeCompleted = completed || MetaProgress.TutorialCompleted || safeStage >= completedStage;
         if (safeCompleted)
-            safeStage = Mathf.Max(4, safeStage);
+            safeStage = Mathf.Max(completedStage, safeStage);
 
         var changed = false;
         if (MetaProgress.TutorialStage != safeStage)
@@ -469,6 +493,10 @@ public class DataStream : CustomSingleton<DataStream>
         if (personaPreferred != null && (pool.Count == 1 || Random.value < 0.35f))
             return personaPreferred;
 
+        var destinyPreferred = PickDestinyBiasedMagicSkill(pool);
+        if (destinyPreferred != null && (pool.Count == 1 || Random.value < 0.5f))
+            return destinyPreferred;
+
         return pool.GetRandomElement();
     }
 
@@ -484,18 +512,20 @@ public class DataStream : CustomSingleton<DataStream>
         if (executableAllMagic.Count == 0)
             return new List<SkillData>();
 
+        var chapter = Mathf.Max(1, WorldProgress?.Chapter ?? 1);
+        var chapterFiltered = SkillChapterGate.Filter(executableAllMagic, chapter);
         var restrictByUnlock = _gameOperation != null && _gameOperation.RestrictMagicByUnlock;
         if (!restrictByUnlock)
-            return executableAllMagic;
+            return chapterFiltered;
 
         EnsureMetaProgressInitialized(false);
         if (MetaProgress.UnlockedMagicSkillIds == null || MetaProgress.UnlockedMagicSkillIds.Count == 0)
-            return executableAllMagic;
+            return chapterFiltered;
 
         var unlocked = new HashSet<string>(MetaProgress.UnlockedMagicSkillIds);
-        var result = executableAllMagic.FindAll(d => !string.IsNullOrWhiteSpace(d.f_ID) &&
-                                                     unlocked.Contains(d.f_ID));
-        return result.Count > 0 ? result : executableAllMagic;
+        var result = chapterFiltered.FindAll(d => !string.IsNullOrWhiteSpace(d.f_ID) &&
+                                                  unlocked.Contains(d.f_ID));
+        return result.Count > 0 ? result : chapterFiltered;
     }
 
     private SkillData PickPersonaBiasedMagicSkill(List<SkillData> pool)
@@ -535,6 +565,45 @@ public class DataStream : CustomSingleton<DataStream>
         return candidates.Count > 0 ? candidates.GetRandomElement() : null;
     }
 
+    private SkillData PickDestinyBiasedMagicSkill(List<SkillData> pool)
+    {
+        if (pool == null || pool.Count == 0 || WorldProgress == null)
+            return null;
+
+        if (!WorldProgress.CurrentIsDestiny || string.IsNullOrWhiteSpace(WorldProgress.CurrentDestinyTag))
+            return null;
+
+        var keywords = ResolveDestinyMagicKeywords(WorldProgress.CurrentDestinyTag);
+        if (keywords == null || keywords.Length == 0)
+            return null;
+
+        var candidates = new List<SkillData>();
+        for (var i = 0; i < pool.Count; i++)
+        {
+            var skill = pool[i];
+            if (skill == null || string.IsNullOrWhiteSpace(skill.f_SkillName))
+                continue;
+            if (!ContainsAnyKeyword(skill.f_SkillName, keywords))
+                continue;
+            candidates.Add(skill);
+        }
+
+        return candidates.Count > 0 ? candidates.GetRandomElement() : null;
+    }
+
+    private static string[] ResolveDestinyMagicKeywords(string destinyTag)
+    {
+        if (ContainsAnyKeyword(destinyTag, new[] { "\u75AF\u5B50", "mad" }))
+            return DestinyMadMagicKeywords;
+        if (ContainsAnyKeyword(destinyTag, new[] { "\u8001\u5343", "cheat" }))
+            return DestinyCheatMagicKeywords;
+        if (ContainsAnyKeyword(destinyTag, new[] { "\u501F\u503A", "debt" }))
+            return DestinyDebtMagicKeywords;
+        if (ContainsAnyKeyword(destinyTag, new[] { "\u5BBF\u547D", "fate" }))
+            return DestinyFateMagicKeywords;
+        return Array.Empty<string>();
+    }
+
     private static bool ContainsAnyKeyword(string source, IReadOnlyList<string> keywords)
     {
         if (string.IsNullOrWhiteSpace(source) || keywords == null || keywords.Count == 0)
@@ -571,7 +640,11 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress.UnlockedCharacterCids.Contains(cid)) return false;
 
         var requirement = GetCharacterUnlockRequirement(cid);
-        if (!requirement.IsSatisfied(MetaProgress)) return false;
+        var needTicket = !requirement.IsSatisfied(MetaProgress);
+        if (needTicket && !TrySpendChallengeTicketForUnlock($"UnlockCharacter:{cid}", out _))
+            return false;
+        if (!TrySpendFateForUnlock(requirement.FateCost, $"UnlockCharacter:{cid}", out _))
+            return false;
 
         MetaProgress.UnlockedCharacterCids.Add(cid);
         MetaProgress.TotalUnlockCount++;
@@ -588,7 +661,11 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress.UnlockedMagicSkillIds.Contains(skillId)) return false;
 
         var requirement = GetMagicUnlockRequirement(skillId);
-        if (!requirement.IsSatisfied(MetaProgress)) return false;
+        var needTicket = !requirement.IsSatisfied(MetaProgress);
+        if (needTicket && !TrySpendChallengeTicketForUnlock($"UnlockMagic:{skillId}", out _))
+            return false;
+        if (!TrySpendFateForUnlock(requirement.FateCost, $"UnlockMagic:{skillId}", out _))
+            return false;
 
         MetaProgress.UnlockedMagicSkillIds.Add(skillId);
         MetaProgress.TotalUnlockCount++;
@@ -604,13 +681,143 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress.UnlockedDiceTypes.Contains(key)) return false;
 
         var requirement = GetDiceUnlockRequirement(diceType);
-        if (!requirement.IsSatisfied(MetaProgress)) return false;
+        var needTicket = !requirement.IsSatisfied(MetaProgress);
+        if (needTicket && !TrySpendChallengeTicketForUnlock($"UnlockDice:{diceType}", out _))
+            return false;
+        if (!TrySpendFateForUnlock(requirement.FateCost, $"UnlockDice:{diceType}", out _))
+            return false;
 
         MetaProgress.UnlockedDiceTypes.Add(key);
         MetaProgress.TotalUnlockCount++;
         if (autoUnlock) MetaProgress.AutoUnlockCount++;
         MarkSaveDirty();
         return true;
+    }
+
+    private const int FateUnlockCharacterStepInterval = 3;
+    private const int FateUnlockMagicStepInterval = 4;
+
+    private bool TrySpendFateForUnlock(int cost, string reason, out string message)
+    {
+        message = string.Empty;
+        if (cost <= 0) return true;
+
+        var op = _gameOperation;
+        if (op == null || !op.EnableFatePointSystem || !op.EnableFateUnlockCost)
+            return true;
+
+        EnsureMetaProgressInitialized(false);
+        if (MetaProgress == null)
+        {
+            message = "Meta progress is missing.";
+            return false;
+        }
+
+        if (MetaProgress.FatePointBalance < cost)
+        {
+            message = $"Not enough Fate ({MetaProgress.FatePointBalance}/{cost}).";
+            return false;
+        }
+
+        MetaProgress.FatePointBalance       = Mathf.Max(0, MetaProgress.FatePointBalance - cost);
+        MetaProgress.FatePointLifetimeSpent = Mathf.Max(0, MetaProgress.FatePointLifetimeSpent + cost);
+        Debug.Log($"[Meta] Fate spend {cost} for {reason}. balance={MetaProgress.FatePointBalance}");
+        return true;
+    }
+
+    private static bool HasChallengeTicket(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        return meta != null && meta.ChallengeUnlockTickets > 0;
+    }
+
+    private bool TrySpendChallengeTicketForUnlock(string reason, out string message)
+    {
+        message = string.Empty;
+        EnsureMetaProgressInitialized(false);
+        if (MetaProgress == null)
+        {
+            message = "Meta progress is missing.";
+            return false;
+        }
+
+        if (!HasChallengeTicket(MetaProgress))
+        {
+            message = "Need challenge ticket.";
+            return false;
+        }
+
+        MetaProgress.ChallengeUnlockTickets      = Mathf.Max(0, MetaProgress.ChallengeUnlockTickets - 1);
+        MetaProgress.ChallengeUnlockTicketsSpent = Mathf.Max(0, MetaProgress.ChallengeUnlockTicketsSpent + 1);
+        Debug.Log($"[Meta] Challenge ticket spend for {reason}. tickets={MetaProgress.ChallengeUnlockTickets}");
+        return true;
+    }
+
+    private int ResolveFateUnlockCostForCharacter(CharacterData data, int index)
+    {
+        var op = _gameOperation;
+        if (op == null || !op.EnableFatePointSystem || !op.EnableFateUnlockCost)
+            return 0;
+
+        var baseCost = Mathf.Max(0, op.FateUnlockCharacterBaseCost);
+        var step     = Mathf.Max(0, op.FateUnlockStepCost);
+        var stepTier = FateUnlockCharacterStepInterval > 0
+                           ? Mathf.Max(0, index) / FateUnlockCharacterStepInterval
+                           : 0;
+        var cost = baseCost + stepTier * step;
+
+        if (data != null && data.IsBoss())
+            cost = Mathf.RoundToInt(cost * Mathf.Max(1f, op.FateUnlockBossMultiplier));
+
+        return ClampFateUnlockCost(cost, op);
+    }
+
+    private int ResolveFateUnlockCostForMagic(int index)
+    {
+        var op = _gameOperation;
+        if (op == null || !op.EnableFatePointSystem || !op.EnableFateUnlockCost)
+            return 0;
+
+        var baseCost = Mathf.Max(0, op.FateUnlockMagicBaseCost);
+        var step     = Mathf.Max(0, op.FateUnlockStepCost);
+        var stepTier = FateUnlockMagicStepInterval > 0
+                           ? Mathf.Max(0, index) / FateUnlockMagicStepInterval
+                           : 0;
+        var cost = baseCost + stepTier * step;
+        return ClampFateUnlockCost(cost, op);
+    }
+
+    private int ResolveFateUnlockCostForDice(DiceType diceType)
+    {
+        var op = _gameOperation;
+        if (op == null || !op.EnableFatePointSystem || !op.EnableFateUnlockCost)
+            return 0;
+
+        var baseCost = Mathf.Max(0, op.FateUnlockDiceBaseCost);
+        var step     = Mathf.Max(0, op.FateUnlockStepCost);
+        var order = new[] { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+        var index = Array.IndexOf(order, diceType);
+        if (index < 0) index = 0;
+        var cost = baseCost + index * step;
+        return ClampFateUnlockCost(cost, op);
+    }
+
+    private static int ResolveFateTicketCost(GameOperation op, SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (op == null || meta == null) return 0;
+        var baseCost = Mathf.Max(0, op.FateTicketBaseCost);
+        var step     = Mathf.Max(0, op.FateTicketStepCost);
+        var tier     = Mathf.Max(0, meta.ChallengeUnlockTicketsSpent);
+        var cost     = baseCost + step * tier;
+        if (op.FateTicketCostCap > 0)
+            cost = Mathf.Min(cost, op.FateTicketCostCap);
+        return cost;
+    }
+
+    private static int ClampFateUnlockCost(int cost, GameOperation op)
+    {
+        if (op != null && op.FateUnlockCostCap > 0)
+            cost = Mathf.Min(cost, op.FateUnlockCostCap);
+        return Mathf.Max(0, cost);
     }
 
     public void TryAutoUnlockByCurrency()
@@ -697,7 +904,8 @@ public class DataStream : CustomSingleton<DataStream>
         sb.Append($"restart={MetaProgress.TotalRestartChapterTriggered}, ");
         sb.Append("persona=hidden, ");
         sb.Append($"trophy={MetaProgress.Trophies?.Count ?? 0}, ");
-        sb.Append($"fate={MetaProgress.FatePointBalance} (+{MetaProgress.LastBattleFatePointGain})");
+        sb.Append($"fate={MetaProgress.FatePointBalance} (+{MetaProgress.LastBattleFatePointGain}), ");
+        sb.Append($"ticket={MetaProgress.ChallengeUnlockTickets}");
 
         if (powerSegments.Count > 0)
             sb.Append(", powerWin=").Append(string.Join("|", powerSegments));
@@ -774,6 +982,86 @@ public class DataStream : CustomSingleton<DataStream>
         return true;
     }
 
+    public int GetFateTicketCost()
+    {
+        EnsureMetaProgressInitialized(false);
+        return ResolveFateTicketCost(_gameOperation, MetaProgress);
+    }
+
+    public bool CanBuyChallengeTicket(out string message)
+    {
+        EnsureMetaProgressInitialized(false);
+        var op = _gameOperation;
+        if (op == null || !op.EnableFatePointSystem)
+        {
+            message = "Fate point system is disabled.";
+            return false;
+        }
+
+        if (!op.EnableFateTicketExchange)
+        {
+            message = "Ticket exchange disabled.";
+            return false;
+        }
+
+        var cost = ResolveFateTicketCost(op, MetaProgress);
+        if (cost <= 0)
+        {
+            message = "Ticket cost invalid.";
+            return false;
+        }
+
+        if (MetaProgress.FatePointBalance < cost)
+        {
+            message = $"Not enough Fate ({MetaProgress.FatePointBalance}/{cost}).";
+            return false;
+        }
+
+        message = $"READY (Fate -{cost})";
+        return true;
+    }
+
+    public bool TryBuyChallengeTicket(out string message)
+    {
+        EnsureMetaProgressInitialized(false);
+        var op = _gameOperation;
+        if (op == null || !op.EnableFatePointSystem)
+        {
+            message = "Fate point system is disabled.";
+            return false;
+        }
+
+        if (!op.EnableFateTicketExchange)
+        {
+            message = "Ticket exchange disabled.";
+            return false;
+        }
+
+        var cost = ResolveFateTicketCost(op, MetaProgress);
+        if (cost <= 0)
+        {
+            message = "Ticket cost invalid.";
+            return false;
+        }
+
+        if (MetaProgress.FatePointBalance < cost)
+        {
+            message = $"Not enough Fate ({MetaProgress.FatePointBalance}/{cost}).";
+            return false;
+        }
+
+        MetaProgress.FatePointBalance            = Mathf.Max(0, MetaProgress.FatePointBalance - cost);
+        MetaProgress.FatePointLifetimeSpent      = Mathf.Max(0, MetaProgress.FatePointLifetimeSpent + cost);
+        MetaProgress.ChallengeUnlockTickets      = Mathf.Max(0, MetaProgress.ChallengeUnlockTickets + 1);
+        MetaProgress.ChallengeUnlockTicketsSpent = Mathf.Max(0, MetaProgress.ChallengeUnlockTicketsSpent + 1);
+        UpdateDestinyFlags();
+        MarkSaveDirty();
+
+        Debug.Log($"[Meta] Fate spend {cost} for ticket. balance={MetaProgress.FatePointBalance}");
+        message = $"Purchased Ticket (-{cost} Fate).";
+        return true;
+    }
+
     public MetaUnlockRequirement GetCharacterUnlockRequirement(string cid)
     {
         var req = new MetaUnlockRequirement();
@@ -786,6 +1074,7 @@ public class DataStream : CustomSingleton<DataStream>
         {
             req.TrophyCount    = 1;
             req.TotalObsession = 20;
+            req.FateCost       = ResolveFateUnlockCostForCharacter(data, 6);
             return req;
         }
 
@@ -817,6 +1106,7 @@ public class DataStream : CustomSingleton<DataStream>
         }
 
         if (index >= 4) req.TrophyCount = 1;
+        req.FateCost = ResolveFateUnlockCostForCharacter(data, index);
         return req;
     }
 
@@ -855,6 +1145,7 @@ public class DataStream : CustomSingleton<DataStream>
         }
 
         if (index >= 6) req.ComebackCount = 1 + index / 5;
+        req.FateCost = ResolveFateUnlockCostForMagic(index);
         return req;
     }
 
@@ -885,6 +1176,7 @@ public class DataStream : CustomSingleton<DataStream>
                 break;
         }
 
+        req.FateCost = ResolveFateUnlockCostForDice(diceType);
         return req;
     }
 
@@ -893,7 +1185,13 @@ public class DataStream : CustomSingleton<DataStream>
         EnsureMetaProgressInitialized(false);
         var req = GetCharacterUnlockRequirement(cid);
         var ok  = req.IsSatisfied(MetaProgress);
-        needText = req.BuildNeedText(MetaProgress);
+        if (!ok && HasChallengeTicket(MetaProgress))
+        {
+            needText = "Ticket ready";
+            return true;
+        }
+
+        needText = ok ? "OK" : req.BuildNeedText(MetaProgress);
         return ok;
     }
 
@@ -902,7 +1200,13 @@ public class DataStream : CustomSingleton<DataStream>
         EnsureMetaProgressInitialized(false);
         var req = GetMagicUnlockRequirement(skillId);
         var ok  = req.IsSatisfied(MetaProgress);
-        needText = req.BuildNeedText(MetaProgress);
+        if (!ok && HasChallengeTicket(MetaProgress))
+        {
+            needText = "Ticket ready";
+            return true;
+        }
+
+        needText = ok ? "OK" : req.BuildNeedText(MetaProgress);
         return ok;
     }
 
@@ -911,7 +1215,13 @@ public class DataStream : CustomSingleton<DataStream>
         EnsureMetaProgressInitialized(false);
         var req = GetDiceUnlockRequirement(diceType);
         var ok  = req.IsSatisfied(MetaProgress);
-        needText = req.BuildNeedText(MetaProgress);
+        if (!ok && HasChallengeTicket(MetaProgress))
+        {
+            needText = "Ticket ready";
+            return true;
+        }
+
+        needText = ok ? "OK" : req.BuildNeedText(MetaProgress);
         return ok;
     }
 
@@ -1494,6 +1804,7 @@ public class DataStream : CustomSingleton<DataStream>
         var playerWinRound  = winner == HeadsUpSettlementWinner.Player;
         var playerLoseRound = winner == HeadsUpSettlementWinner.Npc;
         var drawRound       = winner == HeadsUpSettlementWinner.Draw;
+        MetaProgress.LastBattleChallengeSummary = string.Empty;
 
         if (_roundBehavior.PlayerAllInActions > 0)
         {
@@ -1568,6 +1879,21 @@ public class DataStream : CustomSingleton<DataStream>
         {
             AddGain(gainMap, ObsessionType.Broken, 3, "Strong hand loss (+3 Broken)", gainReasons);
             MetaProgress.TotalBigHandLosses++;
+        }
+
+        var ticketReason = string.Empty;
+        if (playerWinRound && _roundBehavior.StartPlayerChips < _roundBehavior.StartNpcChips)
+            ticketReason = "Challenge ticket +1: Comeback win";
+        else if (playerWinRound && _roundBehavior.PlayerAllInActions > 0)
+            ticketReason = "Challenge ticket +1: All-in win";
+        else if (playerWinRound && playerTier <= 1)
+            ticketReason = "Challenge ticket +1: Weak hand win";
+
+        if (!string.IsNullOrWhiteSpace(ticketReason))
+        {
+            MetaProgress.ChallengeUnlockTickets = Mathf.Max(0, MetaProgress.ChallengeUnlockTickets + 1);
+            MetaProgress.LastBattleChallengeSummary =
+                AppendSummaryLine(MetaProgress.LastBattleChallengeSummary, ticketReason);
         }
 
         MetaProgress.LastBattleObsessionGain    = 0;
@@ -1836,6 +2162,7 @@ public class DataStream : CustomSingleton<DataStream>
         public int Broken;
         public int ComebackCount;
         public int Deceit;
+        public int FateCost;
         public int Luck;
         public int Madness;
         public int Paranoia;
@@ -1858,6 +2185,7 @@ public class DataStream : CustomSingleton<DataStream>
             if (meta.GetObsession(ObsessionType.Luck)        < Luck) return false;
             if (meta.GetObsession(ObsessionType.Arrogance)   < Arrogance) return false;
             if (meta.TotalObsession                          < TotalObsession) return false;
+            if (meta.FatePointBalance                         < FateCost) return false;
             if ((meta.Trophies?.Count ?? 0)                  < TrophyCount) return false;
             if (meta.TotalAllInActions                       < AllInCount) return false;
             if (meta.TotalBluffSuccess                       < BluffSuccessCount) return false;
@@ -1873,6 +2201,7 @@ public class DataStream : CustomSingleton<DataStream>
             if (!IsHiddenPersonaGateSatisfied(meta))
                 needs.Add("Persona");
             AppendNeed(needs, "Trophy:",       meta.Trophies?.Count ?? 0,   TrophyCount);
+            AppendNeed(needs, "Fate:",         meta.FatePointBalance,       FateCost);
             AppendNeed(needs, "AllIn:",        meta.TotalAllInActions,      AllInCount);
             AppendNeed(needs, "BluffSuccess:", meta.TotalBluffSuccess,      BluffSuccessCount);
             AppendNeed(needs, "Comeback:",     meta.TotalComebackWins,      ComebackCount);

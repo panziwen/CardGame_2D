@@ -728,6 +728,8 @@ public class TableSceneInterface : BaseUI
         var safeChapter = NormalizeChapter(chapter);
         var refValue    = BuildChapterBiasedRefChips(playerRefChips, safeChapter);
         var meta        = DataStream.I?.MetaProgress;
+        var lastStake   = meta?.LastTableStake ?? 0;
+        var lastStakeIndex = lastStake > 0 ? Array.IndexOf(StakeLadder, lastStake) : -1;
         if (meta != null)
         {
             var madness     = meta.GetObsession(ObsessionType.Madness);
@@ -748,6 +750,16 @@ public class TableSceneInterface : BaseUI
             if (safeChapter == 2 && stake >= 1000) weight *= 1.12f;
             if (safeChapter >= 3 && stake >= 1500) weight *= 1.22f;
             if (safeChapter >= 3 && stake <= 300) weight  *= 0.65f;
+
+            if (lastStakeIndex >= 0)
+            {
+                var stakeIndex = Array.IndexOf(StakeLadder, stake);
+                if (stakeIndex == lastStakeIndex)
+                    weight *= 0.45f;
+                else if (Mathf.Abs(stakeIndex - lastStakeIndex) == 1)
+                    weight *= 0.70f;
+            }
+
             weights.Add((stake, weight));
         }
 
@@ -819,6 +831,8 @@ public class TableSceneInterface : BaseUI
             var rationality = meta.GetObsession(ObsessionType.Rationality);
             var deceit      = meta.GetObsession(ObsessionType.Deceit);
             var unyielding  = meta.GetObsession(ObsessionType.Unyielding);
+            var lastPower   = meta.LastTablePower;
+            var lastWasBoss = meta.LastTableWasBoss;
 
             for (var i = 0; i < weights.Count; i++)
             {
@@ -827,6 +841,18 @@ public class TableSceneInterface : BaseUI
                 if (item.power >= 4) w      *= 1f + madness     * 0.015f + unyielding * 0.010f;
                 if (item.power <= 2) w      *= 1f + rationality * 0.015f;
                 if (item.power is 3 or 4) w *= 1f + deceit      * 0.010f;
+
+                if (lastPower > 0)
+                {
+                    if (item.power == lastPower)
+                        w *= 0.60f;
+                    else if (Mathf.Abs(item.power - lastPower) == 1)
+                        w *= 0.85f;
+                }
+
+                if (lastWasBoss && item.power >= 5)
+                    w *= 0.55f;
+
                 weights[i] = (item.power, Mathf.Clamp(w, 0.01f, 8f));
             }
         }
@@ -907,13 +933,25 @@ public class TableSceneInterface : BaseUI
 
     private static AILevel MapPowerToAiLevel(int power)
     {
-        return power switch
+        var level = power switch
         {
             <= 2 => AILevel.Junior,
             3    => AILevel.Intermediate,
             4    => AILevel.Senior,
             _    => AILevel.Boss
         };
+
+        if (Application.isBatchMode &&
+            GameManager.TryGetExisting(out var manager) &&
+            manager != null &&
+            manager.gameOperation != null &&
+            manager.gameOperation.EnableBatchMinAiLevel &&
+            (int)level < (int)manager.gameOperation.BatchMinAiLevel)
+        {
+            level = manager.gameOperation.BatchMinAiLevel;
+        }
+
+        return level;
     }
 
     private static float CalculateRewardMultiplier(int stakeTierIndex, int power, int chapter)

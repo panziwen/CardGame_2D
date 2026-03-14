@@ -1,5 +1,4 @@
 ﻿using System;
-using DG.Tweening;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -24,7 +23,6 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     private                    SkillData         _skillData;
     private                    bool              _suppressDealAck;
     public                     CardAttribute     Attribute = new();
-    private                    Tween             backTween;
     public                     Skill             Skill { get; private set; }
 
     public        CardType CardType              { get; private set; } = CardType.Poker;
@@ -438,9 +436,6 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void ResetForPool()
     {
         _suppressDealAck = true;
-        backTween?.Kill();
-        backTween = null;
-        transform.DOKill();
 
         _isDealAnimating = false;
         _isDragging      = false;
@@ -574,7 +569,6 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         if (_isDealAnimating         || IsInDealPhase()) return;
 
         _isDragging = true;
-        backTween?.Kill();
 
         _dragRect        = box.transform as RectTransform;
         _dragParentRect  = _dragRect != null ? _dragRect.parent as RectTransform : null;

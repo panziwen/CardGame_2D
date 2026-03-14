@@ -18,7 +18,20 @@ public class CharacterAttribute : BaseSystem
             { "CursedTouch", 1 },
             { "MisfortuneStrikes", 2 },
             { "ComebackMoment", 1 },
-            { "SpatialDisplacement", 2 }
+            { "SpatialDisplacement", 2 },
+            { "AetherShield", 1 },
+            { "TemporalEdge", 2 },
+            { "FortuneVeil", 1 },
+            { "FateTether", 2 },
+            { "MomentumSiphon", 1 },
+            { "OracleSeal", 1 },
+            { "ChaosLoop", 2 },
+            { "InsightBargain", 1 },
+            { "PressureExchange", 1 },
+            { "GuardedRefill", 1 },
+            { "DominionShift", 2 },
+            { "DreadReprisal", 2 },
+            { "ChaosDividend", 2 }
         };
 
     private static readonly string[] ControlArchetypeKeywords =
@@ -41,17 +54,20 @@ public class CharacterAttribute : BaseSystem
 
     private static readonly string[] ControlMagicPriority =
     {
-        "Clairvoyance", "LuckyBlessing", "DivineProtection", "SpatialDisplacement"
+        "Clairvoyance", "LuckyBlessing", "DivineProtection", "SpatialDisplacement", "AetherShield", "FortuneVeil",
+        "MomentumSiphon", "OracleSeal", "InsightBargain", "GuardedRefill"
     };
 
     private static readonly string[] BurstMagicPriority =
     {
-        "MindLock", "MisfortuneStrikes", "CursedTouch", "SpatialDisplacement"
+        "MindLock", "MisfortuneStrikes", "CursedTouch", "SpatialDisplacement", "TemporalEdge", "FateTether",
+        "ChaosLoop", "PressureExchange", "DominionShift", "ChaosDividend"
     };
 
     private static readonly string[] ComebackMagicPriority =
     {
-        "ComebackMoment", "DivineProtection", "LuckyBlessing", "SpatialDisplacement"
+        "ComebackMoment", "DivineProtection", "LuckyBlessing", "SpatialDisplacement", "AetherShield", "FortuneVeil",
+        "GuardedRefill", "DreadReprisal", "InsightBargain"
     };
 
     private CharacterData                  _characterData;
@@ -665,6 +681,8 @@ public class CharacterAttribute : BaseSystem
     {
         if (kind == JokerKind.None) return false;
         if (Self == null) return false;
+        if (kind == JokerKind.Big && BattleAnalyticsSystem.I?.IsMetricsActive == true)
+            return false;
         if (ActionType is ActionType.Fold or ActionType.AllIn) return false;
         if (!IsInBettingState(DataStream.I?.CurrentState ?? GameState.NotStarted)) return false;
         if (DataStream.I == null || !DataStream.I.IsCurrentTurnActor(this)) return false;
@@ -1338,9 +1356,18 @@ public class CharacterAttribute : BaseSystem
         var gained    = TryGainMomentum(1, $"MagicFallback:{reason}", true);
         var tagged    = TryAddLinkageTag(LinkageTagType.Guard);
         var skillName = skillData?.f_SkillName ?? "<null>";
+        var seeded    = false;
+        if (!string.IsNullOrWhiteSpace(reason) &&
+            (reason.StartsWith("missing_skill_impl", StringComparison.OrdinalIgnoreCase) ||
+             reason.StartsWith("runtime_exception", StringComparison.OrdinalIgnoreCase)  ||
+             reason.StartsWith("execute_failed", StringComparison.OrdinalIgnoreCase)))
+        {
+            seeded = TryAddRandomMagicCard();
+        }
+
         if (gained || tagged)
             GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast("Magic fallback: +1M / +GRD");
-        Debug.LogWarning($"{CharacterName} 魔法卡降级生效 ({skillName}), reason={reason}, gainM={gained}, gainTag={tagged}");
+        Debug.LogWarning($"{CharacterName} 魔法卡降级生效 ({skillName}), reason={reason}, gainM={gained}, gainTag={tagged}, seededMagic={seeded}");
         return true;
     }
 
@@ -1350,6 +1377,13 @@ public class CharacterAttribute : BaseSystem
         var fallbackTag      = kind == JokerKind.Big ? LinkageTagType.Pressure : LinkageTagType.Insight;
         var gained           = TryGainMomentum(fallbackMomentum, $"{kind}JokerFallback:{reason}", true);
         var tagged           = TryAddLinkageTag(fallbackTag);
+        var seeded           = false;
+        if (!string.IsNullOrWhiteSpace(reason) &&
+            (reason.StartsWith("no_executable_magic", StringComparison.OrdinalIgnoreCase) ||
+             reason.StartsWith("execute_failed", StringComparison.OrdinalIgnoreCase)))
+        {
+            seeded = TryAddRandomMagicCard();
+        }
 
         if (gained)
             MarkContextMomentumDelta(context, fallbackMomentum);
@@ -1365,7 +1399,7 @@ public class CharacterAttribute : BaseSystem
             GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast(toast);
         }
 
-        Debug.LogWarning($"{CharacterName} 使用{kind}鬼牌触发降级效果, reason={reason}, gainM={gained}, gainTag={tagged}");
+        Debug.LogWarning($"{CharacterName} 使用{kind}鬼牌触发降级效果, reason={reason}, gainM={gained}, gainTag={tagged}, seededMagic={seeded}");
         return true;
     }
 

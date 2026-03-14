@@ -117,21 +117,60 @@ public class Character : OBJ
     private void InitPassiveSkills()
     {
         _passiveSkills.Clear();
-        if (Data == null || string.IsNullOrWhiteSpace(Data.f_PositiveEffect)) return;
+        if (Data != null && !string.IsNullOrWhiteSpace(Data.f_PositiveEffect))
+            foreach (var skillName in ExtractPassiveSkillNames(Data.f_PositiveEffect))
+            {
+                var skillData = DBTool.GetSkillData(skillName) ?? DBTool.GetSkillData(skillName.Replace(" ", ""));
+                if (skillData == null) continue;
 
-        foreach (var skillName in ExtractPassiveSkillNames(Data.f_PositiveEffect))
-        {
-            var skillData = DBTool.GetSkillData(skillName) ?? DBTool.GetSkillData(skillName.Replace(" ", ""));
-            if (skillData == null) continue;
+                var skill = SkillLibrary.GenSKillByCellName(skillData) as CharacterSkill;
+                if (skill == null) continue;
 
-            var skill = SkillLibrary.GenSKillByCellName(skillData) as CharacterSkill;
-            if (skill == null) continue;
+                ConfigurePassiveSkillTiming(skill, skillData);
+                skill.Setup(skillData, this, GlobalEventCenter);
+                _passiveSkills.Add(skill);
+                Debug.Log($"{CharacterName} 成功加载被动技能: {skillData.f_SkillName}");
+            }
 
-            ConfigurePassiveSkillTiming(skill, skillData);
-            skill.Setup(skillData, this, GlobalEventCenter);
-            _passiveSkills.Add(skill);
-            Debug.Log($"{CharacterName} 成功加载被动技能: {skillData.f_SkillName}");
-        }
+        TryAddBossPassives();
+    }
+
+    private void TryAddBossPassives()
+    {
+        if (!IsBoss) return;
+        var chapter = Mathf.Max(1, DataStream.I?.WorldProgress?.Chapter ?? 1);
+        if (chapter >= 2)
+            TryAddPassiveSkillByName("BossMomentumOverclock");
+        if (chapter >= 3)
+            TryAddPassiveSkillByName("BossRelentlessRhythm");
+        if (chapter >= 2)
+            TryAddPassiveSkillByName("BossPredatoryRaise");
+        if (chapter >= 3)
+            TryAddPassiveSkillByName("BossFinaleBlitz");
+        if (chapter >= 2)
+            TryAddPassiveSkillByName("BossOpeningProbe");
+        if (chapter >= 3)
+            TryAddPassiveSkillByName("BossMidfightClamp");
+    }
+
+    private void TryAddPassiveSkillByName(string skillName)
+    {
+        if (string.IsNullOrWhiteSpace(skillName)) return;
+        if (_passiveSkills.Any(s => s != null &&
+                                    string.Equals(s.SkillDataEntity?.f_SkillName, skillName,
+                                                  StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        var skillData = DBTool.GetSkillData(skillName) ?? DBTool.GetSkillData(skillName.Replace(" ", ""));
+        if (skillData == null) return;
+
+        var skill = SkillLibrary.GenSKillByCellName(skillData) as CharacterSkill;
+        if (skill == null) return;
+
+        ConfigurePassiveSkillTiming(skill, skillData);
+        skill.Setup(skillData, this, GlobalEventCenter);
+        _passiveSkills.Add(skill);
+        Debug.Log($"{CharacterName} 注入Boss被动技能: {skillData.f_SkillName}");
     }
 
     protected override void EventListener()

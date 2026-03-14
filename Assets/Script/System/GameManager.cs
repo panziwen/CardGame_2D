@@ -149,6 +149,7 @@ public class GameManager : CustomSingleton<GameManager>
     private void ExcelDataInit()
     {
         DBTool.GetAllData();
+        SkillContentBootstrap.InjectChapterContent();
     }
 
     private void CreateSystem()
