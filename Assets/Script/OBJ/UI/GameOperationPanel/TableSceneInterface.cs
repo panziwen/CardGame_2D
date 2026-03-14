@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Random = UnityEngine.Random;
 
 public class TableSceneInterface : BaseUI
@@ -20,14 +21,14 @@ public class TableSceneInterface : BaseUI
     private const float ReservedTopLeftNoSpawnWidth  = 620f;
     private const float ReservedTopLeftNoSpawnHeight = 430f;
 
-    private const           int MinTableCount = 3;
-    private const           int MaxTableCount = 5;
-    private const           int MaxSameStakeCount = 2;
-    private const           int MaxPowerFiveCount = 1;
-    private static readonly int[] StakeLadder = { 100, 300, 600, 1000, 1500, 2500, 4000, 5000, 8000 };
-    private readonly        List<CharacterTableParent> _allCharacterTable = new();
-    private                 bool _batchAutoChallengeQueued;
-    private                 Coroutine _batchAutoChallengeRoutine;
+    private const            int MinTableCount = 3;
+    private const            int MaxTableCount = 5;
+    private const            int MaxSameStakeCount = 2;
+    private const            int MaxPowerFiveCount = 1;
+    private static readonly  int[] StakeLadder = { 100, 300, 600, 1000, 1500, 2500, 4000, 5000, 8000 };
+    [SerializeField] private List<CharacterTableParent> allCharacterTable = new();
+    private                  bool _batchAutoChallengeQueued;
+    private                  Coroutine _batchAutoChallengeRoutine;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -87,13 +88,14 @@ public class TableSceneInterface : BaseUI
             return;
         }
 
-        foreach (var offer in offers)
+        foreach (var offer in offers.Where(offer => offer?.NpcData != null))
         {
-            if (offer == null || offer.NpcData == null) continue;
-            var characterTable = Instantiate(dataSet.CharacterTableBase, transform, false);
-            characterTable.Connect(offer, GameFlow, dataSet);
-            if (!_allCharacterTable.Contains(characterTable))
-                _allCharacterTable.Add(characterTable);
+            const int index = 0;
+            foreach (var table in allCharacterTable.Where(table => index < allCharacterTable.Count))
+            {
+                table.Connect(offer, GameFlow, dataSet);
+                table.gameObject.SetActive(true);
+            }
         }
 
         LayoutTableObjects();
@@ -121,11 +123,10 @@ public class TableSceneInterface : BaseUI
 
     private void ClearAllTables()
     {
-        foreach (var table in _allCharacterTable)
-            if (table != null)
-                Destroy(table.gameObject);
-
-        _allCharacterTable.Clear();
+        foreach (var table in allCharacterTable)
+        {
+            table.gameObject.SetActive(false);
+        }
     }
 
     private static bool IsBatchRegressionAutoFlowEnabled()
@@ -139,7 +140,7 @@ public class TableSceneInterface : BaseUI
     {
         if (!IsBatchRegressionAutoFlowEnabled()) return;
         if (_batchAutoChallengeQueued) return;
-        if (_allCharacterTable.Count <= 0) return;
+        if (allCharacterTable.Count <= 0) return;
 
         _batchAutoChallengeQueued = true;
         if (_batchAutoChallengeRoutine != null)
@@ -164,7 +165,7 @@ public class TableSceneInterface : BaseUI
             var bossPoint = DataStream.I?.WorldProgress?.BossPoint ?? 0;
             var preferBossWhenUnlocked = Application.isBatchMode &&
                                          (DataStream.I?.WorldProgress?.IsBossUnlocked ?? false);
-            var candidate = _allCharacterTable
+            var candidate = allCharacterTable
                             .Where(t => t                       != null &&
                                         t.cell                  != null &&
                                         t.ChallengeInfo         != null &&
@@ -201,7 +202,7 @@ public class TableSceneInterface : BaseUI
 
     private void LayoutTableObjects()
     {
-        if (_allCharacterTable.Count == 0) return;
+        if (allCharacterTable.Count == 0) return;
 
         var parentRect = transform as RectTransform;
         if (parentRect != null)
@@ -219,7 +220,7 @@ public class TableSceneInterface : BaseUI
         var halfW  = Mathf.Max(200f, parentRect.rect.width  * 0.5f - LayoutPaddingX);
         var halfH  = Mathf.Max(140f, parentRect.rect.height * 0.5f - LayoutPaddingY);
 
-        var ordered = _allCharacterTable
+        var ordered = allCharacterTable
                       .Where(t => t != null)
                       .OrderBy(t => t.ChallengeInfo?.IsBossTable == true ? 1 : 0)
                       .ThenBy(t => t.ChallengeInfo?.StakeRequirement ?? int.MaxValue)
@@ -353,9 +354,9 @@ public class TableSceneInterface : BaseUI
 
     private void LayoutAsLocalFallback()
     {
-        for (var i = 0; i < _allCharacterTable.Count; i++)
+        for (var i = 0; i < allCharacterTable.Count; i++)
         {
-            var table = _allCharacterTable[i];
+            var table = allCharacterTable[i];
             if (table == null) continue;
 
             var pos = BuildFallbackPos(i);
@@ -724,11 +725,11 @@ public class TableSceneInterface : BaseUI
 
     private static int PickStakeForPlayer(int playerRefChips, Dictionary<int, int> stakeCount, int chapter)
     {
-        var weights     = new List<(int stake, float weight)>();
-        var safeChapter = NormalizeChapter(chapter);
-        var refValue    = BuildChapterBiasedRefChips(playerRefChips, safeChapter);
-        var meta        = DataStream.I?.MetaProgress;
-        var lastStake   = meta?.LastTableStake ?? 0;
+        var weights        = new List<(int stake, float weight)>();
+        var safeChapter    = NormalizeChapter(chapter);
+        var refValue       = BuildChapterBiasedRefChips(playerRefChips, safeChapter);
+        var meta           = DataStream.I?.MetaProgress;
+        var lastStake      = meta?.LastTableStake ?? 0;
         var lastStakeIndex = lastStake > 0 ? Array.IndexOf(StakeLadder, lastStake) : -1;
         if (meta != null)
         {
@@ -941,10 +942,10 @@ public class TableSceneInterface : BaseUI
             _    => AILevel.Boss
         };
 
-        if (Application.isBatchMode &&
+        if (Application.isBatchMode                     &&
             GameManager.TryGetExisting(out var manager) &&
-            manager != null &&
-            manager.gameOperation != null &&
+            manager               != null               &&
+            manager.gameOperation != null               &&
             manager.gameOperation.EnableBatchMinAiLevel &&
             (int)level < (int)manager.gameOperation.BatchMinAiLevel)
         {
