@@ -9,15 +9,15 @@ using UnityEngine.UI;
 public class StartSceneInterface : BaseUI
 {
     private static readonly                   int[]         DebugRoundPresets = { 100, 300, 1000 };
-    [Header("按钮引用")] [SerializeField] private TitleBtn      btnContinue;   // 继续游戏
+    [Header("Button References")] [SerializeField] private TitleBtn      btnContinue;   // 继续游戏
     [SerializeField]                  private TitleBtn      btnNewGame;    // 开始新游戏
     [SerializeField]                  private TitleBtn      btnSettings;   // 设置
     [SerializeField]                  private TitleBtn      btnMetaUnlock; // 解锁场景
     [SerializeField]                  private TitleBtn      btnQuit;       // 退出
-    [Header("设置文案")] [SerializeField] private string        settingsOnText  = "设置";
-    [SerializeField]                  private string        settingsOffText = "关闭设置";
+    [Header("Settings Labels")] [SerializeField] private string        settingsOnText  = "Settings";
+    [SerializeField]                  private string        settingsOffText = "Close Settings";
     [SerializeField]                  private string        metaUnlockText  = "Meta Unlock";
-    [Header("调试入口")] [SerializeField] private RectTransform debugEntryPanelRoot;
+    [Header("Debug Entry")] [SerializeField] private RectTransform debugEntryPanelRoot;
     [SerializeField]                  private TMP_Text      debugStatusText;
     [SerializeField]                  private TitleBtn      btnDebugAutoPlay;
     [SerializeField]                  private TitleBtn      btnDebugAutoContinue;
@@ -311,11 +311,11 @@ public class StartSceneInterface : BaseUI
 
     private void NormalizeSettingsButtonTexts()
     {
-        if (string.IsNullOrWhiteSpace(settingsOnText) || settingsOnText.Contains("自动保存"))
-            settingsOnText = "设置";
+        if (string.IsNullOrWhiteSpace(settingsOnText) || settingsOnText.Contains("auto-save"))
+            settingsOnText = "Settings";
 
-        if (string.IsNullOrWhiteSpace(settingsOffText) || settingsOffText.Contains("自动保存"))
-            settingsOffText = "关闭设置";
+        if (string.IsNullOrWhiteSpace(settingsOffText) || settingsOffText.Contains("auto-save"))
+            settingsOffText = "Close Settings";
     }
 
     private void NormalizeMetaUnlockButtonText()
@@ -389,20 +389,20 @@ public class StartSceneInterface : BaseUI
             var label = (btn.Text != null ? btn.Text.text : string.Empty).ToLowerInvariant();
             var key   = $"{name} {label}";
 
-            if (btnContinue == null && (key.Contains("continue") || key.Contains("继续")))
+            if (btnContinue == null && (key.Contains("continue") || key.Contains("resume")))
             {
                 btnContinue = btn;
                 continue;
             }
 
             if (btnNewGame == null &&
-                ((key.Contains("new") && key.Contains("game")) || key.Contains("开始")))
+                ((key.Contains("new") && key.Contains("game")) || key.Contains("start")))
             {
                 btnNewGame = btn;
                 continue;
             }
 
-            if (btnSettings == null && (key.Contains("setting") || key.Contains("设置")))
+            if (btnSettings == null && (key.Contains("setting") || key.Contains("options")))
             {
                 btnSettings = btn;
                 continue;
@@ -414,7 +414,7 @@ public class StartSceneInterface : BaseUI
                 continue;
             }
 
-            if (btnQuit == null && (key.Contains("quit") || key.Contains("exit") || key.Contains("退出"))) btnQuit = btn;
+            if (btnQuit == null && (key.Contains("quit") || key.Contains("exit") || key.Contains("exit"))) btnQuit = btn;
         }
     }
 
@@ -448,7 +448,7 @@ public class StartSceneInterface : BaseUI
     }
 #endif
 
-    #region 按钮回调
+    #region Button Callbacks
 
     private void OnContinueClicked()
     {
@@ -626,3 +626,5 @@ public class StartSceneInterface : BaseUI
 
     #endregion
 }
+
+

@@ -19,16 +19,17 @@ public class DiceSkill : Skill
 
     protected virtual void DiceInit()
     {
-        Debug.Log($"骰子技能初始化: {SkillName}");
+        Debug.Log($"Dice skill init: {SkillName}");
     }
 
     protected virtual void DiceEffect()
     {
-        Debug.Log($"{Owner?.Attribute?.CharacterName} 触发骰子技能: {SkillName}");
+        Debug.Log($"{Owner?.Attribute?.CharacterName} triggered dice skill: {SkillName}");
     }
 
     protected virtual void DiceUnload()
     {
-        Debug.Log($"骰子技能卸载: {SkillName}");
+        Debug.Log($"Dice skill unloaded: {SkillName}");
     }
 }
+

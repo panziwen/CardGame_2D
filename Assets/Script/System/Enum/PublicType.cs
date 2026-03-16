@@ -166,3 +166,13 @@ public enum Language
     Chinese,
     English
 }
+
+public enum TableTag
+{
+    Normal,
+    Boss,
+    DestinyFate,
+    DestinyChaos,
+    DestinyInsight,
+    DestinyGreed
+}

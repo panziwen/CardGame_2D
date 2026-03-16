@@ -208,31 +208,26 @@ public class RuleModifierManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(destinyTag))
             return;
 
-        const string MadTagZh   = "\u75AF\u5B50";
-        const string CheatTagZh = "\u8001\u5343";
-        const string DebtTagZh  = "\u501F\u503A";
-        const string FateTagZh  = "\u5BBF\u547D";
-
         extraMin = Mathf.Max(extraMin, 1);
 
-        if (ContainsAnyDestinyKeyword(destinyTag, MadTagZh, "mad"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "mad", "chaos", "crazy"))
         {
             extraMin            = Mathf.Max(extraMin, 2);
             extraMax            = Mathf.Max(extraMax, 3);
             noDuplicateCategory = false;
         }
-        else if (ContainsAnyDestinyKeyword(destinyTag, CheatTagZh, "cheat"))
+        else if (ContainsAnyDestinyKeyword(destinyTag, "cheat", "insight", "trick"))
         {
             extraMin = Mathf.Max(extraMin, 1);
             extraMax = Mathf.Max(extraMax, 2);
         }
-        else if (ContainsAnyDestinyKeyword(destinyTag, DebtTagZh, "debt"))
+        else if (ContainsAnyDestinyKeyword(destinyTag, "debt", "loan", "greed"))
         {
             coreCount = Mathf.Max(coreCount, 2);
             extraMin  = Mathf.Max(extraMin,  1);
             extraMax  = Mathf.Max(extraMax,  2);
         }
-        else if (ContainsAnyDestinyKeyword(destinyTag, FateTagZh, "fate"))
+        else if (ContainsAnyDestinyKeyword(destinyTag, "fate", "destiny", "oracle"))
         {
             extraMin = Mathf.Max(extraMin, 2);
             extraMax = Mathf.Max(extraMax, 2);
@@ -246,18 +241,13 @@ public class RuleModifierManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(destinyTag))
             return null;
 
-        const string MadTagZh   = "\u75AF\u5B50";
-        const string CheatTagZh = "\u8001\u5343";
-        const string DebtTagZh  = "\u501F\u503A";
-        const string FateTagZh  = "\u5BBF\u547D";
-
-        if (ContainsAnyDestinyKeyword(destinyTag, CheatTagZh, "cheat"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "cheat", "insight", "trick"))
             return RuleCategory.Information;
-        if (ContainsAnyDestinyKeyword(destinyTag, DebtTagZh, "debt"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "debt", "loan", "greed"))
             return RuleCategory.BuffDebuff;
-        if (ContainsAnyDestinyKeyword(destinyTag, FateTagZh, "fate"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "fate", "destiny", "oracle"))
             return RuleCategory.Process;
-        if (ContainsAnyDestinyKeyword(destinyTag, MadTagZh, "mad"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "mad", "chaos", "crazy"))
             return RuleCategory.Dice;
 
         return null;
@@ -268,21 +258,13 @@ public class RuleModifierManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(destinyTag))
             return DestinyFlavor.None;
 
-        const string MadTagZh   = "\u75AF\u5B50";
-        const string CheatTagZh = "\u8001\u5343";
-        const string DebtTagZh  = "\u501F\u503A";
-        const string FateTagZh  = "\u5BBF\u547D";
-
-        if (ContainsAnyDestinyKeyword(destinyTag, MadTagZh, "mad", "crazy", "chaos", "\u75AF", "\u4E71", "\u70C8"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "mad", "crazy", "chaos", "rage"))
             return DestinyFlavor.Mad;
-        if (ContainsAnyDestinyKeyword(destinyTag, CheatTagZh, "cheat", "trick", "rig", "steal", "\u8BC8", "\u9A97",
-                                      "\u5077"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "cheat", "trick", "rig", "steal", "bluff", "insight"))
             return DestinyFlavor.Cheat;
-        if (ContainsAnyDestinyKeyword(destinyTag, DebtTagZh, "debt", "tax", "interest", "loan", "cost", "\u503A",
-                                      "\u5229", "\u7A0E"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "debt", "tax", "interest", "loan", "cost", "drain", "greed"))
             return DestinyFlavor.Debt;
-        if (ContainsAnyDestinyKeyword(destinyTag, FateTagZh, "fate", "destiny", "oracle", "\u547D", "\u5BBF\u547D",
-                                      "\u9884\u8A00"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "fate", "destiny", "oracle", "wheel"))
             return DestinyFlavor.Fate;
 
         return DestinyFlavor.None;
@@ -321,12 +303,10 @@ public class RuleModifierManager : MonoBehaviour
     {
         return flavor switch
         {
-            DestinyFlavor.Mad   => new[] { "mad", "crazy", "chaos", "\u75AF", "\u4E71", "\u66B4", "\u70C8" },
-            DestinyFlavor.Cheat => new[] { "cheat", "trick", "rig", "steal", "bluff", "\u8BC8", "\u9A97", "\u5077" },
-            DestinyFlavor.Debt  => new[] { "debt", "tax", "interest", "loan", "cost", "drain", "\u503A", "\u7A0E",
-                                           "\u5229" },
-            DestinyFlavor.Fate  => new[] { "fate", "destiny", "oracle", "wheel", "\u547D", "\u5BBF\u547D", "\u8F6E",
-                                           "\u9884\u8A00" },
+            DestinyFlavor.Mad   => new[] { "mad", "crazy", "chaos", "rage" },
+            DestinyFlavor.Cheat => new[] { "cheat", "trick", "rig", "steal", "bluff", "insight" },
+            DestinyFlavor.Debt  => new[] { "debt", "tax", "interest", "loan", "cost", "drain", "greed" },
+            DestinyFlavor.Fate  => new[] { "fate", "destiny", "oracle", "wheel" },
             _                   => Array.Empty<string>()
         };
     }

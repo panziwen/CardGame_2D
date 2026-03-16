@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public class UITransition : BaseUI
 {
-    [Header("黑幕遮罩")] [SerializeField] private Image blackMask;
+    [Header("Black Mask")] [SerializeField] private Image blackMask;
 
     private AsyncOperation _curOP;
 
@@ -143,3 +143,4 @@ public class UITransition : BaseUI
         }
     }
 }
+

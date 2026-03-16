@@ -30,7 +30,7 @@ public static partial class CSharpExpand
         };
     }
 
-    #region 拓展方法
+    #region Extensions
 
     /// <summary>
     ///     使UI根据父对象自动填充
@@ -171,7 +171,7 @@ public static partial class CSharpExpand
     {
         if (target.IsNullOrEmpty())
         {
-            Debug.LogWarning("数据为空，不能【AddRange】");
+            Debug.LogWarning("Data is null. AddRange is not allowed.");
             return;
         }
 
@@ -206,7 +206,7 @@ public static partial class CSharpExpand
     {
         if (target.IsNullOrEmpty())
         {
-            Debug.LogWarning("数据为空，不能【AddRange】");
+            Debug.LogWarning("Data is null. AddRange is not allowed.");
             return;
         }
 
@@ -295,7 +295,7 @@ public static partial class CSharpExpand
             if (target(o))
                 return o;
 
-        Debug.LogError("在指定的列表中，未按照条件找到指定的元素");
+        Debug.LogError("No element matched the condition in the list.");
         return null;
     }
 
@@ -544,7 +544,7 @@ public static partial class CSharpExpand
     {
         if (original.Count < lastIndex)
         {
-            Debug.LogError("数组越界 返回null");
+            Debug.LogError("Index out of range. Returning null.");
             return null;
         }
 
@@ -761,7 +761,7 @@ public static partial class CSharpExpand
     {
         if (original == null)
         {
-            Debug.LogErrorFormat("父对象已经为空，不能销毁其子物体！");
+            Debug.LogErrorFormat("Parent object is null. Cannot destroy children.");
             return;
         }
 
@@ -775,7 +775,7 @@ public static partial class CSharpExpand
         {
             if (original.GetChild(i) == null || original.GetChild(i).gameObject == null)
             {
-                Debug.LogErrorFormat("父对象【{0}】的第【{1}】个子物体已经为空，不能进行销毁！", original.name, i);
+                Debug.LogErrorFormat("Child {1} of parent {0} is null. Cannot destroy.", original.name, i);
                 continue;
             }
 
@@ -795,7 +795,7 @@ public static partial class CSharpExpand
     {
         if (original == null)
         {
-            Debug.LogError("传入的值为空，不能销毁所有子物体！");
+            Debug.LogError("Input is null. Cannot destroy children.");
             return;
         }
 
@@ -860,7 +860,7 @@ public static partial class CSharpExpand
             return null;
         if (index > original.childCount - 1)
         {
-            Debug.LogFormat("游戏对象【{0}】的子物体数量为【{1}】，而尝试获取的序号为【{2}】，越界！", original.name, original.childCount, index);
+            Debug.LogFormat("GameObject {0} has {1} children. Requested index {2} is out of range.", original.name, original.childCount, index);
             return null;
         }
 
@@ -943,7 +943,7 @@ public static partial class CSharpExpand
         {
             if (group.Key == null)
             {
-                Debug.Log("尝试分组，但是条件值为Null，不能向字典中添加Null键");
+                Debug.Log("Grouping failed: key selector returned null, cannot add null key to dictionary.");
                 continue;
             }
 
@@ -1030,7 +1030,7 @@ public static partial class CSharpExpand
 
         if (returnCount > result.Count)
         {
-            Debug.LogWarning("警告！尝试获取超过数组本身长度的随机数组！");
+            Debug.LogWarning("Warning: requested more random elements than the array length.");
             return result;
         }
 
@@ -1077,7 +1077,7 @@ public static partial class CSharpExpand
     }
 
 
-    #region Color类 拓展
+    #region Color Extensions
 
     /// <summary>
     ///     对Color类拓展，变灰
@@ -1165,7 +1165,7 @@ public static partial class CSharpExpand
 
     #endregion
 
-    #region 本项目中的拓展
+    #region Project Extensions
 
     public static int ToInt(this string origin)
     {
@@ -1191,7 +1191,7 @@ public static partial class CSharpExpand
         return $"Lv:{n}";
     }
 
-    public static string[] 自定义Split(this string origin)
+    public static string[] CustomSplit(this string origin)
     {
         return origin.Split(new[] { '\n', ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
     }

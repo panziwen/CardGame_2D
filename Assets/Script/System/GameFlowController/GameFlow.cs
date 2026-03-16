@@ -139,7 +139,7 @@ public class GameFlow : BaseSystem
     {
         if (DataStream.I.Player == null || DataStream.I.Npc == null)
         {
-            Debug.LogException(new Exception("当前玩家或者敌人的数据为空,请检查具体数据"));
+            Debug.LogException(new Exception("Current player or enemy data is null. Please check the data."));
             return;
         }
 
@@ -1003,13 +1003,13 @@ public class GameFlow : BaseSystem
         if (string.IsNullOrWhiteSpace(destinyTag))
             return LinkageTagType.None;
 
-        if (ContainsAnyDestinyKeyword(destinyTag, "疯子", "mad"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "mad", "chaos", "crazy"))
             return LinkageTagType.Chaos;
-        if (ContainsAnyDestinyKeyword(destinyTag, "老千", "cheat"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "cheat", "insight", "trick"))
             return LinkageTagType.Insight;
-        if (ContainsAnyDestinyKeyword(destinyTag, "借债", "debt"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "debt", "greed", "loan"))
             return LinkageTagType.Guard;
-        if (ContainsAnyDestinyKeyword(destinyTag, "宿命", "fate"))
+        if (ContainsAnyDestinyKeyword(destinyTag, "fate", "destiny", "oracle"))
             return LinkageTagType.Pressure;
 
         return LinkageTagType.None;
@@ -1034,22 +1034,22 @@ public class GameFlow : BaseSystem
 
     private static bool IsMadDestinyTag(string destinyTag)
     {
-        return ContainsAnyDestinyKeyword(destinyTag, "疯子", "mad");
+        return ContainsAnyDestinyKeyword(destinyTag, "mad", "chaos", "crazy");
     }
 
     private static bool IsCheaterDestinyTag(string destinyTag)
     {
-        return ContainsAnyDestinyKeyword(destinyTag, "老千", "cheat");
+        return ContainsAnyDestinyKeyword(destinyTag, "cheat", "insight", "trick");
     }
 
     private static bool IsDebtDestinyTag(string destinyTag)
     {
-        return ContainsAnyDestinyKeyword(destinyTag, "借债", "debt");
+        return ContainsAnyDestinyKeyword(destinyTag, "debt", "greed", "loan");
     }
 
     private static bool IsFateDestinyTag(string destinyTag)
     {
-        return ContainsAnyDestinyKeyword(destinyTag, "宿命", "fate");
+        return ContainsAnyDestinyKeyword(destinyTag, "fate", "destiny", "oracle");
     }
 
     private static bool ContainsAnyDestinyKeyword(string source, params string[] keywords)
@@ -2036,7 +2036,8 @@ public class BattleAnalyticsSystem : BaseSystem
             (note.IndexOf("miss", StringComparison.OrdinalIgnoreCase) >= 0 ||
              note.IndexOf("need", StringComparison.OrdinalIgnoreCase) >= 0 ||
              note.IndexOf("fail", StringComparison.OrdinalIgnoreCase) >= 0 ||
-             note.IndexOf("不足",   StringComparison.OrdinalIgnoreCase) >= 0))
+             note.IndexOf("insufficient", StringComparison.OrdinalIgnoreCase) >= 0 ||
+             note.IndexOf("not enough", StringComparison.OrdinalIgnoreCase) >= 0))
             return $"{context.SourceType}:{note}";
 
         if (context.SourceType         == SkillSourceType.MagicCard &&

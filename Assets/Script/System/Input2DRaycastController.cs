@@ -1,29 +1,30 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 
 public class Input2DRaycastController : CustomSingleton<Input2DRaycastController>
 {
-    [Header("基础")] public Camera MainCamera;
+    [Header("Basics")] public Camera MainCamera;
 
-    [Header("拾取设置")] public LayerMask    pickMask           = ~0;                       // 参与拾取的Layer
-    public                  List<string> draggableTags      = new() { "Card", "Dice" }; // 允许拖拽的Tag（父链任意节点匹配即通过）
-    public                  int          overlapBuffer      = 16;                       // 命中缓存大小
-    public                  float        clickDragThreshold = 8f;                       // 从点击到拖拽的像素阈值
-    public                  float        pickRadius         = 0.1f;                     // 容错半径（OverlapCircle），避免点在边缘选不中
-    public                  float        planeZ;                                        // 2D物体所在的Z平面
+    [Header("Pick Settings")]
+    public LayerMask    pickMask           = ~0;
+    public List<string> draggableTags      = new() { "Card", "Dice" };
+    public int          overlapBuffer      = 16;
+    public float        clickDragThreshold = 8f;
+    public float        pickRadius         = 0.1f;
+    public float        planeZ;
 
-    [Header("UI 冲突处理")] public bool ignoreWhenPointerOverUI = true;
+    [Header("UI Conflict Handling")] public bool ignoreWhenPointerOverUI = true;
 
-    [Header("悬停检测性能")] public float hoverPickInterval = 0.03f;
+    [Header("Hover Performance")] public float hoverPickInterval = 0.03f;
 
     public float hoverMoveThreshold = 1f;
 
-    public           bool            useCameraTransparencySort = true; // 优先遵循相机的 Transparency Sort Mode / Axis
-    public           bool            yAsTopMask;                       // 以Y为遮罩（Y越小越“在上面”）
-    public           Vector3         customAxis       = new(0, 1, 0);  // 自定义轴
-    public           bool            invertAxisOrder  = true;          // 是否反转轴向排序
+    public           bool            useCameraTransparencySort = true; // 浼樺厛閬靛惊鐩告満鐨?Transparency Sort Mode / Axis
+    public           bool            yAsTopMask;                       // 浠涓洪伄缃╋紙Y瓒婂皬瓒娾€滃湪涓婇潰鈥濓級
+    public           Vector3         customAxis       = new(0, 1, 0);  // 鑷畾涔夎酱
+    public           bool            invertAxisOrder  = true;          // 鏄惁鍙嶈浆杞村悜鎺掑簭
     private readonly HashSet<string> _draggableTagSet = new();
     private readonly List<Component> _pickComponents  = new(32);
 
@@ -227,8 +228,8 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         return new Vector2(wp3.x, wp3.y);
     }
 
-    // 根据“显示在上面”的关系返回命中对象列表（顶部优先）
-    // 规则：SortingLayer -> sortingOrder -> 透明度排序轴投影 -> Z(小靠近相机) -> 同父SiblingIndex
+    // 鏍规嵁鈥滄樉绀哄湪涓婇潰鈥濈殑鍏崇郴杩斿洖鍛戒腑瀵硅薄鍒楄〃锛堥《閮ㄤ紭鍏堬級
+    // 瑙勫垯锛歋ortingLayer -> sortingOrder -> 閫忔槑搴︽帓搴忚酱鎶曞奖 -> Z(灏忛潬杩戠浉鏈? -> 鍚岀埗SiblingIndex
     private List<Component> PickAllSorted(Vector2 worldPoint)
     {
         _pickHits.Clear();
@@ -377,3 +378,6 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         public int       Sibling;
     }
 }
+
+
+

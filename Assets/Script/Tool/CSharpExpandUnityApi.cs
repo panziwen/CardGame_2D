@@ -11,7 +11,7 @@ using Random = UnityEngine.Random;
 
 public static partial class CSharpExpand
 {
-    #region UnityAPI拓展
+    #region UnityAPI Extensions
 
     public static Vector3 GetNavMeshRandomPos(this GameObject obj)
     {
@@ -138,7 +138,8 @@ public static partial class CSharpExpand
         return new List<T>(Enum.GetValues(typeof(T)) as T[]);
     }
 
-    private static List<Vector2Int> 获得最短路径(Dictionary<Vector2Int, Vector2Int> parent, Vector2Int start, Vector2Int end)
+    private static List<Vector2Int> GetShortestPath(Dictionary<Vector2Int, Vector2Int> parent, Vector2Int start,
+                                                    Vector2Int                       end)
     {
         var path    = new List<Vector2Int>();
         var current = end;
@@ -157,7 +158,7 @@ public static partial class CSharpExpand
 
     public static string GetScenePath(GameObject obj)
     {
-        if (obj == null) Debug.LogWarning("输入的对象为空，不能找到路径！");
+        if (obj == null) Debug.LogWarning("Input object is null. Cannot find path.");
 
         var tempTimes  = 0;
         var parents    = new List<Transform>();
@@ -172,7 +173,7 @@ public static partial class CSharpExpand
             tempTimes++;
         }
 
-        if (tempTimes == 100) Debug.LogError("死循环!");
+        if (tempTimes == 100) Debug.LogError("Infinite loop detected.");
 
         var stringBuilder = new StringBuilder();
         foreach (var parent in parents)
@@ -196,7 +197,7 @@ public static partial class CSharpExpand
             {
                 if (component == null)
                 {
-                    Debug.LogWarning($"对象【{monoObj.name}】没有组件，路径【{GetScenePath(monoObj.gameObject)}】！",
+                    Debug.LogWarning($"Object {monoObj.name} has no component. Path: {GetScenePath(monoObj.gameObject)}",
                                      monoObj.gameObject);
                     continue;
                 }
@@ -301,7 +302,7 @@ public static partial class CSharpExpand
 
         timer.Stop();
 
-        Debug.Log($"方法耗时【{timer.Elapsed.TotalMilliseconds}】毫秒！");
+        Debug.Log($"Method time: {timer.Elapsed.TotalMilliseconds} ms.");
     }
 
     public static void SafeWhile(Func<bool> condition, Action content, int maxCount = 100)

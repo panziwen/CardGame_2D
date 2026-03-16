@@ -13,7 +13,7 @@ public class MagicCard : Skill
         // 检查沉默状态
         if (Owner != null && Owner.Attribute != null && Owner.Attribute.IsSilenced)
         {
-            Debug.Log($"{Owner.CharacterName} 已被沉默，无法使用魔法卡");
+            Debug.Log($"{Owner.CharacterName} is silenced and cannot use magic cards.");
             Unload();
             return;
         }

@@ -8,7 +8,7 @@ public class TestMono : BaseUI
     public ProximaInspector ProximaInspector;
 
     [Button]
-    [BoxGroup("测试携程")]
+    [BoxGroup("Coroutine Test")]
     public void CoroutineTest()
     {
         CoroutineHost.I.Run(TestLoadTime());
@@ -17,7 +17,7 @@ public class TestMono : BaseUI
     public IEnumerator TestLoadTime()
     {
         yield return new WaitForSeconds(1);
-        Debug.Log("协程测试");
+        Debug.Log("Coroutine test.");
     }
 
     [Button]

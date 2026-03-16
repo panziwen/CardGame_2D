@@ -782,10 +782,10 @@ MonoBehaviour:
   cell: {fileID: 4774135378105530050}
   NormalTable: {fileID: 21300000, guid: cd5c7a2571500a84cb4b07d40a639a67, type: 3}
   FateTable: {fileID: 21300000, guid: 852c609a0d0b4c74984f25a17937ec20, type: 3}
-  ChaosTable: {fileID: 0}
-  InsightTable: {fileID: 0}
-  GreedTable: {fileID: 0}
-  BossTable: {fileID: 0}
+  ChaosTable: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
+  InsightTable: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
+  GreedTable: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
+  BossTable: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
 --- !u!1 &4829934432099165820
 GameObject:
   m_ObjectHideFlags: 0
@@ -1194,7 +1194,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 852c609a0d0b4c74984f25a17937ec20, type: 3}
+  m_Sprite: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

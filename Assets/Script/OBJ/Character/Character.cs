@@ -67,7 +67,8 @@ public class Character : OBJ
                 foreach (var o in data.Where(o => o.ToString() == Data.f_CharacterType))
                 {
                     _type = o;
-                    if (o == CharacterType.None) Debug.LogException(new Exception("当前角色数据出问题了,请检查表格"));
+                    if (o == CharacterType.None)
+                        Debug.LogException(new Exception("Character data is invalid. Please check the table."));
 
                     return _type;
                 }
@@ -92,7 +93,7 @@ public class Character : OBJ
     public void CharacterInit(CharacterData characterData, GameOperation gameOperation)
     {
         Data = characterData;
-        Debug.Log($"{CType.ToString()},角色初始化");
+        Debug.Log($"{CType} character initialized.");
         Attribute = new CharacterAttribute();
         Attribute.Init(Data, this, gameOperation);
 
@@ -129,7 +130,7 @@ public class Character : OBJ
                 ConfigurePassiveSkillTiming(skill, skillData);
                 skill.Setup(skillData, this, GlobalEventCenter);
                 _passiveSkills.Add(skill);
-                Debug.Log($"{CharacterName} 成功加载被动技能: {skillData.f_SkillName}");
+                Debug.Log($"{CharacterName} loaded passive skill: {skillData.f_SkillName}");
             }
 
         TryAddBossPassives();
@@ -170,7 +171,7 @@ public class Character : OBJ
         ConfigurePassiveSkillTiming(skill, skillData);
         skill.Setup(skillData, this, GlobalEventCenter);
         _passiveSkills.Add(skill);
-        Debug.Log($"{CharacterName} 注入Boss被动技能: {skillData.f_SkillName}");
+        Debug.Log($"{CharacterName} injected boss passive skill: {skillData.f_SkillName}");
     }
 
     protected override void EventListener()
@@ -235,13 +236,13 @@ public class Character : OBJ
             $"{skillData?.f_SkillName} {skillData?.f_SkillType} {skillData?.f_EventType} {skillData?.f_SkillEffect} {skillData?.f_SkillDis}"
                 .ToLowerInvariant();
 
-        if (ContainsAny(tag, "burn", "烧牌")) return TriggerTiming.OnBurnCard;
-        if (ContainsAny(tag, "bet", "raise", "call", "allin", "下注", "加注", "跟注")) return TriggerTiming.OnBettingAction;
-        if (ContainsAny(tag, "joker", "鬼牌")) return TriggerTiming.OnJokerCardPlayed;
-        if (ContainsAny(tag, "magic", "魔法")) return TriggerTiming.OnMagicCardPlayed;
-        if (ContainsAny(tag, "dice", "roll", "骰")) return TriggerTiming.OnDiceSkill;
-        if (ContainsAny(tag, "card", "牌")) return TriggerTiming.OnCardPlayed;
-        if (ContainsAny(tag, "turn end", "回合结束")) return TriggerTiming.OnTurnEnd;
+        if (ContainsAny(tag, "burn")) return TriggerTiming.OnBurnCard;
+        if (ContainsAny(tag, "bet", "raise", "call", "allin")) return TriggerTiming.OnBettingAction;
+        if (ContainsAny(tag, "joker")) return TriggerTiming.OnJokerCardPlayed;
+        if (ContainsAny(tag, "magic")) return TriggerTiming.OnMagicCardPlayed;
+        if (ContainsAny(tag, "dice", "roll")) return TriggerTiming.OnDiceSkill;
+        if (ContainsAny(tag, "card")) return TriggerTiming.OnCardPlayed;
+        if (ContainsAny(tag, "turn end")) return TriggerTiming.OnTurnEnd;
 
         return TriggerTiming.OnTurnStart;
     }

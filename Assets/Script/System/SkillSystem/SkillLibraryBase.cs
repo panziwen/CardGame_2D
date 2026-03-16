@@ -30,7 +30,7 @@ public abstract partial class SkillLibrary
             }
             catch (Exception e)
             {
-                Debug.LogError($"实例化Skill失败: {skillData.f_SkillName}. Error: {e.Message}");
+                Debug.LogError($"Failed to instantiate skill: {skillData.f_SkillName}. Error: {e.Message}");
             }
 
         return null;
@@ -52,7 +52,7 @@ public abstract partial class SkillLibrary
         if (string.IsNullOrEmpty(skillName))
         {
             if (logIfMissing)
-                Debug.LogError("传入的SkillName为空！");
+                Debug.LogError("Skill name is empty.");
             return null;
         }
 
@@ -69,7 +69,7 @@ public abstract partial class SkillLibrary
         if (result != null)
             SkillTypeCache[skillName] = result;
         else if (logIfMissing)
-            Debug.LogError($"对于输入的卡牌名称【{skillName}】，未能找到对应的Skill类！");
+            Debug.LogError($"No skill class found for name: {skillName}.");
 
         return result;
     }

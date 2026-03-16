@@ -292,7 +292,8 @@ public class TableSceneInterface : BaseUI
             IsBossTable          = true,
             BossPointRequirement = Mathf.Max(1, progress.BossPointThreshold),
             IsDestinyTable       = false,
-            DestinyTag           = string.Empty
+            DestinyTag           = string.Empty,
+            Tag                  = TableTag.Boss
         };
 
         offers.Add(info);
@@ -309,10 +310,10 @@ public class TableSceneInterface : BaseUI
         if (meta == null) return;
 
         var availableTags = new List<string>(4);
-        if (meta.DestinyMadTableUnlocked) availableTags.Add("疯子赌局");
-        if (meta.DestinyCheaterDuelUnlocked) availableTags.Add("老千对决");
-        if (meta.DestinyDebtTableUnlocked) availableTags.Add("借债赌局");
-        if (meta.DestinyFateTableUnlocked) availableTags.Add("宿命赌局");
+        if (meta.DestinyMadTableUnlocked) availableTags.Add("mad");
+        if (meta.DestinyCheaterDuelUnlocked) availableTags.Add("cheat");
+        if (meta.DestinyDebtTableUnlocked) availableTags.Add("debt");
+        if (meta.DestinyFateTableUnlocked) availableTags.Add("fate");
         if (availableTags.Count <= 0) return;
 
         // Keep world readability: at most one destiny table per refresh.
@@ -339,7 +340,8 @@ public class TableSceneInterface : BaseUI
             IsBossTable          = false,
             BossPointRequirement = 0,
             IsDestinyTable       = true,
-            DestinyTag           = chosenTag
+            DestinyTag           = chosenTag,
+            Tag                  = TableChallengeInfo.ResolveDestinyTag(chosenTag)
         };
 
         offers.Add(info);
@@ -378,7 +380,8 @@ public class TableSceneInterface : BaseUI
             IsBossTable          = false,
             BossPointRequirement = 0,
             IsDestinyTable       = false,
-            DestinyTag           = string.Empty
+            DestinyTag           = string.Empty,
+            Tag                  = TableTag.Normal
         };
 
         offers.Add(info);

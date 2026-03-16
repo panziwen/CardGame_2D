@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
@@ -213,7 +213,7 @@ public class BetDis : BaseUI
 
     private void OnPublicJokerTriggered(JokerKind kind)
     {
-        AppendTraceLine($"EVT:PublicJoker/{kind} | 双方鬼牌次数+1");
+        AppendTraceLine($"EVT:PublicJoker/{kind} | both joker count +1");
         PushSkillToast($"Public Joker: {kind}");
     }
 
@@ -655,3 +655,4 @@ public class BetDis : BaseUI
         }
     }
 }
+

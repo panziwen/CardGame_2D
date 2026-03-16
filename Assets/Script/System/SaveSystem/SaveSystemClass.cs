@@ -1056,7 +1056,7 @@ public class SaveSystemClass
             public string ToSummary()
             {
                 return
-                    $"狂{Madness} 欺{Deceit} 偏{Paranoia} 理{Rationality} 不{Unyielding} 执{Persistence} 碎{Broken} 幸{Luck} 傲{Arrogance}";
+                    $"Mad{Madness} Dec{Deceit} Par{Paranoia} Rat{Rationality} Uny{Unyielding} Per{Persistence} Bro{Broken} Luc{Luck} Arr{Arrogance}";
             }
         }
 

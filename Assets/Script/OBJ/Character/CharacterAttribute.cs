@@ -37,19 +37,19 @@ public class CharacterAttribute : BaseSystem
     private static readonly string[] ControlArchetypeKeywords =
     {
         "control", "controller", "fieldcontroller", "telepathy", "limitedtelepathy", "behaviormanipulation",
-        "advancedtactics", "strategicdice", "insight", "洞察", "控场", "节奏", "读取", "预判"
+        "advancedtactics", "strategicdice", "insight"
     };
 
     private static readonly string[] BurstArchetypeKeywords =
     {
         "burst", "tyrant", "jokertyrant", "dicesuppression", "riskmastery", "extremegamble", "doublegain",
-        "pressure", "压制", "爆发", "高风险", "终结", "重注", "强攻"
+        "pressure"
     };
 
     private static readonly string[] ComebackArchetypeKeywords =
     {
         "comeback", "victoryrecovery", "randomevent", "chaos", "chaosredistribution", "fortuneaura",
-        "guard", "守势", "逆转", "反打", "止损", "混沌", "恢复"
+        "guard"
     };
 
     private static readonly string[] ControlMagicPriority =
@@ -333,10 +333,10 @@ public class CharacterAttribute : BaseSystem
         SyncRuleConfig();
         EventListener();
         Debug.Log($"[Linkage] {CharacterName} archetype => {LinkageArchetype}");
-        Debug.Log($"{Self.CType.ToString()},角色属性初始化完毕");
-        Debug.Log($"角色名字:{characterData.f_CharacterName}");
-        Debug.Log($"角色资产:{characterData.f_Chips}");
-        Debug.Log($"角色能力:{characterData.f_Dis}");
+        Debug.Log($"{Self.CType} character attributes initialized.");
+        Debug.Log($"Character name: {characterData.f_CharacterName}");
+        Debug.Log($"Character chips: {characterData.f_Chips}");
+        Debug.Log($"Character description: {characterData.f_Dis}");
     }
 
     public void Init(SaveSystemClass.CharacterSaveData characterSaveData, GameOperation gameOperation = null)
@@ -381,12 +381,12 @@ public class CharacterAttribute : BaseSystem
             }
             else
             {
-                Debug.LogException(new Exception("抽到了一张重复的卡"));
+                Debug.LogException(new Exception("Drew a duplicate card."));
             }
         }
         else
         {
-            Debug.LogException(new Exception("传入的卡牌为空,请假查生成卡牌的代码"));
+            Debug.LogException(new Exception("Input card is null. Check the card generation logic."));
         }
     }
 
@@ -443,7 +443,7 @@ public class CharacterAttribute : BaseSystem
     public void ExecuteUseDice(DiceAttribute dice)
     {
         if (dice == null) return;
-        Debug.Log($"{CharacterName}正在使用骰子: {dice.Sides}面");
+        Debug.Log($"{CharacterName} is using a {dice.Sides}-sided dice.");
         DataStream.I.RemoveCharacterDice(IsPlayer, dice);
         dicePackger.Remove(dice);
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
@@ -464,18 +464,18 @@ public class CharacterAttribute : BaseSystem
         if (skillData == null) return false;
         if (!IsMagicSkillExecutable(skillData))
         {
-            Debug.LogWarning($"{CharacterName} 获得魔法卡失败，技能未实现: {skillData.f_SkillName}");
+            Debug.LogWarning($"{CharacterName} failed to gain magic card. Skill not implemented: {skillData.f_SkillName}");
             return false;
         }
 
         if (MagicCards.Count >= MaxMagicCardCount)
         {
-            Debug.Log($"{CharacterName} 魔法卡已满({MagicCards.Count}/{MaxMagicCardCount})，无法获得 {skillData.f_SkillName}");
+        Debug.Log($"{CharacterName} magic cards full ({MagicCards.Count}/{MaxMagicCardCount}). Cannot add {skillData.f_SkillName}.");
             return false;
         }
 
         MagicCards.Add(skillData);
-        Debug.Log($"{CharacterName} 获得魔法卡: {skillData.f_SkillName} ({MagicCards.Count}/{MaxMagicCardCount})");
+        Debug.Log($"{CharacterName} gained magic card: {skillData.f_SkillName} ({MagicCards.Count}/{MaxMagicCardCount}).");
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
         return true;
     }
@@ -709,7 +709,7 @@ public class CharacterAttribute : BaseSystem
                 break;
         }
 
-        Debug.Log($"{CharacterName} 获得{kind}鬼牌次数 +{count} (Small={SmallJokerCharges}, Big={BigJokerCharges})");
+        Debug.Log($"{CharacterName} gained {kind} joker charges +{count} (Small={SmallJokerCharges}, Big={BigJokerCharges}).");
         GlobalUIManager.I.gamePanel_InGame?.RequestRefresh();
     }
 
@@ -985,7 +985,7 @@ public class CharacterAttribute : BaseSystem
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"{CharacterName} 使用{kind}鬼牌触发技能异常: {e.Message}");
+                Debug.LogWarning($"{CharacterName} joker {kind} skill error: {e.Message}");
             }
         }
 
@@ -994,7 +994,7 @@ public class CharacterAttribute : BaseSystem
         if (executedCount <= 0)
             return ApplyJokerFallback(kind, jokerContext, "execute_failed");
 
-        Debug.Log($"{CharacterName} 使用{kind}鬼牌，触发 {executedCount} 次效果");
+        Debug.Log($"{CharacterName} used {kind} joker. Triggered {executedCount} effects.");
         return true;
     }
 
@@ -1262,7 +1262,7 @@ public class CharacterAttribute : BaseSystem
         var skill = SkillLibrary.GenSKillByCellName(skillData);
         if (skill == null)
         {
-            Debug.LogWarning($"{CharacterName} 使用魔法卡失败，未找到技能类: {skillData.f_SkillName}");
+            Debug.LogWarning($"{CharacterName} failed to use magic card. Skill class not found: {skillData.f_SkillName}");
             return ApplyMagicFallback(skillData, "missing_skill_impl");
         }
 
@@ -1299,7 +1299,7 @@ public class CharacterAttribute : BaseSystem
         }
         catch (Exception e)
         {
-            Debug.LogWarning($"{CharacterName} 使用魔法卡异常: {e.Message}");
+        Debug.LogWarning($"{CharacterName} magic card exception: {e.Message}");
             return ApplyMagicFallback(skillData, $"runtime_exception:{e.GetType().Name}");
         }
     }
@@ -1329,7 +1329,7 @@ public class CharacterAttribute : BaseSystem
         if (removed <= 0)
             return 0;
 
-        Debug.LogWarning($"{CharacterName} 清理了 {removed} 张不可执行魔法卡。");
+        Debug.LogWarning($"{CharacterName} cleaned up {removed} invalid magic cards.");
         GlobalUIManager.I?.gamePanel_InGame?.RequestRefresh();
         return removed;
     }
@@ -1367,7 +1367,7 @@ public class CharacterAttribute : BaseSystem
 
         if (gained || tagged)
             GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast("Magic fallback: +1M / +GRD");
-        Debug.LogWarning($"{CharacterName} 魔法卡降级生效 ({skillName}), reason={reason}, gainM={gained}, gainTag={tagged}, seededMagic={seeded}");
+        Debug.LogWarning($"{CharacterName} magic card downgrade applied ({skillName}), reason={reason}, gainM={gained}, gainTag={tagged}, seededMagic={seeded}");
         return true;
     }
 
@@ -1399,7 +1399,7 @@ public class CharacterAttribute : BaseSystem
             GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast(toast);
         }
 
-        Debug.LogWarning($"{CharacterName} 使用{kind}鬼牌触发降级效果, reason={reason}, gainM={gained}, gainTag={tagged}, seededMagic={seeded}");
+        Debug.LogWarning($"{CharacterName} joker {kind} downgrade applied, reason={reason}, gainM={gained}, gainTag={tagged}, seededMagic={seeded}");
         return true;
     }
 
@@ -1599,7 +1599,7 @@ public class CharacterAttribute : BaseSystem
 
     private void NewTurnReset()
     {
-        Debug.Log($"{CharacterName} 正在重置新回合属性...");
+        Debug.Log($"{CharacterName} resetting attributes for new round...");
         var activateLuckyMoment = LuckyMomentPending;
         var activateLockedGame  = LockedGamePending;
         LuckyMomentPending = false;

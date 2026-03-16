@@ -189,8 +189,12 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
         _canChallenge = _challengeInfo.CanChallenge(playerChips, bossPoint);
 
+        var resolvedTag = _challengeInfo.ResolveTableTag();
+
         if (characterType != null && _allGameUseDataSet != null)
-            characterType.sprite = _challengeInfo.IsBossTable ? _allGameUseDataSet.Boss : _allGameUseDataSet.NorNPC;
+            characterType.sprite = resolvedTag == TableTag.Boss ? _allGameUseDataSet.Boss : _allGameUseDataSet.NorNPC;
+        if (TableImage != null && _parent != null && _parent.TryGetTableSprite(resolvedTag, out var tableSprite))
+            TableImage.sprite = tableSprite;
         if (CharacterImage != null)
             CharacterImage.sprite = ToolBag.GetCharacterImage(_challengeInfo.NpcData.f_CID);
         if (CharacterNameText != null)

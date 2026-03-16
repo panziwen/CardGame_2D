@@ -122,7 +122,7 @@ public partial class SkillLibrary
             var granted = Owner.Attribute.TryAddRandomMagicCard();
             if (!granted)
             {
-                Debug.Log($"{Owner.CharacterName} 触发 [LuckyDraw]，但魔法卡栏已满或卡池为空");
+                Debug.Log($"{Owner.CharacterName} triggered [LuckyDraw], but magic hand is full or pool is empty");
                 return;
             }
 
@@ -170,7 +170,7 @@ public partial class SkillLibrary
                 var card = enemyHand.RandomList().FirstOrDefault();
                 if (card != null && card.Parent != null)
                     // 假设 CardCell 有 Flip 逻辑，或者通过 Event 触发
-                    Debug.Log($"{Owner.CharacterName} 查看了对方的牌: {card.Suit} {card.NumberInt}");
+                    Debug.Log($"{Owner.CharacterName} revealed opponent card: {card.Suit} {card.NumberInt}");
             }
         }
     }
@@ -192,7 +192,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName} 触发 [StrongHandCombo]，重铸弱牌并获得运气加成");
+            Debug.Log($"{Owner.CharacterName} triggered [StrongHandCombo], reforged a weak card and gained luck bonus");
         }
     }
 
@@ -217,7 +217,7 @@ public partial class SkillLibrary
                 TryProduceTag(LinkageTagType.Insight);
             }
 
-            Debug.Log($"{Owner.CharacterName} 触发 [MysteriousCardPower]，优化手牌并强化下次骰子");
+            Debug.Log($"{Owner.CharacterName} triggered [MysteriousCardPower], improved hand and boosted next dice");
         }
     }
 
@@ -301,7 +301,7 @@ public partial class SkillLibrary
             {
                 TryProduceTag(LinkageTagType.Insight);
                 AppendLinkageNote("Guard consumed: EmergencyDiscard negated.");
-                Debug.Log($"{Owner?.CharacterName} 触发 [EmergencyDiscard]，守势抵消弃牌。");
+                Debug.Log($"{Owner?.CharacterName} triggered [EmergencyDiscard]; defensive stance negated discard.");
                 return;
             }
 
@@ -357,7 +357,7 @@ public partial class SkillLibrary
                     AppendLinkageNote("Guard stabilizes chaos: +1 Momentum.");
             }
 
-            Debug.Log($"触发 [TemporaryChaos]：双方各随机重铸一张手牌 ({a}/{b})");
+            Debug.Log($"Triggered [TemporaryChaos]: both sides reforge one random hand card ({a}/{b})");
         }
     }
 
@@ -369,7 +369,7 @@ public partial class SkillLibrary
             if (Owner?.Enemy == null) return;
             Owner.Attribute.OnlyCall       = true;
             Owner.Enemy.Attribute.OnlyCall = true;
-            Debug.Log("触发 [BalancedGambling]：本轮双方仅可跟注");
+            Debug.Log("Triggered [BalancedGambling]: both sides can only call this round");
         }
     }
 
@@ -397,7 +397,7 @@ public partial class SkillLibrary
             TryProduceTag(LinkageTagType.Guard);
             if (consumedChaos && TryGainMomentum(1, "LuckBalanceChaos"))
                 AppendLinkageNote("Chaos -> Guard: +1 Momentum.");
-            Debug.Log("触发 [LuckBalance]：双方负面骰面影响被缓和");
+            Debug.Log("Triggered [LuckBalance]: negative dice effects are softened for both sides");
         }
     }
 
@@ -629,3 +629,4 @@ public partial class SkillLibrary
         }
     }
 }
+

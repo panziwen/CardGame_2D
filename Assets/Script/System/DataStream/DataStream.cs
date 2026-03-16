@@ -593,13 +593,13 @@ public class DataStream : CustomSingleton<DataStream>
 
     private static string[] ResolveDestinyMagicKeywords(string destinyTag)
     {
-        if (ContainsAnyKeyword(destinyTag, new[] { "\u75AF\u5B50", "mad" }))
+        if (ContainsAnyKeyword(destinyTag, new[] { "mad", "chaos", "crazy" }))
             return DestinyMadMagicKeywords;
-        if (ContainsAnyKeyword(destinyTag, new[] { "\u8001\u5343", "cheat" }))
+        if (ContainsAnyKeyword(destinyTag, new[] { "cheat", "trick", "rig" }))
             return DestinyCheatMagicKeywords;
-        if (ContainsAnyKeyword(destinyTag, new[] { "\u501F\u503A", "debt" }))
+        if (ContainsAnyKeyword(destinyTag, new[] { "debt", "loan", "greed" }))
             return DestinyDebtMagicKeywords;
-        if (ContainsAnyKeyword(destinyTag, new[] { "\u5BBF\u547D", "fate" }))
+        if (ContainsAnyKeyword(destinyTag, new[] { "fate", "destiny", "oracle" }))
             return DestinyFateMagicKeywords;
         return Array.Empty<string>();
     }
@@ -1460,13 +1460,13 @@ public class DataStream : CustomSingleton<DataStream>
         if (string.IsNullOrWhiteSpace(destinyTag) || draw)
             return 0;
 
-        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "疯子", "mad"))
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "mad", "chaos", "crazy"))
             return playerWin ? 12 : -12;
-        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "老千", "cheat"))
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "cheat", "trick", "rig"))
             return playerWin ? 10 : -8;
-        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "借债", "debt"))
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "debt", "loan", "greed"))
             return playerWin ? 16 : -15;
-        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "宿命", "fate"))
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "fate", "destiny", "oracle"))
             return playerWin ? 14 : -10;
 
         return 0;
@@ -1477,13 +1477,13 @@ public class DataStream : CustomSingleton<DataStream>
         if (string.IsNullOrWhiteSpace(destinyTag))
             return 0;
 
-        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "疯子", "mad"))
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "mad", "chaos", "crazy"))
             return playerWin ? 1 : 0;
-        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "老千", "cheat"))
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "cheat", "trick", "rig"))
             return playerWin ? 2 : 0;
-        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "借债", "debt"))
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "debt", "loan", "greed"))
             return playerWin ? 3 : 1;
-        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "宿命", "fate"))
+        if (ContainsAnyDestinyKeywordForMeta(destinyTag, "fate", "destiny", "oracle"))
             return playerWin ? 2 : draw ? 2 : 1;
 
         return 0;
@@ -2233,3 +2233,5 @@ public class DataStream : CustomSingleton<DataStream>
         }
     }
 }
+
+

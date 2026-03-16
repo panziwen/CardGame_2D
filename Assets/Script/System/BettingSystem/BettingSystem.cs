@@ -542,7 +542,7 @@ public class BettingSystem : BaseSystem
         // 校验玩家对象是否有效
         if (PlayerAtt == null || NpcAtt == null)
         {
-            Debug.LogError("ChoseDealer 失败：_player 或 _npc 未初始化。");
+            Debug.LogError("ChoseDealer failed: _player or _npc not initialized.");
             return;
         }
 
@@ -558,7 +558,7 @@ public class BettingSystem : BaseSystem
         {
             var isPlayerDealer = Random.Range(0, 1.0f) < 0.5f;
             SetDealer(isPlayerDealer);
-            Debug.Log($"庄家选择完成，本局庄家是：{(isPlayerDealer ? "玩家" : "NPC")}");
+            Debug.Log($"Dealer selected. This round dealer: {(isPlayerDealer ? "Player" : "NPC")}");
         }
         else
         {
@@ -571,7 +571,7 @@ public class BettingSystem : BaseSystem
         // 校验必需的依赖
         if (PlayerAtt == null || NpcAtt == null)
         {
-            Debug.LogError("SetBlinds 失败：_bettingSystem、_player 或 _npc 未初始化。");
+            Debug.LogError("SetBlinds failed: _bettingSystem, _player, or _npc not initialized.");
             return;
         }
 
@@ -622,7 +622,7 @@ public class BettingSystem : BaseSystem
         smallBlindPlayer.HasActed = false;
         bigBlindPlayer.HasActed   = false;
 
-        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} 支付小盲注 {finalSmallBlind}，{bigBlindPlayer.CharacterName} 支付大盲注 {finalBigBlind}。");
+        Debug.Log($"SetBlinds: {smallBlindPlayer.CharacterName} pays small blind {finalSmallBlind}, {bigBlindPlayer.CharacterName} pays big blind {finalBigBlind}.");
     }
 
     private void RefreshCharacterPackage()
@@ -659,3 +659,4 @@ public class BettingSystem : BaseSystem
                                          bettingAction: actionType);
     }
 }
+

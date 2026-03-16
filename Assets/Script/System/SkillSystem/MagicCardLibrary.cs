@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -125,7 +125,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class LuckyBlessing : BaseMagicCard // 幸运加持 幸运加持 增益类魔法卡	使本轮掷骰增加+1（最多至6）	幸运之神的恩赐，令你更容易获得好牌。
+    public class LuckyBlessing : BaseMagicCard //   	+1��6��	����
     {
         protected override void OnEffect()
         {
@@ -141,11 +141,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} 使用幸运加持，LuckBonus: {Owner.Attribute.LuckBonus}");
+            Debug.Log($"{Owner.CharacterName} ��LuckBonus: {Owner.Attribute.LuckBonus}");
         }
     }
 
-    public class DivineProtection : BaseMagicCard // 神圣庇护 增益类魔法卡	本轮不受负面魔法卡影响    神圣的力量包围了你，为你保驾护航。
+    public class DivineProtection : BaseMagicCard //  	    ����
     {
         protected override void OnEffect()
         {
@@ -160,11 +160,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} 使用神圣庇护，获得负面魔法免疫");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class MentalInspiration : BaseMagicCard // 心灵激励 增益类魔法卡	恢复10%失去的筹码     友善的鼓励，使你的斗志重燃，筹码回到你的手中。
+    public class MentalInspiration : BaseMagicCard //  	10%     ������
     {
         protected override void OnEffect()
         {
@@ -177,24 +177,24 @@ public partial class SkillLibrary
                 if (recovery > 0)
                 {
                     Owner.Attribute.Event.CharacterAddChips.Invoke(recovery);
-                    Debug.Log($"{Owner.CharacterName} 使用心灵激励，恢复了 {recovery} 筹码");
+                    Debug.Log($"{Owner.CharacterName} �� {recovery} ");
                 }
             }
         }
     }
 
-    public class HandOfMiracle : BaseMagicCard // 奇迹之手 增益类魔法卡	抽一张额外手牌，选择是否保留 命运之手为你带来新的选择。
+    public class HandOfMiracle : BaseMagicCard //  	�� ��
     {
         protected override void OnEffect()
         {
             if (Owner == null) return;
             var belong = Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
             GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
-            Debug.Log($"{Owner.CharacterName} 使用奇迹之手，额外抽取一张牌");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class ShadowStealth : BaseMagicCard // 暗影潜行 增益类魔法卡	隐藏一张手牌，使对手无法看到 神秘的暗影遮掩了你的牌。
+    public class ShadowStealth : BaseMagicCard //  	�� ��
     {
         protected override void OnEffect()
         {
@@ -202,33 +202,33 @@ public partial class SkillLibrary
             Owner.Attribute.IsImmuneToNegativeMagic = true;
             if (Owner.Enemy?.Attribute != null)
                 Owner.Enemy.Attribute.ApplyLoseVision();
-            Debug.Log($"{Owner.CharacterName} 使用暗影潜行：本轮负面免疫并干扰对手视野");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class LightOfBlessing : BaseMagicCard // 祝福之光 增益类魔法卡	坏事骰面转化为好事，持续一轮 神圣的祝福让一切不利之事转化为好运。
+    public class LightOfBlessing : BaseMagicCard //  	�� ��
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.ConvertBadToGood = true;
-                Debug.Log($"{Owner.CharacterName} 使用祝福之光，坏事骰面将转化为好事");
+                Debug.Log($"{Owner.CharacterName} ��");
             }
         }
     }
 
-    public class InspirationalBoost : BaseMagicCard // 鼓舞人心 增益类魔法卡	全体玩家运气值+1（持续一轮）	激励队友，让他们获得更高的胜算。
+    public class InspirationalBoost : BaseMagicCard //  	+1����	����
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute        != null) Owner.Attribute.LuckBonus       += 1;
             if (Owner?.Enemy?.Attribute != null) Owner.Enemy.Attribute.LuckBonus += 1;
-            Debug.Log("全体玩家运气值+1");
+            Debug.Log("+1");
         }
     }
 
-    public class Clairvoyance : BaseMagicCard // 千里眼 增益类魔法卡	查看任意一名对手的暗牌        开启了千里眼，知晓对手的所有秘密。
+    public class Clairvoyance : BaseMagicCard //  	        ����
     {
         protected override void OnEffect()
         {
@@ -250,11 +250,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Insight boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} 使用千里眼，窥视到 {peeked.Suit}-{peeked.NumberInt} 并获得洞察加成");
+            Debug.Log($"{Owner.CharacterName} �� {peeked.Suit}-{peeked.NumberInt} ");
         }
     }
 
-    public class MindLock : BaseMagicCard // 封锁思维 干扰类魔法卡	指定玩家跳过下一轮行动        干扰对方的思维，让他们无法做出决定。
+    public class MindLock : BaseMagicCard //  	        ����
     {
         protected override void OnEffect()
         {
@@ -270,12 +270,12 @@ public partial class SkillLibrary
                 }
 
                 TryProduceTag(LinkageTagType.Pressure);
-                Debug.Log($"{Owner.Enemy.CharacterName} 将在下一个行动回合被封锁思维影响");
+                Debug.Log($"{Owner.Enemy.CharacterName} ");
             }
         }
     }
 
-    public class MistIllusion : BaseMagicCard // 迷雾幻象 干扰类魔法卡	指定玩家暗牌随机变换         迷雾迷住了对手的眼睛，他们失去了判断力。
+    public class MistIllusion : BaseMagicCard //  	         ����
     {
         protected override void OnEffect()
         {
@@ -284,12 +284,12 @@ public partial class SkillLibrary
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 var count = Owner.Enemy.Attribute.HandCards.Count;
                 RedrawHand(Owner.Enemy, count);
-                Debug.Log($"{Owner.Enemy.CharacterName} 的手牌被迷雾幻象重置");
+                Debug.Log($"{Owner.Enemy.CharacterName} ");
             }
         }
     }
 
-    public class CursedTouch : BaseMagicCard // 诅咒之触 干扰类魔法卡	使指定玩家的下一次骰子结果必为坏事  黑暗魔力降临，令对手只能遭遇不幸。
+    public class CursedTouch : BaseMagicCard //  	  ����
     {
         protected override void OnEffect()
         {
@@ -306,12 +306,12 @@ public partial class SkillLibrary
                 }
 
                 TryProduceTag(LinkageTagType.Chaos);
-                Debug.Log($"{Owner.Enemy.CharacterName} 被施加诅咒之触");
+                Debug.Log($"{Owner.Enemy.CharacterName} ");
             }
         }
     }
 
-    public class DeathsGaze : BaseMagicCard // 死神的凝视 干扰类魔法卡	摧毁指定玩家手中的最大牌       死神的目光令最强的牌消失。
+    public class DeathsGaze : BaseMagicCard //  	       ��
     {
         protected override void OnEffect()
         {
@@ -323,13 +323,13 @@ public partial class SkillLibrary
                 {
                     var maxCard = cards.OrderByDescending(c => c.NumberInt).First();
                     Owner.Enemy.Attribute.RemoveCardFromHand(maxCard);
-                    Debug.Log($"{Owner.Enemy.CharacterName} 的最大牌 {maxCard.NumberInt} 被死神的凝视摧毁");
+                    Debug.Log($"{Owner.Enemy.CharacterName}  {maxCard.NumberInt} ");
                 }
             }
         }
     }
 
-    public class SpatialDisplacement : BaseMagicCard // 错位时空 干扰类魔法卡	令指定玩家回溯上一次下注       时空错位，打乱了对方的节奏。
+    public class SpatialDisplacement : BaseMagicCard //  	       ����
     {
         protected override void OnEffect()
         {
@@ -364,13 +364,13 @@ public partial class SkillLibrary
                         AppendLinkageNote("Guard boost: +1 Momentum.");
 
                     TryProduceTag(LinkageTagType.Guard);
-                    Debug.Log($"{Owner.Enemy.CharacterName} 回溯了上一次下注 {actualRefund}");
+                    Debug.Log($"{Owner.Enemy.CharacterName}  {actualRefund}");
                 }
             }
         }
     }
 
-    public class Silence : BaseMagicCard // 沉默 干扰类魔法卡	指定玩家下一轮内无法使用魔法卡    神秘的沉默降临，封印了对方的力量。
+    public class Silence : BaseMagicCard //  	    ����
     {
         protected override void OnEffect()
         {
@@ -378,12 +378,12 @@ public partial class SkillLibrary
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 Owner.Enemy.Attribute.ApplySilenceNextRound();
-                Debug.Log($"{Owner.Enemy.CharacterName} 将在下一回合被沉默");
+                Debug.Log($"{Owner.Enemy.CharacterName} ");
             }
         }
     }
 
-    public class NightmareDescends : BaseMagicCard // 恶梦降临 干扰类魔法卡	随机令一名玩家失去本轮掷骰机会    恶梦来临，打乱了对方的决策。
+    public class NightmareDescends : BaseMagicCard //  	    ����
     {
         protected override void OnEffect()
         {
@@ -391,13 +391,13 @@ public partial class SkillLibrary
             if (target != null && target.Attribute != null)
             {
                 if (target.Attribute.IsImmuneToNegativeMagic && target != Owner) return;
-                target.Attribute.HasUsedDice = true; // 标记为已使用，即失去机会
-                Debug.Log($"{target.CharacterName} 失去了本轮掷骰机会");
+                target.Attribute.HasUsedDice = true; // ��
+                Debug.Log($"{target.CharacterName} ");
             }
         }
     }
 
-    public class MisfortuneStrikes : BaseMagicCard // 倒霉降临 干扰类魔法卡	本轮对指定玩家的好事事件全部变为坏事 黑暗的诅咒笼罩了他们的头顶。
+    public class MisfortuneStrikes : BaseMagicCard //  	 ��
     {
         protected override void OnEffect()
         {
@@ -411,12 +411,12 @@ public partial class SkillLibrary
                     AppendLinkageNote("Chaos boost: +1 Momentum.");
 
                 TryProduceTag(LinkageTagType.Pressure);
-                Debug.Log($"{Owner.Enemy.CharacterName} 触发倒霉降临，本轮掷骰将偏向坏事");
+                Debug.Log($"{Owner.Enemy.CharacterName} ��");
             }
         }
     }
 
-    public class WheelOfFate : BaseMagicCard // 命运转盘 变换类魔法卡	重新洗牌并随机重新分发手牌      命运的转盘旋转，一切归零。
+    public class WheelOfFate : BaseMagicCard //  	      ����
     {
         protected override void OnEffect()
         {
@@ -425,11 +425,11 @@ public partial class SkillLibrary
             var enemyCount = Owner.Enemy.Attribute.HandCards.Count;
             RedrawHand(Owner,       selfCount);
             RedrawHand(Owner.Enemy, enemyCount);
-            Debug.Log("命运转盘：双方手牌已重分发");
+            Debug.Log("��");
         }
     }
 
-    public class InstantSwap : BaseMagicCard // 瞬间交换 变换类魔法卡	交换两名玩家手牌           时间停滞，交换了两位玩家的命运。
+    public class InstantSwap : BaseMagicCard //  	           ����
     {
         protected override void OnEffect()
         {
@@ -446,12 +446,12 @@ public partial class SkillLibrary
                 Owner.Attribute.SyncHandStateFromCards();
                 Owner.Enemy.Attribute.SyncHandStateFromCards();
 
-                Debug.Log("瞬间交换：交换了双方手牌");
+                Debug.Log("��");
             }
         }
     }
 
-    public class ComebackMoment : BaseMagicCard // 翻盘时刻 变换类魔法卡	改变公共牌中一张为对自己有利的牌   翻盘时刻，命运终于站到了你这边。
+    public class ComebackMoment : BaseMagicCard //  	   ����
     {
         protected override void OnEffect()
         {
@@ -476,11 +476,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} 使用翻盘时刻：重铸弱牌({changed})并提升翻盘概率");
+            Debug.Log($"{Owner.CharacterName} ��({changed})");
         }
     }
 
-    public class RiftinTimeAndSpace : BaseMagicCard // 时空裂缝 变换类魔法卡	回到上一个回合，撤销所有行动     时空裂缝开启，一切重置。
+    public class RiftinTimeAndSpace : BaseMagicCard //  	��     ����
     {
         protected override void OnEffect()
         {
@@ -495,18 +495,18 @@ public partial class SkillLibrary
             if (totalRollback > 0)
                 DataStream.I.CurGameSaveData.RemoveFromPot(totalRollback);
 
-            Debug.Log($"{Owner.CharacterName} 触发时空裂缝，回溯下注 {totalRollback}");
+            Debug.Log($"{Owner.CharacterName} �� {totalRollback}");
         }
     }
 
-    public class MysteriousShift : BaseMagicCard // 神秘转换 变换类魔法卡	所有玩家本轮骰子结果随机变化     神秘的力量扰乱了所有人的抉择。
+    public class MysteriousShift : BaseMagicCard //  	     ��
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             ApplyRandomDiceShift(Owner.Attribute);
             ApplyRandomDiceShift(Owner.Enemy.Attribute);
-            Debug.Log("神秘转换：双方下一次骰子状态已被扰动");
+            Debug.Log("��");
         }
 
         private static void ApplyRandomDiceShift(CharacterAttribute target)
@@ -519,7 +519,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class FleetingMoment : BaseMagicCard // 转瞬即逝 变换类魔法卡	所有玩家弃掉手牌并重新发牌      一瞬之间，局势彻底改变。
+    public class FleetingMoment : BaseMagicCard //  	      ����
     {
         protected override void OnEffect()
         {
@@ -536,11 +536,11 @@ public partial class SkillLibrary
                                                                        : BelongTo.Npc);
             }
 
-            Debug.Log("转瞬即逝：双方弃牌并各自重发两张手牌");
+            Debug.Log("��");
         }
     }
 
-    public class HandReforging : BaseMagicCard // 手牌重铸 变换类魔法卡	自行弃掉全部手牌并重新摸取同数量手牌 洗去旧命运，开启新篇章。
+    public class HandReforging : BaseMagicCard //  	 ����
     {
         protected override void OnEffect()
         {
@@ -550,23 +550,23 @@ public partial class SkillLibrary
                 Owner.Attribute.ClearHandCards();
                 for (var i = 0; i < count; i++)
                     GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
-                Debug.Log($"{Owner.CharacterName} 手牌重铸，重新摸取了 {count} 张牌");
+                Debug.Log($"{Owner.CharacterName} �� {count} ");
             }
         }
     }
 
-    public class MirrorChaos : BaseMagicCard // 镜像混乱 变换类魔法卡	所有玩家交换左手边玩家的一张暗牌   局势混乱，身份错位，无法预测。
+    public class MirrorChaos : BaseMagicCard //  	   ������
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             var changedSelf  = ReplaceRandomHandCard(Owner);
             var changedEnemy = ReplaceRandomHandCard(Owner.Enemy);
-            Debug.Log($"镜像混乱：双方各重铸一张手牌 ({changedSelf}/{changedEnemy})");
+            Debug.Log($"�� ({changedSelf}/{changedEnemy})");
         }
     }
 
-    public class AetherShield : BaseMagicCard // 以太护盾 增益类魔法卡	本轮坏事转好事，并强化下一次骰子
+    public class AetherShield : BaseMagicCard //  	��
     {
         protected override void OnEffect()
         {
@@ -583,7 +583,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} 使用以太护盾，坏事转好事并强化下次骰子");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
@@ -609,11 +609,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} 使用 OracleSeal，稳定视野并强化骰子");
+            Debug.Log($"{Owner.CharacterName}  OracleSeal��");
         }
     }
 
-    public class MomentumSiphon : BaseMagicCard // 动量虹吸 变换类魔法卡	抽取对手动量并制造洞察
+    public class MomentumSiphon : BaseMagicCard //  	
     {
         protected override void OnEffect()
         {
@@ -639,11 +639,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} 使用动量虹吸，抽取对手动量");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class FortuneVeil : BaseMagicCard // 命运帷幕 增益类魔法卡	根据局势提供护盾或好运
+    public class FortuneVeil : BaseMagicCard //  	
     {
         protected override void OnEffect()
         {
@@ -677,11 +677,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Insight boost: +1 next dice.");
             }
 
-            Debug.Log($"{Owner.CharacterName} 使用命运帷幕，调整节奏并强化骰子");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class TemporalEdge : BaseMagicCard // 时隙刃 变换类魔法卡	回溯敌方部分下注并获得压力增益
+    public class TemporalEdge : BaseMagicCard //  	
     {
         protected override void OnEffect()
         {
@@ -704,11 +704,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Pressure boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName} 使用时隙刃，回溯敌方下注并制造压力");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class FateTether : BaseMagicCard // 命运牵引 变换类魔法卡	落后时积势，领先时干扰对手
+    public class FateTether : BaseMagicCard //  	��
     {
         protected override void OnEffect()
         {
@@ -732,7 +732,7 @@ public partial class SkillLibrary
                     AppendLinkageNote("Pressure boost: +1 Momentum.");
             }
 
-            Debug.Log($"{Owner.CharacterName} 使用命运牵引，牵制对手并调整节奏");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
@@ -750,11 +750,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Chaos boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Chaos);
-            Debug.Log($"{Owner.CharacterName} 使用 ChaosLoop，重铸双方手牌 ({selfChanged}/{enemyChanged})");
+            Debug.Log($"{Owner.CharacterName}  ChaosLoop�� ({selfChanged}/{enemyChanged})");
         }
     }
 
-    public class InsightBargain : BaseMagicCard // InsightBargain 魔法卡：落后时聚势，领先时遮断对手视野
+    public class InsightBargain : BaseMagicCard // InsightBargain ����
     {
         protected override void OnEffect()
         {
@@ -784,11 +784,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} 使用 InsightBargain，调整视野与节奏");
+            Debug.Log($"{Owner.CharacterName}  InsightBargain��");
         }
     }
 
-    public class PressureExchange : BaseMagicCard // PressureExchange 魔法卡：交换压力节奏
+    public class PressureExchange : BaseMagicCard // PressureExchange ��
     {
         protected override void OnEffect()
         {
@@ -815,11 +815,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName} 使用 PressureExchange，交换压力节奏");
+            Debug.Log($"{Owner.CharacterName}  PressureExchange��");
         }
     }
 
-    public class GuardedRefill : BaseMagicCard // GuardedRefill 魔法卡：重铸弱牌并强化防守
+    public class GuardedRefill : BaseMagicCard // GuardedRefill ��
     {
         protected override void OnEffect()
         {
@@ -834,11 +834,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} 使用 GuardedRefill，重铸弱牌并补强防守");
+            Debug.Log($"{Owner.CharacterName}  GuardedRefill��");
         }
     }
 
-    public class DominionShift : BaseMagicCard // DominionShift 魔法卡：锁定对手节奏
+    public class DominionShift : BaseMagicCard // DominionShift ��
     {
         protected override void OnEffect()
         {
@@ -857,11 +857,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Pressure boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName} 使用 DominionShift，压制对手决策");
+            Debug.Log($"{Owner.CharacterName}  DominionShift��");
         }
     }
 
-    public class DreadReprisal : BaseMagicCard // DreadReprisal 魔法卡：落后补偿/领先压迫
+    public class DreadReprisal : BaseMagicCard // DreadReprisal ��/
     {
         protected override void OnEffect()
         {
@@ -891,11 +891,11 @@ public partial class SkillLibrary
             if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "DreadReprisalChaos"))
                 AppendLinkageNote("Chaos boost: +1 Momentum.");
 
-            Debug.Log($"{Owner.CharacterName} 使用 DreadReprisal，调整筹码压迫");
+            Debug.Log($"{Owner.CharacterName}  DreadReprisal��");
         }
     }
 
-    public class ChaosDividend : BaseMagicCard // ChaosDividend 魔法卡：混沌压制与回利
+    public class ChaosDividend : BaseMagicCard // ChaosDividend ��
     {
         protected override void OnEffect()
         {
@@ -918,7 +918,9 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Chaos);
-            Debug.Log($"{Owner.CharacterName} 使用 ChaosDividend，强化混沌节奏");
+            Debug.Log($"{Owner.CharacterName}  ChaosDividend��");
         }
     }
 }
+
+
