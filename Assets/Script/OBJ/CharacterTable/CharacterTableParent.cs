@@ -13,7 +13,7 @@ public class TableChallengeInfo
     public int           BossPointRequirement;
     public bool          IsDestinyTable;
     public string        DestinyTag = string.Empty;
-    public TableTag      Tag = TableTag.Normal;
+    public TableTag      Tag        = TableTag.Normal;
     public CharacterData NpcData;
 
     public bool CanChallenge(int playerChips)
@@ -41,13 +41,13 @@ public class TableChallengeInfo
         if (string.IsNullOrWhiteSpace(destinyTag)) return TableTag.Normal;
         if (destinyTag.IndexOf("fate", StringComparison.OrdinalIgnoreCase) >= 0)
             return TableTag.DestinyFate;
-        if (destinyTag.IndexOf("mad", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        if (destinyTag.IndexOf("mad",   StringComparison.OrdinalIgnoreCase) >= 0 ||
             destinyTag.IndexOf("chaos", StringComparison.OrdinalIgnoreCase) >= 0)
             return TableTag.DestinyChaos;
-        if (destinyTag.IndexOf("debt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        if (destinyTag.IndexOf("debt",  StringComparison.OrdinalIgnoreCase) >= 0 ||
             destinyTag.IndexOf("greed", StringComparison.OrdinalIgnoreCase) >= 0)
             return TableTag.DestinyGreed;
-        if (destinyTag.IndexOf("cheat", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        if (destinyTag.IndexOf("cheat",   StringComparison.OrdinalIgnoreCase) >= 0 ||
             destinyTag.IndexOf("insight", StringComparison.OrdinalIgnoreCase) >= 0)
             return TableTag.DestinyInsight;
         return TableTag.Normal;
@@ -80,12 +80,12 @@ public class CharacterTableParent : OBJ
     {
         sprite = tag switch
         {
-            TableTag.Boss          => BossTable,
-            TableTag.DestinyFate   => FateTable,
-            TableTag.DestinyChaos  => ChaosTable,
+            TableTag.Boss           => BossTable,
+            TableTag.DestinyFate    => FateTable,
+            TableTag.DestinyChaos   => ChaosTable,
             TableTag.DestinyInsight => InsightTable,
-            TableTag.DestinyGreed  => GreedTable,
-            _                      => NormalTable
+            TableTag.DestinyGreed   => GreedTable,
+            _                       => NormalTable
         };
 
         return sprite != null;

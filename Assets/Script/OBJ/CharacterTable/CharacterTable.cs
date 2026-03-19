@@ -16,9 +16,6 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
     // Background/frame image for the table item.
     public Image TableImage;
 
-    // Icon indicating normal table or boss table.
-    public Image characterType;
-
     // NPC display name.
     public TMP_Text CharacterNameText;
 
@@ -188,11 +185,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0; // Current player chips.
         var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
         _canChallenge = _challengeInfo.CanChallenge(playerChips, bossPoint);
-
         var resolvedTag = _challengeInfo.ResolveTableTag();
-
-        if (characterType != null && _allGameUseDataSet != null)
-            characterType.sprite = resolvedTag == TableTag.Boss ? _allGameUseDataSet.Boss : _allGameUseDataSet.NorNPC;
         if (TableImage != null && _parent != null && _parent.TryGetTableSprite(resolvedTag, out var tableSprite))
             TableImage.sprite = tableSprite;
         if (CharacterImage != null)
@@ -245,12 +238,6 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         {
             var t                     = transform.Find("Table");
             if (t != null) TableImage = t.GetComponent<Image>();
-        }
-
-        if (characterType == null)
-        {
-            var t                        = transform.Find("TXT/Image");
-            if (t != null) characterType = t.GetComponent<Image>();
         }
 
         CharacterNameText ??= FindTextByName("Text (TMP)");

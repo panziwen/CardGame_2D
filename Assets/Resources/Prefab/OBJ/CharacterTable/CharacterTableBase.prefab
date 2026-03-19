@@ -31,7 +31,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6625898111662504746}
-  - {fileID: 6149961440625331765}
   m_Father: {fileID: 8929019402153278809}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -712,7 +711,7 @@ MonoBehaviour:
   canvas: {fileID: 5057829931862573706}
   CharacterImage: {fileID: 2272058744846352351}
   TableImage: {fileID: 986168356834291939}
-  characterType: {fileID: 3247967572948060669}
+  characterType: {fileID: 0}
   CharacterNameText: {fileID: 5842186174451394108}
   StakeText: {fileID: 2758263491683181015}
   PowerText: {fileID: 523024056240415049}
@@ -783,7 +782,7 @@ MonoBehaviour:
   NormalTable: {fileID: 21300000, guid: cd5c7a2571500a84cb4b07d40a639a67, type: 3}
   FateTable: {fileID: 21300000, guid: 852c609a0d0b4c74984f25a17937ec20, type: 3}
   ChaosTable: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
-  InsightTable: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
+  InsightTable: {fileID: 21300000, guid: 1803a2388b6b4f04382e570a920894b6, type: 3}
   GreedTable: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
   BossTable: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
 --- !u!1 &4829934432099165820
@@ -1194,7 +1193,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: cd245fab6af5f8444bfaae6cd9e27704, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 919e043623342f4498faed06c1edcef0, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1338,81 +1337,6 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!1 &7753873416151369362
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6149961440625331765}
-  - component: {fileID: 1958587274132058590}
-  - component: {fileID: 3247967572948060669}
-  m_Layer: 0
-  m_Name: Image
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &6149961440625331765
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7753873416151369362}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 222376090494286134}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.5}
-  m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 35, y: 14.016}
-  m_SizeDelta: {x: 70, y: 70}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &1958587274132058590
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7753873416151369362}
-  m_CullTransparentMesh: 1
---- !u!114 &3247967572948060669
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7753873416151369362}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &8806282115461348852
 GameObject:
   m_ObjectHideFlags: 0
