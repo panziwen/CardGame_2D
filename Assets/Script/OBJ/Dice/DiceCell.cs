@@ -7,7 +7,6 @@ using Random = UnityEngine.Random;
 
 public class DiceCell : OBJ, IPoolable
 {
-    public                   SpriteRenderer    spriteRenderer;
     public                   Image             valueBg;
     public                   TMP_Text          value;
     [SerializeField] private Color             settleFlashColor      = new(1f, 0.93f, 0.62f, 1f);
@@ -174,7 +173,6 @@ public class DiceCell : OBJ, IPoolable
 
     protected override void FirstInit()
     {
-        if (!spriteRenderer) spriteRenderer = GetComponent<SpriteRenderer>();
         _restScale = transform.localScale;
         EnsureValueBgReference();
         ApplyDiceTypeVisual();
@@ -309,7 +307,7 @@ public class DiceCell : OBJ, IPoolable
 
         if (!isActiveAndEnabled)
         {
-            value.color = _settleFxBaseColor;
+            value.color            = _settleFxBaseColor;
             _settleFxColorCaptured = false;
             return;
         }

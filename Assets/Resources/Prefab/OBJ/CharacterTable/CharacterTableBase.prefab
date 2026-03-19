@@ -711,7 +711,6 @@ MonoBehaviour:
   canvas: {fileID: 5057829931862573706}
   CharacterImage: {fileID: 2272058744846352351}
   TableImage: {fileID: 986168356834291939}
-  characterType: {fileID: 0}
   CharacterNameText: {fileID: 5842186174451394108}
   StakeText: {fileID: 2758263491683181015}
   PowerText: {fileID: 523024056240415049}
