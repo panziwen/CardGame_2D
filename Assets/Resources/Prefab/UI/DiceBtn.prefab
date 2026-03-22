@@ -282,3 +282,4 @@ MonoBehaviour:
   clickDuration: 0.14
   clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
   diceType: {fileID: 5019046866768220847}
+  diceBG: {fileID: 3341843451857833750}
