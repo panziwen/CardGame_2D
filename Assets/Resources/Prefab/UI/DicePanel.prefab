@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!1 &386581430984001419
 GameObject:
@@ -551,6 +551,16 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 6678340594187794152}
   Text: {fileID: 3659016636335262081}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
 --- !u!1 &2731710395480119627
 GameObject:
   m_ObjectHideFlags: 0
@@ -1097,6 +1107,16 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 5760069486438070414}
   Text: {fileID: 1938876085483435204}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
 --- !u!1 &910001000000000001
 GameObject:
   m_ObjectHideFlags: 0
@@ -1234,6 +1254,16 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 910001000000000005}
   Text: {fileID: 910001000000000010}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
 --- !u!1 &910001000000000007
 GameObject:
   m_ObjectHideFlags: 0

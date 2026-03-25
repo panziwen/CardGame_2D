@@ -70,6 +70,7 @@ public static class StartupBootstrap
     private static void EnsureSceneEventSystem(Scene scene)
     {
         if (ShouldSkipRuntimeBootstrap()) return;
+        if (Application.isBatchMode) return;
         if (!scene.IsValid() || !scene.isLoaded) return;
 
         var sceneEventSystems = FindEventSystemsInScene(scene);

@@ -1,5 +1,4 @@
 ﻿using System;
-using DG.Tweening;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -7,24 +6,24 @@ using UnityEngine.EventSystems;
 public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler,
                         IDragHandler, IEndDragHandler, IPoolable
 {
-    public                     CardBox       box;
-    [SerializeField] protected Face          CardFont;
-    public                     Sprite        frontSprite;
-    public                     Sprite        backSprite;
-    public                     BelongTo      owner;
-    public                     Draggable2D   draggable2D;
-    public                     Vector3       DealStartPos;
-    private                    Vector2       _dragLocalOffset;
-    private                    RectTransform _dragParentRect;
-    private                    RectTransform _dragRect;
-    private                    bool          _isDealAnimating;
-    private                    bool          _isDragging;
-    private                    int           _originIndex;
-    private                    SkillData     _skillData;
-    private                    bool          _suppressDealAck;
-    public                     CardAttribute Attribute = new();
-    private                    Tween         backTween;
-    public                     Skill         Skill { get; private set; }
+    public                     CardBox           box;
+    [SerializeField] protected Face              CardFont;
+    public                     Sprite            frontSprite;
+    public                     Sprite            backSprite;
+    public                     BelongTo          owner;
+    public                     Draggable2D       draggable2D;
+    public                     Vector3           DealStartPos;
+    private                    AllGameUseDataSet _allGameUseDataSet;
+    private                    Vector2           _dragLocalOffset;
+    private                    RectTransform     _dragParentRect;
+    private                    RectTransform     _dragRect;
+    private                    bool              _isDealAnimating;
+    private                    bool              _isDragging;
+    private                    int               _originIndex;
+    private                    SkillData         _skillData;
+    private                    bool              _suppressDealAck;
+    public                     CardAttribute     Attribute = new();
+    public                     Skill             Skill { get; private set; }
 
     public        CardType CardType              { get; private set; } = CardType.Poker;
     public        bool     IsConcealedForPlayer  { get; private set; }
@@ -87,6 +86,11 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     public void CardFontInit()
     {
         CardFont.CardInit();
+    }
+
+    public void InjectAllGameUseDataSet(AllGameUseDataSet allGameUseDataSet)
+    {
+        _allGameUseDataSet = allGameUseDataSet;
     }
 
     public void CardInit(SkillData __magicData, bool __flip, BelongTo __parent)
@@ -398,8 +402,8 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
                                ? FlipAndAckFailSafe
                                : AckDealCheckOnce;
 
-        var tween = OBJAnimationUtil.SendCardUI(this, DealStartPos, box.posOrigin, onArrived);
-        if (tween == null)
+        var started = OBJAnimationUtil.SendCardUIRuntime(this, DealStartPos, box.posOrigin, onArrived);
+        if (!started)
             AckDealCheckOnce();
     }
 
@@ -419,19 +423,19 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         EffectPool.PlayAttached(dataSet.FxCardFlipFlash, transform, Vector3.zero, Quaternion.identity);
     }
 
-    private static AllGameUseDataSet ResolveFxDataSet()
+    private AllGameUseDataSet ResolveFxDataSet()
     {
+        if (_allGameUseDataSet != null)
+            return _allGameUseDataSet;
+
         if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
             return manager.allGameUseDataSet;
-        return AllGameUseDataSet.I;
+        return null;
     }
 
     public void ResetForPool()
     {
         _suppressDealAck = true;
-        backTween?.Kill();
-        backTween = null;
-        transform.DOKill();
 
         _isDealAnimating = false;
         _isDragging      = false;
@@ -565,7 +569,6 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         if (_isDealAnimating         || IsInDealPhase()) return;
 
         _isDragging = true;
-        backTween?.Kill();
 
         _dragRect        = box.transform as RectTransform;
         _dragParentRect  = _dragRect != null ? _dragRect.parent as RectTransform : null;

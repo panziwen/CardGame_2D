@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
-using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -18,12 +17,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     [Header("World HUD")] [SerializeField] private TMP_Text chapterText;
 
-    [SerializeField] private TMP_Text chipsText;
-    [SerializeField] private TMP_Text bossPointText;
-    [SerializeField] private TMP_Text bossStateText;
-    [SerializeField] private TMP_Text lowSecurityText;
-    [SerializeField] private TMP_Text worldSummaryText;
-    [SerializeField] private TitleBtn worldBackStartBtn;
+    [SerializeField] private TMP_Text        chipsText;
+    [SerializeField] private TMP_Text        bossPointText;
+    [SerializeField] private TMP_Text        bossStateText;
+    [SerializeField] private TMP_Text        lowSecurityText;
+    [SerializeField] private TMP_Text        worldSummaryText;
+    [SerializeField] private TitleBtn        worldBackStartBtn;
     [SerializeField] private MetaUnlockPanel metaUnlockPanelBindings;
 
     [Header("Bankruptcy Popup")] [SerializeField]
@@ -68,13 +67,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [SerializeField] private TitleBtn        loadoutBackStartBtn;
     private readonly         List<DiceType>  _loadoutDiceOptions  = new();
     private readonly         List<SkillData> _loadoutMagicOptions = new();
-    private                  Tween           _bankruptPopupRevealTween;
 
     private Coroutine          _bankruptPopupRoutine;
-    private Tween              _chapterRewardPopupRevealTween;
     private Coroutine          _chapterRewardPopupRoutine;
-    private Tween              _hudBossPointTween;
-    private Tween              _hudChipsTween;
     private bool               _hudValueInitialized;
     private int                _lastHudBossPoint = int.MinValue;
     private int                _lastHudChips     = int.MinValue;
@@ -372,17 +367,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (_lastHudChips != chipsTarget)
         {
             var from = _lastHudChips;
-            if (_hudChipsTween != null)
-            {
-                _hudChipsTween.Kill();
-                _hudChipsTween = null;
-            }
-
-            _hudChipsTween = DOVirtual.Int(from, chipsTarget, duration, value =>
+            OBJAnimationUtil.StopIntTween(chipsText);
+            OBJAnimationUtil.PlayIntTween(chipsText, from, chipsTarget, duration, value =>
             {
                 if (chipsText != null)
                     chipsText.text = "Chips".Trans() + " " + $"{value}";
-            }).SetEase(Ease.OutQuad);
+            });
 
             if (chipsTarget > from)
                 PlayHudGainFeedback(chipsText, chipsTarget - from);
@@ -395,17 +385,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (_lastHudBossPoint != bossPointTarget)
         {
             var from = _lastHudBossPoint;
-            if (_hudBossPointTween != null)
-            {
-                _hudBossPointTween.Kill();
-                _hudBossPointTween = null;
-            }
-
-            _hudBossPointTween = DOVirtual.Int(from, bossPointTarget, duration, value =>
+            OBJAnimationUtil.StopIntTween(bossPointText);
+            OBJAnimationUtil.PlayIntTween(bossPointText, from, bossPointTarget, duration, value =>
             {
                 if (bossPointText != null)
                     bossPointText.text = "Boss".Trans() + " " + $"{value}/{bossPointThreshold}";
-            }).SetEase(Ease.OutQuad);
+            });
 
             if (bossPointTarget > from)
                 PlayHudGainFeedback(bossPointText, bossPointTarget - from);
@@ -446,17 +431,8 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void StopHudTweens()
     {
-        if (_hudChipsTween != null)
-        {
-            _hudChipsTween.Kill();
-            _hudChipsTween = null;
-        }
-
-        if (_hudBossPointTween != null)
-        {
-            _hudBossPointTween.Kill();
-            _hudBossPointTween = null;
-        }
+        OBJAnimationUtil.StopIntTween(chipsText);
+        OBJAnimationUtil.StopIntTween(bossPointText);
     }
 
     private void ResetHudValueCache()
@@ -476,7 +452,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var wp = DataStream.I?.WorldProgress;
         if (wp == null || string.IsNullOrWhiteSpace(wp.LastBankruptResolution))
         {
-            StopPopupRevealTween(ref _bankruptPopupRevealTween);
+            StopPopupRevealTween(bankruptPopupText);
             if (bankruptPopupRoot != null) bankruptPopupRoot.SetActive(false);
             return;
         }
@@ -514,17 +490,19 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var meta = DataStream.I?.MetaProgress;
         if (wp == null)
         {
-            StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
+            StopPopupRevealTween(chapterRewardPopupText);
             if (chapterRewardPopupRoot != null) chapterRewardPopupRoot.SetActive(false);
             return;
         }
 
         var hasObsessionGain = meta != null && meta.LastBattleObsessionGain > 0;
         var hasTrophyGain    = meta != null && !string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary);
+        var hasChallengeGain = meta != null && !string.IsNullOrWhiteSpace(meta.LastBattleChallengeSummary);
         var hasChapterReward = wp.LastChapterTo > wp.LastChapterFrom;
-        if (!hasObsessionGain && !hasTrophyGain && !hasChapterReward)
+        var hasTerminalClear = wp.ChapterTerminalPendingPopup;
+        if (!hasObsessionGain && !hasTrophyGain && !hasChallengeGain && !hasChapterReward && !hasTerminalClear)
         {
-            StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
+            StopPopupRevealTween(chapterRewardPopupText);
             if (chapterRewardPopupRoot != null) chapterRewardPopupRoot.SetActive(false);
             return;
         }
@@ -533,7 +511,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (chapterRewardPopupRoot == null || chapterRewardPopupText == null) return;
 
         chapterRewardPopupText.text =
-            BuildChapterRewardMessage(wp, meta, hasObsessionGain, hasTrophyGain, hasChapterReward);
+            BuildChapterRewardMessage(wp, meta, hasObsessionGain, hasTrophyGain, hasChapterReward, hasTerminalClear);
         chapterRewardPopupRoot.SetActive(true);
         PlayPopupReveal(chapterRewardPopupText, true);
         TryPlayPopupVfx(chapterRewardPopupText.transform, true);
@@ -546,14 +524,17 @@ public class GameSceneInterfaceNotInGame : BaseUI
             meta.LastBattleObsessionGain    = 0;
             meta.LastBattleObsessionSummary = string.Empty;
             meta.LastBattleTrophySummary    = string.Empty;
+            meta.LastBattleChallengeSummary = string.Empty;
         }
+
+        wp.ChapterTerminalPendingPopup = false;
 
         SaveSystemSever.I?.MarkDirty();
     }
 
     private static string BuildChapterRewardMessage(SaveSystemClass.WorldProgressSaveData wp,
                                                     SaveSystemClass.MetaProgressSaveData meta, bool hasObsessionGain,
-                                                    bool hasTrophyGain, bool hasChapterReward)
+                                                    bool hasTrophyGain, bool hasChapterReward, bool hasTerminalClear)
     {
         var lines = new List<string>(4);
         lines.Add("Meta Progress".Trans());
@@ -561,9 +542,15 @@ public class GameSceneInterfaceNotInGame : BaseUI
             lines.Add("Persona resonance increased.".Trans());
         if (hasTrophyGain && meta != null)
             lines.Add(meta.LastBattleTrophySummary.Trans());
+        if (meta != null && !string.IsNullOrWhiteSpace(meta.LastBattleChallengeSummary))
+            lines.Add(meta.LastBattleChallengeSummary.Trans());
         if (hasChapterReward)
             lines.Add("Chapter".Trans() + " " +
                       $"{Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
+        if (hasTerminalClear)
+            lines.Add($"Campaign cleared at Chapter {Mathf.Max(1, wp.ChapterTerminalAt)}");
+        if (wp.LastBattleWasDestiny && !string.IsNullOrWhiteSpace(wp.LastBattleDestinyTag))
+            lines.Add($"Destiny resolved: {wp.LastBattleDestinyTag}");
         return string.Join("\n", lines);
     }
 
@@ -571,7 +558,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         yield return new WaitForSeconds(Mathf.Max(0.8f, bankruptPopupDuration));
         _bankruptPopupRoutine = null;
-        StopPopupRevealTween(ref _bankruptPopupRevealTween);
+        StopPopupRevealTween(bankruptPopupText);
         if (bankruptPopupRoot != null)
             bankruptPopupRoot.SetActive(false);
     }
@@ -581,14 +568,14 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (_bankruptPopupRoutine == null) return;
         StopCoroutine(_bankruptPopupRoutine);
         _bankruptPopupRoutine = null;
-        StopPopupRevealTween(ref _bankruptPopupRevealTween);
+        StopPopupRevealTween(bankruptPopupText);
     }
 
     private IEnumerator HideChapterRewardPopupLater()
     {
         yield return new WaitForSeconds(Mathf.Max(1f, chapterRewardPopupDuration));
         _chapterRewardPopupRoutine = null;
-        StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
+        StopPopupRevealTween(chapterRewardPopupText);
         if (chapterRewardPopupRoot != null)
             chapterRewardPopupRoot.SetActive(false);
     }
@@ -598,7 +585,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (_chapterRewardPopupRoutine == null) return;
         StopCoroutine(_chapterRewardPopupRoutine);
         _chapterRewardPopupRoutine = null;
-        StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
+        StopPopupRevealTween(chapterRewardPopupText);
     }
 
     private void PlayPopupReveal(TMP_Text popupText, bool rewardStyle)
@@ -608,10 +595,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         var full = popupText.text.Trans() ?? string.Empty;
         if (string.IsNullOrEmpty(full)) return;
 
-        if (rewardStyle)
-            StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
-        else
-            StopPopupRevealTween(ref _bankruptPopupRevealTween);
+        StopPopupRevealTween(popupText);
 
         if (!enablePopupRevealTween || !FxSwitch.AllowTextFx())
         {
@@ -623,21 +607,16 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
         popupText.text = string.Empty;
         var duration = Mathf.Max(0.08f, popupRevealDuration);
-        var revealTween = DOVirtual.Int(0, full.Length, duration, value =>
+        OBJAnimationUtil.PlayIntTween(popupText, 0, full.Length, duration, value =>
         {
             if (popupText == null) return;
             var count = Mathf.Clamp(value, 0, full.Length);
             popupText.text = full.Substring(0, count);
-        }).SetEase(Ease.Linear).OnComplete(() =>
+        }, () =>
         {
             if (popupText != null)
                 popupText.text = full;
-        });
-
-        if (rewardStyle)
-            _chapterRewardPopupRevealTween = revealTween;
-        else
-            _bankruptPopupRevealTween = revealTween;
+        }, true);
 
         UITextTweenFx.Pulse(popupText, 0.2f, 0.2f);
         UITextTweenFx.Flash(popupText, rewardStyle ? rewardPopupFlashColor : bankruptcyPopupFlashColor, 0.2f);
@@ -645,15 +624,14 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
     private void StopPopupRevealTweens()
     {
-        StopPopupRevealTween(ref _bankruptPopupRevealTween);
-        StopPopupRevealTween(ref _chapterRewardPopupRevealTween);
+        StopPopupRevealTween(bankruptPopupText);
+        StopPopupRevealTween(chapterRewardPopupText);
     }
 
-    private static void StopPopupRevealTween(ref Tween tween)
+    private static void StopPopupRevealTween(TMP_Text popupText)
     {
-        if (tween == null) return;
-        tween.Kill();
-        tween = null;
+        if (popupText == null) return;
+        OBJAnimationUtil.StopIntTween(popupText);
     }
 
     private void TryPlayPopupVfx(Transform anchor, bool rewardStyle)
@@ -1151,19 +1129,31 @@ public class GameSceneInterfaceNotInGame : BaseUI
     internal GameOperation ResolveGameOperationForMetaPanel()
     {
         var op = GlobalUIManager?.gameOperation;
-        return op != null ? op : GameOperation.I;
+        if (op != null) return op;
+
+        if (GameManager.TryGetExisting(out var manager) && manager != null && manager.gameOperation != null)
+            return manager.gameOperation;
+        return null;
     }
 
     internal void HandleMetaBackFromPanel()
     {
         var flow = ResolveSceneFlowForMetaPanel();
+        HideMetaUnlockPanel();
+        UnbindMetaButtons();
+
         if (flow == null)
         {
-            Debug.LogError("[MetaUnlock] SceneFlow is null, cannot return.");
+            Debug.LogError("[MetaUnlock] SceneFlow is null, fallback to Start.");
+            GlobalUIManager?.ShowOnly(AppScene.Start);
             return;
         }
 
-        flow.LoadScene(ResolveMetaBackScene(flow));
+        var target = ResolveMetaBackScene(flow);
+        if (target == flow.CurrentScene)
+            target = AppScene.Start;
+
+        flow.LoadScene(target);
     }
 
     private static AppScene ResolveMetaBackScene(SceneFlowController sceneFlow)
@@ -1265,7 +1255,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
             return GlobalUIManager.allGameUseDataSet;
         if (GameManager.TryGetExisting(out var manager) && manager != null && manager.allGameUseDataSet != null)
             return manager.allGameUseDataSet;
-        return AllGameUseDataSet.I;
+        return null;
     }
 
     private static void SetTitleButtonState(TitleBtn btn, bool interactable, string label)
@@ -1297,4 +1287,3 @@ public class GameSceneInterfaceNotInGame : BaseUI
             preBattleLoadoutPanelRoot.gameObject.SetActive(false);
     }
 }
-

@@ -5,6 +5,7 @@ public static class AudioUtility
 {
     public static readonly Dictionary<string, AudioData> DictionaryKey =
         new(StringComparer.OrdinalIgnoreCase);
+
     public static readonly Dictionary<string, AudioData> DictionaryPath =
         new(StringComparer.OrdinalIgnoreCase);
 

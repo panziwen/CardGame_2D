@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class CharacterSkill : Skill
 {
@@ -9,16 +9,16 @@ public class CharacterSkill : Skill
 
     protected override void OnEffect()
     {
-        // 检查沉默状态
+        // 妫€鏌ユ矇榛樼姸鎬?
         if (Owner != null && Owner.Attribute != null && Owner.Attribute.IsSilenced)
-            Debug.Log($"{Owner.CharacterName}被动技能无法使用");
+            Debug.Log($"{Owner.CharacterName} passive skill cannot be used.");
 
-        // 子类重写此方法实现具体效果
-        // 效果执行完后通常会自动卸载（如果是单次效果）
+        // 瀛愮被閲嶅啓姝ゆ柟娉曞疄鐜板叿浣撴晥鏋?
+        // 鏁堟灉鎵ц瀹屽悗閫氬父浼氳嚜鍔ㄥ嵏杞斤紙濡傛灉鏄崟娆℃晥鏋滐級
     }
 
     /// <summary>
-    ///     显式卸载技能
+    ///     鏄惧紡鍗歌浇鎶€鑳?
     /// </summary>
     public void UnloadSkill()
     {
@@ -34,3 +34,4 @@ public class CharacterSkill : Skill
         }
     }
 }
+

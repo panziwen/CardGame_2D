@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 public class TitleSceneInterface : BaseUI
 {
-    [Header("Logo & 闪烁设置")] [SerializeField]
+    [Header("Logo & Blink Settings")] [SerializeField]
     private Image logoImage;
 
     [SerializeField] private float blinkInterval = 3f; // 每次闪烁间隔
@@ -59,3 +59,4 @@ public class TitleSceneInterface : BaseUI
         logoImage.color = color;
     }
 }
+

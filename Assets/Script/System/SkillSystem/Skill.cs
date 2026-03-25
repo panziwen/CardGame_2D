@@ -77,6 +77,7 @@
 
             if (context != null && GlobalEventCenter != null)
             {
+                context.EffectDispatchCount++;
                 GlobalEventCenter.OnSkillEffect.Invoke(context);
                 GlobalEventCenter.AfterSkillEffect.Invoke(context);
             }

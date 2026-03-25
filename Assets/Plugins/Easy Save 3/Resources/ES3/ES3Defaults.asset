@@ -39,9 +39,6 @@ MonoBehaviour:
     - Assembly-CSharp-firstpass
     - Cinemachine
     - DOTween.Modules
-    - Lofelt.NiceVibrations
-    - Lofelt.NiceVibrations.Demo
-    - MoreMountains.Tools
     - Proxima
     - Sirenix.OdinInspector.Modules.Unity.Addressables
     - Sirenix.OdinInspector.Modules.UnityLocalization

@@ -374,8 +374,8 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
         metaCurrencyHudRoot.SetAsLastSibling();
         SetMetaCurrencyHudActive(true);
 
-        var fate   = Mathf.Max(0, DataStream.I?.MetaProgress?.FatePointBalance  ?? 0);
-        var trophy = Mathf.Max(0, DataStream.I?.MetaProgress?.Trophies?.Count ?? 0);
+        var fate   = Mathf.Max(0, DataStream.I?.MetaProgress?.FatePointBalance ?? 0);
+        var trophy = Mathf.Max(0, DataStream.I?.MetaProgress?.Trophies?.Count  ?? 0);
         if (!force && fate == _lastMetaHudFate && trophy == _lastMetaHudTrophy && scene == _lastMetaHudScene)
             return;
 

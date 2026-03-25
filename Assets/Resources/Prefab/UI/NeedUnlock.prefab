@@ -89,6 +89,7 @@ GameObject:
   - component: {fileID: 6656767537837009048}
   - component: {fileID: 1777018336756887769}
   - component: {fileID: 6059582089444143083}
+  - component: {fileID: 9150000000000000001}
   m_Layer: 5
   m_Name: Button
   m_TagString: Untagged
@@ -198,6 +199,26 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &9150000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1751423045943649640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c38628eb50f64c089d83da147573748b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  IsOpen: 0
+  self: {fileID: 6059582089444143083}
+  Text: {fileID: 4465338693048521649}
+  enablePointerTween: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  clickPunch: 0.1
+  clickDuration: 0.14
 --- !u!1 &1928179424261812192
 GameObject:
   m_ObjectHideFlags: 0

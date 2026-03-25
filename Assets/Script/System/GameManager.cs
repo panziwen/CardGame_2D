@@ -55,6 +55,8 @@ public class GameManager : CustomSingleton<GameManager>
 
     private void KeepEventSystemSceneScoped()
     {
+        if (Application.isBatchMode) return;
+
         var targetScene = SceneManager.GetActiveScene();
         if (!targetScene.IsValid() || !targetScene.isLoaded)
             targetScene = gameObject.scene;
@@ -120,6 +122,7 @@ public class GameManager : CustomSingleton<GameManager>
             return;
         }
 
+        ConfigureSharedDependencies();
         ExcelDataInit();
         CreateSystem();
         SaveSystemInit();
@@ -128,6 +131,12 @@ public class GameManager : CustomSingleton<GameManager>
         RuleModifierInit();
         DataStreamInit();
         _hadInit = true;
+    }
+
+    private void ConfigureSharedDependencies()
+    {
+        ToolBag.Configure(allGameUseDataSet);
+        FxSwitch.Configure(gameOperation);
     }
 
     private void RuleModifierInit()
@@ -140,6 +149,7 @@ public class GameManager : CustomSingleton<GameManager>
     private void ExcelDataInit()
     {
         DBTool.GetAllData();
+        SkillContentBootstrap.InjectChapterContent();
     }
 
     private void CreateSystem()

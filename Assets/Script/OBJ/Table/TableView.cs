@@ -103,14 +103,14 @@ public class TableView : OBJ
 
         if (_activeDiceByAttribute.TryGetValue(diceAttribute, out var existingDice) && existingDice != null)
         {
-            existingDice.Init(diceAttribute, OnDiceRollResolved, _gameOperation);
+            existingDice.Init(diceAttribute, OnDiceRollResolved, _gameOperation, _allGameUseData);
             return;
         }
 
         var parentTransform = parent != null ? parent.transform : transform;
         var dice            = PoolManager.Spawn(_allGameUseData.Dice, parentTransform);
         if (dice == null) return;
-        dice.Init(diceAttribute, OnDiceRollResolved, _gameOperation);
+        dice.Init(diceAttribute, OnDiceRollResolved, _gameOperation, _allGameUseData);
         _activeDiceByAttribute[diceAttribute] = dice;
     }
 

@@ -1,12 +1,12 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace SkillSystem
 {
     /// <summary>
-    ///     Buff 持续类型（可组合 flags）：按大回合计数（ByRound），按游戏状态计数（ByGameState，如每次 bet 触发），
-    ///     按比赛/牌局计数（ByMatch，例如接下来的几场牌局）或按回合内的回合/回合步（ByTurn）。
-    ///     使用 Flags 可以让同一个 Buff 同时响应多个推进轴。
+    ///     Buff 鎸佺画绫诲瀷锛堝彲缁勫悎 flags锛夛細鎸夊ぇ鍥炲悎璁℃暟锛圔yRound锛夛紝鎸夋父鎴忕姸鎬佽鏁帮紙ByGameState锛屽姣忔 bet 瑙﹀彂锛夛紝
+    ///     鎸夋瘮璧?鐗屽眬璁℃暟锛圔yMatch锛屼緥濡傛帴涓嬫潵鐨勫嚑鍦虹墝灞€锛夋垨鎸夊洖鍚堝唴鐨勫洖鍚?鍥炲悎姝ワ紙ByTurn锛夈€?
+    ///     浣跨敤 Flags 鍙互璁╁悓涓€涓?Buff 鍚屾椂鍝嶅簲澶氫釜鎺ㄨ繘杞淬€?
     /// </summary>
     [Flags]
     public enum BuffDurationType
@@ -19,45 +19,42 @@ namespace SkillSystem
     }
 
     /// <summary>
-    ///     Buff 定义（资源）: 可在 Inspector 创建并配置
+    ///     Buff 瀹氫箟锛堣祫婧愶級: 鍙湪 Inspector 鍒涘缓骞堕厤缃?
     /// </summary>
     [CreateAssetMenu(menuName = "SkillSystem/BuffDefinition", fileName = "NewBuff")]
     public class BuffDefinition : ScriptableObject
     {
-        [Tooltip("唯一 ID，用于在运行时识别同类 Buff（建议小写短词）")]
-        public string buffId;
+        [Tooltip("Unique ID used to identify the buff at runtime (lowercase short word recommended)." )] public string buffId;
 
-        [Tooltip("显示名称（Inspector）")] public string displayName;
+        [Tooltip("Display name (Inspector)." )] public string displayName;
 
-        [Tooltip("Buff 持续的计时方式（可多选）")] public BuffDurationType durationTypes = BuffDurationType.ByRound;
+        [Tooltip("Duration timing axes (multi-select)." )] public BuffDurationType durationTypes = BuffDurationType.ByRound;
 
-        [Header("默认各轴的持续时间（<=0 表示无限）")] [Tooltip("按大回合计数的默认时长（<=0 表示无限）")]
-        public int defaultRoundDuration = 1;
+        [Header("Default Durations (<=0 = infinite)")] [Tooltip("Default duration by round (<=0 = infinite)." )] public int defaultRoundDuration = 1;
 
-        [Tooltip("按游戏状态计数的默认时长（<=0 表示无限）")] public int defaultGameStateDuration;
+        [Tooltip("Default duration by game state (<=0 = infinite)." )] public int defaultGameStateDuration;
 
-        [Tooltip("按比赛/牌局计数的默认时长（<=0 表示无限）——例如接下来的几场牌局")]
-        public int defaultMatchDuration;
+        [Tooltip("Default duration by match (<=0 = infinite), e.g. next N matches." )] public int defaultMatchDuration;
 
-        [Tooltip("按回合/步计数的默认时长（<=0 表示无限）")] public int defaultTurnDuration;
+        [Tooltip("Default duration by turn/step (<=0 = infinite)." )] public int defaultTurnDuration;
 
-        [Tooltip("是否支持叠加层数")] public bool stackable = true;
+        [Tooltip("Whether stacking is allowed." )] public bool stackable = true;
 
-        [Tooltip("最大层数，<=0 表示不限制")] public int maxStacks;
+        [Tooltip("Max stacks; <=0 means unlimited." )] public int maxStacks;
 
-        // 可在子类中覆写具体效果
+        // 鍙湪瀛愮被涓鍐欏叿浣撴晥鏋?
         public virtual void OnApply(GameObject owner, BuffInstance instance)
         {
-            // 默认无逻辑，子类可以 override
+            // 榛樿鏃犻€昏緫锛屽瓙绫诲彲浠?override
         }
 
         public virtual void OnRemove(GameObject owner, BuffInstance instance)
         {
-            // 默认无逻辑，子类可以 override
+            // 榛樿鏃犻€昏緫锛屽瓙绫诲彲浠?override
         }
 
         /// <summary>
-        ///     在每次计时推进（回合或 gamestate）后触发（可选）
+        ///     鍦ㄦ瘡娆¤鏃舵帹杩涳紙鍥炲悎鎴?gamestate锛夊悗瑙﹀彂锛堝彲閫夛級
         /// </summary>
         public virtual void OnTick(GameObject owner, BuffInstance instance)
         {
@@ -65,7 +62,7 @@ namespace SkillSystem
     }
 
     /// <summary>
-    ///     运行时的 Buff 实例（记录层数与剩余时长）
+    ///     杩愯鏃剁殑 Buff 瀹炰緥锛堣褰曞眰鏁颁笌鍓╀綑鏃堕暱锛?
     /// </summary>
     [Serializable]
     public class BuffInstance
@@ -73,11 +70,11 @@ namespace SkillSystem
         public BuffDefinition definition;
 
         /// <summary>
-        ///     当前层数
+        ///     褰撳墠灞傛暟
         /// </summary>
         public int stacks;
 
-        // 为每个可能的计时轴单独记录剩余时长，-1 表示无限
+        // 涓烘瘡涓彲鑳界殑璁℃椂杞村崟鐙褰曞墿浣欐椂闀匡紝-1 琛ㄧず鏃犻檺
         public int remainingRoundDuration;
         public int remainingGameStateDuration;
         public int remainingMatchDuration;
@@ -105,7 +102,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     获取指定轴的剩余时长（单一轴）。
+        ///     鑾峰彇鎸囧畾杞寸殑鍓╀綑鏃堕暱锛堝崟涓€杞达級銆?
         /// </summary>
         public int GetRemaining(BuffDurationType type)
         {
@@ -118,7 +115,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     对单一轴减少时长（amount >=1）。不会同时处理多个 flag 位：调用方应传入单一轴。
+        ///     瀵瑰崟涓€杞村噺灏戞椂闀匡紙amount >=1锛夈€備笉浼氬悓鏃跺鐞嗗涓?flag 浣嶏細璋冪敤鏂瑰簲浼犲叆鍗曚竴杞淬€?
         /// </summary>
         public void Reduce(BuffDurationType type, int amount = 1)
         {
@@ -148,15 +145,15 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     判断实体是否已到期（当前实现：如果 Buff 在定义中对某轴启用计时，则只要任意一个启用轴的剩余时长变为 <=0，则认为到期并移除）。
-        ///     说明：这是一个保守策略（任何限制到期即移除）。如果你想要改为“所有轴都到期才移除”，可以修改此逻辑。
+        ///     鍒ゆ柇瀹炰綋鏄惁宸插埌鏈燂紙褰撳墠瀹炵幇锛氬鏋?Buff 鍦ㄥ畾涔変腑瀵规煇杞村惎鐢ㄨ鏃讹紝鍒欏彧瑕佷换鎰忎竴涓惎鐢ㄨ酱鐨勫墿浣欐椂闀垮彉涓?<=0锛屽垯璁や负鍒版湡骞剁Щ闄わ級銆?
+        ///     璇存槑锛氳繖鏄竴涓繚瀹堢瓥鐣ワ紙浠讳綍闄愬埗鍒版湡鍗崇Щ闄わ級銆傚鏋滀綘鎯宠鏀逛负鈥滄墍鏈夎酱閮藉埌鏈熸墠绉婚櫎鈥濓紝鍙互淇敼姝ら€昏緫銆?
         /// </summary>
         public bool IsExpired()
         {
             if (definition == null) return false;
             var dt = definition.durationTypes;
 
-            // 如果某轴被启用，且其 remaining <= 0（且不是 -1），则认为到期
+            // 濡傛灉鏌愯酱琚惎鐢紝涓斿叾 remaining <= 0锛堜笖涓嶆槸 -1锛夛紝鍒欒涓哄埌鏈?
             if ((dt & BuffDurationType.ByRound) == BuffDurationType.ByRound)
                 if (remainingRoundDuration != -1 && remainingRoundDuration <= 0)
                     return true;
@@ -174,3 +171,5 @@ namespace SkillSystem
         }
     }
 }
+
+

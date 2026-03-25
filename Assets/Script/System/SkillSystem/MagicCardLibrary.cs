@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -70,7 +70,11 @@ public partial class SkillLibrary
             }
 
             if (LinkageContext != null)
-                LinkageContext.MomentumDelta -= cost;
+            {
+                LinkageContext.LinkageTriggered =  true;
+                LinkageContext.MomentumDelta    -= cost;
+            }
+
             return true;
         }
 
@@ -82,7 +86,11 @@ public partial class SkillLibrary
                 return false;
 
             if (LinkageContext != null)
-                LinkageContext.MomentumDelta += amount;
+            {
+                LinkageContext.LinkageTriggered =  true;
+                LinkageContext.MomentumDelta    += amount;
+            }
+
             return true;
         }
 
@@ -94,6 +102,7 @@ public partial class SkillLibrary
 
             if (LinkageContext != null)
             {
+                LinkageContext.LinkageTriggered = true;
                 if (LinkageContext.ProducedLinkageTag == LinkageTagType.None)
                     LinkageContext.ProducedLinkageTag = tag;
                 else if (LinkageContext.ProducedLinkageTag != tag)
@@ -116,7 +125,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class LuckyBlessing : BaseMagicCard // 幸运加持 幸运加持 增益类魔法卡	使本轮掷骰增加+1（最多至6）	幸运之神的恩赐，令你更容易获得好牌。
+    public class LuckyBlessing : BaseMagicCard //   	+1��6��	����
     {
         protected override void OnEffect()
         {
@@ -132,11 +141,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} 使用幸运加持，LuckBonus: {Owner.Attribute.LuckBonus}");
+            Debug.Log($"{Owner.CharacterName} ��LuckBonus: {Owner.Attribute.LuckBonus}");
         }
     }
 
-    public class DivineProtection : BaseMagicCard // 神圣庇护 增益类魔法卡	本轮不受负面魔法卡影响    神圣的力量包围了你，为你保驾护航。
+    public class DivineProtection : BaseMagicCard //  	    ����
     {
         protected override void OnEffect()
         {
@@ -151,11 +160,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} 使用神圣庇护，获得负面魔法免疫");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class MentalInspiration : BaseMagicCard // 心灵激励 增益类魔法卡	恢复10%失去的筹码     友善的鼓励，使你的斗志重燃，筹码回到你的手中。
+    public class MentalInspiration : BaseMagicCard //  	10%     ������
     {
         protected override void OnEffect()
         {
@@ -168,24 +177,24 @@ public partial class SkillLibrary
                 if (recovery > 0)
                 {
                     Owner.Attribute.Event.CharacterAddChips.Invoke(recovery);
-                    Debug.Log($"{Owner.CharacterName} 使用心灵激励，恢复了 {recovery} 筹码");
+                    Debug.Log($"{Owner.CharacterName} �� {recovery} ");
                 }
             }
         }
     }
 
-    public class HandOfMiracle : BaseMagicCard // 奇迹之手 增益类魔法卡	抽一张额外手牌，选择是否保留 命运之手为你带来新的选择。
+    public class HandOfMiracle : BaseMagicCard //  	�� ��
     {
         protected override void OnEffect()
         {
             if (Owner == null) return;
             var belong = Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
             GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
-            Debug.Log($"{Owner.CharacterName} 使用奇迹之手，额外抽取一张牌");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class ShadowStealth : BaseMagicCard // 暗影潜行 增益类魔法卡	隐藏一张手牌，使对手无法看到 神秘的暗影遮掩了你的牌。
+    public class ShadowStealth : BaseMagicCard //  	�� ��
     {
         protected override void OnEffect()
         {
@@ -193,33 +202,33 @@ public partial class SkillLibrary
             Owner.Attribute.IsImmuneToNegativeMagic = true;
             if (Owner.Enemy?.Attribute != null)
                 Owner.Enemy.Attribute.ApplyLoseVision();
-            Debug.Log($"{Owner.CharacterName} 使用暗影潜行：本轮负面免疫并干扰对手视野");
+            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class LightOfBlessing : BaseMagicCard // 祝福之光 增益类魔法卡	坏事骰面转化为好事，持续一轮 神圣的祝福让一切不利之事转化为好运。
+    public class LightOfBlessing : BaseMagicCard //  	�� ��
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.ConvertBadToGood = true;
-                Debug.Log($"{Owner.CharacterName} 使用祝福之光，坏事骰面将转化为好事");
+                Debug.Log($"{Owner.CharacterName} ��");
             }
         }
     }
 
-    public class InspirationalBoost : BaseMagicCard // 鼓舞人心 增益类魔法卡	全体玩家运气值+1（持续一轮）	激励队友，让他们获得更高的胜算。
+    public class InspirationalBoost : BaseMagicCard //  	+1����	����
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute        != null) Owner.Attribute.LuckBonus       += 1;
             if (Owner?.Enemy?.Attribute != null) Owner.Enemy.Attribute.LuckBonus += 1;
-            Debug.Log("全体玩家运气值+1");
+            Debug.Log("+1");
         }
     }
 
-    public class Clairvoyance : BaseMagicCard // 千里眼 增益类魔法卡	查看任意一名对手的暗牌        开启了千里眼，知晓对手的所有秘密。
+    public class Clairvoyance : BaseMagicCard //  	        ����
     {
         protected override void OnEffect()
         {
@@ -241,11 +250,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Insight boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} 使用千里眼，窥视到 {peeked.Suit}-{peeked.NumberInt} 并获得洞察加成");
+            Debug.Log($"{Owner.CharacterName} �� {peeked.Suit}-{peeked.NumberInt} ");
         }
     }
 
-    public class MindLock : BaseMagicCard // 封锁思维 干扰类魔法卡	指定玩家跳过下一轮行动        干扰对方的思维，让他们无法做出决定。
+    public class MindLock : BaseMagicCard //  	        ����
     {
         protected override void OnEffect()
         {
@@ -261,12 +270,12 @@ public partial class SkillLibrary
                 }
 
                 TryProduceTag(LinkageTagType.Pressure);
-                Debug.Log($"{Owner.Enemy.CharacterName} 将在下一个行动回合被封锁思维影响");
+                Debug.Log($"{Owner.Enemy.CharacterName} ");
             }
         }
     }
 
-    public class MistIllusion : BaseMagicCard // 迷雾幻象 干扰类魔法卡	指定玩家暗牌随机变换         迷雾迷住了对手的眼睛，他们失去了判断力。
+    public class MistIllusion : BaseMagicCard //  	         ����
     {
         protected override void OnEffect()
         {
@@ -275,12 +284,12 @@ public partial class SkillLibrary
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 var count = Owner.Enemy.Attribute.HandCards.Count;
                 RedrawHand(Owner.Enemy, count);
-                Debug.Log($"{Owner.Enemy.CharacterName} 的手牌被迷雾幻象重置");
+                Debug.Log($"{Owner.Enemy.CharacterName} ");
             }
         }
     }
 
-    public class CursedTouch : BaseMagicCard // 诅咒之触 干扰类魔法卡	使指定玩家的下一次骰子结果必为坏事  黑暗魔力降临，令对手只能遭遇不幸。
+    public class CursedTouch : BaseMagicCard //  	  ����
     {
         protected override void OnEffect()
         {
@@ -297,12 +306,12 @@ public partial class SkillLibrary
                 }
 
                 TryProduceTag(LinkageTagType.Chaos);
-                Debug.Log($"{Owner.Enemy.CharacterName} 被施加诅咒之触");
+                Debug.Log($"{Owner.Enemy.CharacterName} ");
             }
         }
     }
 
-    public class DeathsGaze : BaseMagicCard // 死神的凝视 干扰类魔法卡	摧毁指定玩家手中的最大牌       死神的目光令最强的牌消失。
+    public class DeathsGaze : BaseMagicCard //  	       ��
     {
         protected override void OnEffect()
         {
@@ -314,13 +323,13 @@ public partial class SkillLibrary
                 {
                     var maxCard = cards.OrderByDescending(c => c.NumberInt).First();
                     Owner.Enemy.Attribute.RemoveCardFromHand(maxCard);
-                    Debug.Log($"{Owner.Enemy.CharacterName} 的最大牌 {maxCard.NumberInt} 被死神的凝视摧毁");
+                    Debug.Log($"{Owner.Enemy.CharacterName}  {maxCard.NumberInt} ");
                 }
             }
         }
     }
 
-    public class SpatialDisplacement : BaseMagicCard // 错位时空 干扰类魔法卡	令指定玩家回溯上一次下注       时空错位，打乱了对方的节奏。
+    public class SpatialDisplacement : BaseMagicCard //  	       ����
     {
         protected override void OnEffect()
         {
@@ -355,13 +364,13 @@ public partial class SkillLibrary
                         AppendLinkageNote("Guard boost: +1 Momentum.");
 
                     TryProduceTag(LinkageTagType.Guard);
-                    Debug.Log($"{Owner.Enemy.CharacterName} 回溯了上一次下注 {actualRefund}");
+                    Debug.Log($"{Owner.Enemy.CharacterName}  {actualRefund}");
                 }
             }
         }
     }
 
-    public class Silence : BaseMagicCard // 沉默 干扰类魔法卡	指定玩家下一轮内无法使用魔法卡    神秘的沉默降临，封印了对方的力量。
+    public class Silence : BaseMagicCard //  	    ����
     {
         protected override void OnEffect()
         {
@@ -369,12 +378,12 @@ public partial class SkillLibrary
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 Owner.Enemy.Attribute.ApplySilenceNextRound();
-                Debug.Log($"{Owner.Enemy.CharacterName} 将在下一回合被沉默");
+                Debug.Log($"{Owner.Enemy.CharacterName} ");
             }
         }
     }
 
-    public class NightmareDescends : BaseMagicCard // 恶梦降临 干扰类魔法卡	随机令一名玩家失去本轮掷骰机会    恶梦来临，打乱了对方的决策。
+    public class NightmareDescends : BaseMagicCard //  	    ����
     {
         protected override void OnEffect()
         {
@@ -382,13 +391,13 @@ public partial class SkillLibrary
             if (target != null && target.Attribute != null)
             {
                 if (target.Attribute.IsImmuneToNegativeMagic && target != Owner) return;
-                target.Attribute.HasUsedDice = true; // 标记为已使用，即失去机会
-                Debug.Log($"{target.CharacterName} 失去了本轮掷骰机会");
+                target.Attribute.HasUsedDice = true; // ��
+                Debug.Log($"{target.CharacterName} ");
             }
         }
     }
 
-    public class MisfortuneStrikes : BaseMagicCard // 倒霉降临 干扰类魔法卡	本轮对指定玩家的好事事件全部变为坏事 黑暗的诅咒笼罩了他们的头顶。
+    public class MisfortuneStrikes : BaseMagicCard //  	 ��
     {
         protected override void OnEffect()
         {
@@ -402,12 +411,12 @@ public partial class SkillLibrary
                     AppendLinkageNote("Chaos boost: +1 Momentum.");
 
                 TryProduceTag(LinkageTagType.Pressure);
-                Debug.Log($"{Owner.Enemy.CharacterName} 触发倒霉降临，本轮掷骰将偏向坏事");
+                Debug.Log($"{Owner.Enemy.CharacterName} ��");
             }
         }
     }
 
-    public class WheelOfFate : BaseMagicCard // 命运转盘 变换类魔法卡	重新洗牌并随机重新分发手牌      命运的转盘旋转，一切归零。
+    public class WheelOfFate : BaseMagicCard //  	      ����
     {
         protected override void OnEffect()
         {
@@ -416,11 +425,11 @@ public partial class SkillLibrary
             var enemyCount = Owner.Enemy.Attribute.HandCards.Count;
             RedrawHand(Owner,       selfCount);
             RedrawHand(Owner.Enemy, enemyCount);
-            Debug.Log("命运转盘：双方手牌已重分发");
+            Debug.Log("��");
         }
     }
 
-    public class InstantSwap : BaseMagicCard // 瞬间交换 变换类魔法卡	交换两名玩家手牌           时间停滞，交换了两位玩家的命运。
+    public class InstantSwap : BaseMagicCard //  	           ����
     {
         protected override void OnEffect()
         {
@@ -437,12 +446,12 @@ public partial class SkillLibrary
                 Owner.Attribute.SyncHandStateFromCards();
                 Owner.Enemy.Attribute.SyncHandStateFromCards();
 
-                Debug.Log("瞬间交换：交换了双方手牌");
+                Debug.Log("��");
             }
         }
     }
 
-    public class ComebackMoment : BaseMagicCard // 翻盘时刻 变换类魔法卡	改变公共牌中一张为对自己有利的牌   翻盘时刻，命运终于站到了你这边。
+    public class ComebackMoment : BaseMagicCard //  	   ����
     {
         protected override void OnEffect()
         {
@@ -467,11 +476,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} 使用翻盘时刻：重铸弱牌({changed})并提升翻盘概率");
+            Debug.Log($"{Owner.CharacterName} ��({changed})");
         }
     }
 
-    public class RiftinTimeAndSpace : BaseMagicCard // 时空裂缝 变换类魔法卡	回到上一个回合，撤销所有行动     时空裂缝开启，一切重置。
+    public class RiftinTimeAndSpace : BaseMagicCard //  	��     ����
     {
         protected override void OnEffect()
         {
@@ -486,18 +495,18 @@ public partial class SkillLibrary
             if (totalRollback > 0)
                 DataStream.I.CurGameSaveData.RemoveFromPot(totalRollback);
 
-            Debug.Log($"{Owner.CharacterName} 触发时空裂缝，回溯下注 {totalRollback}");
+            Debug.Log($"{Owner.CharacterName} �� {totalRollback}");
         }
     }
 
-    public class MysteriousShift : BaseMagicCard // 神秘转换 变换类魔法卡	所有玩家本轮骰子结果随机变化     神秘的力量扰乱了所有人的抉择。
+    public class MysteriousShift : BaseMagicCard //  	     ��
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             ApplyRandomDiceShift(Owner.Attribute);
             ApplyRandomDiceShift(Owner.Enemy.Attribute);
-            Debug.Log("神秘转换：双方下一次骰子状态已被扰动");
+            Debug.Log("��");
         }
 
         private static void ApplyRandomDiceShift(CharacterAttribute target)
@@ -510,7 +519,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class FleetingMoment : BaseMagicCard // 转瞬即逝 变换类魔法卡	所有玩家弃掉手牌并重新发牌      一瞬之间，局势彻底改变。
+    public class FleetingMoment : BaseMagicCard //  	      ����
     {
         protected override void OnEffect()
         {
@@ -527,11 +536,11 @@ public partial class SkillLibrary
                                                                        : BelongTo.Npc);
             }
 
-            Debug.Log("转瞬即逝：双方弃牌并各自重发两张手牌");
+            Debug.Log("��");
         }
     }
 
-    public class HandReforging : BaseMagicCard // 手牌重铸 变换类魔法卡	自行弃掉全部手牌并重新摸取同数量手牌 洗去旧命运，开启新篇章。
+    public class HandReforging : BaseMagicCard //  	 ����
     {
         protected override void OnEffect()
         {
@@ -541,19 +550,377 @@ public partial class SkillLibrary
                 Owner.Attribute.ClearHandCards();
                 for (var i = 0; i < count; i++)
                     GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
-                Debug.Log($"{Owner.CharacterName} 手牌重铸，重新摸取了 {count} 张牌");
+                Debug.Log($"{Owner.CharacterName} �� {count} ");
             }
         }
     }
 
-    public class MirrorChaos : BaseMagicCard // 镜像混乱 变换类魔法卡	所有玩家交换左手边玩家的一张暗牌   局势混乱，身份错位，无法预测。
+    public class MirrorChaos : BaseMagicCard //  	   ������
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             var changedSelf  = ReplaceRandomHandCard(Owner);
             var changedEnemy = ReplaceRandomHandCard(Owner.Enemy);
-            Debug.Log($"镜像混乱：双方各重铸一张手牌 ({changedSelf}/{changedEnemy})");
+            Debug.Log($"�� ({changedSelf}/{changedEnemy})");
+        }
+    }
+
+    public class AetherShield : BaseMagicCard //  	��
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "AetherShield")) return;
+
+            Owner.Attribute.ConvertBadToGood = true;
+            Owner.Attribute.LuckBonus += 1;
+
+            if (HasConsumedTag(LinkageTagType.Guard))
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Guard boost: +1 next dice.");
+            }
+
+            TryProduceTag(LinkageTagType.Guard);
+            Debug.Log($"{Owner.CharacterName} ��");
+        }
+    }
+
+    public class OracleSeal : BaseMagicCard // OracleSeal Buff magic: stabilize and reveal tempo.
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "OracleSeal")) return;
+
+            var cleared = Owner.Attribute.ConsumeLoseVision();
+            Owner.Attribute.NextDiceBonus += 1;
+            if (cleared)
+            {
+                Owner.Attribute.LuckBonus += 1;
+                AppendLinkageNote("OracleSeal: cleared vision loss.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Insight))
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Insight boost: +1 next dice.");
+            }
+
+            TryProduceTag(LinkageTagType.Insight);
+            Debug.Log($"{Owner.CharacterName}  OracleSeal��");
+        }
+    }
+
+    public class MomentumSiphon : BaseMagicCard //  	
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "MomentumSiphon")) return;
+
+            var enemy = Owner.Enemy.Attribute;
+            var stolen = enemy.Momentum > 0 && enemy.TrySpendMomentum(1, "MomentumSiphon");
+            if (stolen)
+            {
+                if (TryGainMagicMomentum(1, "MomentumSiphon"))
+                    AppendLinkageNote("Siphon: +1 Momentum.");
+            }
+            else
+            {
+                AppendLinkageNote("Siphon: enemy has no momentum.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Insight))
+            {
+                enemy.ApplyLoseVision();
+                AppendLinkageNote("Insight boost: enemy loses vision.");
+            }
+
+            TryProduceTag(LinkageTagType.Insight);
+            Debug.Log($"{Owner.CharacterName} ��");
+        }
+    }
+
+    public class FortuneVeil : BaseMagicCard //  	
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "FortuneVeil")) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                if (TryGainMagicMomentum(1, "FortuneVeilBehind"))
+                    AppendLinkageNote("Behind: +1 Momentum.");
+                TryProduceTag(LinkageTagType.Guard);
+            }
+            else
+            {
+                Owner.Attribute.ConvertBadToGood = true;
+                Owner.Attribute.LuckBonus += 1;
+                TryProduceTag(LinkageTagType.Insight);
+            }
+
+            if (HasConsumedTag(LinkageTagType.Guard))
+            {
+                Owner.Attribute.LuckBonus += 1;
+                AppendLinkageNote("Guard boost: +1 Luck.");
+            }
+            else if (HasConsumedTag(LinkageTagType.Insight))
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Insight boost: +1 next dice.");
+            }
+
+            Debug.Log($"{Owner.CharacterName} ��");
+        }
+    }
+
+    public class TemporalEdge : BaseMagicCard //  	
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "TemporalEdge")) return;
+
+            var pot = DataStream.I?.CurGameSaveData?.MainPot ?? 0;
+            if (pot > 0 && Owner.Enemy.LastBetAmount > 0)
+            {
+                var rollbackTry = Mathf.Max(1, Owner.Enemy.LastBetAmount / 2);
+                var actualRollback = Mathf.Min(rollbackTry, pot);
+                if (actualRollback > 0)
+                {
+                    Owner.Enemy.Attribute.RollbackBet(actualRollback);
+                    DataStream.I.CurGameSaveData.RemoveFromPot(actualRollback);
+                }
+            }
+
+            if (HasConsumedTag(LinkageTagType.Pressure) && TryGainMagicMomentum(1, "TemporalEdgePressure"))
+                AppendLinkageNote("Pressure boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Pressure);
+            Debug.Log($"{Owner.CharacterName} ��");
+        }
+    }
+
+    public class FateTether : BaseMagicCard //  	��
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "FateTether")) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                if (TryGainMagicMomentum(1, "FateTetherBehind"))
+                    AppendLinkageNote("Behind: +1 Momentum.");
+                TryProduceTag(LinkageTagType.Guard);
+            }
+            else
+            {
+                if (enemy != null) enemy.ApplyLoseVision();
+                TryProduceTag(LinkageTagType.Pressure);
+                if (HasConsumedTag(LinkageTagType.Pressure) && TryGainMagicMomentum(1, "FateTetherPressure"))
+                    AppendLinkageNote("Pressure boost: +1 Momentum.");
+            }
+
+            Debug.Log($"{Owner.CharacterName} ��");
+        }
+    }
+
+    public class ChaosLoop : BaseMagicCard // ChaosLoop Transform magic: reroll both hands for tempo swings.
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "ChaosLoop")) return;
+
+            var selfChanged  = ReplaceRandomHandCard(Owner);
+            var enemyChanged = ReplaceRandomHandCard(Owner.Enemy);
+
+            if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "ChaosLoopChaos"))
+                AppendLinkageNote("Chaos boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Chaos);
+            Debug.Log($"{Owner.CharacterName}  ChaosLoop�� ({selfChanged}/{enemyChanged})");
+        }
+    }
+
+    public class InsightBargain : BaseMagicCard // InsightBargain ����
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "InsightBargain")) return;
+
+            var enemy  = Owner.Enemy?.Attribute;
+            var behind = enemy != null && Owner.Attribute.Chips < enemy.Chips;
+            if (behind)
+            {
+                if (TryGainMagicMomentum(1, "InsightBargainBehind"))
+                    AppendLinkageNote("Behind: +1 Momentum.");
+                Owner.Attribute.NextDiceBonus += 1;
+            }
+            else if (enemy != null)
+            {
+                if (!enemy.IsImmuneToNegativeMagic)
+                {
+                    enemy.ApplyLoseVision();
+                    AppendLinkageNote("Ahead: enemy loses vision.");
+                }
+                else
+                {
+                    Owner.Attribute.LuckBonus += 1;
+                    AppendLinkageNote("Enemy immune: +1 Luck.");
+                }
+            }
+
+            TryProduceTag(LinkageTagType.Insight);
+            Debug.Log($"{Owner.CharacterName}  InsightBargain��");
+        }
+    }
+
+    public class PressureExchange : BaseMagicCard // PressureExchange ��
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "PressureExchange")) return;
+
+            var enemy = Owner.Enemy?.Attribute;
+            if (enemy != null && enemy.HasLinkageTag(LinkageTagType.Pressure) &&
+                enemy.TryConsumeLinkageTag(LinkageTagType.Pressure))
+            {
+                if (TryGainMagicMomentum(1, "PressureExchangeDrain"))
+                    AppendLinkageNote("Drain: +1 Momentum.");
+            }
+            else if (enemy != null && !enemy.IsImmuneToNegativeMagic)
+            {
+                enemy.TryAddLinkageTag(LinkageTagType.Pressure);
+                AppendLinkageNote("Applied enemy pressure.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Guard))
+            {
+                Owner.Attribute.NextDiceBonus += 1;
+                AppendLinkageNote("Guard boost: +1 next dice.");
+            }
+
+            TryProduceTag(LinkageTagType.Pressure);
+            Debug.Log($"{Owner.CharacterName}  PressureExchange��");
+        }
+    }
+
+    public class GuardedRefill : BaseMagicCard // GuardedRefill ��
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(1, "GuardedRefill")) return;
+
+            var changed = ReplaceWeakestHandCard(Owner);
+            if (changed && HasConsumedTag(LinkageTagType.Guard))
+            {
+                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(Owner));
+                AppendLinkageNote("Guard boost: extra draw.");
+            }
+
+            TryProduceTag(LinkageTagType.Guard);
+            Debug.Log($"{Owner.CharacterName}  GuardedRefill��");
+        }
+    }
+
+    public class DominionShift : BaseMagicCard // DominionShift ��
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "DominionShift")) return;
+
+            var enemy = Owner.Enemy?.Attribute;
+            if (enemy != null && !enemy.IsImmuneToNegativeMagic)
+            {
+                enemy.OnlyCall = true;
+                enemy.ApplyLoseVision();
+                AppendLinkageNote("Enemy locked to call.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Pressure) && TryGainMagicMomentum(1, "DominionShiftPressure"))
+                AppendLinkageNote("Pressure boost: +1 Momentum.");
+
+            TryProduceTag(LinkageTagType.Pressure);
+            Debug.Log($"{Owner.CharacterName}  DominionShift��");
+        }
+    }
+
+    public class DreadReprisal : BaseMagicCard // DreadReprisal ��/
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "DreadReprisal")) return;
+
+            var enemy  = Owner.Enemy.Attribute;
+            var behind = Owner.Attribute.Chips < enemy.Chips;
+            var bigBlind = Mathf.Max(20, DataStream.I?.CurGameSaveData?.BigBlind ?? 20);
+            if (behind)
+            {
+                var gap   = Mathf.Max(0, enemy.Chips - Owner.Attribute.Chips);
+                var bonus = Mathf.Max(bigBlind, Mathf.RoundToInt(gap * 0.08f));
+                Owner.Attribute.Event.CharacterModifyChips.Invoke(bonus);
+                Owner.Attribute.NextDiceBonus += 1;
+                TryProduceTag(LinkageTagType.Guard);
+                AppendLinkageNote($"Behind: chip bonus {bonus}.");
+            }
+            else
+            {
+                var tax = Mathf.Max(bigBlind, Mathf.RoundToInt(enemy.Chips * 0.05f));
+                enemy.Event.CharacterModifyChips.Invoke(-tax);
+                TryProduceTag(LinkageTagType.Pressure);
+                AppendLinkageNote($"Ahead: enemy tax {tax}.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "DreadReprisalChaos"))
+                AppendLinkageNote("Chaos boost: +1 Momentum.");
+
+            Debug.Log($"{Owner.CharacterName}  DreadReprisal��");
+        }
+    }
+
+    public class ChaosDividend : BaseMagicCard // ChaosDividend ��
+    {
+        protected override void OnEffect()
+        {
+            if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
+            if (!TrySpendMagicMomentum(2, "ChaosDividend")) return;
+
+            var enemy = Owner.Enemy.Attribute;
+            if (!enemy.IsImmuneToNegativeMagic)
+            {
+                enemy.AllDiceBadThisRound = true;
+                enemy.ApplyForceNextDiceBad();
+                AppendLinkageNote("Enemy dice turns bad.");
+            }
+
+            if (HasConsumedTag(LinkageTagType.Chaos))
+            {
+                if (TryGainMagicMomentum(1, "ChaosDividendChaos"))
+                    AppendLinkageNote("Chaos boost: +1 Momentum.");
+                Owner.Attribute.NextDiceBonus += 1;
+            }
+
+            TryProduceTag(LinkageTagType.Chaos);
+            Debug.Log($"{Owner.CharacterName}  ChaosDividend��");
         }
     }
 }
+
+

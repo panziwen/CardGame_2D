@@ -271,4 +271,15 @@ MonoBehaviour:
   IsOpen: 0
   self: {fileID: 6407296761766959868}
   Text: {fileID: 5019046866768220847}
+  enablePointerTween: 1
+  enableTextClickFx: 1
+  hoverScale: 1.06
+  hoverDuration: 0.12
+  pressScale: 0.94
+  pressDuration: 0.08
+  releaseDuration: 0.11
+  clickPunch: 0.1
+  clickDuration: 0.14
+  clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
   diceType: {fileID: 5019046866768220847}
+  diceBG: {fileID: 3341843451857833750}

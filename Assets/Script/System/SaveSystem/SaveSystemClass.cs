@@ -233,16 +233,20 @@ public class SaveSystemClass
             EnsureDiceListValid(CurGameSaveData.PublicDicePool);
             EnsureDiceListValid(PlayerSaveData.DiceInHand);
             EnsureDiceListValid(NpcSaveData.DiceInHand);
-            WorldProgress.Chapter                   = Mathf.Max(1,   WorldProgress.Chapter);
-            WorldProgress.BossPoint                 = Mathf.Max(0,   WorldProgress.BossPoint);
-            WorldProgress.BossPointThreshold        = Mathf.Max(100, WorldProgress.BossPointThreshold);
-            WorldProgress.LowSecurityPenaltyMatches = Mathf.Max(0,   WorldProgress.LowSecurityPenaltyMatches);
-            WorldProgress.BossUnlockPauseMatches    = Mathf.Max(0,   WorldProgress.BossUnlockPauseMatches);
-            WorldProgress.ChapterRestartCount       = Mathf.Max(0,   WorldProgress.ChapterRestartCount);
-            WorldProgress.LastChapterFrom           = Mathf.Max(1,   WorldProgress.LastChapterFrom);
-            WorldProgress.LastChapterTo             = Mathf.Max(1,   WorldProgress.LastChapterTo);
-            WorldProgress.LastRoundIndex            = Mathf.Max(0,   WorldProgress.LastRoundIndex);
-            WorldProgress.ChapterTerminalAt         = Mathf.Max(0,   WorldProgress.ChapterTerminalAt);
+            WorldProgress.Chapter                   =   Mathf.Max(1,   WorldProgress.Chapter);
+            WorldProgress.BossPoint                 =   Mathf.Max(0,   WorldProgress.BossPoint);
+            WorldProgress.BossPointThreshold        =   Mathf.Max(100, WorldProgress.BossPointThreshold);
+            WorldProgress.LowSecurityPenaltyMatches =   Mathf.Max(0,   WorldProgress.LowSecurityPenaltyMatches);
+            WorldProgress.BossUnlockPauseMatches    =   Mathf.Max(0,   WorldProgress.BossUnlockPauseMatches);
+            WorldProgress.ChapterRestartCount       =   Mathf.Max(0,   WorldProgress.ChapterRestartCount);
+            WorldProgress.LastChapterFrom           =   Mathf.Max(1,   WorldProgress.LastChapterFrom);
+            WorldProgress.LastChapterTo             =   Mathf.Max(1,   WorldProgress.LastChapterTo);
+            WorldProgress.LastRoundIndex            =   Mathf.Max(0,   WorldProgress.LastRoundIndex);
+            WorldProgress.ChapterTerminalAt         =   Mathf.Max(0,   WorldProgress.ChapterTerminalAt);
+            WorldProgress.CurrentNpcCID             ??= string.Empty;
+            WorldProgress.CurrentNpcName            ??= string.Empty;
+            WorldProgress.CurrentDestinyTag         ??= string.Empty;
+            WorldProgress.LastBattleDestinyTag      ??= string.Empty;
             if (WorldProgress.ChapterTerminalReached && WorldProgress.ChapterTerminalAt <= 0)
                 WorldProgress.ChapterTerminalAt = Mathf.Max(1, WorldProgress.Chapter);
             MetaProgress.EnsureValid();
@@ -662,24 +666,29 @@ public class SaveSystemClass
         public float   CurrentRewardMult = 1f;           // Reward multiplier of selected table.
         public bool    CurrentIsBoss;                    // Whether selected table is boss table.
         public AILevel CurrentAiLevel = AILevel.Junior;  // AI level used by selected table.
+        public bool    CurrentIsDestiny;                 // Whether selected table is destiny table.
+        public string  CurrentDestinyTag = string.Empty; // Destiny table tag text.
 
         // Last battle / last settlement result.
-        public int  LastBossPointDelta;       // Boss points gained/lost in last settled battle.
-        public bool LastBattlePlayerWin;      // True if player won last settled battle.
-        public bool LastBattleDraw;           // True if last settled battle was a draw.
-        public bool LastBattleWasBoss;        // True if last settled battle was boss table.
-        public int  LastBattleStake;          // Stake of last settled battle.
-        public int  LastBattlePower;          // Power tier of last settled battle.
-        public int  LastRoundPlayerChipDelta; // Player chips delta in last round.
-        public int  LastRoundNpcChipDelta;    // NPC chips delta in last round.
-        public int  LastRoundIndex;           // 1-based round index within current challenge.
+        public int    LastBossPointDelta;                  // Boss points gained/lost in last settled battle.
+        public bool   LastBattlePlayerWin;                 // True if player won last settled battle.
+        public bool   LastBattleDraw;                      // True if last settled battle was a draw.
+        public bool   LastBattleWasBoss;                   // True if last settled battle was boss table.
+        public bool   LastBattleWasDestiny;                // True if last settled battle was destiny table.
+        public string LastBattleDestinyTag = string.Empty; // Destiny tag used in last settled battle.
+        public int    LastBattleStake;                     // Stake of last settled battle.
+        public int    LastBattlePower;                     // Power tier of last settled battle.
+        public int    LastRoundPlayerChipDelta;            // Player chips delta in last round.
+        public int    LastRoundNpcChipDelta;               // NPC chips delta in last round.
+        public int    LastRoundIndex;                      // 1-based round index within current challenge.
 
         public string LastBankruptResolution = string.Empty; // "LowSecurity" / "RestartChapter" / empty.
 
-        public int  LastChapterFrom = 1;    // Previous chapter index in last chapter-up event.
-        public int  LastChapterTo   = 1;    // New chapter index in last chapter-up event.
-        public bool ChapterTerminalReached; // True when final chapter terminal state is reached.
-        public int  ChapterTerminalAt;      // Chapter index where terminal state was reached.
+        public int  LastChapterFrom = 1;         // Previous chapter index in last chapter-up event.
+        public int  LastChapterTo   = 1;         // New chapter index in last chapter-up event.
+        public bool ChapterTerminalReached;      // True when final chapter terminal state is reached.
+        public int  ChapterTerminalAt;           // Chapter index where terminal state was reached.
+        public bool ChapterTerminalPendingPopup; // Show terminal clear popup once on world HUD.
 
         // Boss table can be challenged only when threshold reached and no pause penalty is active.
         public bool IsBossUnlocked => !ChapterTerminalReached                                    &&
@@ -696,6 +705,8 @@ public class SaveSystemClass
             CurrentRewardMult  = 1f;
             CurrentIsBoss      = false;
             CurrentAiLevel     = AILevel.Junior;
+            CurrentIsDestiny   = false;
+            CurrentDestinyTag  = string.Empty;
             MarkDirty();
         }
     }
@@ -744,6 +755,9 @@ public class SaveSystemClass
         public int    TotalFateToObsessionSpent;
         public int    LastBattleFatePointGain;
         public string LastBattleFateSummary = string.Empty;
+        public int    ChallengeUnlockTickets;
+        public int    ChallengeUnlockTicketsSpent;
+        public string LastBattleChallengeSummary = string.Empty;
 
         // Hidden accumulator for converting long-term behavior metrics to Fate points.
         public float HiddenFateFormulaScore = -1f;
@@ -752,14 +766,17 @@ public class SaveSystemClass
         public List<string>          UnlockedMagicSkillIds = new();
         public List<string>          UnlockedDiceTypes     = new();
         public List<TableBattleStat> TableStats            = new();
+        public List<OpponentMemoryStat> OpponentMemoryStats = new();
 
         public int TotalObsession => Obsession?.Total ?? 0;
 
         public void EnsureValid()
         {
             TutorialStage = Mathf.Max(0, TutorialStage);
+            if (TutorialStage >= TutorialGuideProfile.StageCompleted)
+                TutorialCompleted = true;
             if (TutorialCompleted)
-                TutorialStage = Mathf.Max(4, TutorialStage);
+                TutorialStage = Mathf.Max(TutorialGuideProfile.StageCompleted, TutorialStage);
             TotalUnlockCount             =   Mathf.Max(0, TotalUnlockCount);
             AutoUnlockCount              =   Mathf.Max(0, AutoUnlockCount);
             TotalTableSelected           =   Mathf.Max(0, TotalTableSelected);
@@ -786,9 +803,12 @@ public class SaveSystemClass
             FatePointLifetimeSpent       =   Mathf.Max(0, FatePointLifetimeSpent);
             TotalFateToObsessionSpent    =   Mathf.Max(0, TotalFateToObsessionSpent);
             LastBattleFatePointGain      =   Mathf.Max(0, LastBattleFatePointGain);
+            ChallengeUnlockTickets       =   Mathf.Max(0, ChallengeUnlockTickets);
+            ChallengeUnlockTicketsSpent  =   Mathf.Max(0, ChallengeUnlockTicketsSpent);
             LastBattleObsessionSummary   ??= string.Empty;
             LastBattleTrophySummary      ??= string.Empty;
             LastBattleFateSummary        ??= string.Empty;
+            LastBattleChallengeSummary   ??= string.Empty;
             if (float.IsNaN(HiddenFateFormulaScore) || float.IsInfinity(HiddenFateFormulaScore) ||
                 HiddenFateFormulaScore < -1f)
                 HiddenFateFormulaScore = -1f;
@@ -801,11 +821,13 @@ public class SaveSystemClass
             UnlockedMagicSkillIds ??= new List<string>();
             UnlockedDiceTypes     ??= new List<string>();
             TableStats            ??= new List<TableBattleStat>();
+            OpponentMemoryStats   ??= new List<OpponentMemoryStat>();
 
             NormalizeList(UnlockedCharacterCids);
             NormalizeList(UnlockedMagicSkillIds);
             NormalizeList(UnlockedDiceTypes);
             NormalizeTableStats(TableStats);
+            NormalizeOpponentMemoryStats(OpponentMemoryStats);
             NormalizeTrophies(Trophies);
         }
 
@@ -895,6 +917,63 @@ public class SaveSystemClass
             }
         }
 
+        private static void NormalizeOpponentMemoryStats(List<OpponentMemoryStat> list)
+        {
+            if (list == null) return;
+
+            var merged = new Dictionary<string, OpponentMemoryStat>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in list)
+            {
+                if (item == null) continue;
+
+                item.OpponentKey = item.OpponentKey?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(item.OpponentKey))
+                    continue;
+
+                item.Aggression          = Mathf.Clamp01(item.Aggression);
+                item.FoldTendency        = Mathf.Clamp01(item.FoldTendency);
+                item.RaiseRate           = Mathf.Clamp01(item.RaiseRate);
+                item.CallRate            = Mathf.Clamp01(item.CallRate);
+                item.VoluntaryCommitRate = Mathf.Clamp01(item.VoluntaryCommitRate);
+                item.AggroCommitRate     = Mathf.Clamp01(item.AggroCommitRate);
+                item.Rounds              = Mathf.Max(0, item.Rounds);
+                item.Matches             = Mathf.Max(0, item.Matches);
+
+                if (!merged.TryGetValue(item.OpponentKey, out var existing))
+                {
+                    merged[item.OpponentKey] = new OpponentMemoryStat
+                    {
+                        OpponentKey         = item.OpponentKey,
+                        Aggression          = item.Aggression,
+                        FoldTendency        = item.FoldTendency,
+                        RaiseRate           = item.RaiseRate,
+                        CallRate            = item.CallRate,
+                        VoluntaryCommitRate = item.VoluntaryCommitRate,
+                        AggroCommitRate     = item.AggroCommitRate,
+                        Rounds              = item.Rounds,
+                        Matches             = item.Matches
+                    };
+                    continue;
+                }
+
+                var totalRounds = Mathf.Max(1, existing.Rounds + item.Rounds);
+                var oldWeight   = existing.Rounds / (float)totalRounds;
+                var newWeight   = item.Rounds      / (float)totalRounds;
+                existing.Aggression          = Mathf.Clamp01(existing.Aggression * oldWeight + item.Aggression * newWeight);
+                existing.FoldTendency        = Mathf.Clamp01(existing.FoldTendency * oldWeight + item.FoldTendency * newWeight);
+                existing.RaiseRate           = Mathf.Clamp01(existing.RaiseRate * oldWeight + item.RaiseRate * newWeight);
+                existing.CallRate            = Mathf.Clamp01(existing.CallRate * oldWeight + item.CallRate * newWeight);
+                existing.VoluntaryCommitRate = Mathf.Clamp01(existing.VoluntaryCommitRate * oldWeight + item.VoluntaryCommitRate * newWeight);
+                existing.AggroCommitRate     = Mathf.Clamp01(existing.AggroCommitRate * oldWeight + item.AggroCommitRate * newWeight);
+                existing.Rounds              = Mathf.Max(existing.Rounds, item.Rounds);
+                existing.Matches             = Mathf.Max(existing.Matches, item.Matches);
+                merged[item.OpponentKey]     = existing;
+            }
+
+            list.Clear();
+            list.AddRange(merged.Values.OrderBy(v => v.OpponentKey, StringComparer.OrdinalIgnoreCase));
+        }
+
         public int GetObsession(ObsessionType type)
         {
             Obsession ??= new ObsessionProgress();
@@ -977,7 +1056,7 @@ public class SaveSystemClass
             public string ToSummary()
             {
                 return
-                    $"狂{Madness} 欺{Deceit} 偏{Paranoia} 理{Rationality} 不{Unyielding} 执{Persistence} 碎{Broken} 幸{Luck} 傲{Arrogance}";
+                    $"Mad{Madness} Dec{Deceit} Par{Paranoia} Rat{Rationality} Uny{Unyielding} Per{Persistence} Bro{Broken} Luc{Luck} Arr{Arrogance}";
             }
         }
 
@@ -1002,6 +1081,20 @@ public class SaveSystemClass
             public int  Win;
             public int  Lose;
             public int  Draw;
+        }
+
+        [Serializable]
+        public class OpponentMemoryStat
+        {
+            public string OpponentKey = string.Empty;
+            public float  Aggression;
+            public float  FoldTendency;
+            public float  RaiseRate;
+            public float  CallRate;
+            public float  VoluntaryCommitRate;
+            public float  AggroCommitRate;
+            public int    Rounds;
+            public int    Matches;
         }
     }
 

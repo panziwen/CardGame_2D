@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
@@ -62,37 +62,39 @@ public class BetDis : BaseUI
     private                  Tween         _panelScaleTween;
     private                  Vector2       _skillToastBasePos;
     private                  bool          _skillToastBasePosCached;
-    private                  Tween         _skillToastMoveTween;
     private                  Coroutine     _skillToastRoutine;
-    private                  Tween         _skillToastScaleTween;
-    private                  Tween         _skillTraceFlashTween;
+    private                  EventCenter   _boundEventCenter;
     private                  bool          _visibilityInitialized;
 
     private void OnEnable()
     {
-        GlobalEventCenter.TableSetAllDice.RemoveListener(OnTableSetAllDice);
-        GlobalEventCenter.TableSetAllDice.AddListener(OnTableSetAllDice);
-        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
-        GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(RefreshDice);
-        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
-        GlobalEventCenter.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
-        GlobalEventCenter.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
-        GlobalEventCenter.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
-        GlobalEventCenter.BeforeSkillEffect.AddListener(OnBeforeSkillEffect);
-        GlobalEventCenter.OnSkillEffect.RemoveListener(OnSkillEffect);
-        GlobalEventCenter.OnSkillEffect.AddListener(OnSkillEffect);
-        GlobalEventCenter.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
-        GlobalEventCenter.AfterSkillEffect.AddListener(OnAfterSkillEffect);
-        GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
-        GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
-        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        var ec = GlobalEventCenter;
+        ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
+        ec.TableSetAllDice.AddListener(OnTableSetAllDice);
+        ec.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
+        ec.DS_CurGameSaveDataReset.AddListener(RefreshDice);
+        ec.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+        ec.OnSkillTrigger.AddListener(OnSkillTrigger);
+        ec.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
+        ec.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
+        ec.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
+        ec.BeforeSkillEffect.AddListener(OnBeforeSkillEffect);
+        ec.OnSkillEffect.RemoveListener(OnSkillEffect);
+        ec.OnSkillEffect.AddListener(OnSkillEffect);
+        ec.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
+        ec.AfterSkillEffect.AddListener(OnAfterSkillEffect);
+        ec.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
+        ec.TurnActionCompleted.AddListener(OnTurnActionCompleted);
+        ec.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        ec.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        _boundEventCenter = ec;
         EnsureStatusIconStripsIfNeeded();
         EnsureSkillToastIfNeeded();
         ConfigureSkillTracePresentation();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
+        if (_skillToastRoutine == null && _skillToastQueue.Count > 0 && isActiveAndEnabled)
+            _skillToastRoutine = StartCoroutine(DrainToastQueue());
         RefreshDice();
     }
 
@@ -103,14 +105,10 @@ public class BetDis : BaseUI
         StopToastRoutine();
         if (skillToastRoot != null)
             skillToastRoot.gameObject.SetActive(false);
-        if (_skillTraceFlashTween != null)
-        {
-            _skillTraceFlashTween.Kill();
-            _skillTraceFlashTween = null;
-        }
+        UITextTweenFx.Stop(skillTrace);
+        UITextTweenFx.Stop(skillToastText);
 
-        if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
-        var ec = ds.EventCenter;
+        var ec = _boundEventCenter ?? GlobalEventCenter;
         ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
         ec.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
         ec.OnSkillTrigger.RemoveListener(OnSkillTrigger);
@@ -120,6 +118,7 @@ public class BetDis : BaseUI
         ec.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
         ec.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
         ec.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        _boundEventCenter = null;
     }
 
     public void InitTxt()
@@ -214,7 +213,7 @@ public class BetDis : BaseUI
 
     private void OnPublicJokerTriggered(JokerKind kind)
     {
-        AppendTraceLine($"EVT:PublicJoker/{kind} | 双方鬼牌次数+1");
+        AppendTraceLine($"EVT:PublicJoker/{kind} | both joker count +1");
         PushSkillToast($"Public Joker: {kind}");
     }
 
@@ -382,20 +381,7 @@ public class BetDis : BaseUI
     {
         if (skillTrace == null || !FxSwitch.AllowTextFx()) return;
         UITextTweenFx.Pulse(skillTrace, 0.08f, 0.12f);
-        if (_skillTraceFlashTween != null)
-        {
-            _skillTraceFlashTween.Kill();
-            _skillTraceFlashTween = null;
-        }
-
-        var duration  = Mathf.Max(0.06f, skillTraceFlashDuration);
-        var baseColor = skillTrace.color;
-        _skillTraceFlashTween = skillTrace.DOColor(skillTraceNewestColor, duration * 0.5f)
-                                          .OnComplete(() =>
-                                          {
-                                              if (skillTrace == null) return;
-                                              _skillTraceFlashTween = skillTrace.DOColor(baseColor, duration * 0.5f);
-                                          });
+        UITextTweenFx.Flash(skillTrace, skillTraceNewestColor, Mathf.Max(0.06f, skillTraceFlashDuration));
     }
 
     private static string BuildToastMessage(SkillTriggerContext context, string actor, string source)
@@ -451,7 +437,7 @@ public class BetDis : BaseUI
         while (_skillToastQueue.Count > Mathf.Max(1, skillToastMaxQueue))
             _skillToastQueue.Dequeue();
 
-        if (_skillToastRoutine == null)
+        if (_skillToastRoutine == null && isActiveAndEnabled)
             _skillToastRoutine = StartCoroutine(DrainToastQueue());
     }
 
@@ -472,6 +458,14 @@ public class BetDis : BaseUI
             }
 
             skillToastText.text = message;
+            UITextTweenFx.Stop(skillToastText);
+            if (skillToastText != null)
+            {
+                var toastColor = skillToastText.color;
+                toastColor.a         = 1f;
+                skillToastText.color = toastColor;
+            }
+
             if (!_skillToastBasePosCached)
             {
                 _skillToastBasePos       = skillToastRoot.anchoredPosition;
@@ -486,9 +480,7 @@ public class BetDis : BaseUI
             skillToastRoot.gameObject.SetActive(true);
             if (FxSwitch.AllowTextFx())
             {
-                _skillToastMoveTween =
-                    skillToastRoot.DOAnchorPos(_skillToastBasePos, enterDuration).SetEase(Ease.OutQuad);
-                _skillToastScaleTween = skillToastRoot.DOScale(1f, enterDuration).SetEase(Ease.OutBack);
+                OBJAnimationUtil.PlayUiRectMoveScale(skillToastRoot, _skillToastBasePos, Vector3.one, enterDuration);
                 FlashText(skillToastText, new Color(1f, 0.96f, 0.72f, 1f), enterDuration);
             }
             else
@@ -501,11 +493,11 @@ public class BetDis : BaseUI
             StopSkillToastTweens();
             if (FxSwitch.AllowTextFx())
             {
-                _skillToastMoveTween = skillToastRoot
-                                       .DOAnchorPos(_skillToastBasePos + new Vector2(0f, skillToastLiftOffset * 0.45f),
-                                                    exitDuration)
-                                       .SetEase(Ease.InQuad);
-                _skillToastScaleTween = skillToastRoot.DOScale(0.97f, exitDuration).SetEase(Ease.InQuad);
+                OBJAnimationUtil.PlayUiRectMoveScale(skillToastRoot,
+                                                     _skillToastBasePos + new Vector2(0f, skillToastLiftOffset * 0.45f),
+                                                     Vector3.one * 0.97f,
+                                                     exitDuration);
+                UITextTweenFx.ScaleFadeOut(skillToastText, 1.03f, 0.92f, exitDuration);
                 yield return new WaitForSeconds(exitDuration);
             }
         }
@@ -518,6 +510,8 @@ public class BetDis : BaseUI
                 skillToastRoot.anchoredPosition = _skillToastBasePos;
             skillToastRoot.localScale = Vector3.one;
         }
+
+        UITextTweenFx.Stop(skillToastText);
 
         _skillToastRoutine = null;
     }
@@ -535,28 +529,14 @@ public class BetDis : BaseUI
 
     private void StopSkillToastTweens()
     {
-        if (_skillToastMoveTween != null)
-        {
-            _skillToastMoveTween.Kill();
-            _skillToastMoveTween = null;
-        }
-
-        if (_skillToastScaleTween != null)
-        {
-            _skillToastScaleTween.Kill();
-            _skillToastScaleTween = null;
-        }
+        OBJAnimationUtil.StopUiRectMoveScaleAnimation(skillToastRoot);
+        UITextTweenFx.Stop(skillToastText);
     }
 
     private static void FlashText(TMP_Text text, Color flashColor, float duration)
     {
         if (!FxSwitch.AllowTextFx()) return;
-        if (text == null) return;
-        text.DOKill();
-        var baseColor = text.color;
-        var sequence  = DOTween.Sequence();
-        sequence.Append(text.DOColor(flashColor, duration * 0.5f));
-        sequence.Append(text.DOColor(baseColor,  duration * 0.5f));
+        UITextTweenFx.Flash(text, flashColor, duration);
     }
 
     private void EnsureSkillToastIfNeeded()
@@ -675,3 +655,4 @@ public class BetDis : BaseUI
         }
     }
 }
+

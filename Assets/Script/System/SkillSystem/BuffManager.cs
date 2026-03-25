@@ -1,20 +1,20 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace SkillSystem
 {
     /// <summary>
-    ///     管理单个实体（GameObject）上的 buffs。
-    ///     挂到需要管理 buff 的对象上（例如角色、卡牌容器等）。
+    ///     绠＄悊鍗曚釜瀹炰綋锛圙ameObject锛変笂鐨?buffs銆?
+    ///     鎸傚埌闇€瑕佺鐞?buff 鐨勫璞′笂锛堜緥濡傝鑹层€佸崱鐗屽鍣ㄧ瓑锛夈€?
     /// </summary>
     public class BuffManager : MonoBehaviour
     {
-        [Tooltip("当前 active 的 Buff 实例列表")] public List<BuffInstance> activeBuffs = new();
+        [Tooltip("Current active Buff instances." )] public List<BuffInstance> activeBuffs = new();
 
         /// <summary>
-        ///     添加一个 buff 到 owner（this.gameObject）。
-        ///     如果可叠加并且已有同 id 的 buff，则增加层数并重置持续时间（可根据需求调整策略）。
+        ///     娣诲姞涓€涓?buff 鍒?owner锛坱his.gameObject锛夈€?
+        ///     濡傛灉鍙彔鍔犲苟涓斿凡鏈夊悓 id 鐨?buff锛屽垯澧炲姞灞傛暟骞堕噸缃寔缁椂闂达紙鍙牴鎹渶姹傝皟鏁寸瓥鐣ワ級銆?
         /// </summary>
         public BuffInstance AddBuff(BuffDefinition def, int stacks = 1)
         {
@@ -31,7 +31,7 @@ namespace SkillSystem
                         exist.stacks += stacks;
                 }
 
-                // 重置所有启用轴的持续时间到定义的默认值
+                // 閲嶇疆鎵€鏈夊惎鐢ㄨ酱鐨勬寔缁椂闂村埌瀹氫箟鐨勯粯璁ゅ€?
                 if ((def.durationTypes & BuffDurationType.ByRound) == BuffDurationType.ByRound)
                     exist.remainingRoundDuration = def.defaultRoundDuration <= 0 ? -1 : def.defaultRoundDuration;
                 if ((def.durationTypes & BuffDurationType.ByGameState) == BuffDurationType.ByGameState)
@@ -53,7 +53,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     移除 buff（全部层数）
+        ///     绉婚櫎 buff锛堝叏閮ㄥ眰鏁帮級
         /// </summary>
         public bool RemoveBuff(string buffId)
         {
@@ -70,7 +70,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     减少某 buff 的层数。如果层数降到 0，则移除。
+        ///     鍑忓皯鏌?buff 鐨勫眰鏁般€傚鏋滃眰鏁伴檷鍒?0锛屽垯绉婚櫎銆?
         /// </summary>
         public bool ReduceStacks(string buffId, int reduceBy = 1)
         {
@@ -87,8 +87,8 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     按“大回合”推进：调用此方法以减少所有按 ByRound 的 buff 的剩余 round 时长。
-        ///     调用时机请由游戏主循环或回合控制器调用（例如每个大回合结束时）。
+        ///     鎸夆€滃ぇ鍥炲悎鈥濇帹杩涳細璋冪敤姝ゆ柟娉曚互鍑忓皯鎵€鏈夋寜 ByRound 鐨?buff 鐨勫墿浣?round 鏃堕暱銆?
+        ///     璋冪敤鏃舵満璇风敱娓告垙涓诲惊鐜垨鍥炲悎鎺у埗鍣ㄨ皟鐢紙渚嬪姣忎釜澶у洖鍚堢粨鏉熸椂锛夈€?
         /// </summary>
         public void TickByRound(int amount = 1)
         {
@@ -96,7 +96,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     按“游戏状态”推进：例如每次 Bet、每次 Draw 等事件触发时调用。
+        ///     鎸夆€滄父鎴忕姸鎬佲€濇帹杩涳細渚嬪姣忔 Bet銆佹瘡娆?Draw 绛変簨浠惰Е鍙戞椂璋冪敤銆?
         /// </summary>
         public void TickByGameState(int amount = 1)
         {
@@ -104,7 +104,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     按“比赛/牌局”推进：当一场牌局结束并进入下一场时调用（用于像“接下来的几场牌局”这样的效果）。
+        ///     鎸夆€滄瘮璧?鐗屽眬鈥濇帹杩涳細褰撲竴鍦虹墝灞€缁撴潫骞惰繘鍏ヤ笅涓€鍦烘椂璋冪敤锛堢敤浜庡儚鈥滄帴涓嬫潵鐨勫嚑鍦虹墝灞€鈥濊繖鏍风殑鏁堟灉锛夈€?
         /// </summary>
         public void TickByMatch(int amount = 1)
         {
@@ -112,7 +112,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     按“回合/步”推进：回合内细粒度推进（可选）。
+        ///     鎸夆€滃洖鍚?姝モ€濇帹杩涳細鍥炲悎鍐呯粏绮掑害鎺ㄨ繘锛堝彲閫夛級銆?
         /// </summary>
         public void TickByTurn(int amount = 1)
         {
@@ -121,20 +121,20 @@ namespace SkillSystem
 
         private void TickInternal(BuffDurationType tickType, int amount = 1)
         {
-            // 使用倒序遍历以便安全移除
+            // 浣跨敤鍊掑簭閬嶅巻浠ヤ究瀹夊叏绉婚櫎
             for (var i = activeBuffs.Count - 1; i >= 0; i--)
             {
                 var inst = activeBuffs[i];
                 if (inst.definition                            == null) continue;
                 if ((inst.definition.durationTypes & tickType) != tickType) continue;
 
-                // 对应轴触发 OnTick（默认实现为空）
+                // 瀵瑰簲杞磋Е鍙?OnTick锛堥粯璁ゅ疄鐜颁负绌猴級
                 inst.definition.OnTick(gameObject, inst);
 
-                // 如果该轴是有限的，则减少
+                // 濡傛灉璇ヨ酱鏄湁闄愮殑锛屽垯鍑忓皯
                 inst.Reduce(tickType, amount);
 
-                // 如果实例认为已到期（参见 BuffInstance.IsExpired），则移除
+                // 濡傛灉瀹炰緥璁や负宸插埌鏈燂紙鍙傝 BuffInstance.IsExpired锛夛紝鍒欑Щ闄?
                 if (inst.IsExpired())
                 {
                     inst.definition.OnRemove(gameObject, inst);
@@ -144,7 +144,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     检查当前是否有某个 buff
+        ///     妫€鏌ュ綋鍓嶆槸鍚︽湁鏌愪釜 buff
         /// </summary>
         public bool HasBuff(string buffId)
         {
@@ -152,7 +152,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     获取 buff 实例
+        ///     鑾峰彇 buff 瀹炰緥
         /// </summary>
         public BuffInstance GetBuff(string buffId)
         {
@@ -160,3 +160,4 @@ namespace SkillSystem
         }
     }
 }
+

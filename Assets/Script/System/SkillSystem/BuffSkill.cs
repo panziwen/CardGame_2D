@@ -1,36 +1,34 @@
-using System;
+﻿using System;
 using SkillSystem;
 using UnityEngine;
 
 /// <summary>
-///     运行时把一个 BuffDefinition 作为 Skill 使用的封装类。
-///     说明：此类不在命名空间中（与项目中现有的 Skill 保持相同查找方式），继承自项目的 `Skill` 基类。
-///     在执行时会把定义的 Buff 应用到 Owner（如果 Owner 可解析为 GameObject）或任意指定的 GameObject 上。
+///     杩愯鏃舵妸涓€涓?BuffDefinition 浣滀负 Skill 浣跨敤鐨勫皝瑁呯被銆?
+///     璇存槑锛氭绫讳笉鍦ㄥ懡鍚嶇┖闂翠腑锛堜笌椤圭洰涓幇鏈夌殑 Skill 淇濇寔鐩稿悓鏌ユ壘鏂瑰紡锛夛紝缁ф壙鑷」鐩殑 `Skill` 鍩虹被銆?
+///     鍦ㄦ墽琛屾椂浼氭妸瀹氫箟鐨?Buff 搴旂敤鍒?Owner锛堝鏋?Owner 鍙В鏋愪负 GameObject锛夋垨浠绘剰鎸囧畾鐨?GameObject 涓娿€?
 /// </summary>
 public class BuffSkill : Skill
 {
-    // 记录被应用的实例和目标 manager，方便在 Unload 时清理
+    // 璁板綍琚簲鐢ㄧ殑瀹炰緥鍜岀洰鏍?manager锛屾柟渚垮湪 Unload 鏃舵竻鐞?
     private BuffInstance _instance;
     private BuffManager  _targetManager;
 
-    [Tooltip("要应用的 Buff 定义（ScriptableObject）")]
-    public BuffDefinition BuffDefinition;
+    [Tooltip("Buff definition to apply (ScriptableObject)." )] public BuffDefinition BuffDefinition;
 
-    [Tooltip("初始层数")] public int InitialStacks = 1;
+    [Tooltip("Initial stacks." )] public int InitialStacks = 1;
 
     protected override void OnInit()
     {
-        // 可选的初始化逻辑
+        // 鍙€夌殑鍒濆鍖栭€昏緫
     }
 
     protected override void OnEffect()
     {
-        // 在技能执行时把 buff 应用到 Owner（如果 Owner 可解析为 Component/MonoBehaviour）
+        // 鍦ㄦ妧鑳芥墽琛屾椂鎶?buff 搴旂敤鍒?Owner锛堝鏋?Owner 鍙В鏋愪负 Component/MonoBehaviour锛?
         var go = ResolveOwnerGameObject();
         if (go == null)
         {
-            Debug.LogException(new
-                                   Exception("BuffSkill: 无法解析 Owner 的 GameObject，跳过应用 Buff。请使用 ApplyTo(GameObject) 手动应用。"));
+            Debug.LogException(new Exception("BuffSkill: failed to resolve Owner GameObject. Skipping apply. Use ApplyTo(GameObject) to apply manually."));
             return;
         }
 
@@ -39,7 +37,7 @@ public class BuffSkill : Skill
 
     protected override void OnUnload()
     {
-        // 在卸载时移除已应用的 buff（如果仍存在）
+        // 鍦ㄥ嵏杞芥椂绉婚櫎宸插簲鐢ㄧ殑 buff锛堝鏋滀粛瀛樺湪锛?
         if (_targetManager != null && _instance != null && _instance.definition != null)
         {
             _targetManager.RemoveBuff(_instance.definition.buffId);
@@ -49,12 +47,12 @@ public class BuffSkill : Skill
     }
 
     /// <summary>
-    ///     将当前 BuffDefinition 应用到指定目标 GameObject，并返回创建的 BuffInstance。
-    ///     会自动添加或使用目标上的 BuffManager。
+    ///     灏嗗綋鍓?BuffDefinition 搴旂敤鍒版寚瀹氱洰鏍?GameObject锛屽苟杩斿洖鍒涘缓鐨?BuffInstance銆?
+    ///     浼氳嚜鍔ㄦ坊鍔犳垨浣跨敤鐩爣涓婄殑 BuffManager銆?
     /// </summary>
     public BuffInstance ApplyTo(GameObject target, int stacks = -1)
     {
-        if (BuffDefinition == null) throw new InvalidOperationException("BuffDefinition 未设置");
+        if (BuffDefinition == null) throw new InvalidOperationException("BuffDefinition is not assigned.");
         if (stacks         <= 0) stacks = InitialStacks;
 
         var mgr              = target.GetComponent<BuffManager>();
@@ -66,7 +64,7 @@ public class BuffSkill : Skill
     }
 
     /// <summary>
-    ///     从指定目标移除此 Skill 所应用的 Buff（基于 definition.buffId）。
+    ///     浠庢寚瀹氱洰鏍囩Щ闄ゆ Skill 鎵€搴旂敤鐨?Buff锛堝熀浜?definition.buffId锛夈€?
     /// </summary>
     public bool RemoveFrom(GameObject target)
     {
@@ -84,16 +82,16 @@ public class BuffSkill : Skill
     }
 
     /// <summary>
-    ///     尝试解析 Owner 到 GameObject（Owner 可能是 MonoBehaviour 的子类或包含 gameObject 属性）。
+    ///     灏濊瘯瑙ｆ瀽 Owner 鍒?GameObject锛圤wner 鍙兘鏄?MonoBehaviour 鐨勫瓙绫绘垨鍖呭惈 gameObject 灞炴€э級銆?
     /// </summary>
     private GameObject ResolveOwnerGameObject()
     {
         if (Owner == null) return null;
 
-        // 如果 Owner 是 Component（MonoBehaviour 的基类），可以直接获取 gameObject
+        // 濡傛灉 Owner 鏄?Component锛圡onoBehaviour 鐨勫熀绫伙級锛屽彲浠ョ洿鎺ヨ幏鍙?gameObject
         if (Owner is Component comp) return comp.gameObject;
 
-        // 反射尝试获取名为 "gameObject" 的属性
+        // 鍙嶅皠灏濊瘯鑾峰彇鍚嶄负 "gameObject" 鐨勫睘鎬?
         var t    = Owner.GetType();
         var prop = t.GetProperty("gameObject");
         if (prop != null)
@@ -105,3 +103,5 @@ public class BuffSkill : Skill
         return null;
     }
 }
+
+

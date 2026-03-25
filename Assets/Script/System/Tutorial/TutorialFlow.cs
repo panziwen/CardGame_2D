@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class TutorialFlow : BaseSystem
 {
-    private       bool _active;
+    private bool _active;
 
     private GameOperation _gameOperation;
     private string        _lastHint = string.Empty;
@@ -29,6 +29,8 @@ public class TutorialFlow : BaseSystem
         GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
         GlobalEventCenter.DS_BackToWorld.RemoveListener(OnBackToWorld);
         GlobalEventCenter.DS_BackToWorld.AddListener(OnBackToWorld);
+        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+        GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
     }
 
     private void OnGameStart()
@@ -64,6 +66,19 @@ public class TutorialFlow : BaseSystem
         CompleteTutorial("round-end");
     }
 
+    private void OnSkillTrigger(SkillTriggerContext context)
+    {
+        if (!_active || context == null) return;
+        if (context.SourceCharacter == null || !context.SourceCharacter.IsPlayer) return;
+
+        if (_stage <= TutorialGuideProfile.StageDiceDone &&
+            (context.SourceType == SkillSourceType.MagicCard || context.SourceType == SkillSourceType.Joker))
+            AdvanceStage(TutorialGuideProfile.StageMagicJoker, "magic-joker");
+
+        if (_stage <= TutorialGuideProfile.StageMagicJoker && context.LinkageTriggered)
+            AdvanceStage(TutorialGuideProfile.StageLinkage, "linkage");
+    }
+
     private void OnBackToWorld()
     {
         _active = false;
@@ -94,12 +109,12 @@ public class TutorialFlow : BaseSystem
         if (_stage <= TutorialGuideProfile.StageNone)
         {
             _stage = TutorialGuideProfile.StageIntro;
-            ds.SetTutorialProgress(_stage, false, false);
+            ds.SetTutorialProgress(_stage, false);
         }
 
         if (TutorialGuideProfile.IsCompleted(_stage))
         {
-            ds.SetTutorialProgress(TutorialGuideProfile.StageCompleted, true, false);
+            ds.SetTutorialProgress(TutorialGuideProfile.StageCompleted, true);
             _active = false;
             ClearHint();
             return;
@@ -114,7 +129,7 @@ public class TutorialFlow : BaseSystem
         if (nextStage <= _stage) return;
 
         _stage = TutorialGuideProfile.ClampStage(nextStage);
-        DataStream.I?.SetTutorialProgress(_stage, false, false);
+        DataStream.I?.SetTutorialProgress(_stage, false);
         RefreshHint(true);
     }
 
@@ -206,7 +221,9 @@ public static class TutorialGuideProfile
     public const int StageIntro       = 1;
     public const int StageBettingDone = 2;
     public const int StageDiceDone    = 3;
-    public const int StageCompleted   = 4;
+    public const int StageMagicJoker  = 4;
+    public const int StageLinkage     = 5;
+    public const int StageCompleted   = 6;
 
     public static int ClampStage(int stage)
     {
@@ -238,23 +255,28 @@ public static class TutorialGuideProfile
         return false;
     }
 
-    public static string BuildHint(GameOperation gameOperation, int stage, bool isPlayerBettingTurn, bool isPlayerDiceTurn)
+    public static string BuildHint(GameOperation gameOperation, int stage, bool isPlayerBettingTurn,
+                                   bool          isPlayerDiceTurn)
     {
         return ClampStage(stage) switch
         {
             StageIntro => isPlayerBettingTurn
                               ? Resolve(gameOperation?.TutorialHintIntroOnTurn,
-                                        "T1/3: Open Betting, then choose Check or Call.")
+                                        "T1/5: Open Betting, then choose Check or Call.")
                               : Resolve(gameOperation?.TutorialHintIntroWait,
-                                        "T1/3: Wait until betting turn comes to you."),
+                                        "T1/5: Wait until betting turn comes to you."),
             StageBettingDone => isPlayerDiceTurn
                                     ? Resolve(gameOperation?.TutorialHintBettingDoneOnTurn,
-                                              "T2/3: Open Dice, pick one, then press Use or Cancel.")
+                                              "T2/5: Open Dice, pick one, then press Use or Cancel.")
                                     : Resolve(gameOperation?.TutorialHintBettingDoneWait,
-                                              "T2/3: Betting done. Wait for your dice phase."),
+                                              "T2/5: Betting done. Wait for your dice phase."),
             StageDiceDone => Resolve(gameOperation?.TutorialHintDiceDone,
-                                     "T3/3: Round ending soon. Press Continue after result."),
-            _             => string.Empty
+                                     "T3/5: Try using a Magic or Joker card when available."),
+            StageMagicJoker => Resolve(gameOperation?.TutorialHintMagicOrJoker,
+                                       "T4/5: Trigger a linkage combo by producing or consuming a tag."),
+            StageLinkage => Resolve(gameOperation?.TutorialHintLinkage,
+                                    "T5/5: Round ending soon. Press Continue after result."),
+            _ => string.Empty
         };
     }
 

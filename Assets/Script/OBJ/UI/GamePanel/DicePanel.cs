@@ -10,12 +10,8 @@ public class DicePanel : BaseUI
     public Transform content;
     public DiceBtn   diceBtn;
 
-    [FormerlySerializedAs("\u4F7F\u7528Btn")]
     public TitleBtn UseBtn;
-
     public TitleBtn RerollBtn;
-
-    [FormerlySerializedAs("\u53D6\u6D88Btn")]
     public TitleBtn CancelBtn;
 
     [Header("Dice Detail")] [SerializeField]

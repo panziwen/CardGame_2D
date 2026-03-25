@@ -105,9 +105,15 @@ public static class BattleRegressionReportTool
 
     private static bool AnalyzeLatestInternal(RegressionGateMode gateMode)
     {
-        if (!TryFindLatestRoundCsv(out var roundCsvPath, out var sessionCsvPath))
+        var minRoundsRequired = gateMode == RegressionGateMode.None ? 0 : MinRoundsForStrictGate;
+        if (!TryFindLatestRoundCsv(out var roundCsvPath, out var sessionCsvPath, minRoundsRequired))
         {
-            Debug.LogError("[RegressionReport] No *_round.csv found under persistent metrics folder.");
+            if (minRoundsRequired > 0)
+                Debug.LogError(
+                               $"[RegressionReport] No *_round.csv with at least {minRoundsRequired} rounds found under persistent metrics folder.");
+            else
+                Debug.LogError("[RegressionReport] No *_round.csv found under persistent metrics folder.");
+
             return false;
         }
 
@@ -321,7 +327,9 @@ public static class BattleRegressionReportTool
         return false;
     }
 
-    private static bool TryFindLatestRoundCsv(out string roundCsvPath, out string sessionCsvPath)
+    private static bool TryFindLatestRoundCsv(out string roundCsvPath,
+                                              out string sessionCsvPath,
+                                              int        minRoundsRequired = 0)
     {
         roundCsvPath   = string.Empty;
         sessionCsvPath = string.Empty;
@@ -337,14 +345,23 @@ public static class BattleRegressionReportTool
         if (candidates.Count == 0)
             return false;
 
-        roundCsvPath = candidates[0].FullName;
-        var roundFileName = Path.GetFileName(roundCsvPath);
-        var prefix = roundFileName.EndsWith("_round.csv", StringComparison.OrdinalIgnoreCase)
-                         ? roundFileName[..^"_round.csv".Length]
-                         : Path.GetFileNameWithoutExtension(roundFileName);
-        var sessionCandidate = Path.Combine(metricsDirectory, $"{prefix}_session.csv");
-        sessionCsvPath = File.Exists(sessionCandidate) ? sessionCandidate : string.Empty;
-        return true;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var candidateRoundPath = candidates[i].FullName;
+            if (minRoundsRequired > 0 && CountRoundRowsUpTo(candidateRoundPath, minRoundsRequired) < minRoundsRequired)
+                continue;
+
+            roundCsvPath = candidateRoundPath;
+            var roundFileName = Path.GetFileName(roundCsvPath);
+            var prefix = roundFileName.EndsWith("_round.csv", StringComparison.OrdinalIgnoreCase)
+                             ? roundFileName[..^"_round.csv".Length]
+                             : Path.GetFileNameWithoutExtension(roundFileName);
+            var sessionCandidate = Path.Combine(metricsDirectory, $"{prefix}_session.csv");
+            sessionCsvPath = File.Exists(sessionCandidate) ? sessionCandidate : string.Empty;
+            return true;
+        }
+
+        return false;
     }
 
     private static bool TryFindLatestRoundCsvByPattern(string     metricsDirectory,
@@ -382,6 +399,36 @@ public static class BattleRegressionReportTool
                                 ? DefaultMetricsDirectoryName
                                 : op.MetricsCsvDirectoryName.Trim();
         return Path.Combine(Application.persistentDataPath, directoryName);
+    }
+
+    private static int CountRoundRowsUpTo(string roundCsvPath, int stopAfter)
+    {
+        if (!File.Exists(roundCsvPath))
+            return 0;
+
+        try
+        {
+            var       count  = 0;
+            using var reader = new StreamReader(roundCsvPath);
+            if (reader.ReadLine() == null)
+                return 0;
+
+            while (!reader.EndOfStream)
+            {
+                var line = reader.ReadLine();
+                if (string.IsNullOrWhiteSpace(line)) continue;
+
+                count++;
+                if (count >= stopAfter)
+                    return count;
+            }
+
+            return count;
+        }
+        catch
+        {
+            return 0;
+        }
     }
 
     private static List<Dictionary<string, string>> ReadCsvRows(string csvPath)

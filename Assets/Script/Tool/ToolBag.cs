@@ -3,9 +3,22 @@ using UnityEngine;
 
 public static class ToolBag
 {
+    private static AllGameUseDataSet _allGameUseDataSet;
+
     public static string CharacterIconPath             = "Image/Character/";
     public static string CharacterVerticalPaintingPath = $"{CharacterIconPath}VerticalPainting/";
     public static string CharacterHeadPath             = $"{CharacterIconPath}Head/";
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetInjectedReferences()
+    {
+        _allGameUseDataSet = null;
+    }
+
+    public static void Configure(AllGameUseDataSet allGameUseDataSet)
+    {
+        _allGameUseDataSet = allGameUseDataSet;
+    }
 
     public static Sprite GetCharacterImage(string iconName)
     {
@@ -25,7 +38,11 @@ public static class ToolBag
 
     public static Sprite GetDiceTypeSprite(DiceType diceType)
     {
-        var dataSet = AllGameUseDataSet.I;
+        return GetDiceTypeSprite(_allGameUseDataSet, diceType);
+    }
+
+    public static Sprite GetDiceTypeSprite(AllGameUseDataSet dataSet, DiceType diceType)
+    {
         if (dataSet == null)
         {
             Debug.LogError("[ToolBag] AllGameUseDataSet is null. Cannot resolve dice sprite.");
