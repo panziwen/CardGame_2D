@@ -1077,6 +1077,7 @@ GameObject:
   - component: {fileID: 5043378679465065676}
   - component: {fileID: 1923464510727340643}
   - component: {fileID: 7909911215556980704}
+  - component: {fileID: 8097963480251791643}
   m_Layer: 5
   m_Name: CurUnlock
   m_TagString: Untagged
@@ -1142,3 +1143,16 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8097963480251791643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8175035595650073312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfe09025411644aeba41bc413043fda8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  IsOpen: 0
