@@ -1209,6 +1209,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         AutoResolveMetaUnlockPanelBindings();
         metaUnlockPanelBindings?.RefreshMetaUnlockUi();
+        metaUnlockPanelBindings?.FirstEnterMetaUnlockPanel();
     }
 
     private void HideMetaUnlockPanel()

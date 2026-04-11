@@ -27,7 +27,7 @@ public class MetaUnlockPanel : BaseUI
     [FoldoutGroup("Panel")] public  CharacterUnlockPanel        CharacterPanel;
     [FoldoutGroup("Panel")] public  DiceUnlockPanel             DicePanel;
     [FoldoutGroup("Panel")] public  MigicUnlockPanel            MigicPanel;
-    [FoldoutGroup("Panel")] public  TicketUnlockPanel             ticketPanel;
+    [FoldoutGroup("Panel")] public  TicketUnlockPanel           ticketPanel;
     private                         bool                        _hasNextDiceUnlock;
     private                         string                      _lastMetaActionMessage = string.Empty;
     private                         bool                        _loggedMissingMetaUnlockBindings;
@@ -158,7 +158,11 @@ public class MetaUnlockPanel : BaseUI
                                               magicTotal));
         ApplyTicketButtonState(ds, meta);
         SetTitleButtonState(backFromMetaBtn, true, "Back");
-        unlockPlayerBtn?.self.onClick.Invoke();
+    }
+
+    public void FirstEnterMetaUnlockPanel()
+    {
+        unlockPlayerBtn?.self?.onClick.Invoke();
     }
 
     private void ApplyTicketButtonState(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
