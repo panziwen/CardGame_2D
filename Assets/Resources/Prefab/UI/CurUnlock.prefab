@@ -1156,3 +1156,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   IsOpen: 0
+  CharacterIcon: {fileID: 5491647870565975205}
+  img1: {fileID: 8782036665424240401}
+  img2: {fileID: 4740060456487288789}
+  txt1: {fileID: 8415210639095831266}
+  txt2: {fileID: 5556343278335961256}
+  txt3: {fileID: 3194392078666129083}
+  unlockBtn: {fileID: 9150000000000000002}

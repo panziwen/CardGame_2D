@@ -584,6 +584,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   IsOpen: 0
+  CharacterIcon: {fileID: 4382646217582280636}
+  txt1: {fileID: 300857555419914747}
+  txt2: {fileID: 4465338693048521649}
+  txt3: {fileID: 6588344238665191315}
+  unlockBtn: {fileID: 9150000000000000001}
 --- !u!1 &6628422710502541573
 GameObject:
   m_ObjectHideFlags: 0

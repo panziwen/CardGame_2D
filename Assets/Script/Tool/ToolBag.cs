@@ -20,7 +20,7 @@ public static class ToolBag
         _allGameUseDataSet = allGameUseDataSet;
     }
 
-    public static Sprite GetCharacterImage(string iconName)
+    public static Sprite GetCharacterImage_ByID(string iconName)
     {
         var sprites = Resources.LoadAll<Sprite>($"{CharacterVerticalPaintingPath}{iconName}");
         if (sprites.Length == 0 || sprites == null) return Resources.Load<Sprite>($"{CharacterIconPath}Default");

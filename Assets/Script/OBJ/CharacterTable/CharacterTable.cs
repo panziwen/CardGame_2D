@@ -189,7 +189,7 @@ public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnter
         if (TableImage != null && _parent != null && _parent.TryGetTableSprite(resolvedTag, out var tableSprite))
             TableImage.sprite = tableSprite;
         if (CharacterImage != null)
-            CharacterImage.sprite = ToolBag.GetCharacterImage(_challengeInfo.NpcData.f_CID);
+            CharacterImage.sprite = ToolBag.GetCharacterImage_ByID(_challengeInfo.NpcData.f_CID);
         if (CharacterNameText != null)
         {
             var name = _challengeInfo.NpcData.f_CharacterName;

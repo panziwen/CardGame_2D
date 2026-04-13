@@ -17,27 +17,32 @@ public class MetaUnlockPanel : BaseUI
     [Header("Meta Progress / Unlock")] [SerializeField]
     private RectTransform panelRoot;
 
-    [SerializeField]        private TMP_Text                    metaCurrencyText;
-    [SerializeField]        private TMP_Text                    metaUnlockStatsText;
-    [SerializeField]        private TitleBtn                    unlockPlayerBtn;
-    [SerializeField]        private TitleBtn                    unlockMagicBtn;
-    [SerializeField]        private TitleBtn                    unlockDiceBtn;
-    [SerializeField]        private TitleBtn                    buyTicketBtn;
-    [SerializeField]        private TitleBtn                    backFromMetaBtn;
-    [FoldoutGroup("Panel")] public  CharacterUnlockPanel        CharacterPanel;
-    [FoldoutGroup("Panel")] public  DiceUnlockPanel             DicePanel;
-    [FoldoutGroup("Panel")] public  MigicUnlockPanel            MigicPanel;
-    [FoldoutGroup("Panel")] public  TicketUnlockPanel           ticketPanel;
-    private                         bool                        _hasNextDiceUnlock;
-    private                         string                      _lastMetaActionMessage = string.Empty;
-    private                         bool                        _loggedMissingMetaUnlockBindings;
-    private                         bool                        _metaButtonsBound;
-    private                         MetaUnlockCategory          _metaUnlockCategory = MetaUnlockCategory.Characters;
-    private                         DiceType                    _nextDiceUnlock;
-    private                         SkillData                   _nextMagicUnlock;
-    private                         CharacterData               _nextNpcUnlock;
-    private                         CharacterData               _nextPlayerUnlock;
-    private                         GameSceneInterfaceNotInGame _owner;
+    [SerializeField]                  private TMP_Text metaCurrencyText;
+    [SerializeField]                  private TMP_Text metaUnlockStatsText;
+    [SerializeField]                  private TitleBtn unlockPlayerBtn;
+    [SerializeField]                  private TitleBtn unlockMagicBtn;
+    [SerializeField]                  private TitleBtn unlockDiceBtn;
+    [SerializeField]                  private TitleBtn buyTicketBtn;
+    [SerializeField]                  private TitleBtn backFromMetaBtn;
+    [FoldoutGroup("Panel")]           public  CharacterUnlockPanel CharacterPanel;
+    [FoldoutGroup("Panel")]           public  DiceUnlockPanel DicePanel;
+    [FoldoutGroup("Panel")]           public  MigicUnlockPanel MigicPanel;
+    [FoldoutGroup("Panel")]           public  TicketUnlockPanel ticketPanel;
+    [FoldoutGroup("ChangePagePanel")] public  TitleBtn nextBtn;
+    [FoldoutGroup("ChangePagePanel")] public  TitleBtn previousBtn;
+    [FoldoutGroup("ChangePagePanel")] public  TMP_Text pageText;
+    [FoldoutGroup("ChangePagePanel")] public  CusValue pageIndex = new CusValue();
+    [FoldoutGroup("ChangePagePanel")] private int pageMax = 1;
+    private                                   bool _hasNextDiceUnlock;
+    private                                   string _lastMetaActionMessage = string.Empty;
+    private                                   bool _loggedMissingMetaUnlockBindings;
+    private                                   bool _metaButtonsBound;
+    private                                   MetaUnlockCategory _metaUnlockCategory = MetaUnlockCategory.Characters;
+    private                                   DiceType _nextDiceUnlock;
+    private                                   SkillData _nextMagicUnlock;
+    private                                   CharacterData _nextNpcUnlock;
+    private                                   CharacterData _nextPlayerUnlock;
+    private                                   GameSceneInterfaceNotInGame _owner;
 
     public void BindOwner(GameSceneInterfaceNotInGame owner)
     {
@@ -502,6 +507,8 @@ public class MetaUnlockPanel : BaseUI
         btn.self.onClick.RemoveListener(action);
     }
 
+    #region ButtonClick
+
     private void OnUnlockPlayerClicked()
     {
         HideAllPanel();
@@ -509,12 +516,15 @@ public class MetaUnlockPanel : BaseUI
         {
             _metaUnlockCategory = MetaUnlockCategory.Characters;
             RefreshMetaUnlockUi();
-            return;
         }
 
-        TryUnlockNextCharacter();
+        CharacterPanel.Init(this);
+        pageIndex.Value = 0;
+        pageMax            = CharacterPanel.GetUnlockPageCount();
+        RefreshPageText();
     }
 
+    //
     private void OnUnlockMagicClicked()
     {
         HideAllPanel();
@@ -522,12 +532,52 @@ public class MetaUnlockPanel : BaseUI
         {
             _metaUnlockCategory = MetaUnlockCategory.Magic;
             RefreshMetaUnlockUi();
-            return;
         }
 
         TryUnlockNextMagic();
     }
 
+    private void TryUnlockNextMagic()
+    {
+        #region old
+
+        //
+        // var ds   = DataStream.I;
+        // var meta = ds?.MetaProgress;
+        // if (ds == null || meta == null) return;
+        //
+        // ResolveNextUnlockTargets(meta);
+        // if (_nextMagicUnlock == null)
+        // {
+        //     _lastMetaActionMessage = "Magic unlock: all unlocked.";
+        //     RefreshMetaUnlockUi();
+        //     return;
+        // }
+        //
+        // var req        = ds.GetMagicUnlockRequirement(_nextMagicUnlock.f_ID);
+        // var usedTicket = !req.IsSatisfied(meta) && meta.ChallengeUnlockTickets > 0;
+        // if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID))
+        // {
+        //     ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out var needText);
+        //     _lastMetaActionMessage = $"Magic unlock failed: {needText}";
+        // }
+        // else
+        // {
+        //     var costNote   = req.FateCost > 0 ? $" (Fate -{req.FateCost})" : string.Empty;
+        //     var ticketNote = usedTicket ? " (Ticket -1)" : string.Empty;
+        //     _lastMetaActionMessage =
+        //         $"Unlocked Magic: {_nextMagicUnlock.f_SkillName ?? _nextMagicUnlock.f_ID}{costNote}{ticketNote}";
+        // }
+        //
+        // SaveSystemSever.I?.Save(true);
+        // RefreshMetaUnlockUi();
+
+        #endregion
+
+        MigicPanel.Show();
+    }
+
+    //
     private void OnUnlockDiceClicked()
     {
         HideAllPanel();
@@ -535,11 +585,49 @@ public class MetaUnlockPanel : BaseUI
         {
             _metaUnlockCategory = MetaUnlockCategory.Dice;
             RefreshMetaUnlockUi();
-            return;
         }
 
         TryUnlockNextDice();
     }
+
+    private void TryUnlockNextDice()
+    {
+        #region old
+
+        // var ds   = DataStream.I;
+        // var meta = ds?.MetaProgress;
+        // if (ds == null || meta == null) return;
+        //
+        // ResolveNextUnlockTargets(meta);
+        // if (!_hasNextDiceUnlock)
+        // {
+        //     _lastMetaActionMessage = "Dice unlock: all unlocked.";
+        //     RefreshMetaUnlockUi();
+        //     return;
+        // }
+        //
+        // var req        = ds.GetDiceUnlockRequirement(_nextDiceUnlock);
+        // var usedTicket = !req.IsSatisfied(meta) && meta.ChallengeUnlockTickets > 0;
+        // if (!ds.TryUnlockDiceType(_nextDiceUnlock))
+        // {
+        //     ds.CanUnlockDiceType(_nextDiceUnlock, out var needText);
+        //     _lastMetaActionMessage = $"Dice unlock failed: {needText}";
+        // }
+        // else
+        // {
+        //     var costNote   = req.FateCost > 0 ? $" (Fate -{req.FateCost})" : string.Empty;
+        //     var ticketNote = usedTicket ? " (Ticket -1)" : string.Empty;
+        //     _lastMetaActionMessage = $"Unlocked Dice: {_nextDiceUnlock}{costNote}{ticketNote}";
+        // }
+        //
+        // SaveSystemSever.I?.Save(true);
+        // RefreshMetaUnlockUi();
+
+        #endregion
+
+        DicePanel.Show();
+    }
+    //
 
     private void OnBuyTicketClicked()
     {
@@ -554,103 +642,7 @@ public class MetaUnlockPanel : BaseUI
         RefreshMetaUnlockUi();
     }
 
-    private void TryUnlockNextCharacter()
-    {
-        var ds   = DataStream.I;
-        var meta = ds?.MetaProgress;
-        if (ds == null || meta == null) return;
-
-        var next = ResolveNextCharacterCandidate(meta, out var sourceTag);
-        if (next == null)
-        {
-            _lastMetaActionMessage = "Characters unlock: all unlocked.";
-            RefreshMetaUnlockUi();
-            return;
-        }
-
-        var req        = ds.GetCharacterUnlockRequirement(next.f_CID);
-        var usedTicket = !req.IsSatisfied(meta) && meta.ChallengeUnlockTickets > 0;
-        if (!ds.TryUnlockCharacter(next.f_CID))
-        {
-            ds.CanUnlockCharacter(next.f_CID, out var needText);
-            _lastMetaActionMessage = $"Characters unlock failed: {needText}";
-        }
-        else
-        {
-            var name       = string.IsNullOrWhiteSpace(next.f_CharacterName) ? next.f_CID : next.f_CharacterName;
-            var costNote   = req.FateCost > 0 ? $" (Fate -{req.FateCost})" : string.Empty;
-            var ticketNote = usedTicket ? " (Ticket -1)" : string.Empty;
-            _lastMetaActionMessage = $"Unlocked Character ({sourceTag}): {name}{costNote}{ticketNote}";
-        }
-
-        SaveSystemSever.I?.Save(true);
-        RefreshMetaUnlockUi();
-    }
-
-    private void TryUnlockNextMagic()
-    {
-        var ds   = DataStream.I;
-        var meta = ds?.MetaProgress;
-        if (ds == null || meta == null) return;
-
-        ResolveNextUnlockTargets(meta);
-        if (_nextMagicUnlock == null)
-        {
-            _lastMetaActionMessage = "Magic unlock: all unlocked.";
-            RefreshMetaUnlockUi();
-            return;
-        }
-
-        var req        = ds.GetMagicUnlockRequirement(_nextMagicUnlock.f_ID);
-        var usedTicket = !req.IsSatisfied(meta) && meta.ChallengeUnlockTickets > 0;
-        if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID))
-        {
-            ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out var needText);
-            _lastMetaActionMessage = $"Magic unlock failed: {needText}";
-        }
-        else
-        {
-            var costNote   = req.FateCost > 0 ? $" (Fate -{req.FateCost})" : string.Empty;
-            var ticketNote = usedTicket ? " (Ticket -1)" : string.Empty;
-            _lastMetaActionMessage =
-                $"Unlocked Magic: {_nextMagicUnlock.f_SkillName ?? _nextMagicUnlock.f_ID}{costNote}{ticketNote}";
-        }
-
-        SaveSystemSever.I?.Save(true);
-        RefreshMetaUnlockUi();
-    }
-
-    private void TryUnlockNextDice()
-    {
-        var ds   = DataStream.I;
-        var meta = ds?.MetaProgress;
-        if (ds == null || meta == null) return;
-
-        ResolveNextUnlockTargets(meta);
-        if (!_hasNextDiceUnlock)
-        {
-            _lastMetaActionMessage = "Dice unlock: all unlocked.";
-            RefreshMetaUnlockUi();
-            return;
-        }
-
-        var req        = ds.GetDiceUnlockRequirement(_nextDiceUnlock);
-        var usedTicket = !req.IsSatisfied(meta) && meta.ChallengeUnlockTickets > 0;
-        if (!ds.TryUnlockDiceType(_nextDiceUnlock))
-        {
-            ds.CanUnlockDiceType(_nextDiceUnlock, out var needText);
-            _lastMetaActionMessage = $"Dice unlock failed: {needText}";
-        }
-        else
-        {
-            var costNote   = req.FateCost > 0 ? $" (Fate -{req.FateCost})" : string.Empty;
-            var ticketNote = usedTicket ? " (Ticket -1)" : string.Empty;
-            _lastMetaActionMessage = $"Unlocked Dice: {_nextDiceUnlock}{costNote}{ticketNote}";
-        }
-
-        SaveSystemSever.I?.Save(true);
-        RefreshMetaUnlockUi();
-    }
+    #endregion
 
     private void EnsureMetaSummaryTextIfNeeded()
     {
@@ -664,6 +656,9 @@ public class MetaUnlockPanel : BaseUI
 
     public void EnsureMetaUnlockPanel()
     {
+        pageIndex = new CusValue();
+        pageMax   = 1;
+        BtnOnclickListener();
         if (!ShouldShowMetaUnlockPanel()) return;
         AutoResolveMetaUnlockBindings();
         if (panelRoot != null)
@@ -686,6 +681,29 @@ public class MetaUnlockPanel : BaseUI
         if (_loggedMissingMetaUnlockBindings) return;
         _loggedMissingMetaUnlockBindings = true;
         Debug.LogError("[MetaUnlock] Missing panel bindings. Runtime UI creation/layout is disabled.");
+    }
+
+    private void BtnOnclickListener()
+    {
+        nextBtn.self.onClick.RemoveAllListeners();
+        previousBtn.self.onClick.RemoveAllListeners();
+        nextBtn.self.onClick.AddListener(() =>
+        {
+            if (pageIndex.ValueInt + 1 >= pageMax) return;
+            pageIndex++;
+            RefreshPageText();
+        });
+        previousBtn.self.onClick.AddListener(() =>
+        {
+            if (pageIndex.ValueInt - 1 < 0) return;
+            pageIndex--;
+            RefreshPageText();
+        });
+    }
+
+    private void RefreshPageText()
+    {
+        pageText.text = $"{pageIndex.ValueInt + 1}/{pageMax}";
     }
 
     private void AutoResolveMetaUnlockBindings()

@@ -10,7 +10,7 @@ public class CharacterSelectBtn : BaseBtn
     {
         _curData     = data;
         Text.text    = _curData.f_CharacterName;
-        image.sprite = ToolBag.GetCharacterImage(_curData.f_CID);
+        image.sprite = ToolBag.GetCharacterImage_ByID(_curData.f_CID);
         AddListener();
     }
 
