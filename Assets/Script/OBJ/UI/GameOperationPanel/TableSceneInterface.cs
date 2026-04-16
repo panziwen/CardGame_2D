@@ -23,7 +23,7 @@ public class TableSceneInterface : BaseUI
         base.OnSceneEnter(sceneFlowController);
         ClearAllTables();
 
-        var allNpc = DBTool.AllUnlockedNpcData?.FindAll(d => d != null && d.IsNpc());
+        var allNpc = DBTool.AllCanUseCharacterData?.FindAll(d => d != null && d.IsNpc());
         if (allNpc == null || allNpc.Count == 0)
         {
             Debug.LogWarning("[Table] No unlocked NPC data found.");
@@ -77,13 +77,14 @@ public class TableSceneInterface : BaseUI
         }
 
         var index = 0;
-        foreach (var npcData in offers.Where(npcData => npcData   != null)
-                                      .TakeWhile(_ => index < allCharacterTable.Count))
+        foreach (var npcData in offers.Where(npcData => npcData != null)
+                                      .TakeWhile(_ => index     < allCharacterTable.Count))
         {
             allCharacterTable[index].Connect(npcData, GameFlow, dataSet);
             allCharacterTable[index].gameObject.SetActive(true);
             index += 1;
         }
+
         var offerText = string.Join(" | ",
                                     offers.Select(o =>
                                                       $"{o.NpcData.f_CharacterName}:{o.StakeRequirement}/P{o.PowerLevel}{(o.IsBossTable ? "-BOSS" : string.Empty)}{(o.IsDestinyTable ? $"-{o.DestinyTag}" : string.Empty)}"));

@@ -8,7 +8,7 @@ public class NeedUnlock : BaseUI
     public  TMP_Text      txt1;
     public  TMP_Text      txt2;
     public  TMP_Text      txt3;
-    public  TitleBtn      unlockBtn;
+    public  UnlockBtn      unlockBtn;
 
     public void Init(CharacterData characterData)
     {
@@ -19,5 +19,6 @@ public class NeedUnlock : BaseUI
     private void RefreshData()
     {
         CharacterIcon.sprite = ToolBag.GetCharacterImage_ByID(CharacterData.f_CID);
+        unlockBtn.SetText("Choose");
     }
 }

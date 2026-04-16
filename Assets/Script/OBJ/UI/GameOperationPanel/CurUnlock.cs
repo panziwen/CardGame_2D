@@ -10,7 +10,7 @@ public class CurUnlock : BaseUI
     public  TMP_Text      txt1;
     public  TMP_Text      txt2;
     public  TMP_Text      txt3;
-    public  TitleBtn      unlockBtn;
+    public  UnlockBtn      unlockBtn;
 
     public void Init(CharacterData characterData)
     {
@@ -21,5 +21,7 @@ public class CurUnlock : BaseUI
     private void RefreshData()
     {
         CharacterIcon.sprite = ToolBag.GetCharacterImage_ByID(CharacterData.f_CID);
+        txt1.text            = CharacterData.f_CharacterName.Trans();
+        unlockBtn.SetText("Unlock");
     }
 }

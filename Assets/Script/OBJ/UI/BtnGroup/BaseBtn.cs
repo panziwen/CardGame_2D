@@ -17,9 +17,9 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     [SerializeField] private float   pressScale        = 0.94f;
     [SerializeField] private float   pressDuration     = 0.08f;
     [SerializeField] private float   releaseDuration   = 0.11f;
-    [SerializeField] private float   clickPunch        = 0.1f;
-    [SerializeField] private float   clickDuration     = 0.14f;
-    [SerializeField] private Color   clickFlashColor   = new(1f, 0.96f, 0.78f, 1f);
+    [SerializeField] protected float   clickPunch        = 0.1f;
+    [SerializeField] protected float   clickDuration     = 0.14f;
+    [SerializeField] protected Color   clickFlashColor   = new(1f, 0.96f, 0.78f, 1f);
     private                  Vector3 _baseScale        = Vector3.one;
     private                  bool    _baseScaleCached;
     private                  bool    _isHovering;
@@ -48,6 +48,11 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
         OBJAnimationUtil.PlayUiClickBounce(transform, clickBase, clickPunch, clickDuration);
 
         if (!enableTextClickFx || Text == null) return;
+        FlashText();
+    }
+
+    protected virtual void FlashText()
+    {
         UITextTweenFx.Pulse(Text, 0.08f, Mathf.Max(0.1f,           clickDuration));
         UITextTweenFx.Flash(Text, clickFlashColor, Mathf.Max(0.1f, clickDuration * 0.95f));
     }
@@ -85,6 +90,14 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
         _isPressed = false;
         var target = _isHovering ? _baseScale * hoverScale : _baseScale;
         OBJAnimationUtil.PlayUiScale(transform, target, releaseDuration);
+    }
+
+    public void SetText(string str)
+    {
+        if (!string.IsNullOrEmpty(str))
+        {
+            Text.text = str.Trans();
+        }
     }
 
     public abstract void Connect(GameFlow gameFlow);

@@ -11,7 +11,7 @@ public class CharacterUnlockPanel : BaseUI
     public void Init(MetaUnlockPanel metaUnlockPanel)
     {
         MetaUnlockPanel = metaUnlockPanel;
-        var allCharacterData = DBTool.AllCharacterData.FindAll(d => d.IsPlayer());
+        var allCharacterData = DBTool.AllCanUseCharacterData.FindAll(d => d.IsPlayer());
         if (CharacterDatas.Count == 0 || allCharacterData.Count != CharacterDatas.Count)
         {
             CharacterDatas.Clear();
@@ -30,6 +30,7 @@ public class CharacterUnlockPanel : BaseUI
 
     private void ChangePage(int value)
     {
+        HideAllCell();
         if (CharacterDatas.Count > 0)
         {
             int pageNumber = value + 1;
@@ -42,12 +43,13 @@ public class CharacterUnlockPanel : BaseUI
             int endIndex = System.Math.Min(startIndex                   + pageSize, CharacterDatas.Count);
             var pageData = CharacterDatas.GetRange(startIndex, endIndex - startIndex);
 
-            if (pageData.Count > 0 && NeedUnlocks != null && NeedUnlocks.Count == pageData.Count)
+            if (pageData.Count > 0 && NeedUnlocks != null && NeedUnlocks.Count >= pageData.Count)
             {
                 var index = 0;
-                foreach (var cell in NeedUnlocks.TakeWhile(cell => index < NeedUnlocks.Count))
+                foreach (var cell in NeedUnlocks.TakeWhile(cell => index < pageData.Count && index < NeedUnlocks.Count))
                 {
                     cell.Init(pageData[index]);
+                    cell.Show();
                     index++;
                 }
 
@@ -56,6 +58,14 @@ public class CharacterUnlockPanel : BaseUI
                     CurUnlock.Init(pageData.FirstOrDefault());
                 }
             }
+        }
+    }
+
+    private void HideAllCell()
+    {
+        foreach (var cell in NeedUnlocks)
+        {
+            cell.Hide();
         }
     }
 }

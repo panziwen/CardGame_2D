@@ -52,7 +52,7 @@ public static class DBTool
     public static List<CharacterData> AllPlayerData => AllCharacterData.FindAll(d => d.f_CharacterType == "Player");
     public static List<CharacterData> AllUnlockedPlayerData => AllPlayerData.FindAll(d => d.f_Unlocked);
     public static List<CharacterData> AllUnlockedNpcData => AllNpcData.FindAll(d => d.f_Unlocked);
-
+    public static List<CharacterData> AllCanUseCharacterData => AllCharacterData.FindAll(d => d.f_UseInGame);
     public static List<CharacterData> AllNpcData => AllCharacterData.FindAll(d => d.f_CharacterType == "Npc");
 
     public static CardPointData GetCardPointData(CardPoints cardPoints)

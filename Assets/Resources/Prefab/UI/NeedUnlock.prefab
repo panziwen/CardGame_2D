@@ -89,7 +89,7 @@ GameObject:
   - component: {fileID: 6656767537837009048}
   - component: {fileID: 1777018336756887769}
   - component: {fileID: 6059582089444143083}
-  - component: {fileID: 9150000000000000001}
+  - component: {fileID: 2976376786730941523}
   m_Layer: 5
   m_Name: Button
   m_TagString: Untagged
@@ -199,7 +199,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &9150000000000000001
+--- !u!114 &2976376786730941523
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -208,12 +208,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1751423045943649640}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c38628eb50f64c089d83da147573748b, type: 3}
+  m_Script: {fileID: 11500000, guid: f3764dc0bfae4de3b0f9761ee512ebb0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   IsOpen: 0
   self: {fileID: 6059582089444143083}
-  Text: {fileID: 4465338693048521649}
+  Text: {fileID: 1596373372270602338}
   enablePointerTween: 1
   enableTextClickFx: 1
   hoverScale: 1.06
@@ -224,6 +224,7 @@ MonoBehaviour:
   clickPunch: 0.1
   clickDuration: 0.14
   clickFlashColor: {r: 1, g: 0.96, b: 0.78, a: 1}
+  unlockText: {fileID: 4465338693048521649}
 --- !u!1 &1928179424261812192
 GameObject:
   m_ObjectHideFlags: 0
@@ -588,7 +589,7 @@ MonoBehaviour:
   txt1: {fileID: 300857555419914747}
   txt2: {fileID: 4465338693048521649}
   txt3: {fileID: 6588344238665191315}
-  unlockBtn: {fileID: 9150000000000000001}
+  unlockBtn: {fileID: 2976376786730941523}
 --- !u!1 &6628422710502541573
 GameObject:
   m_ObjectHideFlags: 0
