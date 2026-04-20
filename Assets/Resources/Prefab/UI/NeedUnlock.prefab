@@ -586,9 +586,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   IsOpen: 0
   CharacterIcon: {fileID: 4382646217582280636}
-  txt1: {fileID: 300857555419914747}
-  txt2: {fileID: 4465338693048521649}
-  txt3: {fileID: 6588344238665191315}
+  CharacterName: {fileID: 6588344238665191315}
   unlockBtn: {fileID: 2976376786730941523}
 --- !u!1 &6628422710502541573
 GameObject:
@@ -664,8 +662,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190080
-  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
+    rgba: 4287222225
+  m_fontColor: {r: 0.81960785, g: 0.81960785, b: 0.5372549, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
