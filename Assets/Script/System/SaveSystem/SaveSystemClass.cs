@@ -762,11 +762,11 @@ public class SaveSystemClass
         // Hidden accumulator for converting long-term behavior metrics to Fate points.
         public float HiddenFateFormulaScore = -1f;
 
-        public List<string>          UnlockedCharacterCids = new();
-        public List<string>          UnlockedMagicSkillIds = new();
-        public List<string>          UnlockedDiceTypes     = new();
-        public List<TableBattleStat> TableStats            = new();
-        public List<OpponentMemoryStat> OpponentMemoryStats = new();
+        public List<string>             UnlockedCharacterCids = new();
+        public List<string>             UnlockedMagicSkillIds = new();
+        public List<string>             UnlockedDiceTypes     = new();
+        public List<TableBattleStat>    TableStats            = new();
+        public List<OpponentMemoryStat> OpponentMemoryStats   = new();
 
         public int TotalObsession => Obsession?.Total ?? 0;
 
@@ -958,16 +958,19 @@ public class SaveSystemClass
 
                 var totalRounds = Mathf.Max(1, existing.Rounds + item.Rounds);
                 var oldWeight   = existing.Rounds / (float)totalRounds;
-                var newWeight   = item.Rounds      / (float)totalRounds;
-                existing.Aggression          = Mathf.Clamp01(existing.Aggression * oldWeight + item.Aggression * newWeight);
-                existing.FoldTendency        = Mathf.Clamp01(existing.FoldTendency * oldWeight + item.FoldTendency * newWeight);
-                existing.RaiseRate           = Mathf.Clamp01(existing.RaiseRate * oldWeight + item.RaiseRate * newWeight);
-                existing.CallRate            = Mathf.Clamp01(existing.CallRate * oldWeight + item.CallRate * newWeight);
-                existing.VoluntaryCommitRate = Mathf.Clamp01(existing.VoluntaryCommitRate * oldWeight + item.VoluntaryCommitRate * newWeight);
-                existing.AggroCommitRate     = Mathf.Clamp01(existing.AggroCommitRate * oldWeight + item.AggroCommitRate * newWeight);
-                existing.Rounds              = Mathf.Max(existing.Rounds, item.Rounds);
-                existing.Matches             = Mathf.Max(existing.Matches, item.Matches);
-                merged[item.OpponentKey]     = existing;
+                var newWeight   = item.Rounds     / (float)totalRounds;
+                existing.Aggression = Mathf.Clamp01(existing.Aggression * oldWeight + item.Aggression * newWeight);
+                existing.FoldTendency =
+                    Mathf.Clamp01(existing.FoldTendency * oldWeight + item.FoldTendency * newWeight);
+                existing.RaiseRate = Mathf.Clamp01(existing.RaiseRate * oldWeight + item.RaiseRate * newWeight);
+                existing.CallRate  = Mathf.Clamp01(existing.CallRate  * oldWeight + item.CallRate  * newWeight);
+                existing.VoluntaryCommitRate =
+                    Mathf.Clamp01(existing.VoluntaryCommitRate * oldWeight + item.VoluntaryCommitRate * newWeight);
+                existing.AggroCommitRate =
+                    Mathf.Clamp01(existing.AggroCommitRate * oldWeight + item.AggroCommitRate * newWeight);
+                existing.Rounds          = Mathf.Max(existing.Rounds,  item.Rounds);
+                existing.Matches         = Mathf.Max(existing.Matches, item.Matches);
+                merged[item.OpponentKey] = existing;
             }
 
             list.Clear();

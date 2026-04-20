@@ -180,9 +180,9 @@ public class DataStream : CustomSingleton<DataStream>
         EnsureMetaProgressInitialized(false);
         if (MetaProgress == null) return false;
 
-        var safeStage     = Mathf.Max(0, stage);
+        var safeStage      = Mathf.Max(0, stage);
         var completedStage = TutorialGuideProfile.StageCompleted;
-        var safeCompleted = completed || MetaProgress.TutorialCompleted || safeStage >= completedStage;
+        var safeCompleted  = completed || MetaProgress.TutorialCompleted || safeStage >= completedStage;
         if (safeCompleted)
             safeStage = Mathf.Max(completedStage, safeStage);
 
@@ -512,8 +512,8 @@ public class DataStream : CustomSingleton<DataStream>
         if (executableAllMagic.Count == 0)
             return new List<SkillData>();
 
-        var chapter = Mathf.Max(1, WorldProgress?.Chapter ?? 1);
-        var chapterFiltered = SkillChapterGate.Filter(executableAllMagic, chapter);
+        var chapter          = Mathf.Max(1, WorldProgress?.Chapter ?? 1);
+        var chapterFiltered  = SkillChapterGate.Filter(executableAllMagic, chapter);
         var restrictByUnlock = _gameOperation != null && _gameOperation.RestrictMagicByUnlock;
         if (!restrictByUnlock)
             return chapterFiltered;
@@ -640,7 +640,7 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress.UnlockedCharacterCids.Contains(cid)) return false;
 
         var requirement = GetCharacterUnlockRequirement(cid);
-        var needTicket = !requirement.IsSatisfied(MetaProgress);
+        var needTicket  = !requirement.IsSatisfied(MetaProgress);
         if (needTicket && !TrySpendChallengeTicketForUnlock($"UnlockCharacter:{cid}", out _))
             return false;
         if (!TrySpendFateForUnlock(requirement.FateCost, $"UnlockCharacter:{cid}", out _))
@@ -661,7 +661,7 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress.UnlockedMagicSkillIds.Contains(skillId)) return false;
 
         var requirement = GetMagicUnlockRequirement(skillId);
-        var needTicket = !requirement.IsSatisfied(MetaProgress);
+        var needTicket  = !requirement.IsSatisfied(MetaProgress);
         if (needTicket && !TrySpendChallengeTicketForUnlock($"UnlockMagic:{skillId}", out _))
             return false;
         if (!TrySpendFateForUnlock(requirement.FateCost, $"UnlockMagic:{skillId}", out _))
@@ -681,7 +681,7 @@ public class DataStream : CustomSingleton<DataStream>
         if (MetaProgress.UnlockedDiceTypes.Contains(key)) return false;
 
         var requirement = GetDiceUnlockRequirement(diceType);
-        var needTicket = !requirement.IsSatisfied(MetaProgress);
+        var needTicket  = !requirement.IsSatisfied(MetaProgress);
         if (needTicket && !TrySpendChallengeTicketForUnlock($"UnlockDice:{diceType}", out _))
             return false;
         if (!TrySpendFateForUnlock(requirement.FateCost, $"UnlockDice:{diceType}", out _))
@@ -695,7 +695,7 @@ public class DataStream : CustomSingleton<DataStream>
     }
 
     private const int FateUnlockCharacterStepInterval = 3;
-    private const int FateUnlockMagicStepInterval = 4;
+    private const int FateUnlockMagicStepInterval     = 4;
 
     private bool TrySpendFateForUnlock(int cost, string reason, out string message)
     {
@@ -719,7 +719,7 @@ public class DataStream : CustomSingleton<DataStream>
             return false;
         }
 
-        MetaProgress.FatePointBalance       = Mathf.Max(0, MetaProgress.FatePointBalance - cost);
+        MetaProgress.FatePointBalance       = Mathf.Max(0, MetaProgress.FatePointBalance       - cost);
         MetaProgress.FatePointLifetimeSpent = Mathf.Max(0, MetaProgress.FatePointLifetimeSpent + cost);
         Debug.Log($"[Meta] Fate spend {cost} for {reason}. balance={MetaProgress.FatePointBalance}");
         return true;
@@ -746,7 +746,7 @@ public class DataStream : CustomSingleton<DataStream>
             return false;
         }
 
-        MetaProgress.ChallengeUnlockTickets      = Mathf.Max(0, MetaProgress.ChallengeUnlockTickets - 1);
+        MetaProgress.ChallengeUnlockTickets      = Mathf.Max(0, MetaProgress.ChallengeUnlockTickets      - 1);
         MetaProgress.ChallengeUnlockTicketsSpent = Mathf.Max(0, MetaProgress.ChallengeUnlockTicketsSpent + 1);
         Debug.Log($"[Meta] Challenge ticket spend for {reason}. tickets={MetaProgress.ChallengeUnlockTickets}");
         return true;
@@ -792,12 +792,12 @@ public class DataStream : CustomSingleton<DataStream>
         if (op == null || !op.EnableFatePointSystem || !op.EnableFateUnlockCost)
             return 0;
 
-        var baseCost = Mathf.Max(0, op.FateUnlockDiceBaseCost);
-        var step     = Mathf.Max(0, op.FateUnlockStepCost);
-        var order = new[] { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
-        var index = Array.IndexOf(order, diceType);
+        var baseCost         = Mathf.Max(0, op.FateUnlockDiceBaseCost);
+        var step             = Mathf.Max(0, op.FateUnlockStepCost);
+        var order            = new[] { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
+        var index            = Array.IndexOf(order, diceType);
         if (index < 0) index = 0;
-        var cost = baseCost + index * step;
+        var cost             = baseCost + index * step;
         return ClampFateUnlockCost(cost, op);
     }
 
@@ -1050,9 +1050,9 @@ public class DataStream : CustomSingleton<DataStream>
             return false;
         }
 
-        MetaProgress.FatePointBalance            = Mathf.Max(0, MetaProgress.FatePointBalance - cost);
-        MetaProgress.FatePointLifetimeSpent      = Mathf.Max(0, MetaProgress.FatePointLifetimeSpent + cost);
-        MetaProgress.ChallengeUnlockTickets      = Mathf.Max(0, MetaProgress.ChallengeUnlockTickets + 1);
+        MetaProgress.FatePointBalance            = Mathf.Max(0, MetaProgress.FatePointBalance            - cost);
+        MetaProgress.FatePointLifetimeSpent      = Mathf.Max(0, MetaProgress.FatePointLifetimeSpent      + cost);
+        MetaProgress.ChallengeUnlockTickets      = Mathf.Max(0, MetaProgress.ChallengeUnlockTickets      + 1);
         MetaProgress.ChallengeUnlockTicketsSpent = Mathf.Max(0, MetaProgress.ChallengeUnlockTicketsSpent + 1);
         UpdateDestinyFlags();
         MarkSaveDirty();
@@ -2185,7 +2185,7 @@ public class DataStream : CustomSingleton<DataStream>
             if (meta.GetObsession(ObsessionType.Luck)        < Luck) return false;
             if (meta.GetObsession(ObsessionType.Arrogance)   < Arrogance) return false;
             if (meta.TotalObsession                          < TotalObsession) return false;
-            if (meta.FatePointBalance                         < FateCost) return false;
+            if (meta.FatePointBalance                        < FateCost) return false;
             if ((meta.Trophies?.Count ?? 0)                  < TrophyCount) return false;
             if (meta.TotalAllInActions                       < AllInCount) return false;
             if (meta.TotalBluffSuccess                       < BluffSuccessCount) return false;
@@ -2233,5 +2233,3 @@ public class DataStream : CustomSingleton<DataStream>
         }
     }
 }
-
-
