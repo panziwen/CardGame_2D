@@ -527,6 +527,7 @@ public partial class SkillLibrary
                     Owner.Attribute.NextDiceBonus += 1;
                     AppendLinkageNote("Insight boost: +1 next dice.");
                 }
+
                 TryProduceTag(LinkageTagType.Insight);
             }
         }
@@ -629,4 +630,3 @@ public partial class SkillLibrary
         }
     }
 }
-

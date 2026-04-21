@@ -15,11 +15,8 @@ public class DiceBtn : TitleBtn
         diceType.text = dice.DiceType.ToString();
         self.onClick.RemoveAllListeners();
         self.onClick.AddListener(EventoClick);
-        var sprite = ToolBag.GetDiceTypeSprite(AllGameUseDataSet.I, _dice.DiceType);
-        if (sprite != null)
-        {
-            diceBG.sprite = sprite;
-        }
+        var sprite                        = ToolBag.GetDiceTypeSprite(AllGameUseDataSet.I, _dice.DiceType);
+        if (sprite != null) diceBG.sprite = sprite;
     }
 
     private void EventoClick()

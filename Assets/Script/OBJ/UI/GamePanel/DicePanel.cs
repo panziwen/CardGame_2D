@@ -3,7 +3,6 @@ using System.Linq;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 public class DicePanel : BaseUI
 {

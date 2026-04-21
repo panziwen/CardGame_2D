@@ -461,20 +461,20 @@ public class GameOperation : CusScriptableObject
     [Serializable]
     public class OpponentTypeClassifierTuning
     {
-        [Range(0f, 1f)] public float MinimumReadConfidence = 0.32f;
-        [Range(0f, 1f)] public float NitFoldThreshold = 0.58f;
-        [Range(0f, 1f)] public float NitAggressionMax = 0.52f;
-        [Range(0f, 1f)] public float LagAggressionThreshold = 0.64f;
-        [Range(0f, 1f)] public float LagRaiseRateThreshold = 0.28f;
-        [Range(0f, 1f)] public float LagFoldMax = 0.5f;
+        [Range(0f, 1f)] public float MinimumReadConfidence       = 0.32f;
+        [Range(0f, 1f)] public float NitFoldThreshold            = 0.58f;
+        [Range(0f, 1f)] public float NitAggressionMax            = 0.52f;
+        [Range(0f, 1f)] public float LagAggressionThreshold      = 0.64f;
+        [Range(0f, 1f)] public float LagRaiseRateThreshold       = 0.28f;
+        [Range(0f, 1f)] public float LagFoldMax                  = 0.5f;
         [Range(0f, 1f)] public float CallingStationCallThreshold = 0.4f;
-        [Range(0f, 1f)] public float CallingStationFoldMax = 0.26f;
-        [Range(0f, 1f)] public float CallingStationRaiseMax = 0.24f;
-        [Range(0f, 1f)] public float ManiacAggressionThreshold = 0.78f;
-        [Range(0f, 1f)] public float ManiacAggroCommitThreshold = 0.62f;
-        [Range(0f, 1f)] public float ManiacVolatilityThreshold = 0.62f;
-        [Range(0f, 1f)] public float VolatilityWeight = 0.28f;
-        [Range(0f, 1f)] public float PressureWeight = 0.18f;
+        [Range(0f, 1f)] public float CallingStationFoldMax       = 0.26f;
+        [Range(0f, 1f)] public float CallingStationRaiseMax      = 0.24f;
+        [Range(0f, 1f)] public float ManiacAggressionThreshold   = 0.78f;
+        [Range(0f, 1f)] public float ManiacAggroCommitThreshold  = 0.62f;
+        [Range(0f, 1f)] public float ManiacVolatilityThreshold   = 0.62f;
+        [Range(0f, 1f)] public float VolatilityWeight            = 0.28f;
+        [Range(0f, 1f)] public float PressureWeight              = 0.18f;
 
         public static OpponentTypeClassifierTuning CreateDefault()
         {
@@ -485,10 +485,10 @@ public class GameOperation : CusScriptableObject
     [Serializable]
     public class AIDifficultyLayerTuning
     {
-        public DecisionLayer Junior = DecisionLayer.CreateJunior();
+        public DecisionLayer Junior       = DecisionLayer.CreateJunior();
         public DecisionLayer Intermediate = DecisionLayer.CreateIntermediate();
-        public DecisionLayer Senior = DecisionLayer.CreateSenior();
-        public DecisionLayer Boss = DecisionLayer.CreateBoss();
+        public DecisionLayer Senior       = DecisionLayer.CreateSenior();
+        public DecisionLayer Boss         = DecisionLayer.CreateBoss();
 
         public DecisionLayer Get(AILevel level)
         {
@@ -510,33 +510,33 @@ public class GameOperation : CusScriptableObject
         [Serializable]
         public class DecisionLayer
         {
-            [Range(0.5f, 1.5f)] public float BaseScoreScale = 1f;
-            [Range(0.3f, 2f)] public float ExploitLineBiasScale = 1f;
-            [Range(0.3f, 2f)] public float PhaseReadBiasScale = 1f;
-            [Range(0.3f, 2f)] public float BossBiasScale = 1f;
-            [Range(0.4f, 1.8f)] public float RandomnessScale = 1f;
+            [Range(0.5f,  1.5f)] public float BaseScoreScale       = 1f;
+            [Range(0.3f,  2f)]   public float ExploitLineBiasScale = 1f;
+            [Range(0.3f,  2f)]   public float PhaseReadBiasScale   = 1f;
+            [Range(0.3f,  2f)]   public float BossBiasScale        = 1f;
+            [Range(0.4f,  1.8f)] public float RandomnessScale      = 1f;
             [Range(-0.3f, 0.3f)] public float CheckOffset;
             [Range(-0.3f, 0.3f)] public float CallOffset;
             [Range(-0.3f, 0.3f)] public float FoldOffset;
             [Range(-0.3f, 0.3f)] public float RaiseOffset;
             [Range(-0.3f, 0.3f)] public float AllInOffset;
-            [Range(0f, 0.4f)] public float PressureFoldBonus;
+            [Range(0f,    0.4f)] public float PressureFoldBonus;
 
             public static DecisionLayer CreateJunior()
             {
                 return new DecisionLayer
                 {
-                    BaseScoreScale = 0.96f,
+                    BaseScoreScale       = 0.96f,
                     ExploitLineBiasScale = 0.72f,
-                    PhaseReadBiasScale = 0.74f,
-                    BossBiasScale = 0.84f,
-                    RandomnessScale = 1.32f,
-                    CheckOffset = 0.04f,
-                    CallOffset = 0.06f,
-                    FoldOffset = 0.06f,
-                    RaiseOffset = -0.05f,
-                    AllInOffset = -0.08f,
-                    PressureFoldBonus = 0.2f
+                    PhaseReadBiasScale   = 0.74f,
+                    BossBiasScale        = 0.84f,
+                    RandomnessScale      = 1.32f,
+                    CheckOffset          = 0.04f,
+                    CallOffset           = 0.06f,
+                    FoldOffset           = 0.06f,
+                    RaiseOffset          = -0.05f,
+                    AllInOffset          = -0.08f,
+                    PressureFoldBonus    = 0.2f
                 };
             }
 
@@ -549,16 +549,16 @@ public class GameOperation : CusScriptableObject
             {
                 return new DecisionLayer
                 {
-                    BaseScoreScale = 1.04f,
+                    BaseScoreScale       = 1.04f,
                     ExploitLineBiasScale = 1.14f,
-                    PhaseReadBiasScale = 1.12f,
-                    BossBiasScale = 1.08f,
-                    RandomnessScale = 0.82f,
-                    CheckOffset = -0.02f,
-                    FoldOffset = -0.04f,
-                    RaiseOffset = 0.03f,
-                    AllInOffset = 0.02f,
-                    PressureFoldBonus = 0.08f
+                    PhaseReadBiasScale   = 1.12f,
+                    BossBiasScale        = 1.08f,
+                    RandomnessScale      = 0.82f,
+                    CheckOffset          = -0.02f,
+                    FoldOffset           = -0.04f,
+                    RaiseOffset          = 0.03f,
+                    AllInOffset          = 0.02f,
+                    PressureFoldBonus    = 0.08f
                 };
             }
 
@@ -566,17 +566,17 @@ public class GameOperation : CusScriptableObject
             {
                 return new DecisionLayer
                 {
-                    BaseScoreScale = 1.08f,
+                    BaseScoreScale       = 1.08f,
                     ExploitLineBiasScale = 1.24f,
-                    PhaseReadBiasScale = 1.26f,
-                    BossBiasScale = 1.2f,
-                    RandomnessScale = 0.66f,
-                    CheckOffset = -0.04f,
-                    CallOffset = -0.02f,
-                    FoldOffset = -0.06f,
-                    RaiseOffset = 0.05f,
-                    AllInOffset = 0.04f,
-                    PressureFoldBonus = 0.04f
+                    PhaseReadBiasScale   = 1.26f,
+                    BossBiasScale        = 1.2f,
+                    RandomnessScale      = 0.66f,
+                    CheckOffset          = -0.04f,
+                    CallOffset           = -0.02f,
+                    FoldOffset           = -0.06f,
+                    RaiseOffset          = 0.05f,
+                    AllInOffset          = 0.04f,
+                    PressureFoldBonus    = 0.04f
                 };
             }
         }
@@ -585,53 +585,53 @@ public class GameOperation : CusScriptableObject
     [Serializable]
     public class AIProfileTuning
     {
-        [Range(0f, 1f)]   public float Aggression         = 0.45f;
-        [Range(0f, 1f)]   public float BluffRate          = 0.08f;
-        [Range(0f, 0.5f)] public float RandomJitter       = 0.17f;
-        [Range(0f, 1f)]   public float DiceUseBase        = 0.48f;
-        [Range(0f, 1f)]   public float DiceRiskTolerance  = 0.48f;
-        [Range(0f, 1f)]   public float AllInThreshold     = 0.82f;
-        [MinValue(0.1f)]  public float RaisePotFactorMin  = 0.5f;
-        [MinValue(0.1f)]  public float RaisePotFactorMax  = 1.0f;
-        [Range(0f, 1f)]   public float MagicUseBaseChance = 0.28f;
-        [Range(0f, 1f)]   public float JokerUseBaseChance = 0.22f;
-        [Range(0.5f, 2f)] public float EquitySampleMultiplier = 1f;
-        [Range(0.03f, 0.15f)] public float EquityEarlyStopError = 0.082f;
+        [Range(0f, 1f)]        public float Aggression             = 0.45f;
+        [Range(0f, 1f)]        public float BluffRate              = 0.08f;
+        [Range(0f, 0.5f)]      public float RandomJitter           = 0.17f;
+        [Range(0f, 1f)]        public float DiceUseBase            = 0.48f;
+        [Range(0f, 1f)]        public float DiceRiskTolerance      = 0.48f;
+        [Range(0f, 1f)]        public float AllInThreshold         = 0.82f;
+        [MinValue(0.1f)]       public float RaisePotFactorMin      = 0.5f;
+        [MinValue(0.1f)]       public float RaisePotFactorMax      = 1.0f;
+        [Range(0f,     1f)]    public float MagicUseBaseChance     = 0.28f;
+        [Range(0f,     1f)]    public float JokerUseBaseChance     = 0.22f;
+        [Range(0.5f,   2f)]    public float EquitySampleMultiplier = 1f;
+        [Range(0.03f,  0.15f)] public float EquityEarlyStopError   = 0.082f;
         [Range(-0.35f, 0.35f)] public float EnemyRangeTightnessBias;
-        [Range(0.5f, 1.6f)] public float RaiseProbeScale = 1f;
-        [Range(0.5f, 1.6f)] public float RaisePressureScale = 1f;
-        [Range(0.5f, 1.8f)] public float RaiseValueScale = 1f;
-        [Range(0.7f, 2f)] public float RaisePolarizedScale = 1f;
-        [Range(0f, 1f)] public float LineBluffRate = 0.2f;
-        [Range(0f, 1f)] public float LineTrapRate = 0.25f;
-        [Range(0f, 1f)] public float LineThinValueRate = 0.3f;
-        [Range(0f, 1f)] public float LineHeroCallRate = 0.28f;
+        [Range(0.5f,   1.6f)]  public float RaiseProbeScale     = 1f;
+        [Range(0.5f,   1.6f)]  public float RaisePressureScale  = 1f;
+        [Range(0.5f,   1.8f)]  public float RaiseValueScale     = 1f;
+        [Range(0.7f,   2f)]    public float RaisePolarizedScale = 1f;
+        [Range(0f,     1f)]    public float LineBluffRate       = 0.2f;
+        [Range(0f,     1f)]    public float LineTrapRate        = 0.25f;
+        [Range(0f,     1f)]    public float LineThinValueRate   = 0.3f;
+        [Range(0f,     1f)]    public float LineHeroCallRate    = 0.28f;
 
         public static AIProfileTuning CreateJunior()
         {
             return new AIProfileTuning
             {
-                Aggression         = 0.24f,
-                BluffRate          = 0.03f,
-                RandomJitter       = 0.26f,
-                DiceUseBase        = 0.36f,
-                DiceRiskTolerance  = 0.3f,
-                AllInThreshold     = 0.9f,
-                RaisePotFactorMin  = 0.45f,
-                RaisePotFactorMax  = 0.8f,
-                MagicUseBaseChance = 0.2f,
-                JokerUseBaseChance = 0.14f,
-                EquitySampleMultiplier = 0.85f,
-                EquityEarlyStopError = 0.1f,
+                Aggression              = 0.24f,
+                BluffRate               = 0.03f,
+                RandomJitter            = 0.26f,
+                DiceUseBase             = 0.36f,
+                DiceRiskTolerance       = 0.3f,
+                AllInThreshold          = 0.9f,
+                RaisePotFactorMin       = 0.45f,
+                RaisePotFactorMax       = 0.8f,
+                MagicUseBaseChance      = 0.2f,
+                JokerUseBaseChance      = 0.14f,
+                EquitySampleMultiplier  = 0.85f,
+                EquityEarlyStopError    = 0.1f,
                 EnemyRangeTightnessBias = -0.02f,
-                RaiseProbeScale = 1.05f,
-                RaisePressureScale = 0.92f,
-                RaiseValueScale = 0.9f,
-                RaisePolarizedScale = 0.84f,
-                LineBluffRate = 0.1f,
-                LineTrapRate = 0.16f,
-                LineThinValueRate = 0.18f,
-                LineHeroCallRate = 0.14f
+                RaiseProbeScale         = 1.05f,
+                RaisePressureScale      = 0.92f,
+                RaiseValueScale         = 0.9f,
+                RaisePolarizedScale     = 0.84f,
+                LineBluffRate           = 0.1f,
+                LineTrapRate            = 0.16f,
+                LineThinValueRate       = 0.18f,
+                LineHeroCallRate        = 0.14f
             };
         }
 
@@ -639,27 +639,27 @@ public class GameOperation : CusScriptableObject
         {
             return new AIProfileTuning
             {
-                Aggression         = 0.45f,
-                BluffRate          = 0.08f,
-                RandomJitter       = 0.17f,
-                DiceUseBase        = 0.48f,
-                DiceRiskTolerance  = 0.48f,
-                AllInThreshold     = 0.82f,
-                RaisePotFactorMin  = 0.5f,
-                RaisePotFactorMax  = 1.0f,
-                MagicUseBaseChance = 0.28f,
-                JokerUseBaseChance = 0.22f,
-                EquitySampleMultiplier = 1f,
-                EquityEarlyStopError = 0.082f,
+                Aggression              = 0.45f,
+                BluffRate               = 0.08f,
+                RandomJitter            = 0.17f,
+                DiceUseBase             = 0.48f,
+                DiceRiskTolerance       = 0.48f,
+                AllInThreshold          = 0.82f,
+                RaisePotFactorMin       = 0.5f,
+                RaisePotFactorMax       = 1.0f,
+                MagicUseBaseChance      = 0.28f,
+                JokerUseBaseChance      = 0.22f,
+                EquitySampleMultiplier  = 1f,
+                EquityEarlyStopError    = 0.082f,
                 EnemyRangeTightnessBias = 0f,
-                RaiseProbeScale = 1f,
-                RaisePressureScale = 1f,
-                RaiseValueScale = 1f,
-                RaisePolarizedScale = 1f,
-                LineBluffRate = 0.2f,
-                LineTrapRate = 0.24f,
-                LineThinValueRate = 0.3f,
-                LineHeroCallRate = 0.28f
+                RaiseProbeScale         = 1f,
+                RaisePressureScale      = 1f,
+                RaiseValueScale         = 1f,
+                RaisePolarizedScale     = 1f,
+                LineBluffRate           = 0.2f,
+                LineTrapRate            = 0.24f,
+                LineThinValueRate       = 0.3f,
+                LineHeroCallRate        = 0.28f
             };
         }
 
@@ -667,27 +667,27 @@ public class GameOperation : CusScriptableObject
         {
             return new AIProfileTuning
             {
-                Aggression         = 0.62f,
-                BluffRate          = 0.16f,
-                RandomJitter       = 0.1f,
-                DiceUseBase        = 0.56f,
-                DiceRiskTolerance  = 0.63f,
-                AllInThreshold     = 0.74f,
-                RaisePotFactorMin  = 0.58f,
-                RaisePotFactorMax  = 1.25f,
-                MagicUseBaseChance = 0.36f,
-                JokerUseBaseChance = 0.31f,
-                EquitySampleMultiplier = 1.15f,
-                EquityEarlyStopError = 0.068f,
+                Aggression              = 0.62f,
+                BluffRate               = 0.16f,
+                RandomJitter            = 0.1f,
+                DiceUseBase             = 0.56f,
+                DiceRiskTolerance       = 0.63f,
+                AllInThreshold          = 0.74f,
+                RaisePotFactorMin       = 0.58f,
+                RaisePotFactorMax       = 1.25f,
+                MagicUseBaseChance      = 0.36f,
+                JokerUseBaseChance      = 0.31f,
+                EquitySampleMultiplier  = 1.15f,
+                EquityEarlyStopError    = 0.068f,
                 EnemyRangeTightnessBias = 0.02f,
-                RaiseProbeScale = 0.95f,
-                RaisePressureScale = 1.08f,
-                RaiseValueScale = 1.12f,
-                RaisePolarizedScale = 1.18f,
-                LineBluffRate = 0.28f,
-                LineTrapRate = 0.34f,
-                LineThinValueRate = 0.42f,
-                LineHeroCallRate = 0.38f
+                RaiseProbeScale         = 0.95f,
+                RaisePressureScale      = 1.08f,
+                RaiseValueScale         = 1.12f,
+                RaisePolarizedScale     = 1.18f,
+                LineBluffRate           = 0.28f,
+                LineTrapRate            = 0.34f,
+                LineThinValueRate       = 0.42f,
+                LineHeroCallRate        = 0.38f
             };
         }
 
@@ -695,27 +695,27 @@ public class GameOperation : CusScriptableObject
         {
             return new AIProfileTuning
             {
-                Aggression         = 0.78f,
-                BluffRate          = 0.24f,
-                RandomJitter       = 0.06f,
-                DiceUseBase        = 0.64f,
-                DiceRiskTolerance  = 0.8f,
-                AllInThreshold     = 0.68f,
-                RaisePotFactorMin  = 0.65f,
-                RaisePotFactorMax  = 1.45f,
-                MagicUseBaseChance = 0.44f,
-                JokerUseBaseChance = 0.4f,
-                EquitySampleMultiplier = 1.3f,
-                EquityEarlyStopError = 0.056f,
+                Aggression              = 0.78f,
+                BluffRate               = 0.24f,
+                RandomJitter            = 0.06f,
+                DiceUseBase             = 0.64f,
+                DiceRiskTolerance       = 0.8f,
+                AllInThreshold          = 0.68f,
+                RaisePotFactorMin       = 0.65f,
+                RaisePotFactorMax       = 1.45f,
+                MagicUseBaseChance      = 0.44f,
+                JokerUseBaseChance      = 0.4f,
+                EquitySampleMultiplier  = 1.3f,
+                EquityEarlyStopError    = 0.056f,
                 EnemyRangeTightnessBias = 0.04f,
-                RaiseProbeScale = 0.9f,
-                RaisePressureScale = 1.12f,
-                RaiseValueScale = 1.2f,
-                RaisePolarizedScale = 1.32f,
-                LineBluffRate = 0.36f,
-                LineTrapRate = 0.48f,
-                LineThinValueRate = 0.52f,
-                LineHeroCallRate = 0.44f
+                RaiseProbeScale         = 0.9f,
+                RaisePressureScale      = 1.12f,
+                RaiseValueScale         = 1.2f,
+                RaisePolarizedScale     = 1.32f,
+                LineBluffRate           = 0.36f,
+                LineTrapRate            = 0.48f,
+                LineThinValueRate       = 0.52f,
+                LineHeroCallRate        = 0.44f
             };
         }
     }
@@ -723,20 +723,20 @@ public class GameOperation : CusScriptableObject
     [Serializable]
     public class BossLinePackageTuning
     {
-        [Range(0f, 1f)] public float PackageRollRandomLerp = 0.22f;
-        [Range(0f, 1f)] public float OpeningTrapBiasBase = 0.54f;
-        [Range(0f, 1f)] public float OpeningTrapPotentialWeight = 0.24f;
-        [Range(0f, 1f)] public float OpeningLineTrapRateWeight = 0.18f;
-        [Range(0f, 1f)] public float MidfightPressureBiasBase = 0.56f;
-        [Range(0f, 1f)] public float MidfightStagePressureWeight = 0.2f;
-        [Range(0f, 1f)] public float MidfightLineBluffRateWeight = 0.12f;
-        [Range(0f, 1f)] public float FinisherKillBiasBase = 0.62f;
-        [Range(0f, 1f)] public float FinisherStagePressureWeight = 0.22f;
-        [Range(0f, 1f)] public float FinisherLineThinValueRateWeight = 0.1f;
-        [Range(-0.5f, 0.5f)] public float OpeningTrapPotFactorDelta = -0.08f;
-        [Range(-0.5f, 0.5f)] public float MidfightPressurePotFactorDelta = 0.09f;
-        [Range(-0.5f, 0.5f)] public float FinisherKillPotFactorBaseDelta = 0.14f;
-        [Range(0f, 0.5f)] public float FinisherKillPotFactorPressureWeight = 0.08f;
+        [Range(0f,    1f)]   public float PackageRollRandomLerp               = 0.22f;
+        [Range(0f,    1f)]   public float OpeningTrapBiasBase                 = 0.54f;
+        [Range(0f,    1f)]   public float OpeningTrapPotentialWeight          = 0.24f;
+        [Range(0f,    1f)]   public float OpeningLineTrapRateWeight           = 0.18f;
+        [Range(0f,    1f)]   public float MidfightPressureBiasBase            = 0.56f;
+        [Range(0f,    1f)]   public float MidfightStagePressureWeight         = 0.2f;
+        [Range(0f,    1f)]   public float MidfightLineBluffRateWeight         = 0.12f;
+        [Range(0f,    1f)]   public float FinisherKillBiasBase                = 0.62f;
+        [Range(0f,    1f)]   public float FinisherStagePressureWeight         = 0.22f;
+        [Range(0f,    1f)]   public float FinisherLineThinValueRateWeight     = 0.1f;
+        [Range(-0.5f, 0.5f)] public float OpeningTrapPotFactorDelta           = -0.08f;
+        [Range(-0.5f, 0.5f)] public float MidfightPressurePotFactorDelta      = 0.09f;
+        [Range(-0.5f, 0.5f)] public float FinisherKillPotFactorBaseDelta      = 0.14f;
+        [Range(0f,    0.5f)] public float FinisherKillPotFactorPressureWeight = 0.08f;
 
         public static BossLinePackageTuning CreateDefault()
         {
@@ -748,10 +748,10 @@ public class GameOperation : CusScriptableObject
     public class DestinyMemoryWeightTuning
     {
         public MemoryBlendWeights DefaultModel = MemoryBlendWeights.CreateDefault();
-        public MemoryBlendWeights MadModel = MemoryBlendWeights.CreateMad();
-        public MemoryBlendWeights CheatModel = MemoryBlendWeights.CreateCheat();
-        public MemoryBlendWeights DebtModel = MemoryBlendWeights.CreateDebt();
-        public MemoryBlendWeights FateModel = MemoryBlendWeights.CreateFate();
+        public MemoryBlendWeights MadModel     = MemoryBlendWeights.CreateMad();
+        public MemoryBlendWeights CheatModel   = MemoryBlendWeights.CreateCheat();
+        public MemoryBlendWeights DebtModel    = MemoryBlendWeights.CreateDebt();
+        public MemoryBlendWeights FateModel    = MemoryBlendWeights.CreateFate();
 
         public static DestinyMemoryWeightTuning CreateDefault()
         {
@@ -761,12 +761,12 @@ public class GameOperation : CusScriptableObject
         [Serializable]
         public class MemoryBlendWeights
         {
-            [Range(0f, 2f)] public float BlendScale = 1f;
-            [Range(0f, 2f)] public float AggressionWeight = 1f;
-            [Range(0f, 2f)] public float FoldWeight = 1f;
-            [Range(0f, 2f)] public float RaiseWeight = 1f;
-            [Range(0f, 2f)] public float CallWeight = 1f;
-            [Range(0f, 2f)] public float CommitWeight = 1f;
+            [Range(0f, 2f)] public float BlendScale        = 1f;
+            [Range(0f, 2f)] public float AggressionWeight  = 1f;
+            [Range(0f, 2f)] public float FoldWeight        = 1f;
+            [Range(0f, 2f)] public float RaiseWeight       = 1f;
+            [Range(0f, 2f)] public float CallWeight        = 1f;
+            [Range(0f, 2f)] public float CommitWeight      = 1f;
             [Range(0f, 2f)] public float AggroCommitWeight = 1f;
 
             public static MemoryBlendWeights CreateDefault()
@@ -778,12 +778,12 @@ public class GameOperation : CusScriptableObject
             {
                 return new MemoryBlendWeights
                 {
-                    BlendScale = 1.2f,
-                    AggressionWeight = 1.24f,
-                    FoldWeight = 0.84f,
-                    RaiseWeight = 1.28f,
-                    CallWeight = 0.82f,
-                    CommitWeight = 1.06f,
+                    BlendScale        = 1.2f,
+                    AggressionWeight  = 1.24f,
+                    FoldWeight        = 0.84f,
+                    RaiseWeight       = 1.28f,
+                    CallWeight        = 0.82f,
+                    CommitWeight      = 1.06f,
                     AggroCommitWeight = 1.25f
                 };
             }
@@ -792,12 +792,12 @@ public class GameOperation : CusScriptableObject
             {
                 return new MemoryBlendWeights
                 {
-                    BlendScale = 1.12f,
-                    AggressionWeight = 1.06f,
-                    FoldWeight = 1.05f,
-                    RaiseWeight = 1.14f,
-                    CallWeight = 0.9f,
-                    CommitWeight = 0.96f,
+                    BlendScale        = 1.12f,
+                    AggressionWeight  = 1.06f,
+                    FoldWeight        = 1.05f,
+                    RaiseWeight       = 1.14f,
+                    CallWeight        = 0.9f,
+                    CommitWeight      = 0.96f,
                     AggroCommitWeight = 1.08f
                 };
             }
@@ -806,12 +806,12 @@ public class GameOperation : CusScriptableObject
             {
                 return new MemoryBlendWeights
                 {
-                    BlendScale = 0.92f,
-                    AggressionWeight = 0.82f,
-                    FoldWeight = 1.22f,
-                    RaiseWeight = 0.82f,
-                    CallWeight = 1.2f,
-                    CommitWeight = 1.1f,
+                    BlendScale        = 0.92f,
+                    AggressionWeight  = 0.82f,
+                    FoldWeight        = 1.22f,
+                    RaiseWeight       = 0.82f,
+                    CallWeight        = 1.2f,
+                    CommitWeight      = 1.1f,
                     AggroCommitWeight = 0.86f
                 };
             }
@@ -820,12 +820,12 @@ public class GameOperation : CusScriptableObject
             {
                 return new MemoryBlendWeights
                 {
-                    BlendScale = 1.04f,
-                    AggressionWeight = 1f,
-                    FoldWeight = 1f,
-                    RaiseWeight = 1f,
-                    CallWeight = 1f,
-                    CommitWeight = 1f,
+                    BlendScale        = 1.04f,
+                    AggressionWeight  = 1f,
+                    FoldWeight        = 1f,
+                    RaiseWeight       = 1f,
+                    CallWeight        = 1f,
+                    CommitWeight      = 1f,
                     AggroCommitWeight = 1f
                 };
             }

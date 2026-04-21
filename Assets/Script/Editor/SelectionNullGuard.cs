@@ -1,6 +1,6 @@
 ﻿// Editor utility: prevent null objects in selection/inspector from breaking the Editor.
+
 #if UNITY_EDITOR
-using System;
 using System.Linq;
 using System.Reflection;
 using UnityEditor;
@@ -14,8 +14,8 @@ public static class SelectionNullGuard
     static SelectionNullGuard()
     {
         EditorApplication.delayCall += CleanupSelection;
-        Selection.selectionChanged += CleanupSelection;
-        EditorApplication.update += PeriodicCleanup;
+        Selection.selectionChanged  += CleanupSelection;
+        EditorApplication.update    += PeriodicCleanup;
     }
 
     private static void PeriodicCleanup()
@@ -47,7 +47,9 @@ public static class SelectionNullGuard
         if (!editors.Any(e => e == null || e.target == null)) return;
 
         tracker.isLocked = false;
-        var method = typeof(ActiveEditorTracker).GetMethod("ForceRebuild", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        var method = typeof(ActiveEditorTracker).GetMethod("ForceRebuild",
+                                                           BindingFlags.Instance | BindingFlags.Public |
+                                                           BindingFlags.NonPublic);
         method?.Invoke(tracker, null);
     }
 }

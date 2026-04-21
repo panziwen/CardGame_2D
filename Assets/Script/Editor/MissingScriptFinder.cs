@@ -1,8 +1,7 @@
 ﻿#if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -108,7 +107,7 @@ public static class MissingScriptFinder
         {
             var prefix = IgnoredPathPrefixes[i];
             if (string.IsNullOrWhiteSpace(prefix)) continue;
-            if (path.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase))
+            if (path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 return true;
         }
 

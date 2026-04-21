@@ -16,8 +16,8 @@ public static class OBJAnimationUtil
     private const           float                                ScaleEpsilon     = 0.001f;
     private static readonly Dictionary<BelongTo, List<CardCell>> characterCards   = new();
     private static          GameOperation                        _gameOperation;
-    public static           float                                duration        = 0.5f; // 翻转耗时
-    private static readonly HashSet<CardCell>                    s_FlippingCards = new();
+    public static           float                                duration            = 0.5f; // 翻转耗时
+    private static readonly HashSet<CardCell>                    s_FlippingCards     = new();
     private static          bool                                 s_UseCustomAnimator = true;
     private static readonly Dictionary<Object, int>              s_CustomAnimTokens  = new();
     private static          int                                  s_CustomAnimSerial;
@@ -116,17 +116,14 @@ public static class OBJAnimationUtil
         CancelCustomAnimation(key);
     }
 
-    public static bool PlayIntTween(Object key, int from, int to, float durationSec, Action<int> onValue,
+    public static bool PlayIntTween(Object key,               int  from, int to, float durationSec, Action<int> onValue,
                                     Action onComplete = null, bool unscaled = true)
     {
         EnsureTweenConfigured();
         if (onValue == null) return false;
 
         var resolvedDuration = Mathf.Clamp(durationSec, 0.04f, 1.2f);
-        if (key != null)
-        {
-            CancelCustomAnimation(key);
-        }
+        if (key != null) CancelCustomAnimation(key);
 
         if (key != null && s_UseCustomAnimator)
         {
@@ -213,12 +210,13 @@ public static class OBJAnimationUtil
 
         rect.localScale = Vector3.one * resolvedTo;
         var targetColor = new Color(startColor.r, startColor.g, startColor.b, resolvedAlphaTo);
-        text.color      = targetColor;
+        text.color = targetColor;
         if (resetOnComplete)
         {
             rect.localScale = Vector3.one;
             text.color      = startColor;
         }
+
         return true;
     }
 
@@ -231,10 +229,8 @@ public static class OBJAnimationUtil
 
         var rect = text.rectTransform;
         if (rect != null)
-        {
             if (resetScale)
                 rect.localScale = Vector3.one;
-        }
 
         if (resetAlpha)
         {
@@ -1024,7 +1020,7 @@ public static class OBJAnimationUtil
         CompleteCustomAnimation(graphic, token);
     }
 
-    private static IEnumerator IntTweenRoutine(Object key, int from, int to, float durationSec, int token,
+    private static IEnumerator IntTweenRoutine(Object      key,     int    from, int to, float durationSec, int token,
                                                Action<int> onValue, Action onComplete, bool unscaled)
     {
         var elapsed = 0f;

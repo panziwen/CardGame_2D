@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
@@ -31,8 +30,7 @@ public class MetaUnlockPanel : BaseUI
     [FoldoutGroup("ChangePagePanel")] public  TitleBtn nextBtn;
     [FoldoutGroup("ChangePagePanel")] public  TitleBtn previousBtn;
     [FoldoutGroup("ChangePagePanel")] public  TMP_Text pageText;
-    [FoldoutGroup("ChangePagePanel")] public  CusValue pageIndex = new CusValue();
-    [FoldoutGroup("ChangePagePanel")] private int pageMax = 1;
+    [FoldoutGroup("ChangePagePanel")] public  CusValue pageIndex = new();
     private                                   bool _hasNextDiceUnlock;
     private                                   string _lastMetaActionMessage = string.Empty;
     private                                   bool _loggedMissingMetaUnlockBindings;
@@ -43,6 +41,7 @@ public class MetaUnlockPanel : BaseUI
     private                                   CharacterData _nextNpcUnlock;
     private                                   CharacterData _nextPlayerUnlock;
     private                                   GameSceneInterfaceNotInGame _owner;
+    [FoldoutGroup("ChangePagePanel")] private int pageMax = 1;
 
     public void BindOwner(GameSceneInterfaceNotInGame owner)
     {
@@ -507,6 +506,115 @@ public class MetaUnlockPanel : BaseUI
         btn.self.onClick.RemoveListener(action);
     }
 
+    private void EnsureMetaSummaryTextIfNeeded()
+    {
+        if (metaCurrencyText != null || metaUnlockStatsText != null)
+            return;
+
+        if (_loggedMissingMetaUnlockBindings) return;
+        _loggedMissingMetaUnlockBindings = true;
+        Debug.LogError("[MetaUnlock] Missing summary text bindings. Runtime UI creation is disabled.");
+    }
+
+    public void EnsureMetaUnlockPanel()
+    {
+        pageIndex = new CusValue();
+        pageMax   = 1;
+        BtnOnclickListener();
+        if (!ShouldShowMetaUnlockPanel()) return;
+        AutoResolveMetaUnlockBindings();
+        if (panelRoot != null)
+            panelRoot.gameObject.SetActive(true);
+
+        var hasBindings = panelRoot           != null &&
+                          metaCurrencyText    != null &&
+                          metaUnlockStatsText != null &&
+                          unlockPlayerBtn     != null &&
+                          unlockMagicBtn      != null &&
+                          unlockDiceBtn       != null &&
+                          buyTicketBtn        != null &&
+                          backFromMetaBtn     != null;
+        if (hasBindings)
+        {
+            _loggedMissingMetaUnlockBindings = false;
+            return;
+        }
+
+        if (_loggedMissingMetaUnlockBindings) return;
+        _loggedMissingMetaUnlockBindings = true;
+        Debug.LogError("[MetaUnlock] Missing panel bindings. Runtime UI creation/layout is disabled.");
+    }
+
+    private void BtnOnclickListener()
+    {
+        nextBtn.self.onClick.RemoveAllListeners();
+        previousBtn.self.onClick.RemoveAllListeners();
+        nextBtn.self.onClick.AddListener(() =>
+        {
+            if (pageIndex.ValueInt + 1 >= pageMax) return;
+            pageIndex++;
+            RefreshPageText();
+        });
+        previousBtn.self.onClick.AddListener(() =>
+        {
+            if (pageIndex.ValueInt - 1 < 0) return;
+            pageIndex--;
+            RefreshPageText();
+        });
+    }
+
+    private void RefreshPageText()
+    {
+        pageText.text = $"{pageIndex.ValueInt + 1}/{pageMax}";
+    }
+
+    private void AutoResolveMetaUnlockBindings()
+    {
+        if (panelRoot == null)
+        {
+            panelRoot =   FindByName<RectTransform>(transform, "MetaUnlockPanel");
+            panelRoot ??= FindByName<RectTransform>(transform, "MetaUnlockPanel_Auto");
+        }
+
+        if (panelRoot == null) return;
+
+        metaCurrencyText    ??= FindByName<TMP_Text>(panelRoot, "MetaCurrencyText");
+        metaUnlockStatsText ??= FindByName<TMP_Text>(panelRoot, "MetaUnlockStatsText");
+        unlockPlayerBtn     ??= FindByName<TitleBtn>(panelRoot, "UnlockPlayerBtn");
+        unlockMagicBtn      ??= FindByName<TitleBtn>(panelRoot, "UnlockMagicBtn");
+        unlockDiceBtn       ??= FindByName<TitleBtn>(panelRoot, "UnlockDiceBtn");
+        unlockDiceBtn       ??= FindByName<TitleBtn>(panelRoot, "UnlockNpcBtn");
+        buyTicketBtn        ??= FindByName<TitleBtn>(panelRoot, "BuyTicketBtn");
+        backFromMetaBtn     ??= FindByName<TitleBtn>(panelRoot, "BackFromMetaBtn");
+
+        NormalizeTitleBtn(unlockPlayerBtn);
+        NormalizeTitleBtn(unlockMagicBtn);
+        NormalizeTitleBtn(unlockDiceBtn);
+        NormalizeTitleBtn(buyTicketBtn);
+        NormalizeTitleBtn(backFromMetaBtn);
+    }
+
+    public void HideMetaUnlockPanel()
+    {
+        if (panelRoot != null)
+            panelRoot.gameObject.SetActive(false);
+    }
+
+    private void HideAllPanel()
+    {
+        CharacterPanel.Hide();
+        DicePanel.Hide();
+        MigicPanel.Hide();
+        ticketPanel.Hide();
+    }
+
+    private enum MetaUnlockCategory
+    {
+        Characters,
+        Dice,
+        Magic
+    }
+
     #region ButtonClick
 
     private void OnUnlockPlayerClicked()
@@ -520,7 +628,7 @@ public class MetaUnlockPanel : BaseUI
 
         CharacterPanel.Init(this);
         pageIndex.Value = 0;
-        pageMax            = CharacterPanel.GetUnlockPageCount();
+        pageMax         = CharacterPanel.GetUnlockPageCount();
         RefreshPageText();
     }
 
@@ -643,113 +751,4 @@ public class MetaUnlockPanel : BaseUI
     }
 
     #endregion
-
-    private void EnsureMetaSummaryTextIfNeeded()
-    {
-        if (metaCurrencyText != null || metaUnlockStatsText != null)
-            return;
-
-        if (_loggedMissingMetaUnlockBindings) return;
-        _loggedMissingMetaUnlockBindings = true;
-        Debug.LogError("[MetaUnlock] Missing summary text bindings. Runtime UI creation is disabled.");
-    }
-
-    public void EnsureMetaUnlockPanel()
-    {
-        pageIndex = new CusValue();
-        pageMax   = 1;
-        BtnOnclickListener();
-        if (!ShouldShowMetaUnlockPanel()) return;
-        AutoResolveMetaUnlockBindings();
-        if (panelRoot != null)
-            panelRoot.gameObject.SetActive(true);
-
-        var hasBindings = panelRoot           != null &&
-                          metaCurrencyText    != null &&
-                          metaUnlockStatsText != null &&
-                          unlockPlayerBtn     != null &&
-                          unlockMagicBtn      != null &&
-                          unlockDiceBtn       != null &&
-                          buyTicketBtn        != null &&
-                          backFromMetaBtn     != null;
-        if (hasBindings)
-        {
-            _loggedMissingMetaUnlockBindings = false;
-            return;
-        }
-
-        if (_loggedMissingMetaUnlockBindings) return;
-        _loggedMissingMetaUnlockBindings = true;
-        Debug.LogError("[MetaUnlock] Missing panel bindings. Runtime UI creation/layout is disabled.");
-    }
-
-    private void BtnOnclickListener()
-    {
-        nextBtn.self.onClick.RemoveAllListeners();
-        previousBtn.self.onClick.RemoveAllListeners();
-        nextBtn.self.onClick.AddListener(() =>
-        {
-            if (pageIndex.ValueInt + 1 >= pageMax) return;
-            pageIndex++;
-            RefreshPageText();
-        });
-        previousBtn.self.onClick.AddListener(() =>
-        {
-            if (pageIndex.ValueInt - 1 < 0) return;
-            pageIndex--;
-            RefreshPageText();
-        });
-    }
-
-    private void RefreshPageText()
-    {
-        pageText.text = $"{pageIndex.ValueInt + 1}/{pageMax}";
-    }
-
-    private void AutoResolveMetaUnlockBindings()
-    {
-        if (panelRoot == null)
-        {
-            panelRoot =   FindByName<RectTransform>(transform, "MetaUnlockPanel");
-            panelRoot ??= FindByName<RectTransform>(transform, "MetaUnlockPanel_Auto");
-        }
-
-        if (panelRoot == null) return;
-
-        metaCurrencyText    ??= FindByName<TMP_Text>(panelRoot, "MetaCurrencyText");
-        metaUnlockStatsText ??= FindByName<TMP_Text>(panelRoot, "MetaUnlockStatsText");
-        unlockPlayerBtn     ??= FindByName<TitleBtn>(panelRoot, "UnlockPlayerBtn");
-        unlockMagicBtn      ??= FindByName<TitleBtn>(panelRoot, "UnlockMagicBtn");
-        unlockDiceBtn       ??= FindByName<TitleBtn>(panelRoot, "UnlockDiceBtn");
-        unlockDiceBtn       ??= FindByName<TitleBtn>(panelRoot, "UnlockNpcBtn");
-        buyTicketBtn        ??= FindByName<TitleBtn>(panelRoot, "BuyTicketBtn");
-        backFromMetaBtn     ??= FindByName<TitleBtn>(panelRoot, "BackFromMetaBtn");
-
-        NormalizeTitleBtn(unlockPlayerBtn);
-        NormalizeTitleBtn(unlockMagicBtn);
-        NormalizeTitleBtn(unlockDiceBtn);
-        NormalizeTitleBtn(buyTicketBtn);
-        NormalizeTitleBtn(backFromMetaBtn);
-    }
-
-    public void HideMetaUnlockPanel()
-    {
-        if (panelRoot != null)
-            panelRoot.gameObject.SetActive(false);
-    }
-
-    private void HideAllPanel()
-    {
-        CharacterPanel.Hide();
-        DicePanel.Hide();
-        MigicPanel.Hide();
-        ticketPanel.Hide();
-    }
-
-    private enum MetaUnlockCategory
-    {
-        Characters,
-        Dice,
-        Magic
-    }
 }

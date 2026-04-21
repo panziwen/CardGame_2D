@@ -1,10 +1,8 @@
 ﻿using TMPro;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 public class CurUnlock : BaseUI
 {
-    private CharacterData CharacterData;
     public  Image         CharacterIcon;
     public  Image         img1;
     public  Image         img2;
@@ -12,6 +10,7 @@ public class CurUnlock : BaseUI
     public  TMP_Text      CharacterSkill;
     public  TMP_Text      CharacterName;
     public  UnlockBtn     unlockBtn;
+    private CharacterData CharacterData;
 
     public void Init(CharacterData characterData)
     {

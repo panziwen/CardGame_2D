@@ -860,7 +860,8 @@ public static partial class CSharpExpand
             return null;
         if (index > original.childCount - 1)
         {
-            Debug.LogFormat("GameObject {0} has {1} children. Requested index {2} is out of range.", original.name, original.childCount, index);
+            Debug.LogFormat("GameObject {0} has {1} children. Requested index {2} is out of range.", original.name,
+                            original.childCount, index);
             return null;
         }
 

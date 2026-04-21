@@ -1,12 +1,13 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
 public class CharacterUnlockPanel : BaseUI
 {
-    private List<CharacterData> CharacterDatas = new List<CharacterData>();
-    public  CurUnlock           CurUnlock;
-    public  List<NeedUnlock>    NeedUnlocks;
-    private MetaUnlockPanel     MetaUnlockPanel;
+    public           CurUnlock           CurUnlock;
+    public           List<NeedUnlock>    NeedUnlocks;
+    private readonly List<CharacterData> CharacterDatas = new();
+    private          MetaUnlockPanel     MetaUnlockPanel;
 
     public void Init(MetaUnlockPanel metaUnlockPanel)
     {
@@ -33,14 +34,14 @@ public class CharacterUnlockPanel : BaseUI
         HideAllCell();
         if (CharacterDatas.Count > 0)
         {
-            int pageNumber = value + 1;
-            int pageSize   = 4;
-            int startIndex = (pageNumber - 1) * pageSize;
+            var pageNumber = value + 1;
+            var pageSize   = 4;
+            var startIndex = (pageNumber - 1) * pageSize;
 
             if (startIndex >= CharacterDatas.Count)
                 return;
 
-            int endIndex = System.Math.Min(startIndex                   + pageSize, CharacterDatas.Count);
+            var endIndex = Math.Min(startIndex                          + pageSize, CharacterDatas.Count);
             var pageData = CharacterDatas.GetRange(startIndex, endIndex - startIndex);
 
             if (pageData.Count > 0 && NeedUnlocks != null && NeedUnlocks.Count >= pageData.Count)
@@ -53,19 +54,13 @@ public class CharacterUnlockPanel : BaseUI
                     index++;
                 }
 
-                if (CurUnlock != null)
-                {
-                    CurUnlock.Init(pageData.FirstOrDefault());
-                }
+                if (CurUnlock != null) CurUnlock.Init(pageData.FirstOrDefault());
             }
         }
     }
 
     private void HideAllCell()
     {
-        foreach (var cell in NeedUnlocks)
-        {
-            cell.Hide();
-        }
+        foreach (var cell in NeedUnlocks) cell.Hide();
     }
 }

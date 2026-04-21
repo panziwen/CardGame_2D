@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.Serialization;
 using Random = UnityEngine.Random;
 
 public class TableSceneInterface : BaseUI
@@ -110,10 +109,7 @@ public class TableSceneInterface : BaseUI
     // 关闭并隐藏所有桌子条目。
     private void ClearAllTables()
     {
-        foreach (var table in allCharacterTable)
-        {
-            table.gameObject.SetActive(false);
-        }
+        foreach (var table in allCharacterTable) table.gameObject.SetActive(false);
     }
 
     // 判断批量回归流程是否允许自动挑战。
@@ -626,9 +622,7 @@ public class TableSceneInterface : BaseUI
             manager.gameOperation != null               &&
             manager.gameOperation.EnableBatchMinAiLevel &&
             (int)level < (int)manager.gameOperation.BatchMinAiLevel)
-        {
             level = manager.gameOperation.BatchMinAiLevel;
-        }
 
         return level;
     }

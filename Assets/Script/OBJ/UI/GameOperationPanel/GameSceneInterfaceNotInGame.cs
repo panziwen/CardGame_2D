@@ -616,7 +616,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
         {
             if (popupText != null)
                 popupText.text = full;
-        }, true);
+        });
 
         UITextTweenFx.Pulse(popupText, 0.2f, 0.2f);
         UITextTweenFx.Flash(popupText, rewardStyle ? rewardPopupFlashColor : bankruptcyPopupFlashColor, 0.2f);

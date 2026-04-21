@@ -10,7 +10,8 @@ namespace SkillSystem
     /// </summary>
     public class BuffManager : MonoBehaviour
     {
-        [Tooltip("Current active Buff instances." )] public List<BuffInstance> activeBuffs = new();
+        [Tooltip("Current active Buff instances.")]
+        public List<BuffInstance> activeBuffs = new();
 
         /// <summary>
         ///     娣诲姞涓€涓?buff 鍒?owner锛坱his.gameObject锛夈€?
@@ -160,4 +161,3 @@ namespace SkillSystem
         }
     }
 }
-

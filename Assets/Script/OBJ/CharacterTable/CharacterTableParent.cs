@@ -66,15 +66,15 @@ public class TableChallengeInfo
 public class CharacterTableParent : OBJ
 {
     public  CharacterTable     cell;
-    private AllGameUseDataSet  _allGameUseDataSet;
-    private GameFlow           _gameFlow;
-    public  TableChallengeInfo ChallengeInfo { get; private set; }
     public  Sprite             NormalTable;
     public  Sprite             FateTable;
     public  Sprite             ChaosTable;
     public  Sprite             InsightTable;
     public  Sprite             GreedTable;
     public  Sprite             BossTable;
+    private AllGameUseDataSet  _allGameUseDataSet;
+    private GameFlow           _gameFlow;
+    public  TableChallengeInfo ChallengeInfo { get; private set; }
 
     public bool TryGetTableSprite(TableTag tag, out Sprite sprite)
     {

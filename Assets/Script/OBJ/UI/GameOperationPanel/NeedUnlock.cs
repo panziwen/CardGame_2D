@@ -3,10 +3,10 @@ using UnityEngine.UI;
 
 public class NeedUnlock : BaseUI
 {
-    private CharacterData CharacterData;
     public  Image         CharacterIcon;
     public  TMP_Text      CharacterName;
     public  UnlockBtn     unlockBtn;
+    private CharacterData CharacterData;
 
     public void Init(CharacterData characterData)
     {
@@ -21,12 +21,8 @@ public class NeedUnlock : BaseUI
         unlockBtn.SetText("Choose");
         unlockBtn.ShowOrHideUnlockText(CharacterData.f_Unlocked);
         if (CharacterData.f_Unlocked)
-        {
             unlockBtn.SetUnlockText("Unlock");
-        }
         else
-        {
             unlockBtn.SetUnlockText("Unlock");
-        }
     }
 }

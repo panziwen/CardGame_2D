@@ -53,6 +53,7 @@ public class BetDis : BaseUI
     [SerializeField] private float         skillTraceFlashDuration = 0.12f;
     private readonly         Queue<string> _skillLines             = new();
     private readonly         Queue<string> _skillToastQueue        = new();
+    private                  EventCenter   _boundEventCenter;
     private                  bool          _loggedMissingSkillToastBindings;
     private                  bool          _loggedMissingStatusStripBindings;
     private                  Tween         _panelAlphaTween;
@@ -63,7 +64,6 @@ public class BetDis : BaseUI
     private                  Vector2       _skillToastBasePos;
     private                  bool          _skillToastBasePosCached;
     private                  Coroutine     _skillToastRoutine;
-    private                  EventCenter   _boundEventCenter;
     private                  bool          _visibilityInitialized;
 
     private void OnEnable()
@@ -655,4 +655,3 @@ public class BetDis : BaseUI
         }
     }
 }
-

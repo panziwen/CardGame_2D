@@ -11,19 +11,19 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
 
     [Header("UI FX")] [SerializeField] private bool enablePointerTween = true;
 
-    [SerializeField] private bool    enableTextClickFx = true;
-    [SerializeField] private float   hoverScale        = 1.06f;
-    [SerializeField] private float   hoverDuration     = 0.12f;
-    [SerializeField] private float   pressScale        = 0.94f;
-    [SerializeField] private float   pressDuration     = 0.08f;
-    [SerializeField] private float   releaseDuration   = 0.11f;
+    [SerializeField] private   bool    enableTextClickFx = true;
+    [SerializeField] private   float   hoverScale        = 1.06f;
+    [SerializeField] private   float   hoverDuration     = 0.12f;
+    [SerializeField] private   float   pressScale        = 0.94f;
+    [SerializeField] private   float   pressDuration     = 0.08f;
+    [SerializeField] private   float   releaseDuration   = 0.11f;
     [SerializeField] protected float   clickPunch        = 0.1f;
     [SerializeField] protected float   clickDuration     = 0.14f;
     [SerializeField] protected Color   clickFlashColor   = new(1f, 0.96f, 0.78f, 1f);
-    private                  Vector3 _baseScale        = Vector3.one;
-    private                  bool    _baseScaleCached;
-    private                  bool    _isHovering;
-    private                  bool    _isPressed;
+    private                    Vector3 _baseScale        = Vector3.one;
+    private                    bool    _baseScaleCached;
+    private                    bool    _isHovering;
+    private                    bool    _isPressed;
 
     private void OnEnable()
     {
@@ -49,12 +49,6 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
 
         if (!enableTextClickFx || Text == null) return;
         FlashText();
-    }
-
-    protected virtual void FlashText()
-    {
-        UITextTweenFx.Pulse(Text, 0.08f, Mathf.Max(0.1f,           clickDuration));
-        UITextTweenFx.Flash(Text, clickFlashColor, Mathf.Max(0.1f, clickDuration * 0.95f));
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -92,12 +86,15 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
         OBJAnimationUtil.PlayUiScale(transform, target, releaseDuration);
     }
 
+    protected virtual void FlashText()
+    {
+        UITextTweenFx.Pulse(Text, 0.08f, Mathf.Max(0.1f,           clickDuration));
+        UITextTweenFx.Flash(Text, clickFlashColor, Mathf.Max(0.1f, clickDuration * 0.95f));
+    }
+
     public void SetText(string str)
     {
-        if (!string.IsNullOrEmpty(str))
-        {
-            Text.text = str.Trans();
-        }
+        if (!string.IsNullOrEmpty(str)) Text.text = str.Trans();
     }
 
     public abstract void Connect(GameFlow gameFlow);

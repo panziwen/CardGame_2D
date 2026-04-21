@@ -3,19 +3,9 @@
 [Serializable]
 public class CusValue
 {
-    private float value;
-    private int   valueInt => (int)value;
-
-    public float Value
-    {
-        get => value;
-        set => SetValue(value);
-    }
-
-    public int ValueInt => valueInt;
-
-    public Action      OnValueChanged;
-    public Action<int> OnValueChangedHasValue;
+    public  Action      OnValueChanged;
+    public  Action<int> OnValueChangedHasValue;
+    private float       value;
 
     public CusValue()
     {
@@ -26,6 +16,16 @@ public class CusValue
     {
         this.value = value;
     }
+
+    private int valueInt => (int)value;
+
+    public float Value
+    {
+        get => value;
+        set => SetValue(value);
+    }
+
+    public int ValueInt => valueInt;
 
     public static CusValue operator ++(CusValue _value)
     {

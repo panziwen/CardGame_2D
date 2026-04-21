@@ -6,15 +6,6 @@ using Random = UnityEngine.Random;
 
 public class RuleModifierManager : MonoBehaviour
 {
-    private enum DestinyFlavor
-    {
-        None,
-        Mad,
-        Cheat,
-        Debt,
-        Fate
-    }
-
     private readonly Dictionary<int, RuleChapterWeightData> _dbChapterWeights = new();
     private readonly List<RuleConflictData>                 _dbConflicts      = new();
     private readonly Dictionary<int, RuleGenPolicyData>     _dbPolicies       = new();
@@ -187,7 +178,9 @@ public class RuleModifierManager : MonoBehaviour
         var destinySuffix = string.IsNullOrWhiteSpace(normalizedDestinyTag)
                                 ? string.Empty
                                 : $", destiny={normalizedDestinyTag}, destinyPack={destinyPack.Count}, injected={destinyInjected}" +
-                                  (string.IsNullOrWhiteSpace(destinyKeywords) ? string.Empty : $", keys={destinyKeywords}");
+                                  (string.IsNullOrWhiteSpace(destinyKeywords)
+                                       ? string.Empty
+                                       : $", keys={destinyKeywords}");
         Debug.Log(
                   $"[RuleModifierManager] Act {act} (Boss:{isBoss}) Generated {ActiveRules.Count} rules{destinySuffix}: {report}");
 
@@ -328,9 +321,9 @@ public class RuleModifierManager : MonoBehaviour
         return false;
     }
 
-    private int TryInjectDestinyRulePack(int act, bool isBoss, List<RuleModifierSO> destinyPack,
+    private int TryInjectDestinyRulePack(int  act,                 bool isBoss, List<RuleModifierSO> destinyPack,
                                          bool noDuplicateCategory, SaveSystemClass.CurGameSaveData saveData,
-                                         int desiredCount)
+                                         int  desiredCount)
     {
         if (destinyPack == null || destinyPack.Count <= 0 || desiredCount <= 0)
             return 0;
@@ -523,5 +516,14 @@ public class RuleModifierManager : MonoBehaviour
         if (rule == null) return defaultValue;
         var param = rule.effectParams.FirstOrDefault(p => p.paramKey == paramKey);
         return param != null ? param.stringValue : defaultValue;
+    }
+
+    private enum DestinyFlavor
+    {
+        None,
+        Mad,
+        Cheat,
+        Debt,
+        Fate
     }
 }

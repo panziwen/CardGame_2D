@@ -7,6 +7,9 @@ using Random = UnityEngine.Random;
 
 public class DataStream : CustomSingleton<DataStream>
 {
+    private const int FateUnlockCharacterStepInterval = 3;
+    private const int FateUnlockMagicStepInterval     = 4;
+
     private static readonly string[] ControlMagicBiasKeywords =
     {
         "Clairvoyance", "LuckyBlessing", "DivineProtection", "MindLock", "AetherShield", "FortuneVeil",
@@ -693,9 +696,6 @@ public class DataStream : CustomSingleton<DataStream>
         MarkSaveDirty();
         return true;
     }
-
-    private const int FateUnlockCharacterStepInterval = 3;
-    private const int FateUnlockMagicStepInterval     = 4;
 
     private bool TrySpendFateForUnlock(int cost, string reason, out string message)
     {

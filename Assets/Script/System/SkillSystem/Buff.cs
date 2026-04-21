@@ -24,23 +24,31 @@ namespace SkillSystem
     [CreateAssetMenu(menuName = "SkillSystem/BuffDefinition", fileName = "NewBuff")]
     public class BuffDefinition : ScriptableObject
     {
-        [Tooltip("Unique ID used to identify the buff at runtime (lowercase short word recommended)." )] public string buffId;
+        [Tooltip("Unique ID used to identify the buff at runtime (lowercase short word recommended).")]
+        public string buffId;
 
-        [Tooltip("Display name (Inspector)." )] public string displayName;
+        [Tooltip("Display name (Inspector).")] public string displayName;
 
-        [Tooltip("Duration timing axes (multi-select)." )] public BuffDurationType durationTypes = BuffDurationType.ByRound;
+        [Tooltip("Duration timing axes (multi-select).")]
+        public BuffDurationType durationTypes = BuffDurationType.ByRound;
 
-        [Header("Default Durations (<=0 = infinite)")] [Tooltip("Default duration by round (<=0 = infinite)." )] public int defaultRoundDuration = 1;
+        [Header("Default Durations (<=0 = infinite)")] [Tooltip("Default duration by round (<=0 = infinite).")]
+        public int defaultRoundDuration = 1;
 
-        [Tooltip("Default duration by game state (<=0 = infinite)." )] public int defaultGameStateDuration;
+        [Tooltip("Default duration by game state (<=0 = infinite).")]
+        public int defaultGameStateDuration;
 
-        [Tooltip("Default duration by match (<=0 = infinite), e.g. next N matches." )] public int defaultMatchDuration;
+        [Tooltip("Default duration by match (<=0 = infinite), e.g. next N matches.")]
+        public int defaultMatchDuration;
 
-        [Tooltip("Default duration by turn/step (<=0 = infinite)." )] public int defaultTurnDuration;
+        [Tooltip("Default duration by turn/step (<=0 = infinite).")]
+        public int defaultTurnDuration;
 
-        [Tooltip("Whether stacking is allowed." )] public bool stackable = true;
+        [Tooltip("Whether stacking is allowed.")]
+        public bool stackable = true;
 
-        [Tooltip("Max stacks; <=0 means unlimited." )] public int maxStacks;
+        [Tooltip("Max stacks; <=0 means unlimited.")]
+        public int maxStacks;
 
         // 鍙湪瀛愮被涓鍐欏叿浣撴晥鏋?
         public virtual void OnApply(GameObject owner, BuffInstance instance)
@@ -171,5 +179,3 @@ namespace SkillSystem
         }
     }
 }
-
-

@@ -139,7 +139,7 @@ public static partial class CSharpExpand
     }
 
     private static List<Vector2Int> GetShortestPath(Dictionary<Vector2Int, Vector2Int> parent, Vector2Int start,
-                                                    Vector2Int                       end)
+                                                    Vector2Int                         end)
     {
         var path    = new List<Vector2Int>();
         var current = end;

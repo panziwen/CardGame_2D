@@ -8,22 +8,31 @@ using UnityEngine.UI;
 
 public class StartSceneInterface : BaseUI
 {
-    private static readonly                   int[]         DebugRoundPresets = { 100, 300, 1000 };
-    [Header("Button References")] [SerializeField] private TitleBtn      btnContinue;   // 继续游戏
-    [SerializeField]                  private TitleBtn      btnNewGame;    // 开始新游戏
-    [SerializeField]                  private TitleBtn      btnSettings;   // 设置
-    [SerializeField]                  private TitleBtn      btnMetaUnlock; // 解锁场景
-    [SerializeField]                  private TitleBtn      btnQuit;       // 退出
-    [Header("Settings Labels")] [SerializeField] private string        settingsOnText  = "Settings";
-    [SerializeField]                  private string        settingsOffText = "Close Settings";
-    [SerializeField]                  private string        metaUnlockText  = "Meta Unlock";
-    [Header("Debug Entry")] [SerializeField] private RectTransform debugEntryPanelRoot;
-    [SerializeField]                  private TMP_Text      debugStatusText;
-    [SerializeField]                  private TitleBtn      btnDebugAutoPlay;
-    [SerializeField]                  private TitleBtn      btnDebugAutoContinue;
-    [SerializeField]                  private TitleBtn      btnDebugRoundPreset;
-    [SerializeField]                  private TitleBtn      btnDebugMetaStats;
-    [SerializeField]                  private bool          debugEntryVisible = true;
+    private static readonly int[] DebugRoundPresets = { 100, 300, 1000 };
+
+    [Header("Button References")] [SerializeField]
+    private TitleBtn btnContinue; // 继续游戏
+
+    [SerializeField] private TitleBtn btnNewGame;    // 开始新游戏
+    [SerializeField] private TitleBtn btnSettings;   // 设置
+    [SerializeField] private TitleBtn btnMetaUnlock; // 解锁场景
+    [SerializeField] private TitleBtn btnQuit;       // 退出
+
+    [Header("Settings Labels")] [SerializeField]
+    private string settingsOnText = "Settings";
+
+    [SerializeField] private string settingsOffText = "Close Settings";
+    [SerializeField] private string metaUnlockText  = "Meta Unlock";
+
+    [Header("Debug Entry")] [SerializeField]
+    private RectTransform debugEntryPanelRoot;
+
+    [SerializeField] private TMP_Text debugStatusText;
+    [SerializeField] private TitleBtn btnDebugAutoPlay;
+    [SerializeField] private TitleBtn btnDebugAutoContinue;
+    [SerializeField] private TitleBtn btnDebugRoundPreset;
+    [SerializeField] private TitleBtn btnDebugMetaStats;
+    [SerializeField] private bool     debugEntryVisible = true;
 
     [FoldoutGroup("TXT")] [SerializeField] private TextMeshProUGUI title;
     private                                        bool            _batchRegressionAutoStartQueued;
@@ -414,7 +423,8 @@ public class StartSceneInterface : BaseUI
                 continue;
             }
 
-            if (btnQuit == null && (key.Contains("quit") || key.Contains("exit") || key.Contains("exit"))) btnQuit = btn;
+            if (btnQuit == null && (key.Contains("quit") || key.Contains("exit") || key.Contains("exit")))
+                btnQuit = btn;
         }
     }
 
@@ -626,5 +636,3 @@ public class StartSceneInterface : BaseUI
 
     #endregion
 }
-
-

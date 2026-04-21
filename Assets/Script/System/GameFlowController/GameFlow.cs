@@ -16,22 +16,14 @@ public class GameFlow : BaseSystem
     private Coroutine     _endRoundFailSafeCoroutine;
     private GameOperation _gameOperation;
     private bool          _hasRoundStartSnapshot;
+    private BossPhase     _lastBossPhase;
     private int           _phaseCompletedStamp = -1;
     private int           _phaseStamp;
     private bool          _resumeDispatching;
     private int           _roundSequence;
     private int           _roundStartNpcChips;
     private int           _roundStartPlayerChips;
-    private BossPhase     _lastBossPhase;
     private bool          _trophyOpeningApplied;
-
-    private enum BossPhase
-    {
-        None,
-        Opening,
-        Midfight,
-        Finisher
-    }
 
     public void Init(GameOperation gameOperation)
     {
@@ -147,6 +139,14 @@ public class GameFlow : BaseSystem
         DataStream.I.Npc.Event.CharacterConnectEnemy.Invoke(DataStream.I.Player);
         if (resetTable)
             GlobalEventCenter.TableNewGameInit.Invoke();
+    }
+
+    private enum BossPhase
+    {
+        None,
+        Opening,
+        Midfight,
+        Finisher
     }
 
     #region GameFlow
@@ -507,8 +507,8 @@ public class GameFlow : BaseSystem
     {
         if (_trophyOpeningApplied) return;
 
-        var ds   = DataStream.I;
-        var meta = ds?.MetaProgress;
+        var ds     = DataStream.I;
+        var meta   = ds?.MetaProgress;
         var player = ds?.PlayerAtt;
         if (ds == null || meta == null || player == null) return;
 
@@ -523,7 +523,7 @@ public class GameFlow : BaseSystem
 
         if (trophyCount >= 3)
         {
-            player.AddJokerCharge(JokerKind.Small, 1);
+            player.AddJokerCharge(JokerKind.Small);
             logParts.Add("+SmallJoker");
         }
 
@@ -735,26 +735,26 @@ public class GameFlow : BaseSystem
 
     private void ApplyRoundLinkagePrimer()
     {
-        var ds = DataStream.I;
+        var ds     = DataStream.I;
         var player = ds?.PlayerAtt?.Self;
         var npc    = ds?.NpcAtt?.Self;
         if (player == null || npc == null) return;
 
         var ec = BattleAnalyticsSystem.I?.MetricsEventCenter ?? GlobalEventCenter;
 
-        ApplyPrimerForActor(ec, player, npc, ResolvePrimerTag(player.Attribute), 1, "RoundPrimer");
-        ApplyPrimerForActor(ec, npc, player, ResolvePrimerTag(npc.Attribute), 1, "RoundPrimer");
+        ApplyPrimerForActor(ec, player, npc,    ResolvePrimerTag(player.Attribute), 1, "RoundPrimer");
+        ApplyPrimerForActor(ec, npc,    player, ResolvePrimerTag(npc.Attribute),    1, "RoundPrimer");
 
         if (player.Attribute.Chips != npc.Attribute.Chips)
         {
             var lagger = player.Attribute.Chips < npc.Attribute.Chips ? player : npc;
-            ApplyPrimerForActor(ec, lagger, lagger.Enemy, ResolvePrimerTag(lagger.Attribute, preferGuard: true), 0,
+            ApplyPrimerForActor(ec, lagger, lagger.Enemy, ResolvePrimerTag(lagger.Attribute, true), 0,
                                 "RoundPrimerLagger");
         }
 
         // Provide a second lightweight linkage seed per side to keep linkage density stable in batch runs.
-        ApplyPrimerForActor(ec, player, npc, ResolvePrimerTag(player.Attribute), 0, "RoundPrimerBoost");
-        ApplyPrimerForActor(ec, npc, player, ResolvePrimerTag(npc.Attribute), 0, "RoundPrimerBoost");
+        ApplyPrimerForActor(ec, player, npc,    ResolvePrimerTag(player.Attribute), 0, "RoundPrimerBoost");
+        ApplyPrimerForActor(ec, npc,    player, ResolvePrimerTag(npc.Attribute),    0, "RoundPrimerBoost");
     }
 
     private static LinkageTagType ResolvePrimerTag(CharacterAttribute attr, bool preferGuard = false)
@@ -790,8 +790,9 @@ public class GameFlow : BaseSystem
         return LinkageTagType.None;
     }
 
-    private static void ApplyPrimerForActor(EventCenter ec, Character actor, Character target, LinkageTagType tag, int momentum,
-                                            string reason)
+    private static void ApplyPrimerForActor(EventCenter ec, Character actor, Character target, LinkageTagType tag,
+                                            int         momentum,
+                                            string      reason)
     {
         if (ec == null || actor?.Attribute == null) return;
 
@@ -800,10 +801,10 @@ public class GameFlow : BaseSystem
         if (tag != LinkageTagType.None)
             ctx.AddLinkageTag(tag, actor);
         if (momentum != 0)
-            ctx.TryGainMomentum(momentum, reason, actor, ignoreRoundCap: true);
+            ctx.TryGainMomentum(momentum, reason, actor, true);
 
-        var analytics       = BattleAnalyticsSystem.I;
-        var syntheticMetrics = analytics != null && analytics.IsMetricsActive &&
+        var analytics = BattleAnalyticsSystem.I;
+        var syntheticMetrics = analytics      != null && analytics.IsMetricsActive &&
                                ctx.SourceType == SkillSourceType.System;
         if (syntheticMetrics)
             analytics.AddSyntheticLinkage(ctx.SourceType, ctx.ProducedLinkageTag,
@@ -861,9 +862,9 @@ public class GameFlow : BaseSystem
             switch (slot)
             {
                 case 0:
-                    npcTagApplied         = npc.TryAddLinkageTag(LinkageTagType.Chaos);
-                    npcMomentumApplied    = npc.TryGainMomentum(1, "DestinyMad:Chaos", true);
-                    playerTagApplied      = player.TryAddLinkageTag(LinkageTagType.Guard);
+                    npcTagApplied      = npc.TryAddLinkageTag(LinkageTagType.Chaos);
+                    npcMomentumApplied = npc.TryGainMomentum(1, "DestinyMad:Chaos", true);
+                    playerTagApplied   = player.TryAddLinkageTag(LinkageTagType.Guard);
                     break;
                 case 1:
                     playerTagApplied      = player.TryAddLinkageTag(LinkageTagType.Chaos);
@@ -873,8 +874,8 @@ public class GameFlow : BaseSystem
                 case 2:
                     player.NextDiceBonus += 1;
                     npc.NextDiceBonus    += 1;
-                    playerDiceBonus      = true;
-                    npcDiceBonus         = true;
+                    playerDiceBonus      =  true;
+                    npcDiceBonus         =  true;
                     break;
                 case 3:
                     playerStatusApplied = true;
@@ -899,7 +900,7 @@ public class GameFlow : BaseSystem
                     break;
                 case 2:
                     player.NextDiceBonus += 1;
-                    playerDiceBonus       = true;
+                    playerDiceBonus      =  true;
                     break;
                 case 3:
                     npcTagApplied      = npc.TryAddLinkageTag(LinkageTagType.Insight);
@@ -924,7 +925,7 @@ public class GameFlow : BaseSystem
                 else if (slot == 3)
                 {
                     player.AddJokerCharge(JokerKind.Small);
-                    playerJokerApplied = true;
+                    playerJokerApplied    =  true;
                     playerMomentumApplied |= player.TryGainMomentum(1, "DestinyDebt:Relief", true);
                 }
             }
@@ -940,7 +941,7 @@ public class GameFlow : BaseSystem
                 else if (slot == 3)
                 {
                     npc.AddJokerCharge(JokerKind.Small);
-                    npcJokerApplied = true;
+                    npcJokerApplied    =  true;
                     npcMomentumApplied |= npc.TryGainMomentum(1, "DestinyDebt:Pressure", true);
                 }
             }
@@ -952,8 +953,8 @@ public class GameFlow : BaseSystem
                 case 0:
                     player.NextDiceBonus += 1;
                     npc.NextDiceBonus    += 1;
-                    playerDiceBonus      = true;
-                    npcDiceBonus         = true;
+                    playerDiceBonus      =  true;
+                    npcDiceBonus         =  true;
                     break;
                 case 1:
                     playerTagApplied      = player.TryAddLinkageTag(LinkageTagType.Pressure);
@@ -966,8 +967,8 @@ public class GameFlow : BaseSystem
                 case 3:
                     player.NextDiceBonus += 1;
                     npc.NextDiceBonus    += 1;
-                    playerDiceBonus      = true;
-                    npcDiceBonus         = true;
+                    playerDiceBonus      =  true;
+                    npcDiceBonus         =  true;
                     if (player.Chips < npc.Chips)
                         playerMomentumApplied = player.TryGainMomentum(1, "DestinyFate:Swing", true);
                     else if (npc.Chips < player.Chips)
@@ -980,15 +981,15 @@ public class GameFlow : BaseSystem
             return;
         }
 
-        if (!playerTagApplied && !npcTagApplied && !playerMomentumApplied && !npcMomentumApplied &&
-            !playerDiceBonus && !npcDiceBonus && !playerJokerApplied && !npcJokerApplied && !npcMomentumSpent &&
+        if (!playerTagApplied    && !npcTagApplied && !playerMomentumApplied && !npcMomentumApplied &&
+            !playerDiceBonus     && !npcDiceBonus  && !playerJokerApplied    && !npcJokerApplied && !npcMomentumSpent &&
             !playerStatusApplied && !npcStatusApplied)
             return;
 
         Debug.Log(
-                  $"[Destiny] Round event applied. destiny={destinyTag}, round={roundIndex}, slot={slot}, " +
-                  $"playerTag={playerTagApplied}, npcTag={npcTagApplied}, playerM={playerMomentumApplied}, " +
-                  $"npcM={npcMomentumApplied}, playerDice={playerDiceBonus}, npcDice={npcDiceBonus}, " +
+                  $"[Destiny] Round event applied. destiny={destinyTag}, round={roundIndex}, slot={slot}, "       +
+                  $"playerTag={playerTagApplied}, npcTag={npcTagApplied}, playerM={playerMomentumApplied}, "      +
+                  $"npcM={npcMomentumApplied}, playerDice={playerDiceBonus}, npcDice={npcDiceBonus}, "            +
                   $"playerJoker={playerJokerApplied}, npcJoker={npcJokerApplied}, npcSpendM={npcMomentumSpent}, " +
                   $"playerStatus={playerStatusApplied}, npcStatus={npcStatusApplied}");
     }
@@ -1097,10 +1098,7 @@ public class GameFlow : BaseSystem
     private void UpdateBossPhaseForRound()
     {
         var wp = DataStream.I?.WorldProgress;
-        if (wp == null || !wp.CurrentIsBoss)
-        {
-            return;
-        }
+        if (wp == null || !wp.CurrentIsBoss) return;
 
         var player = DataStream.I?.PlayerAtt;
         var npc    = DataStream.I?.NpcAtt;
@@ -1129,7 +1127,7 @@ public class GameFlow : BaseSystem
 
     private static BossPhase ResolveBossPhase(int roundIndex, int playerChips, int npcChips)
     {
-        var safeRound = Mathf.Max(1, roundIndex);
+        var safeRound  = Mathf.Max(1, roundIndex);
         var safePlayer = Mathf.Max(0, playerChips);
         var safeNpc    = Mathf.Max(0, npcChips);
         var total      = Mathf.Max(1, safePlayer + safeNpc);
@@ -1144,18 +1142,18 @@ public class GameFlow : BaseSystem
         return BossPhase.Midfight;
     }
 
-    private static void ApplyBossPhaseShift(BossPhase phase, int roundIndex, CharacterAttribute player,
-                                            CharacterAttribute npc, int chapter)
+    private static void ApplyBossPhaseShift(BossPhase          phase, int roundIndex, CharacterAttribute player,
+                                            CharacterAttribute npc,   int chapter)
     {
         if (player == null || npc == null) return;
 
-        var npcTagApplied   = false;
+        var npcTagApplied          = false;
         var npcSecondaryTagApplied = false;
-        var playerTagApplied = false;
-        var npcMomentumApplied = false;
-        var playerMomentumApplied = false;
-        var npcJokerApplied = false;
-        var npcDiceBonusApplied = false;
+        var playerTagApplied       = false;
+        var npcMomentumApplied     = false;
+        var playerMomentumApplied  = false;
+        var npcJokerApplied        = false;
+        var npcDiceBonusApplied    = false;
 
         switch (phase)
         {
@@ -1163,8 +1161,8 @@ public class GameFlow : BaseSystem
                 npcTagApplied = npc.TryAddLinkageTag(LinkageTagType.Pressure);
                 if (chapter >= 3)
                     npcSecondaryTagApplied = npc.TryAddLinkageTag(LinkageTagType.Insight);
-                npcMomentumApplied = npc.TryGainMomentum(chapter >= 3 ? 2 : 1, "BossMidfight", true);
-                playerTagApplied = player.TryAddLinkageTag(LinkageTagType.Guard);
+                npcMomentumApplied    = npc.TryGainMomentum(chapter >= 3 ? 2 : 1, "BossMidfight", true);
+                playerTagApplied      = player.TryAddLinkageTag(LinkageTagType.Guard);
                 playerMomentumApplied = player.TryGainMomentum(1, "BossMidfightCounter", true);
                 if (chapter >= 2)
                 {
@@ -1174,20 +1172,21 @@ public class GameFlow : BaseSystem
 
                 if (chapter >= 3)
                 {
-                    npc.NextDiceBonus += 1;
-                    npcDiceBonusApplied = true;
+                    npc.NextDiceBonus   += 1;
+                    npcDiceBonusApplied =  true;
                 }
+
                 break;
             case BossPhase.Finisher:
-                npcTagApplied = npc.TryAddLinkageTag(LinkageTagType.Chaos);
+                npcTagApplied          = npc.TryAddLinkageTag(LinkageTagType.Chaos);
                 npcSecondaryTagApplied = npc.TryAddLinkageTag(LinkageTagType.Pressure);
-                npcMomentumApplied = npc.TryGainMomentum(chapter >= 3 ? 3 : 2, "BossFinisher", true);
-                playerTagApplied = player.TryAddLinkageTag(LinkageTagType.Guard);
-                playerMomentumApplied = player.TryGainMomentum(1, "BossFinisherCounter", true);
+                npcMomentumApplied     = npc.TryGainMomentum(chapter >= 3 ? 3 : 2, "BossFinisher", true);
+                playerTagApplied       = player.TryAddLinkageTag(LinkageTagType.Guard);
+                playerMomentumApplied  = player.TryGainMomentum(1, "BossFinisherCounter", true);
                 npc.AddJokerCharge(JokerKind.Big);
-                npcJokerApplied = true;
-                npc.NextDiceBonus += chapter >= 3 ? 2 : 1;
-                npcDiceBonusApplied = true;
+                npcJokerApplied     =  true;
+                npc.NextDiceBonus   += chapter >= 3 ? 2 : 1;
+                npcDiceBonusApplied =  true;
                 break;
         }
 
@@ -1195,69 +1194,71 @@ public class GameFlow : BaseSystem
                   $"[Boss] Phase shift -> {phase} (round={roundIndex}, chapter={chapter}) npcTag={npcTagApplied}, npcTag2={npcSecondaryTagApplied}, npcM={npcMomentumApplied}, npcJoker={npcJokerApplied}, npcDiceBonus={npcDiceBonusApplied}, playerTag={playerTagApplied}, playerM={playerMomentumApplied}");
     }
 
-    private static void ApplyBossPhaseAura(BossPhase phase, int roundIndex, CharacterAttribute player,
-                                           CharacterAttribute npc, int chapter)
+    private static void ApplyBossPhaseAura(BossPhase          phase, int roundIndex, CharacterAttribute player,
+                                           CharacterAttribute npc,   int chapter)
     {
         if (player == null || npc == null) return;
 
-        var npcTagApplied         = false;
+        var npcTagApplied          = false;
         var npcSecondaryTagApplied = false;
-        var playerTagApplied      = false;
-        var npcMomentumApplied    = false;
-        var playerMomentumApplied = false;
-        var npcDiceBonusApplied   = false;
+        var playerTagApplied       = false;
+        var npcMomentumApplied     = false;
+        var playerMomentumApplied  = false;
+        var npcDiceBonusApplied    = false;
 
         switch (phase)
         {
             case BossPhase.Opening:
-                npcTagApplied      = npc.TryAddLinkageTag(LinkageTagType.Insight);
+                npcTagApplied = npc.TryAddLinkageTag(LinkageTagType.Insight);
                 if (chapter >= 2)
                     npcSecondaryTagApplied = npc.TryAddLinkageTag(LinkageTagType.Pressure);
                 npcMomentumApplied = npc.TryGainMomentum(chapter >= 3 ? 2 : 1, "BossOpeningAura", true);
                 if (chapter >= 3)
                 {
-                    npc.NextDiceBonus = Mathf.Max(npc.NextDiceBonus, 1);
+                    npc.NextDiceBonus   = Mathf.Max(npc.NextDiceBonus, 1);
                     npcDiceBonusApplied = true;
                 }
+
                 break;
             case BossPhase.Midfight:
                 if (npc.Chips >= player.Chips)
                 {
-                    npcTagApplied      = npc.TryAddLinkageTag(LinkageTagType.Pressure);
+                    npcTagApplied = npc.TryAddLinkageTag(LinkageTagType.Pressure);
                     if (chapter >= 3)
                         npcSecondaryTagApplied = npc.TryAddLinkageTag(LinkageTagType.Insight);
                     npcMomentumApplied = npc.TryGainMomentum(1, "BossMidfightAura", true);
                 }
                 else
                 {
-                    playerTagApplied      = player.TryAddLinkageTag(LinkageTagType.Guard);
-                    playerMomentumApplied = player.TryGainMomentum(1, "BossMidfightCounterAura", true);
+                    playerTagApplied       = player.TryAddLinkageTag(LinkageTagType.Guard);
+                    playerMomentumApplied  = player.TryGainMomentum(1, "BossMidfightCounterAura", true);
                     npcSecondaryTagApplied = npc.TryAddLinkageTag(LinkageTagType.Chaos);
                 }
 
                 if (chapter >= 2 && roundIndex % 2 == 0)
                 {
-                    npc.NextDiceBonus = Mathf.Max(npc.NextDiceBonus, 1);
+                    npc.NextDiceBonus   = Mathf.Max(npc.NextDiceBonus, 1);
                     npcDiceBonusApplied = true;
                 }
+
                 break;
             case BossPhase.Finisher:
-                npcTagApplied      = npc.TryAddLinkageTag(LinkageTagType.Chaos);
+                npcTagApplied = npc.TryAddLinkageTag(LinkageTagType.Chaos);
                 if (chapter >= 2)
                     npcSecondaryTagApplied = npc.TryAddLinkageTag(LinkageTagType.Pressure);
-                npcMomentumApplied = npc.TryGainMomentum(chapter >= 3 ? 2 : 1, "BossFinisherAura", true);
-                npc.NextDiceBonus = Mathf.Max(npc.NextDiceBonus, chapter >= 3 ? 2 : 1);
+                npcMomentumApplied  = npc.TryGainMomentum(chapter          >= 3 ? 2 : 1, "BossFinisherAura", true);
+                npc.NextDiceBonus   = Mathf.Max(npc.NextDiceBonus, chapter >= 3 ? 2 : 1);
                 npcDiceBonusApplied = true;
                 break;
         }
 
-        if (!npcTagApplied && !playerTagApplied && !npcMomentumApplied && !playerMomentumApplied &&
+        if (!npcTagApplied       && !playerTagApplied && !npcMomentumApplied && !playerMomentumApplied &&
             !npcDiceBonusApplied && !npcSecondaryTagApplied)
             return;
 
         Debug.Log(
                   $"[Boss] Phase aura -> {phase} (round={roundIndex}, chapter={chapter}) npcTag={npcTagApplied}, " +
-                  $"npcTag2={npcSecondaryTagApplied}, npcM={npcMomentumApplied}, npcDice={npcDiceBonusApplied}, " +
+                  $"npcTag2={npcSecondaryTagApplied}, npcM={npcMomentumApplied}, npcDice={npcDiceBonusApplied}, "  +
                   $"playerTag={playerTagApplied}, playerM={playerMomentumApplied}");
     }
 
@@ -1387,46 +1388,48 @@ public class BattleAnalyticsSystem : BaseSystem
     private readonly Dictionary<string, int>        _npcBetActionCount = new();
     private readonly Dictionary<AILevel, int>       _npcDiceTurnByLevel = new();
     private readonly Dictionary<AILevel, int>       _npcDiceUseByLevel = new();
+    private readonly Dictionary<string, int>        _roundStartSessionLinkageSourceCount = new();
     private readonly Dictionary<string, int>        _sessionFailureReasonCount = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int>        _sessionLinkageSourceCount = new();
-    private readonly Dictionary<string, int>        _roundStartSessionLinkageSourceCount = new();
     private readonly Dictionary<TriggerTiming, int> _triggerCount = new();
     private          bool                           _autoContinueQueued;
     private          bool                           _csvReady;
     private          int                            _currentRoundBigJokerCount;
     private          bool                           _currentRoundBigJokerOverLimitMarked;
     private          int                            _currentRoundLinkageCount;
-    private          int                            _currentRoundSyntheticLinkageCount;
     private          int                            _currentRoundNpcDelta;
     private          int                            _currentRoundPlayerDelta;
     private          int                            _currentRoundSkillTriggers;
     private          int                            _currentRoundStreetResetViolationCount;
+    private          int                            _currentRoundSyntheticLinkageCount;
     private          int                            _currentRoundTurnActions;
     private          int                            _drawRoundCount;
 
-    private       GameOperation         _gameOperation;
-    private       int                   _npcRoundWinCount;
-    private       int                   _playerRoundWinCount;
-    private       string                _roundMetricsCsvPath = string.Empty;
-    private       bool                  _roundMetricsInitialized;
-    private       bool                  _roundMetricsPrimed;
-    private       int                   _roundStartNpcChips;
-    private       int                   _roundStartPlayerChips;
-    private       int                   _sessionBigJokerOverLimitRoundCount;
-    private       int                   _sessionBigJokerUseCount;
-    private       int                   _sessionLinkageTotalCount;
-    private       int                   _sessionLongRoundCount;
-    private       string                _sessionMetricsCsvPath = string.Empty;
-    private       int                   _sessionRoundCount;
-    private       int                   _roundStartSessionLinkageTotal;
-    private       int                   _sessionStreetResetViolationCount;
-    private       int                   _sumRoundLinkageCount;
-    private       int                   _sumRoundMainPot;
-    private       int                   _sumRoundSkillTriggers;
-    private       int                   _sumRoundTurnActions;
-    private       EventCenter           _metricsEventCenter;
+    private       GameOperation _gameOperation;
+    private       EventCenter _metricsEventCenter;
+    private       int _npcRoundWinCount;
+    private       int _playerRoundWinCount;
+    private       string _roundMetricsCsvPath = string.Empty;
+    private       bool _roundMetricsInitialized;
+    private       bool _roundMetricsPrimed;
+    private       int _roundStartNpcChips;
+    private       int _roundStartPlayerChips;
+    private       int _roundStartSessionLinkageTotal;
+    private       int _sessionBigJokerOverLimitRoundCount;
+    private       int _sessionBigJokerUseCount;
+    private       int _sessionLinkageTotalCount;
+    private       int _sessionLongRoundCount;
+    private       string _sessionMetricsCsvPath = string.Empty;
+    private       int _sessionRoundCount;
+    private       int _sessionStreetResetViolationCount;
+    private       int _sumRoundLinkageCount;
+    private       int _sumRoundMainPot;
+    private       int _sumRoundSkillTriggers;
+    private       int _sumRoundTurnActions;
     public static BattleAnalyticsSystem I { get; private set; }
-    public bool IsMetricsActive => _gameOperation != null && _gameOperation.EnableMetricsCsvExport;
+    public        bool IsMetricsActive => _gameOperation != null && _gameOperation.EnableMetricsCsvExport;
+
+    public EventCenter MetricsEventCenter => _metricsEventCenter ?? GlobalEventCenter;
 
     public void Init(GameOperation gameOperation)
     {
@@ -1451,11 +1454,11 @@ public class BattleAnalyticsSystem : BaseSystem
     }
 
     public void AddSyntheticLinkage(SkillSourceType sourceType, LinkageTagType producedTag, LinkageTagType consumedTag,
-                                    int momentumDelta, string note = "")
+                                    int             momentumDelta, string note = "")
     {
-        if (sourceType == SkillSourceType.None &&
-            producedTag == LinkageTagType.None &&
-            consumedTag == LinkageTagType.None &&
+        if (sourceType    == SkillSourceType.None &&
+            producedTag   == LinkageTagType.None  &&
+            consumedTag   == LinkageTagType.None  &&
             momentumDelta == 0)
             return;
 
@@ -1471,7 +1474,7 @@ public class BattleAnalyticsSystem : BaseSystem
         var source = BuildLinkageSourceKey(sourceType, producedTag, consumedTag, momentumDelta);
         if (string.IsNullOrWhiteSpace(source)) return;
         IncrementCounter(_currentRoundSyntheticLinkageSourceCount, source);
-        IncrementCounter(_sessionLinkageSourceCount,      source);
+        IncrementCounter(_sessionLinkageSourceCount,               source);
         _sessionLinkageTotalCount++;
 
         if (!_currentRoundLinkageNoteBySource.ContainsKey(source))
@@ -1549,8 +1552,6 @@ public class BattleAnalyticsSystem : BaseSystem
         _metricsEventCenter.DS_BackToWorld.AddListener(OnBackToWorld);
     }
 
-    public EventCenter MetricsEventCenter => _metricsEventCenter ?? GlobalEventCenter;
-
     private void OnSkillTrigger(SkillTriggerContext context)
     {
         if (context == null) return;
@@ -1623,7 +1624,7 @@ public class BattleAnalyticsSystem : BaseSystem
         _currentRoundLinkageSourceCount.Clear();
         foreach (var pair in _sessionLinkageSourceCount)
         {
-            var prev = _roundStartSessionLinkageSourceCount.TryGetValue(pair.Key, out var value) ? value : 0;
+            var prev  = _roundStartSessionLinkageSourceCount.TryGetValue(pair.Key, out var value) ? value : 0;
             var delta = pair.Value - prev;
             if (delta > 0)
                 _currentRoundLinkageSourceCount[pair.Key] = delta;
@@ -1667,8 +1668,8 @@ public class BattleAnalyticsSystem : BaseSystem
                                      context.MomentumDelta);
     }
 
-    private static string BuildLinkageSourceKey(SkillSourceType sourceType, LinkageTagType producedTag,
-                                                LinkageTagType consumedTag, int momentumDelta)
+    private static string BuildLinkageSourceKey(SkillSourceType sourceType,  LinkageTagType producedTag,
+                                                LinkageTagType  consumedTag, int            momentumDelta)
     {
         var segments = new List<string>(3);
         if (producedTag != LinkageTagType.None)
@@ -2033,11 +2034,11 @@ public class BattleAnalyticsSystem : BaseSystem
 
         var note = NormalizeRecapNote(context.LinkageNote);
         if (!string.IsNullOrWhiteSpace(note) &&
-            (note.IndexOf("miss", StringComparison.OrdinalIgnoreCase) >= 0 ||
-             note.IndexOf("need", StringComparison.OrdinalIgnoreCase) >= 0 ||
-             note.IndexOf("fail", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            (note.IndexOf("miss",         StringComparison.OrdinalIgnoreCase) >= 0 ||
+             note.IndexOf("need",         StringComparison.OrdinalIgnoreCase) >= 0 ||
+             note.IndexOf("fail",         StringComparison.OrdinalIgnoreCase) >= 0 ||
              note.IndexOf("insufficient", StringComparison.OrdinalIgnoreCase) >= 0 ||
-             note.IndexOf("not enough", StringComparison.OrdinalIgnoreCase) >= 0))
+             note.IndexOf("not enough",   StringComparison.OrdinalIgnoreCase) >= 0))
             return $"{context.SourceType}:{note}";
 
         if (context.SourceType         == SkillSourceType.MagicCard &&

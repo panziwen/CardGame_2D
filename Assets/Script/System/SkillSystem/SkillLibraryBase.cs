@@ -328,17 +328,18 @@ public static class SkillContentBootstrap
         var existing = SkillData.FindEntity(d => d != null && string.Equals(d.f_ID, id, StringComparison.Ordinal));
         if (existing != null) return false;
         existing = SkillData.FindEntity(d => d != null &&
-                                             string.Equals(d.f_SkillName, skillName, StringComparison.OrdinalIgnoreCase));
+                                             string.Equals(d.f_SkillName, skillName,
+                                                           StringComparison.OrdinalIgnoreCase));
         if (existing != null) return false;
 
         var data = SkillData.NewEntity();
-        data.f_name       = skillName;
-        data.f_ID         = id;
-        data.f_SkillName  = skillName;
-        data.f_EventType  = eventType ?? string.Empty;
-        data.f_SkillType  = skillType ?? string.Empty;
-        data.f_SkillEffect = effect ?? string.Empty;
-        data.f_SkillDis   = description ?? string.Empty;
+        data.f_name        = skillName;
+        data.f_ID          = id;
+        data.f_SkillName   = skillName;
+        data.f_EventType   = eventType   ?? string.Empty;
+        data.f_SkillType   = skillType   ?? string.Empty;
+        data.f_SkillEffect = effect      ?? string.Empty;
+        data.f_SkillDis    = description ?? string.Empty;
         return true;
     }
 }

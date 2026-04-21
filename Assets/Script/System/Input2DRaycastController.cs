@@ -7,8 +7,8 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 {
     [Header("Basics")] public Camera MainCamera;
 
-    [Header("Pick Settings")]
-    public LayerMask    pickMask           = ~0;
+    [Header("Pick Settings")] public LayerMask pickMask = ~0;
+
     public List<string> draggableTags      = new() { "Card", "Dice" };
     public int          overlapBuffer      = 16;
     public float        clickDragThreshold = 8f;
@@ -378,6 +378,3 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         public int       Sibling;
     }
 }
-
-
-

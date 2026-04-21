@@ -32,4 +32,3 @@ public class DiceSkill : Skill
         Debug.Log($"Dice skill unloaded: {SkillName}");
     }
 }
-

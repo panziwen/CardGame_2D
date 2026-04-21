@@ -68,7 +68,7 @@ public class TutorialFlow : BaseSystem
 
     private void OnSkillTrigger(SkillTriggerContext context)
     {
-        if (!_active || context == null) return;
+        if (!_active || context     == null) return;
         if (context.SourceCharacter == null || !context.SourceCharacter.IsPlayer) return;
 
         if (_stage <= TutorialGuideProfile.StageDiceDone &&

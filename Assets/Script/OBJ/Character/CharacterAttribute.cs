@@ -470,7 +470,7 @@ public class CharacterAttribute : BaseSystem
 
         if (MagicCards.Count >= MaxMagicCardCount)
         {
-        Debug.Log($"{CharacterName} magic cards full ({MagicCards.Count}/{MaxMagicCardCount}). Cannot add {skillData.f_SkillName}.");
+            Debug.Log($"{CharacterName} magic cards full ({MagicCards.Count}/{MaxMagicCardCount}). Cannot add {skillData.f_SkillName}.");
             return false;
         }
 
@@ -1299,7 +1299,7 @@ public class CharacterAttribute : BaseSystem
         }
         catch (Exception e)
         {
-        Debug.LogWarning($"{CharacterName} magic card exception: {e.Message}");
+            Debug.LogWarning($"{CharacterName} magic card exception: {e.Message}");
             return ApplyMagicFallback(skillData, $"runtime_exception:{e.GetType().Name}");
         }
     }
@@ -1359,11 +1359,9 @@ public class CharacterAttribute : BaseSystem
         var seeded    = false;
         if (!string.IsNullOrWhiteSpace(reason) &&
             (reason.StartsWith("missing_skill_impl", StringComparison.OrdinalIgnoreCase) ||
-             reason.StartsWith("runtime_exception", StringComparison.OrdinalIgnoreCase)  ||
-             reason.StartsWith("execute_failed", StringComparison.OrdinalIgnoreCase)))
-        {
+             reason.StartsWith("runtime_exception",  StringComparison.OrdinalIgnoreCase) ||
+             reason.StartsWith("execute_failed",     StringComparison.OrdinalIgnoreCase)))
             seeded = TryAddRandomMagicCard();
-        }
 
         if (gained || tagged)
             GlobalUIManager.I?.gamePanel_InGame?.BetDis?.PushExternalToast("Magic fallback: +1M / +GRD");
@@ -1380,10 +1378,8 @@ public class CharacterAttribute : BaseSystem
         var seeded           = false;
         if (!string.IsNullOrWhiteSpace(reason) &&
             (reason.StartsWith("no_executable_magic", StringComparison.OrdinalIgnoreCase) ||
-             reason.StartsWith("execute_failed", StringComparison.OrdinalIgnoreCase)))
-        {
+             reason.StartsWith("execute_failed",      StringComparison.OrdinalIgnoreCase)))
             seeded = TryAddRandomMagicCard();
-        }
 
         if (gained)
             MarkContextMomentumDelta(context, fallbackMomentum);

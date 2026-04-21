@@ -125,7 +125,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class LuckyBlessing : BaseMagicCard //   	+1£¨6£©	£¬¡£
+    public class LuckyBlessing : BaseMagicCard //   	+1ï¿½ï¿½6ï¿½ï¿½	ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -141,11 +141,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} £¬LuckBonus: {Owner.Attribute.LuckBonus}");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½LuckBonus: {Owner.Attribute.LuckBonus}");
         }
     }
 
-    public class DivineProtection : BaseMagicCard //  	    £¬¡£
+    public class DivineProtection : BaseMagicCard //  	    ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -160,11 +160,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} £¬");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
         }
     }
 
-    public class MentalInspiration : BaseMagicCard //  	10%     £¬£¬¡£
+    public class MentalInspiration : BaseMagicCard //  	10%     ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -177,24 +177,24 @@ public partial class SkillLibrary
                 if (recovery > 0)
                 {
                     Owner.Attribute.Event.CharacterAddChips.Invoke(recovery);
-                    Debug.Log($"{Owner.CharacterName} £¬ {recovery} ");
+                    Debug.Log($"{Owner.CharacterName} ï¿½ï¿½ {recovery} ");
                 }
             }
         }
     }
 
-    public class HandOfMiracle : BaseMagicCard //  	£¬ ¡£
+    public class HandOfMiracle : BaseMagicCard //  	ï¿½ï¿½ ï¿½ï¿½
     {
         protected override void OnEffect()
         {
             if (Owner == null) return;
             var belong = Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
             GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
-            Debug.Log($"{Owner.CharacterName} £¬");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
         }
     }
 
-    public class ShadowStealth : BaseMagicCard //  	£¬ ¡£
+    public class ShadowStealth : BaseMagicCard //  	ï¿½ï¿½ ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -202,23 +202,23 @@ public partial class SkillLibrary
             Owner.Attribute.IsImmuneToNegativeMagic = true;
             if (Owner.Enemy?.Attribute != null)
                 Owner.Enemy.Attribute.ApplyLoseVision();
-            Debug.Log($"{Owner.CharacterName} £º");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
         }
     }
 
-    public class LightOfBlessing : BaseMagicCard //  	£¬ ¡£
+    public class LightOfBlessing : BaseMagicCard //  	ï¿½ï¿½ ï¿½ï¿½
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.ConvertBadToGood = true;
-                Debug.Log($"{Owner.CharacterName} £¬");
+                Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
             }
         }
     }
 
-    public class InspirationalBoost : BaseMagicCard //  	+1£¨£©	£¬¡£
+    public class InspirationalBoost : BaseMagicCard //  	+1ï¿½ï¿½ï¿½ï¿½	ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -228,7 +228,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class Clairvoyance : BaseMagicCard //  	        £¬¡£
+    public class Clairvoyance : BaseMagicCard //  	        ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -250,11 +250,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Insight boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} £¬ {peeked.Suit}-{peeked.NumberInt} ");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½ {peeked.Suit}-{peeked.NumberInt} ");
         }
     }
 
-    public class MindLock : BaseMagicCard //  	        £¬¡£
+    public class MindLock : BaseMagicCard //  	        ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -275,7 +275,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class MistIllusion : BaseMagicCard //  	         £¬¡£
+    public class MistIllusion : BaseMagicCard //  	         ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -289,7 +289,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class CursedTouch : BaseMagicCard //  	  £¬¡£
+    public class CursedTouch : BaseMagicCard //  	  ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -311,7 +311,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class DeathsGaze : BaseMagicCard //  	       ¡£
+    public class DeathsGaze : BaseMagicCard //  	       ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -329,7 +329,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class SpatialDisplacement : BaseMagicCard //  	       £¬¡£
+    public class SpatialDisplacement : BaseMagicCard //  	       ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -370,7 +370,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class Silence : BaseMagicCard //  	    £¬¡£
+    public class Silence : BaseMagicCard //  	    ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -383,7 +383,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class NightmareDescends : BaseMagicCard //  	    £¬¡£
+    public class NightmareDescends : BaseMagicCard //  	    ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -391,13 +391,13 @@ public partial class SkillLibrary
             if (target != null && target.Attribute != null)
             {
                 if (target.Attribute.IsImmuneToNegativeMagic && target != Owner) return;
-                target.Attribute.HasUsedDice = true; // £¬
+                target.Attribute.HasUsedDice = true; // ï¿½ï¿½
                 Debug.Log($"{target.CharacterName} ");
             }
         }
     }
 
-    public class MisfortuneStrikes : BaseMagicCard //  	 ¡£
+    public class MisfortuneStrikes : BaseMagicCard //  	 ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -411,12 +411,12 @@ public partial class SkillLibrary
                     AppendLinkageNote("Chaos boost: +1 Momentum.");
 
                 TryProduceTag(LinkageTagType.Pressure);
-                Debug.Log($"{Owner.Enemy.CharacterName} £¬");
+                Debug.Log($"{Owner.Enemy.CharacterName} ï¿½ï¿½");
             }
         }
     }
 
-    public class WheelOfFate : BaseMagicCard //  	      £¬¡£
+    public class WheelOfFate : BaseMagicCard //  	      ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -425,11 +425,11 @@ public partial class SkillLibrary
             var enemyCount = Owner.Enemy.Attribute.HandCards.Count;
             RedrawHand(Owner,       selfCount);
             RedrawHand(Owner.Enemy, enemyCount);
-            Debug.Log("£º");
+            Debug.Log("ï¿½ï¿½");
         }
     }
 
-    public class InstantSwap : BaseMagicCard //  	           £¬¡£
+    public class InstantSwap : BaseMagicCard //  	           ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -446,12 +446,12 @@ public partial class SkillLibrary
                 Owner.Attribute.SyncHandStateFromCards();
                 Owner.Enemy.Attribute.SyncHandStateFromCards();
 
-                Debug.Log("£º");
+                Debug.Log("ï¿½ï¿½");
             }
         }
     }
 
-    public class ComebackMoment : BaseMagicCard //  	   £¬¡£
+    public class ComebackMoment : BaseMagicCard //  	   ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -476,11 +476,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} £º({changed})");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½({changed})");
         }
     }
 
-    public class RiftinTimeAndSpace : BaseMagicCard //  	£¬     £¬¡£
+    public class RiftinTimeAndSpace : BaseMagicCard //  	ï¿½ï¿½     ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -495,18 +495,18 @@ public partial class SkillLibrary
             if (totalRollback > 0)
                 DataStream.I.CurGameSaveData.RemoveFromPot(totalRollback);
 
-            Debug.Log($"{Owner.CharacterName} £¬ {totalRollback}");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½ {totalRollback}");
         }
     }
 
-    public class MysteriousShift : BaseMagicCard //  	     ¡£
+    public class MysteriousShift : BaseMagicCard //  	     ï¿½ï¿½
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             ApplyRandomDiceShift(Owner.Attribute);
             ApplyRandomDiceShift(Owner.Enemy.Attribute);
-            Debug.Log("£º");
+            Debug.Log("ï¿½ï¿½");
         }
 
         private static void ApplyRandomDiceShift(CharacterAttribute target)
@@ -519,7 +519,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class FleetingMoment : BaseMagicCard //  	      £¬¡£
+    public class FleetingMoment : BaseMagicCard //  	      ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -536,11 +536,11 @@ public partial class SkillLibrary
                                                                        : BelongTo.Npc);
             }
 
-            Debug.Log("£º");
+            Debug.Log("ï¿½ï¿½");
         }
     }
 
-    public class HandReforging : BaseMagicCard //  	 £¬¡£
+    public class HandReforging : BaseMagicCard //  	 ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -550,31 +550,31 @@ public partial class SkillLibrary
                 Owner.Attribute.ClearHandCards();
                 for (var i = 0; i < count; i++)
                     GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
-                Debug.Log($"{Owner.CharacterName} £¬ {count} ");
+                Debug.Log($"{Owner.CharacterName} ï¿½ï¿½ {count} ");
             }
         }
     }
 
-    public class MirrorChaos : BaseMagicCard //  	   £¬£¬¡£
+    public class MirrorChaos : BaseMagicCard //  	   ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             var changedSelf  = ReplaceRandomHandCard(Owner);
             var changedEnemy = ReplaceRandomHandCard(Owner.Enemy);
-            Debug.Log($"£º ({changedSelf}/{changedEnemy})");
+            Debug.Log($"ï¿½ï¿½ ({changedSelf}/{changedEnemy})");
         }
     }
 
-    public class AetherShield : BaseMagicCard //  	£¬
+    public class AetherShield : BaseMagicCard //  	ï¿½ï¿½
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null) return;
             if (!TrySpendMagicMomentum(1, "AetherShield")) return;
 
-            Owner.Attribute.ConvertBadToGood = true;
-            Owner.Attribute.LuckBonus += 1;
+            Owner.Attribute.ConvertBadToGood =  true;
+            Owner.Attribute.LuckBonus        += 1;
 
             if (HasConsumedTag(LinkageTagType.Guard))
             {
@@ -583,7 +583,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} £¬");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
         }
     }
 
@@ -609,7 +609,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName}  OracleSeal£¬");
+            Debug.Log($"{Owner.CharacterName}  OracleSealï¿½ï¿½");
         }
     }
 
@@ -620,7 +620,7 @@ public partial class SkillLibrary
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             if (!TrySpendMagicMomentum(1, "MomentumSiphon")) return;
 
-            var enemy = Owner.Enemy.Attribute;
+            var enemy  = Owner.Enemy.Attribute;
             var stolen = enemy.Momentum > 0 && enemy.TrySpendMomentum(1, "MomentumSiphon");
             if (stolen)
             {
@@ -639,7 +639,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} £¬");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
         }
     }
 
@@ -661,8 +661,8 @@ public partial class SkillLibrary
             }
             else
             {
-                Owner.Attribute.ConvertBadToGood = true;
-                Owner.Attribute.LuckBonus += 1;
+                Owner.Attribute.ConvertBadToGood =  true;
+                Owner.Attribute.LuckBonus        += 1;
                 TryProduceTag(LinkageTagType.Insight);
             }
 
@@ -677,7 +677,7 @@ public partial class SkillLibrary
                 AppendLinkageNote("Insight boost: +1 next dice.");
             }
 
-            Debug.Log($"{Owner.CharacterName} £¬");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
         }
     }
 
@@ -691,7 +691,7 @@ public partial class SkillLibrary
             var pot = DataStream.I?.CurGameSaveData?.MainPot ?? 0;
             if (pot > 0 && Owner.Enemy.LastBetAmount > 0)
             {
-                var rollbackTry = Mathf.Max(1, Owner.Enemy.LastBetAmount / 2);
+                var rollbackTry    = Mathf.Max(1, Owner.Enemy.LastBetAmount / 2);
                 var actualRollback = Mathf.Min(rollbackTry, pot);
                 if (actualRollback > 0)
                 {
@@ -704,11 +704,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Pressure boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName} £¬");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
         }
     }
 
-    public class FateTether : BaseMagicCard //  	£¬
+    public class FateTether : BaseMagicCard //  	ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -732,7 +732,7 @@ public partial class SkillLibrary
                     AppendLinkageNote("Pressure boost: +1 Momentum.");
             }
 
-            Debug.Log($"{Owner.CharacterName} £¬");
+            Debug.Log($"{Owner.CharacterName} ï¿½ï¿½");
         }
     }
 
@@ -750,11 +750,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Chaos boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Chaos);
-            Debug.Log($"{Owner.CharacterName}  ChaosLoop£¬ ({selfChanged}/{enemyChanged})");
+            Debug.Log($"{Owner.CharacterName}  ChaosLoopï¿½ï¿½ ({selfChanged}/{enemyChanged})");
         }
     }
 
-    public class InsightBargain : BaseMagicCard // InsightBargain £º£¬
+    public class InsightBargain : BaseMagicCard // InsightBargain ï¿½ï¿½ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -784,11 +784,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName}  InsightBargain£¬");
+            Debug.Log($"{Owner.CharacterName}  InsightBargainï¿½ï¿½");
         }
     }
 
-    public class PressureExchange : BaseMagicCard // PressureExchange £º
+    public class PressureExchange : BaseMagicCard // PressureExchange ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -815,11 +815,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName}  PressureExchange£¬");
+            Debug.Log($"{Owner.CharacterName}  PressureExchangeï¿½ï¿½");
         }
     }
 
-    public class GuardedRefill : BaseMagicCard // GuardedRefill £º
+    public class GuardedRefill : BaseMagicCard // GuardedRefill ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -834,11 +834,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName}  GuardedRefill£¬");
+            Debug.Log($"{Owner.CharacterName}  GuardedRefillï¿½ï¿½");
         }
     }
 
-    public class DominionShift : BaseMagicCard // DominionShift £º
+    public class DominionShift : BaseMagicCard // DominionShift ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -857,23 +857,23 @@ public partial class SkillLibrary
                 AppendLinkageNote("Pressure boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName}  DominionShift£¬");
+            Debug.Log($"{Owner.CharacterName}  DominionShiftï¿½ï¿½");
         }
     }
 
-    public class DreadReprisal : BaseMagicCard // DreadReprisal £º/
+    public class DreadReprisal : BaseMagicCard // DreadReprisal ï¿½ï¿½/
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             if (!TrySpendMagicMomentum(2, "DreadReprisal")) return;
 
-            var enemy  = Owner.Enemy.Attribute;
-            var behind = Owner.Attribute.Chips < enemy.Chips;
+            var enemy    = Owner.Enemy.Attribute;
+            var behind   = Owner.Attribute.Chips < enemy.Chips;
             var bigBlind = Mathf.Max(20, DataStream.I?.CurGameSaveData?.BigBlind ?? 20);
             if (behind)
             {
-                var gap   = Mathf.Max(0, enemy.Chips - Owner.Attribute.Chips);
+                var gap   = Mathf.Max(0,        enemy.Chips - Owner.Attribute.Chips);
                 var bonus = Mathf.Max(bigBlind, Mathf.RoundToInt(gap * 0.08f));
                 Owner.Attribute.Event.CharacterModifyChips.Invoke(bonus);
                 Owner.Attribute.NextDiceBonus += 1;
@@ -891,11 +891,11 @@ public partial class SkillLibrary
             if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "DreadReprisalChaos"))
                 AppendLinkageNote("Chaos boost: +1 Momentum.");
 
-            Debug.Log($"{Owner.CharacterName}  DreadReprisal£¬");
+            Debug.Log($"{Owner.CharacterName}  DreadReprisalï¿½ï¿½");
         }
     }
 
-    public class ChaosDividend : BaseMagicCard // ChaosDividend £º
+    public class ChaosDividend : BaseMagicCard // ChaosDividend ï¿½ï¿½
     {
         protected override void OnEffect()
         {
@@ -918,9 +918,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Chaos);
-            Debug.Log($"{Owner.CharacterName}  ChaosDividend£¬");
+            Debug.Log($"{Owner.CharacterName}  ChaosDividendï¿½ï¿½");
         }
     }
 }
-
-

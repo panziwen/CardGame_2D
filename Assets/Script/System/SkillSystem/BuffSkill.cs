@@ -13,9 +13,10 @@ public class BuffSkill : Skill
     private BuffInstance _instance;
     private BuffManager  _targetManager;
 
-    [Tooltip("Buff definition to apply (ScriptableObject)." )] public BuffDefinition BuffDefinition;
+    [Tooltip("Buff definition to apply (ScriptableObject).")]
+    public BuffDefinition BuffDefinition;
 
-    [Tooltip("Initial stacks." )] public int InitialStacks = 1;
+    [Tooltip("Initial stacks.")] public int InitialStacks = 1;
 
     protected override void OnInit()
     {
@@ -28,7 +29,8 @@ public class BuffSkill : Skill
         var go = ResolveOwnerGameObject();
         if (go == null)
         {
-            Debug.LogException(new Exception("BuffSkill: failed to resolve Owner GameObject. Skipping apply. Use ApplyTo(GameObject) to apply manually."));
+            Debug.LogException(new
+                                   Exception("BuffSkill: failed to resolve Owner GameObject. Skipping apply. Use ApplyTo(GameObject) to apply manually."));
             return;
         }
 
@@ -103,5 +105,3 @@ public class BuffSkill : Skill
         return null;
     }
 }
-
-

@@ -59,4 +59,3 @@ public class TitleSceneInterface : BaseUI
         logoImage.color = color;
     }
 }
-
