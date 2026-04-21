@@ -19,8 +19,9 @@ public class NeedUnlock : BaseUI
     {
         CharacterIcon.sprite = ToolBag.GetCharacterImage_ByID(CharacterData.f_CID);
         unlockBtn.SetText("Choose");
-        unlockBtn.ShowOrHideUnlockText(CharacterData.f_Unlocked);
-        if (CharacterData.f_Unlocked)
+        var data = DataStream.I.MetaProgress.UnlockedCharacterCids.Find(d => d.Equals(CharacterData.f_CID));
+        unlockBtn.ShowOrHideUnlockText(!string.IsNullOrWhiteSpace(data));
+        if (!string.IsNullOrEmpty(data))
             unlockBtn.SetUnlockText("Unlock");
         else
             unlockBtn.SetUnlockText("Unlock");
