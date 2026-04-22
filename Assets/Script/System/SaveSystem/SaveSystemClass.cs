@@ -992,6 +992,12 @@ public class SaveSystemClass
             Obsession.EnsureValid();
         }
 
+        public bool CheckUnlocked(string cid)
+        {
+            var data = UnlockedCharacterCids.Find(d => d == cid);
+            return !string.IsNullOrEmpty(data);
+        }
+
         [Serializable]
         public class ObsessionProgress
         {

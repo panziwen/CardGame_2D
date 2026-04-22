@@ -49,7 +49,7 @@ public class CharacterUnlockPanel : BaseUI
                 var index = 0;
                 foreach (var cell in NeedUnlocks.TakeWhile(cell => index < pageData.Count && index < NeedUnlocks.Count))
                 {
-                    cell.Init(pageData[index]);
+                    cell.Init(pageData[index], this);
                     cell.Show();
                     index++;
                 }
@@ -62,5 +62,10 @@ public class CharacterUnlockPanel : BaseUI
     private void HideAllCell()
     {
         foreach (var cell in NeedUnlocks) cell.Hide();
+    }
+
+    public void ChangeCurUnlock(CharacterData characterData)
+    {
+        CurUnlock.Init(characterData);
     }
 }

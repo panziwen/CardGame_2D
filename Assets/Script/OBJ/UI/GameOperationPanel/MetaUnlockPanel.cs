@@ -16,12 +16,14 @@ public class MetaUnlockPanel : BaseUI
     [Header("Meta Progress / Unlock")] [SerializeField]
     private RectTransform panelRoot;
 
-    [SerializeField]                  private TMP_Text metaCurrencyText;
-    [SerializeField]                  private TMP_Text metaUnlockStatsText;
-    [SerializeField]                  private TitleBtn unlockPlayerBtn;
-    [SerializeField]                  private TitleBtn unlockMagicBtn;
-    [SerializeField]                  private TitleBtn unlockDiceBtn;
-    [SerializeField]                  private TitleBtn buyTicketBtn;
+    [SerializeField] private TMP_Text metaCurrencyText;
+    [SerializeField] private TMP_Text metaUnlockStatsText;
+    [SerializeField] private TitleBtn unlockPlayerBtn;
+    [SerializeField] private TitleBtn unlockMagicBtn;
+
+    [SerializeField] private TitleBtn unlockDiceBtn;
+
+    // [SerializeField]                  private TitleBtn buyTicketBtn;
     [SerializeField]                  private TitleBtn backFromMetaBtn;
     [FoldoutGroup("Panel")]           public  CharacterUnlockPanel CharacterPanel;
     [FoldoutGroup("Panel")]           public  DiceUnlockPanel DicePanel;
@@ -116,8 +118,8 @@ public class MetaUnlockPanel : BaseUI
             SetTitleButtonState(unlockPlayerBtn, false, "Characters");
             SetTitleButtonState(unlockDiceBtn,   false, "Dice");
             SetTitleButtonState(unlockMagicBtn,  false, "Magic");
-            SetTitleButtonState(buyTicketBtn,    false, "Buy Ticket");
-            SetTitleButtonState(backFromMetaBtn, true,  "Back");
+            // SetTitleButtonState(buyTicketBtn,    false, "Buy Ticket");
+            SetTitleButtonState(backFromMetaBtn, true, "Back");
             return;
         }
 
@@ -142,14 +144,13 @@ public class MetaUnlockPanel : BaseUI
         var unlockedCharacters = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
         var unlockedMagic      = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
         var unlockedDice       = new HashSet<string>(meta.UnlockedDiceTypes     ?? new List<string>());
-
-        var charTotal = CountUnlockableCharacters(DBTool.AllPlayerData) + CountUnlockableCharacters(DBTool.AllNpcData);
-        var charOwned = CountOwnedCharacters(DBTool.AllPlayerData, unlockedCharacters) +
-                        CountOwnedCharacters(DBTool.AllNpcData,    unlockedCharacters);
-        var diceTotal  = DiceAllOrder.Length;
-        var diceOwned  = CountOwnedDice(DiceAllOrder, unlockedDice);
-        var magicTotal = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
-        var magicOwned = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
+        var player             = DBTool.AllCanUseCharacterData.FindAll(d => d.IsPlayer());
+        var charTotal          = CountUnlockableCharacters(player);
+        var charOwned          = CountOwnedCharacters(player, unlockedCharacters);
+        var diceTotal          = DiceAllOrder.Length;
+        var diceOwned          = CountOwnedDice(DiceAllOrder, unlockedDice);
+        var magicTotal         = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
+        var magicOwned         = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
 
         SetTitleButtonState(unlockPlayerBtn, true,
                             BuildMetaTabLabel("Characters", _metaUnlockCategory == MetaUnlockCategory.Characters,
@@ -160,7 +161,7 @@ public class MetaUnlockPanel : BaseUI
         SetTitleButtonState(unlockMagicBtn, true,
                             BuildMetaTabLabel("Magic", _metaUnlockCategory == MetaUnlockCategory.Magic, magicOwned,
                                               magicTotal));
-        ApplyTicketButtonState(ds, meta);
+        // ApplyTicketButtonState(ds, meta);
         SetTitleButtonState(backFromMetaBtn, true, "Back");
     }
 
@@ -169,27 +170,27 @@ public class MetaUnlockPanel : BaseUI
         unlockPlayerBtn?.self?.onClick.Invoke();
     }
 
-    private void ApplyTicketButtonState(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
-    {
-        if (buyTicketBtn == null) return;
-        if (ds == null || meta == null)
-        {
-            SetTitleButtonState(buyTicketBtn, false, "Buy Ticket");
-            return;
-        }
-
-        var op = ResolveGameOperation();
-        if (op == null || !op.EnableFatePointSystem || !op.EnableFateTicketExchange)
-        {
-            SetTitleButtonState(buyTicketBtn, false, "Ticket Exchange OFF");
-            return;
-        }
-
-        var cost   = ds.GetFateTicketCost();
-        var label  = cost > 0 ? $"Buy Ticket (-{cost})" : "Buy Ticket";
-        var canBuy = ds.CanBuyChallengeTicket(out _);
-        SetTitleButtonState(buyTicketBtn, canBuy, label);
-    }
+    // private void ApplyTicketButtonState(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    // {
+    //     if (buyTicketBtn == null) return;
+    //     if (ds == null || meta == null)
+    //     {
+    //         SetTitleButtonState(buyTicketBtn, false, "Buy Ticket");
+    //         return;
+    //     }
+    //
+    //     var op = ResolveGameOperation();
+    //     if (op == null || !op.EnableFatePointSystem || !op.EnableFateTicketExchange)
+    //     {
+    //         SetTitleButtonState(buyTicketBtn, false, "Ticket Exchange OFF");
+    //         return;
+    //     }
+    //
+    //     var cost   = ds.GetFateTicketCost();
+    //     var label  = cost > 0 ? $"Buy Ticket (-{cost})" : "Buy Ticket";
+    //     var canBuy = ds.CanBuyChallengeTicket(out _);
+    //     SetTitleButtonState(buyTicketBtn, canBuy, label);
+    // }
 
     private static string BuildMetaTabLabel(string label, bool selected, int owned, int total)
     {
@@ -478,7 +479,7 @@ public class MetaUnlockPanel : BaseUI
         BindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
         BindButton(unlockMagicBtn,  OnUnlockMagicClicked);
         BindButton(unlockDiceBtn,   OnUnlockDiceClicked);
-        BindButton(buyTicketBtn,    OnBuyTicketClicked);
+        // BindButton(buyTicketBtn,    OnBuyTicketClicked);
         BindButton(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
@@ -489,7 +490,7 @@ public class MetaUnlockPanel : BaseUI
         UnbindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
         UnbindButton(unlockMagicBtn,  OnUnlockMagicClicked);
         UnbindButton(unlockDiceBtn,   OnUnlockDiceClicked);
-        UnbindButton(buyTicketBtn,    OnBuyTicketClicked);
+        // UnbindButton(buyTicketBtn,    OnBuyTicketClicked);
         UnbindButton(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
@@ -532,8 +533,8 @@ public class MetaUnlockPanel : BaseUI
                           unlockPlayerBtn     != null &&
                           unlockMagicBtn      != null &&
                           unlockDiceBtn       != null &&
-                          buyTicketBtn        != null &&
-                          backFromMetaBtn     != null;
+                          // buyTicketBtn        != null &&
+                          backFromMetaBtn != null;
         if (hasBindings)
         {
             _loggedMissingMetaUnlockBindings = false;
@@ -584,13 +585,13 @@ public class MetaUnlockPanel : BaseUI
         unlockMagicBtn      ??= FindByName<TitleBtn>(panelRoot, "UnlockMagicBtn");
         unlockDiceBtn       ??= FindByName<TitleBtn>(panelRoot, "UnlockDiceBtn");
         unlockDiceBtn       ??= FindByName<TitleBtn>(panelRoot, "UnlockNpcBtn");
-        buyTicketBtn        ??= FindByName<TitleBtn>(panelRoot, "BuyTicketBtn");
-        backFromMetaBtn     ??= FindByName<TitleBtn>(panelRoot, "BackFromMetaBtn");
+        // buyTicketBtn        ??= FindByName<TitleBtn>(panelRoot, "BuyTicketBtn");
+        backFromMetaBtn ??= FindByName<TitleBtn>(panelRoot, "BackFromMetaBtn");
 
         NormalizeTitleBtn(unlockPlayerBtn);
         NormalizeTitleBtn(unlockMagicBtn);
         NormalizeTitleBtn(unlockDiceBtn);
-        NormalizeTitleBtn(buyTicketBtn);
+        // NormalizeTitleBtn(buyTicketBtn);
         NormalizeTitleBtn(backFromMetaBtn);
     }
 
@@ -737,18 +738,18 @@ public class MetaUnlockPanel : BaseUI
     }
     //
 
-    private void OnBuyTicketClicked()
-    {
-        HideAllPanel();
-        var ds = DataStream.I;
-        if (ds == null)
-            return;
-
-        _lastMetaActionMessage = !ds.TryBuyChallengeTicket(out var message) ? $"Ticket buy failed: {message}" : message;
-
-        SaveSystemSever.I?.Save(true);
-        RefreshMetaUnlockUi();
-    }
+    // private void OnBuyTicketClicked()
+    // {
+    //     HideAllPanel();
+    //     var ds = DataStream.I;
+    //     if (ds == null)
+    //         return;
+    //
+    //     _lastMetaActionMessage = !ds.TryBuyChallengeTicket(out var message) ? $"Ticket buy failed: {message}" : message;
+    //
+    //     SaveSystemSever.I?.Save(true);
+    //     RefreshMetaUnlockUi();
+    // }
 
     #endregion
 }

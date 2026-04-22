@@ -1312,9 +1312,9 @@ public class DataStream : CustomSingleton<DataStream>
 
         MetaProgress.EnsureValid();
 
-        if (MetaProgress.UnlockedCharacterCids.Count == 0 && DBTool.AllCharacterData != null)
-            foreach (var data in DBTool.AllCharacterData)
-            {
+        if (MetaProgress.UnlockedCharacterCids.Count == 0 && DBTool.AllCanUseCharacterData != null)
+            foreach (var data in DBTool.AllCanUseCharacterData)
+            {   
                 if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
                 if (!data.f_Unlocked) continue;
                 if (data.IsBoss()) continue;

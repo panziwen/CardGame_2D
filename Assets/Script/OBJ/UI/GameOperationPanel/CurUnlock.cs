@@ -1,4 +1,5 @@
 ﻿using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class CurUnlock : BaseUI
@@ -24,6 +25,15 @@ public class CurUnlock : BaseUI
         CharacterName.text   = CharacterData.f_CharacterName.Trans();
         CharacterID.text     = CharacterData.f_ID.Trans();
         CharacterSkill.text  = CharacterData.f_PositiveEffect.Trans();
-        unlockBtn.SetText("Unlock");
+        var isUnlock = DataStream.I.MetaProgress.CheckUnlocked(CharacterData.f_CID);
+        CharacterIcon.color = Color.white;
+        if (!isUnlock)
+        {
+            CharacterName.text  = "???";
+            CharacterID.text    = "???";
+            CharacterSkill.text = "???";
+            unlockBtn.SetText("Locking");
+            CharacterIcon.color = Color.black;
+        }
     }
 }
