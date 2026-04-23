@@ -54,6 +54,11 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (!enablePointerTween || !FxSwitch.AllowTextFx()) return;
+        OnPEnter();
+    }
+
+    protected virtual void OnPEnter()
+    {
         CacheBaseScaleIfNeeded();
         _isHovering = true;
         if (_isPressed) return;
@@ -63,6 +68,11 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     public void OnPointerExit(PointerEventData eventData)
     {
         if (!enablePointerTween || !FxSwitch.AllowTextFx()) return;
+        OnPExit();
+    }
+
+    protected virtual void OnPExit()
+    {
         CacheBaseScaleIfNeeded();
         _isHovering = false;
         if (_isPressed) return;

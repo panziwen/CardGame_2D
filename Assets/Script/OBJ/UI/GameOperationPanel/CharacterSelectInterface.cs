@@ -36,6 +36,7 @@ public class CharacterSelectInterface : BaseUI
             if (characterBtn == null) continue;
             characterBtn.Connect(GameFlow);
             characterBtn.Init(data);
+            characterBtn.transform.localPosition = new Vector3(0, -170, 0);
             if (!AllCharacter.Contains(characterBtn))
                 AllCharacter.Add(characterBtn);
         }
