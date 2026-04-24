@@ -11,19 +11,19 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
 
     [Header("UI FX")] [SerializeField] private bool enablePointerTween = true;
 
-    [SerializeField] private   bool    enableTextClickFx = true;
-    [SerializeField] private   float   hoverScale        = 1.06f;
+    [SerializeField] protected   bool    enableTextClickFx = true;
+    [SerializeField] protected float   hoverScale        = 1.06f;
     [SerializeField] private   float   hoverDuration     = 0.12f;
-    [SerializeField] private   float   pressScale        = 0.94f;
-    [SerializeField] private   float   pressDuration     = 0.08f;
-    [SerializeField] private   float   releaseDuration   = 0.11f;
+    [SerializeField] protected float   pressScale        = 0.94f;
+    [SerializeField] protected float   pressDuration     = 0.08f;
+    [SerializeField] protected float   releaseDuration   = 0.11f;
     [SerializeField] protected float   clickPunch        = 0.1f;
     [SerializeField] protected float   clickDuration     = 0.14f;
     [SerializeField] protected Color   clickFlashColor   = new(1f, 0.96f, 0.78f, 1f);
-    private                    Vector3 _baseScale        = Vector3.one;
-    private                    bool    _baseScaleCached;
-    private                    bool    _isHovering;
-    private                    bool    _isPressed;
+    protected                  Vector3 _baseScale        = Vector3.one;
+    protected                  bool    _baseScaleCached;
+    protected                  bool    _isHovering;
+    protected                  bool    _isPressed;
 
     private void OnEnable()
     {
@@ -43,6 +43,11 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     public void OnPointerClick(PointerEventData eventData)
     {
         if (!CanPlayPointerFx(eventData)) return;
+        OnPClick();
+    }
+
+    protected virtual void OnPClick()
+    {
         CacheBaseScaleIfNeeded();
         var clickBase = _isHovering ? _baseScale * hoverScale : _baseScale;
         OBJAnimationUtil.PlayUiClickBounce(transform, clickBase, clickPunch, clickDuration);
@@ -82,6 +87,11 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     public void OnPointerDown(PointerEventData eventData)
     {
         if (!CanPlayPointerFx(eventData)) return;
+        OnPDown();
+    }
+
+    protected virtual void OnPDown()
+    {
         CacheBaseScaleIfNeeded();
         _isPressed = true;
         OBJAnimationUtil.PlayUiPress(transform, _baseScale, pressScale, pressDuration);
@@ -90,6 +100,11 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
     public void OnPointerUp(PointerEventData eventData)
     {
         if (!enablePointerTween || !FxSwitch.AllowTextFx()) return;
+        OnPUp();
+    }
+
+    protected virtual void OnPUp()
+    {
         CacheBaseScaleIfNeeded();
         _isPressed = false;
         var target = _isHovering ? _baseScale * hoverScale : _baseScale;
@@ -117,7 +132,7 @@ public abstract class BaseBtn : BaseUI, ICusBtnHandler
         CacheBaseScaleIfNeeded();
     }
 
-    private void CacheBaseScaleIfNeeded()
+    protected void CacheBaseScaleIfNeeded()
     {
         if (_baseScaleCached) return;
         _baseScale       = transform.localScale;

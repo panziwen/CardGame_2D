@@ -3,15 +3,18 @@ using UnityEngine.UI;
 
 public class CharacterSelectBtn : BaseBtn
 {
-    [SerializeField] private Image          image;
-    private                  CharacterData  _curData;
-    public                   ParticleSystem particle;
+    [SerializeField] private Image         image;
+    private                  CharacterData _curData;
+    public                   Image         SelectedImage;
+    protected                Vector3       _select = Vector3.one;
+    private                  bool          clicked = true;
 
     public void Init(CharacterData data)
     {
         _curData     = data;
         Text.text    = _curData.f_CharacterName;
         image.sprite = ToolBag.GetCharacterImage_ByID(_curData.f_CID);
+        SelectedImage.gameObject.SetActive(false);
         AddListener();
     }
 
@@ -55,13 +58,40 @@ public class CharacterSelectBtn : BaseBtn
 
     protected override void OnPEnter()
     {
-        if (particle != null)
-            particle.Play();
+        SelectedImage.gameObject.SetActive(true);
     }
 
     protected override void OnPExit()
     {
-        if (particle != null)
-            particle.Stop();
+        if (clicked) return;
+        SelectedImage.gameObject.SetActive(false);
+    }
+
+    protected override void OnPUp()
+    {
+        CacheBaseScaleIfNeeded();
+        _isPressed = false;
+        var target = _isHovering ? _select * hoverScale : _select;
+        OBJAnimationUtil.PlayUiScale(SelectedImage.transform, target, releaseDuration);
+    }
+
+    protected override void OnPDown()
+    {
+        CacheBaseScaleIfNeeded();
+        _isPressed = true;
+        OBJAnimationUtil.PlayUiPress(SelectedImage.transform, _select, pressScale, pressDuration);
+    }
+
+    protected override void OnPClick()
+    {
+        // base.OnPClick();
+        clicked = true;
+        if (_baseScaleCached) return;
+        _select          = SelectedImage.transform.localScale;
+        _baseScaleCached = true;
+        var clickBase = _isHovering ? _select * hoverScale : _select;
+        OBJAnimationUtil.PlayUiClickBounce(SelectedImage.transform, clickBase, clickPunch, clickDuration);
+        if (!enableTextClickFx || Text == null) return;
+        FlashText();
     }
 }
