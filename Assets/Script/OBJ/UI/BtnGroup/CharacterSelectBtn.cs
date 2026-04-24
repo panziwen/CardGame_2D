@@ -3,8 +3,9 @@ using UnityEngine.UI;
 
 public class CharacterSelectBtn : BaseBtn
 {
-    [SerializeField] private Image         image;
-    private                  CharacterData _curData;
+    [SerializeField] private Image          image;
+    private                  CharacterData  _curData;
+    public                   ParticleSystem particle;
 
     public void Init(CharacterData data)
     {
@@ -50,5 +51,17 @@ public class CharacterSelectBtn : BaseBtn
     public override void Connect(GameFlow gameFlow)
     {
         GameFlow = gameFlow;
+    }
+
+    protected override void OnPEnter()
+    {
+        if (particle != null)
+            particle.Play();
+    }
+
+    protected override void OnPExit()
+    {
+        if (particle != null)
+            particle.Stop();
     }
 }
