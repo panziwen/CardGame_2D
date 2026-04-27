@@ -47,13 +47,10 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [Header("Popup Text FX")] [SerializeField]
     private bool enablePopupRevealTween = true;
 
-    [SerializeField] private float popupRevealDuration       = 0.28f;
-    [SerializeField] private Color rewardPopupFlashColor     = new(1f, 0.95f, 0.70f, 1f);
-    [SerializeField] private Color bankruptcyPopupFlashColor = new(1f, 0.74f, 0.62f, 1f);
-
-    [Header("PreBattle Loadout")] [SerializeField]
-    private RectTransform preBattleLoadoutPanelRoot;
-
+    [SerializeField] private float           popupRevealDuration       = 0.28f;
+    [SerializeField] private Color           rewardPopupFlashColor     = new(1f, 0.95f, 0.70f, 1f);
+    [SerializeField] private Color           bankruptcyPopupFlashColor = new(1f, 0.74f, 0.62f, 1f);
+    public                   RectTransform   preBattleLoadoutPanelRoot;
     [SerializeField] private TMP_Text        loadoutTitleText;
     [SerializeField] private TMP_Text        loadoutCharacterText;
     [SerializeField] private TMP_Text        loadoutDiceText;
@@ -708,14 +705,12 @@ public class GameSceneInterfaceNotInGame : BaseUI
     {
         if (!ShouldShowPreBattleLoadoutPanel()) return;
         AutoResolveLoadoutBindings();
-        if (preBattleLoadoutPanelRoot != null)
-            preBattleLoadoutPanelRoot.gameObject.SetActive(true);
 
         var hasBindings = preBattleLoadoutPanelRoot != null &&
                           loadoutTitleText          != null &&
                           loadoutCharacterText      != null &&
                           loadoutDiceText           != null &&
-                          loadoutMagicText          != null &&
+                          loadoutMagicText          != null && 
                           loadoutHintText           != null &&
                           loadoutPrevDiceBtn        != null &&
                           loadoutNextDiceBtn        != null &&

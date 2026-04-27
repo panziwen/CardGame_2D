@@ -29,6 +29,8 @@ public class CharacterSelectInterface : BaseUI
             return;
         }
 
+        if (GlobalUIManager != null)
+            GlobalUIManager.gamePanel_NotInGame.preBattleLoadoutPanelRoot.gameObject.SetActive(false);
         foreach (var data in allPlayer)
         {
             if (data == null) continue;

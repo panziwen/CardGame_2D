@@ -7,7 +7,7 @@ public class CharacterSelectBtn : BaseBtn
     private                  CharacterData _curData;
     public                   Image         SelectedImage;
     protected                Vector3       _select = Vector3.one;
-    private                  bool          clicked = true;
+    private                  bool          clicked = false;
 
     public void Init(CharacterData data)
     {
@@ -36,14 +36,14 @@ public class CharacterSelectBtn : BaseBtn
 
         var panel = GlobalUIManager.gamePanel_NotInGame;
         if (panel != null)
+        {
             panel.NotifyPreBattleCharacterSelected();
-
-        var sceneFlow = GlobalUIManager.SceneFlow;
-        if (sceneFlow != null && sceneFlow.CurrentScene == AppScene.CharacterSelect && panel != null)
-            return;
-
-        panel?.Init(DataStream.I.PlayerAtt);
-        sceneFlow?.LoadScene(AppScene.World);
+            if (panel.preBattleLoadoutPanelRoot != null)
+            {
+                panel.preBattleLoadoutPanelRoot.gameObject.SetActive(true);
+                OBJAnimationUtil.PlayUiScale(panel.preBattleLoadoutPanelRoot.transform, Vector3.one, 0.3f);
+            }
+        }
     }
 
     public void RemoveAddListener()
@@ -73,6 +73,7 @@ public class CharacterSelectBtn : BaseBtn
         _isPressed = false;
         var target = _isHovering ? _select * hoverScale : _select;
         OBJAnimationUtil.PlayUiScale(SelectedImage.transform, target, releaseDuration);
+        //
     }
 
     protected override void OnPDown()
