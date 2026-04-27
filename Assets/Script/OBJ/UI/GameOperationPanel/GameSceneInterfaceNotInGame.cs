@@ -710,7 +710,7 @@ public class GameSceneInterfaceNotInGame : BaseUI
                           loadoutTitleText          != null &&
                           loadoutCharacterText      != null &&
                           loadoutDiceText           != null &&
-                          loadoutMagicText          != null && 
+                          loadoutMagicText          != null &&
                           loadoutHintText           != null &&
                           loadoutPrevDiceBtn        != null &&
                           loadoutNextDiceBtn        != null &&
