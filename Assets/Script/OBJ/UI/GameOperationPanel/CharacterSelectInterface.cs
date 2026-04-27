@@ -55,12 +55,6 @@ public class CharacterSelectInterface : BaseUI
         previousBtn.self.onClick.AddListener(PreviousBtnEvent);
         nextBtn.self.onClick.AddListener(NextBtnEvent);
         Character.RemoveAddListener();
-        // foreach (var o in AllCharacter)
-        // {
-        //     if (o == null) continue;
-        //     o.RemoveAddListener();
-        //     Destroy(o.gameObject);
-        // }
         AllCharacter.Clear();
     }
 
