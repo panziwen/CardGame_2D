@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class CharacterSelectInterface : BaseUI
 {
-    [SerializeField] private List<CharacterData> AllCharacter = new();
+    private                  List<CharacterData> AllCharacter = new();
     [SerializeField] private CharacterSelectBtn  Character;
     [SerializeField] private TitleBtn            previousBtn;
     [SerializeField] private TitleBtn            nextBtn;
