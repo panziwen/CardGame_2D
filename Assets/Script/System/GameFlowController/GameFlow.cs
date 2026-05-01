@@ -1379,19 +1379,19 @@ public class BattleAnalyticsSystem : BaseSystem
     private readonly Dictionary<string, string>
         _currentRoundLinkageNoteBySource = new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly Dictionary<string, int>        _currentRoundLinkageSourceCount = new();
+    private readonly Dictionary<string, int>        _currentRoundLinkageSourceCount          = new();
     private readonly Dictionary<string, int>        _currentRoundSyntheticLinkageSourceCount = new();
-    private readonly Dictionary<TriggerTiming, int> _currentRoundTriggerCount = new();
-    private readonly List<string>                   _lastRoundFailureReasons = new();
-    private readonly List<string>                   _lastRoundKeyLinkages = new();
-    private readonly List<string>                   _lastRoundRecapLines = new();
-    private readonly Dictionary<string, int>        _npcBetActionCount = new();
-    private readonly Dictionary<AILevel, int>       _npcDiceTurnByLevel = new();
-    private readonly Dictionary<AILevel, int>       _npcDiceUseByLevel = new();
-    private readonly Dictionary<string, int>        _roundStartSessionLinkageSourceCount = new();
-    private readonly Dictionary<string, int>        _sessionFailureReasonCount = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, int>        _sessionLinkageSourceCount = new();
-    private readonly Dictionary<TriggerTiming, int> _triggerCount = new();
+    private readonly Dictionary<TriggerTiming, int> _currentRoundTriggerCount                = new();
+    private readonly List<string>                   _lastRoundFailureReasons                 = new();
+    private readonly List<string>                   _lastRoundKeyLinkages                    = new();
+    private readonly List<string>                   _lastRoundRecapLines                     = new();
+    private readonly Dictionary<string, int>        _npcBetActionCount                       = new();
+    private readonly Dictionary<AILevel, int>       _npcDiceTurnByLevel                      = new();
+    private readonly Dictionary<AILevel, int>       _npcDiceUseByLevel                       = new();
+    private readonly Dictionary<string, int>        _roundStartSessionLinkageSourceCount     = new();
+    private readonly Dictionary<string, int>        _sessionFailureReasonCount               = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int>        _sessionLinkageSourceCount               = new();
+    private readonly Dictionary<TriggerTiming, int> _triggerCount                            = new();
     private          bool                           _autoContinueQueued;
     private          bool                           _csvReady;
     private          int                            _currentRoundBigJokerCount;
@@ -1401,7 +1401,6 @@ public class BattleAnalyticsSystem : BaseSystem
     private          int                            _currentRoundPlayerDelta;
     private          int                            _currentRoundSkillTriggers;
     private          int                            _currentRoundStreetResetViolationCount;
-    private          int                            _currentRoundSyntheticLinkageCount;
     private          int                            _currentRoundTurnActions;
     private          int                            _drawRoundCount;
 
@@ -1468,8 +1467,6 @@ public class BattleAnalyticsSystem : BaseSystem
             BeginRoundMetrics();
             SnapshotSessionLinkage();
         }
-
-        _currentRoundSyntheticLinkageCount++;
 
         var source = BuildLinkageSourceKey(sourceType, producedTag, consumedTag, momentumDelta);
         if (string.IsNullOrWhiteSpace(source)) return;
@@ -1596,7 +1593,6 @@ public class BattleAnalyticsSystem : BaseSystem
         _currentRoundTurnActions               = 0;
         _currentRoundSkillTriggers             = 0;
         _currentRoundLinkageCount              = 0;
-        _currentRoundSyntheticLinkageCount     = 0;
         _currentRoundPlayerDelta               = 0;
         _currentRoundNpcDelta                  = 0;
         _currentRoundBigJokerCount             = 0;
