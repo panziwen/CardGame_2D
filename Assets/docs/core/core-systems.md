@@ -70,6 +70,21 @@ When a player uses a die:
 4. Positive face → gain Insight tag
 5. `TurnActionCompleted` → advance turn
 
+### Dice 6-Face Event Mapping (Design Reference)
+
+The following maps standard D6 faces to event outcomes. These are the baseline events used when no special dice skills or rule modifiers apply:
+
+| Face | Type | Effect |
+| --- | --- | --- |
+| 1 | **Good** | Draw one new hand card, discard one hand card |
+| 2 | **Good** | Peek at one opponent's hole card |
+| 3 | **Bad** | Discard one hole card automatically |
+| 4 | **Bad** | Only call/check — cannot raise this betting phase |
+| 5 | **Special** | Exchange one of your hole cards with the opponent |
+| 6 | **Special** | Replace one public card with a new one from the deck |
+
+**Multi-face dice** (D8/D10/D12) extend this table with additional event faces. Full event pool reference: `docs/gameplay/event-pool.md`.
+
 ### Dice Conservation Invariant
 
 `VerifyDiceConservation(source)` — ensures:

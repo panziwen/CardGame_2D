@@ -132,3 +132,70 @@ Runtime data container per character:
 - Chips, Score, ActionType, HasActed, etc.
 - Momentum, LinkageTags — for linkage persistence
 - BigJokerBoostUsedThisBattleCount — joker tracking
+
+---
+
+## Character Reference Tables
+
+The following tables list the full character roster as defined in the original game design. Actual in-game data is loaded from BGDatabase `CharacterData` table.
+
+### Player Characters (12)
+
+| # | Name (CN) | Passive Skill | Archetype |
+| --- | --- | --- | --- |
+| 1 | 幸运少女 | First dice roll each round gets +1 (max 6) | Luck |
+| 2 | 魔术师 | Gain one extra magic card at round start | Strategy |
+| 3 | 赌徒 | When chips < 50% initial, max bet +20% | High-Risk |
+| 4 | 预言者 | 10% chance to peek at next public card | Info |
+| 5 | 捣蛋鬼 | 25% chance to negate a negative dice effect | Defense |
+| 6 | 战术家 | One extra joker use per round (1/round) | Control |
+| 7 | 变形者 | Randomly change one hand card to any type | Flex |
+| 8 | 炼金术士 | One free hand exchange + magic card regen | Sustain |
+| 9 | 掠夺者 | Chance to steal opponent chips/magic on dice roll | Aggression |
+| 10 | 狡猾商人 | Randomly redistribute chips/cards via dice | Disruption |
+| 11 | 战斗大师 | Two extra joker actions per round | Burst |
+| 12 | 深渊使者 | Special skill leveraging end-of-round chip/board state | Global |
+
+### NPCs (20)
+
+| # | Name (CN) | Behavior |
+| --- | --- | --- |
+| 1 | 商人 | Occasionally uses magic cards to help player gain chips |
+| 2 | 伪装者 | Uses random dice to change the situation |
+| 3 | 法师 | Focuses on board control, occasionally uses jokers |
+| 4 | 探险家 | Uses dice to increase income |
+| 5 | 怪盗 | Steals player's magic cards or chips |
+| 6 | 挑战者 | Uses lucky dice at key moments |
+| 7 | 骗子 | Adjusts game pace via dice results, reduces opponent chips |
+| 8 | 策略大师 | Heavy dice user, frequent card/public exchanges |
+| 9 | 冒险者 | Once per round, doubles chip gain opportunity |
+| 10 | 盗贼 | Specializes in stealing opponent cards |
+| 11 | 变形者 | Randomly transforms cards on the table |
+| 12 | 赌徒 | Risk-reward playstyle, increases win probability |
+| 13 | 幸存者 | Recovers some chips after each win |
+| 14 | 黑市商人 | Sells cards unpredictably to increase difficulty |
+| 15 | 谋士 | Observes and adjusts opponent actions |
+| 16 | 调皮鬼 | Adds a random event each round (positive or negative) |
+| 17 | 深沉观察者 | Knows a player's hand in advance (with restrictions) |
+| 18 | 鬼魅 | Uses jokers to disrupt opponent's situation |
+| 19 | 幻术师 | Creates illusions to hinder opponent judgment |
+| 20 | 战士 | Strong dice luck, gains more chips and opportunities |
+
+### Bosses (6)
+
+| # | Name (CN) | Mechanic |
+| --- | --- | --- |
+| 1 | 赌城之王 | Heavy joker user, controls game pace and player resources |
+| 2 | 魔法掌控者 | Multiple magic cards per round, multi-face dice |
+| 3 | 幸运之神 | Biases dice toward positive outcomes, strong reversal power |
+| 4 | 黑暗交易者 | Swaps player cards/chips/magic to disrupt strategies |
+| 5 | 诡异商会 | Unique per-round rules, uses blank dice faces to deceive |
+| 6 | 狂赌者 | High-risk high-reward, multi-roll per round potential |
+
+### EA Version Minimum Roster
+
+| Type | Count | Notes |
+| --- | --- | --- |
+| Player Characters | 4 | Recommended: Lucky Girl, Magician, Gambler, Prophet |
+| NPCs | 5–8 | Cover basic tactical variety |
+| Bosses | 1–2 | 1 final boss + 1 optional mid-boss |
