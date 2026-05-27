@@ -15783,7 +15783,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1755746765117208828
 RectTransform:
   m_ObjectHideFlags: 0
@@ -23538,32 +23538,52 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 997906841353273320, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 997906841353273320, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0.0007297592
       objectReference: {fileID: 0}
     - target: {fileID: 2143293385899811501, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchorMax.x
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2143293385899811501, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7077740844331400003, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_Size
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 7173400160106843441, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231285817689998486, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
+      propertyPath: m_fontSize
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231285817689998486, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4294964715
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231285817689998486, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 8371703687257523283, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchorMax.x
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8371703687257523283, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8371703687257523283, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 0
+      value: -17
       objectReference: {fileID: 0}
     - target: {fileID: 8775975551964335586, guid: 42996f8d4dd01bd488ceadaec5e1f57e, type: 3}
       propertyPath: m_Pivot.x
