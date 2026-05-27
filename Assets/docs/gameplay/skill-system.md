@@ -1,188 +1,338 @@
 # Skill & Buff System
 
-## Overview
+## 概述
 
-The skill system provides a flexible, event-driven ability framework. Skills respond to game events (`TriggerTiming`) and produce effects that can modify game state, grant momentum, or create linkage tags.
+基于事件驱动的技能框架。技能响应游戏事件（`TriggerTiming`），产生 Momentum/Linkage 等效果。
 
 ---
 
-## Skill Hierarchy
+## Skill 类层次
 
 ```
-Skill (abstract base)
-  ├── CharacterSkill — Per-character passive abilities
-  ├── DiceSkill — Skills attached to dice faces
-  ├── BuffSkill — Duration-based status effects
-  └── MagicCard — Playable magic cards (in MagicCard.cs)
+Skill (abstract)
+  ├── CharacterSkill  — 角色被动技能
+  ├── DiceSkill       — 骰面技能
+  ├── BuffSkill       — 持续状态效果
+  └── MagicCard       — 可打出的魔法卡
 ```
 
-### Skill Base Class (`Skill.cs`)
+### Skill 基类核心结构
 
-| Member | Description |
+```csharp
+public abstract class Skill
+{
+    protected Character   Owner;
+    public    SkillData   SkillDataEntity { get; private set; }
+    public    TriggerTiming TriggerTiming { get; protected set; }
+    public    TriggerTiming UnloadTiming  { get; protected set; }
+
+    public void Setup(SkillData data, Character owner, EventCenter globalEventCenter)
+    {
+        SkillDataEntity = data;
+        Owner           = owner;
+        GlobalEventCenter = globalEventCenter;
+        if (!IsInitialized) { OnInit(); IsInitialized = true; }
+        EventListener();
+    }
+
+    protected abstract void OnEffect();     // 子类实现具体效果
+
+    public void Trigger(SkillTriggerContext context)
+    {
+        CurrentContext = context;
+        EventCenter.SkillEff.Invoke();      // → OnEffect()
+        if (context != null)
+        {
+            context.EffectDispatchCount++;
+            GlobalEventCenter.OnSkillEffect.Invoke(context);
+        }
+    }
+}
+```
+
+生命周期：`OnInit()` → `EventListener()` → `Trigger()` → `OnEffect()` → `TriggerEnd()` → `OnUnload()`
+
+---
+
+## SkillTriggerContext — 技能上下文
+
+每次技能触发时，携带完整的上下文数据：
+
+```csharp
+public class SkillTriggerContext
+{
+    public TriggerTiming   Timing;           // 何时触发
+    public SkillSourceType SourceType;       // 来源：被动/卡牌/骰子/下注...
+    public Character       SourceCharacter;  // 触发者
+    public Character       TargetCharacter;  // 目标
+    public CardCell        SourceCard;       // 涉及的牌
+    public DiceSkill       DiceSkill;        // 骰子技能
+    public JokerKind       JokerKind;        // 小/大王
+    public ActionType      BettingAction;    // 下注动作
+    public bool            LinkageTriggered; // 是否触发了连携
+    public int             MomentumDelta;    // Momentum 变化量
+    public LinkageTagType  ProducedLinkageTag;
+    public LinkageTagType  ConsumedLinkageTag;
+}
+```
+
+核心辅助方法：
+
+| 方法 | 作用 |
 | --- | --- |
-| `Setup(data, owner, globalEventCenter)` | Initialize from `SkillData`, bind events |
-| `Execute()` | Calls abstract `OnEffect()` |
-| `Trigger(context)` | Fires `SkillEff` event + dispatches context |
-| `TriggerEnd()` | Fires `SkillEffEnd` (unload) |
-| `ConfigureTiming(trigger, unload)` | Set when skill activates/deactivates |
+| `AddLinkageTag(tag)` | 给所有者添加连携标签 |
+| `ConsumeLinkageTag(tag)` | 消耗所有者的连携标签 |
+| `TryGainMomentum(amount, reason, ignoreRoundCap)` | 增加 Momentum |
+| `TrySpendMomentum(amount, reason)` | 消耗 Momentum |
+| `Clone()` | 深拷贝（被动技能分发时使用） |
 
-Lifecycle: `OnInit()` → `EventListener()` → `Trigger()` → `OnEffect()` → `TriggerEnd()` → `OnUnload()`
+---
 
-### SkillTriggerContext (`SkillTriggerContext.cs`)
+## SkillFlow — 事件管道
 
-Carries all contextual data for a skill activation:
+所有技能相关事件通过 `GlobalEventCenter` 广播：
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `Timing` | `TriggerTiming` | When this skill fired |
-| `SourceType` | `SkillSourceType` | Passive / Card / MagicCard / Joker / Dice / Betting / System |
-| `SourceCharacter` | `Character` | Who triggered the skill |
-| `TargetCharacter` | `Character` | Affected target |
-| `SourceCard` | `CardCell` | Card involved |
-| `BurnedCard` | `PokerData` | Burned card (if burn timing) |
-| `DiceSkill` | `DiceSkill` | Dice skill being resolved |
-| `JokerKind` | `JokerKind` | Small / Big |
-| `BettingAction` | `ActionType` | Check / Call / Raise / Fold / AllIn |
-| `LinkageTriggered` | `bool` | Whether linkage was produced |
-| `MomentumDelta` | `int` | Momentum change this context |
-| `ProducedLinkageTag` / `ConsumedLinkageTag` | `LinkageTagType` | Tags involved |
-
-Helper methods:
-- `AddLinkageTag(tag)` / `ConsumeLinkageTag(tag)` — modify owner's tag state
-- `TryGainMomentum(amount)` / `TrySpendMomentum(amount)` — modify momentum
-- `Clone()` — deep copy for passive skill dispatch
-
-### SkillFlow — Timing Pipeline (`SkillFlow.cs`)
-
-Static helper that emits skill-related events through the `GlobalEventCenter`:
-
-```
-EmitSkillTiming(timing, sourceType, ...)
-  └─ OnSkillTrigger.Invoke(context)
-      └─ (passive skills react via Character.OnSkillTrigger)
-      └─ SkillVfxSystem resolves VFX
+```csharp
+SkillFlow.EmitSkillTiming(timing, sourceType, sourceCharacter, ...)
+  └─ GlobalEventCenter.OnSkillTrigger.Invoke(context)
+       ├─ Character.OnSkillTrigger() → 检查被动技能是否匹配
+       ├─ SkillVfxSystem → 播放对应 VFX
+       └─ ...
 ```
 
-Card lifecycle:
-```
-EmitCardPlayStart → OnAnyCardPlayed + type-specific event
-EmitCardSpecificTiming → OnMagicCardPlayed / OnJokerCardPlayed
-EmitCardPlayEnd → OnAnyCardPlayedEnd + type-specific end event
+完整卡牌生命周期：
+
+```csharp
+EmitCardPlayStart()    → OnAnyCardPlayed + type-specific start
+EmitCardSpecificTiming() → OnMagicCardPlayed / OnJokerCardPlayed
+EmitCardPlayEnd()      → OnAnyCardPlayedEnd + type-specific end
 ```
 
-### TriggerTiming Enum
+---
 
-| Timing | When It Fires |
+## TriggerTiming 枚举
+
+| Timing | 触发时机 |
 | --- | --- |
-| `OnRoundStart` / `OnTurnStart` / `OnTurnEnd` | Round/turn lifecycle |
-| `BeforeBettingAction` / `OnBettingAction` / `AfterBettingAction` | Before/during/after bet |
-| `OnCardPlayed` | Any poker card played |
-| `OnMagicCardPlayed` / `OnMagicCardPlayedEnd` | Magic card lifecycle |
-| `OnJokerCardPlayed` / `OnJokerCardPlayedEnd` | Joker card lifecycle |
-| `BeforeBurnCard` / `OnBurnCard` / `AfterBurnCard` | Card burn lifecycle |
-| `BeforeDiceSkill` / `OnDiceSkill` / `AfterDiceSkill` | Dice skill resolution |
+| `OnRoundStart` | 每局开始 |
+| `OnTurnStart` / `OnTurnEnd` | 回合开始/结束 |
+| `BeforeBettingAction` / `OnBettingAction` / `AfterBettingAction` | 下注前/中/后 |
+| `OnCardPlayed` | 打出扑克牌 |
+| `OnMagicCardPlayed` / `OnMagicCardPlayedEnd` | 魔法卡生命周期 |
+| `OnJokerCardPlayed` / `OnJokerCardPlayedEnd` | 王炸生命周期 |
+| `BeforeBurnCard` / `OnBurnCard` / `AfterBurnCard` | 烧牌生命周期 |
+| `BeforeDiceSkill` / `OnDiceSkill` / `AfterDiceSkill` | 骰子技能生命周期 |
 
 ---
 
-## CharacterSkill (Passive Skills)
+## CharacterSkill — 被动技能
 
-Each character can have multiple passive skills defined in `CharacterData.f_PositiveEffect`:
-- Parsed from "Skill: SkillName1, SkillName2" format
-- Loaded via `SkillLibrary.GenSKillByCellName()`
-- Timing auto-detected from skill name keywords (or set in subclass)
+角色被动技能定义在 `CharacterData.f_PositiveEffect` 中，格式：`"Skill: SkillName1, SkillName2"`
 
-### Boss Passive Skills (Injected by Chapter)
+解析流程：
+1. 从 DB 加载 `SkillData` → `SkillLibrary.GenSKillByCellName()`
+2. 自动检测触发时机（根据技能名称关键词猜测）
+3. 注册到 `Character.OnSkillTrigger()` 监听
 
-| Skill | Chapter | Effect |
+```csharp
+private void InitPassiveSkills()
+{
+    foreach (var skillName in ExtractPassiveSkillNames(Data.f_PositiveEffect))
+    {
+        var skillData = DBTool.GetSkillData(skillName);
+        var skill = SkillLibrary.GenSKillByCellName(skillData) as CharacterSkill;
+        skill.ConfigureTiming(GuessPassiveTriggerTiming(skillData));
+        skill.Setup(skillData, this, GlobalEventCenter);
+        _passiveSkills.Add(skill);
+    }
+    TryAddBossPassives();  // Boss 额外技能
+}
+```
+
+### Boss 被动技能（按章节注入）
+
+| 技能 | 章节 | 效果 |
 | --- | --- | --- |
-| `BossMomentumOverclock` | 2+ | Momentum gain bonus |
-| `BossRelentlessRhythm` | 3+ | Turn flow manipulation |
-| `BossPredatoryRaise` | 2+ | Raise behavior modifier |
-| `BossFinaleBlitz` | 3+ | End-game pressure |
-| `BossOpeningProbe` | 2+ | Early round insight |
-| `BossMidfightClamp` | 3+ | Mid-round control |
+| `BossMomentumOverclock` | 2+ | Momentum 获取加成 |
+| `BossRelentlessRhythm` | 3+ | 操控回合节奏 |
+| `BossPredatoryRaise` | 2+ | 加注行为调整 |
+| `BossFinaleBlitz` | 3+ | 终局施压 |
+| `BossOpeningProbe` | 2+ | 早期洞察 |
+| `BossMidfightClamp` | 3+ | 中期压制 |
 
 ---
 
-## DiceSkill (Dice Face Skills)
+## Momentum 系统
 
-Each die face can carry a skill (defined in `DiceSkillLibrary`). When rolled:
-- **Negative event** (`f_EventType == "Negative"`) → gains Momentum + Chaos tag
-- **Positive event** (`f_EventType == "Positive"`) → gains Insight tag
+核心实现位于 `CharacterAttribute.cs`：
 
----
+```csharp
+public class CharacterAttribute
+{
+    public const int MaxMomentum = 5;
+    public const int MomentumGainCapPerStreet = 2;  // 每回合获取上限
 
-## Buff System (`Assets/Script/System/SkillSystem/Buff.cs`)
+    public int Momentum => SelfSaveData.Momentum;
+    public int RoundMomentumGain => SelfSaveData.RoundMomentumGain;
+}
+```
 
-### Definitions
+### 获取 Momentum
 
-| Type | File | Description |
+```csharp
+public bool TryGainMomentum(int amount, string reason = "", bool ignoreRoundCap = false)
+{
+    if (amount <= 0) return false;
+    var current = Momentum;
+    if (current >= MaxMomentum) return false;
+
+    // 每回合每街有获取上限
+    var capLeft = ignoreRoundCap ? amount
+                                 : Mathf.Max(0, MomentumGainCapPerStreet - RoundMomentumGain);
+    var delta = Mathf.Min(amount, capLeft, MaxMomentum - current);
+    if (delta <= 0) return false;
+
+    SelfSaveData.Momentum += delta;
+    SelfSaveData.RoundMomentumGain += delta;
+    // ...
+}
+```
+
+### 消耗 Momentum
+
+```csharp
+public bool TrySpendMomentum(int amount, string reason = "")
+{
+    if (amount <= 0) return false;
+    var current = Momentum;
+    if (current < amount) return false;
+    SelfSaveData.Momentum -= amount;
+    return true;
+}
+```
+
+### 获取途径
+
+| 动作 | Momentum | 限制 |
 | --- | --- | --- |
-| `BuffDefinition` | `Buff.cs` | ScriptableObject — holds buff config |
-| `BuffInstance` | `Buff.cs` | Runtime instance with stack + duration |
-| `BuffManager` | `BuffManager.cs` | Manages active buffs per character |
+| Check | +1 | 受 cap 限制 |
+| Call | +1 | 受 cap 限制 |
+| Raise | +1（Burst 额外+1） | 受 cap 限制 |
+| AllIn | +1 | **无视 cap** |
+| 负面骰面 | +1 | 受 cap 限制 |
 
-### BuffDurationType (Flags)
+### 消耗途径
 
-| Flag | Example Use |
+魔法卡消耗不同的 Momentum 量（定义在 `MagicMomentumCostBySkill`）：
+
+| 魔法卡 | 消耗 | 魔法卡 | 消耗 |
+| --- | --- | --- | --- |
+| LuckyBlessing | 1 | TemporalEdge | 2 |
+| DivineProtection | 1 | ChaosLoop | 2 |
+| Clairvoyance | 1 | DominionShift | 2 |
+| MindLock | 2 | DreadReprisal | 2 |
+| CursedTouch | 1 | ChaosDividend | 2 |
+| MisfortuneStrikes | 2 | ... | ... |
+
+---
+
+## Linkage 连携系统
+
+### 标签类型
+
+```csharp
+public enum LinkageTagType
+{
+    None = 0,
+    Insight,   // 洞察 — 控制型
+    Pressure,  // 压制 — 爆发型
+    Chaos,     // 混沌 — 翻盘型
+    Guard      // 守势 — 翻盘型
+}
+```
+
+### 标签生命周期
+
+```csharp
+// 添加标签（不重复）
+public bool TryAddLinkageTag(LinkageTagType tag)
+{
+    var tags = GetOrCreateLinkageTags();
+    if (tags.Contains(tag)) return false;  // 不重复添加
+    tags.Add(tag);
+    return true;
+}
+
+// 消耗标签
+public bool TryConsumeLinkageTag(LinkageTagType tag)
+{
+    var tags = GetOrCreateLinkageTags();
+    return tags.Remove(tag);
+}
+
+// 消耗任意标签（优先 Insight > Pressure > Guard > Chaos）
+public bool TryConsumeAnyLinkageTag(out LinkageTagType consumedTag) { ... }
+```
+
+### 标签产出规则
+
+| 动作 | Control | Burst | Comeback |
+| --- | --- | --- | --- |
+| Check/Call | Insight + Guard | Guard | Guard |
+| Raise | Insight + Pressure | **Pressure** | Pressure |
+| AllIn | Insight + Pressure | Pressure | Pressure |
+| 正面骰面 | Insight | — | — |
+| 负面骰面 | — | — | Chaos |
+
+### 角色 Archetype 与连携风格
+
+| Archetype | 关键词 | 策略 |
+| --- | --- | --- |
+| `Control` | controller, telepathy, insight | 信息差与节奏控制 |
+| `Burst` | tyrant, pressure, extreme gamble | 高风险高回报 |
+| `Comeback` | comeback, chaos, guard | 防守反击 |
+
+Archetype 通过 `CharacterData` 中的关键词推断（`f_LinkageArchetypeKey`）。
+
+---
+
+## Buff 系统
+
+### 定义
+
+| 类型 | 说明 |
 | --- | --- |
-| `ByRound` | Lasts N poker rounds |
-| `ByGameState` | Tick on each game state advancement |
-| `ByMatch` | Lasts N matches (tables) |
-| `ByTurn` | Lasts N turn steps |
+| `BuffDefinition` | ScriptableObject，配置 buff 参数 |
+| `BuffInstance` | 运行时实例，含层数和剩余时间 |
 
-### BuffEnum — Active Buff Effects
+### BuffDurationType（Flag 组合）
 
-| Buff | Effect |
-| --- | --- |
-| `LuckyDraw` | Random card draw from deck; if magic, gain immediately |
-| `IncreaseChips` | Gain % of current bet |
-| `DoubleDiceLuck` | Next dice roll +1 (no overflow) |
-| `FriendshipBonus` | Peek at one opponent hole card |
-| `StrongHandCombo` | Swap a hand card with a public card |
-| `LuckyMoment` | Skip blind payment next round |
-| `LoseChips` | Lose % of chips |
-| `SelfSabotage` | Must discard a hand card |
-| `MissedOpportunity` | Call-only restriction |
-| `LockedGame` | Must fold next round |
-| `ExchangeHands` | Swap a card with opponent |
-| `ReversalOpportunity` | Reverse next dice event polarity |
-| `ComebackChance` | Peek at opponent card before next phase |
+```csharp
+[Flags]
+public enum BuffDurationType
+{
+    None        = 0,
+    ByRound     = 1 << 0,  // 按大回合计数
+    ByGameState = 1 << 1,  // 按游戏状态（如每次 bet）
+    ByMatch     = 1 << 2,  // 按对局计数
+    ByTurn      = 1 << 3   // 按回合步数
+}
+```
 
----
+### 已实现 Buff
 
-## Momentum & Linkage System
-
-### Momentum
-
-Per-character resource (0–5, cap 5):
-- Gained through actions (Check/Call/Raise = +1, AllIn = +1 ignore cap)
-- Gained through negative dice faces
-- Capped per street (`MomentumGainCapPerStreet = 2`)
-- Spent on magic cards (costs defined in `MagicMomentumCostBySkill`)
-- Reset between matches
-
-### Linkage Tags
-
-4 types:
-| Tag | Associated Archetype | Produced By |
+| Buff | 类型 | 效果 |
 | --- | --- | --- |
-| `Insight` | Control | Positive dice, Check/Call (Control), magic |
-| `Pressure` | Burst | Raise/AllIn (Burst), magic |
-| `Chaos` | Comeback | Negative dice, magic |
-| `Guard` | Comeback | Check/Call (Comeback), magic |
-
-### Linkage Combo
-
-When a character produces one tag and consumes a different one:
-- Triggers `OnSkillEffect` with `LinkageTriggered = true`
-- Additional bonuses may apply
-- Tracked in `SkillTriggerContext.LinkageNote`
-
-### Character Archetypes
-
-| Archetype | Primary Tags | Strategy |
-| --- | --- | --- |
-| `Control` | Insight | Information advantage, rhythm control |
-| `Burst` | Pressure | High-risk high-reward aggression |
-| `Comeback` | Chaos, Guard | Defensive, comeback from behind |
+| LuckyDraw | 正面 | 随机抽一张牌，若是魔法牌立即获得 |
+| IncreaseChips | 正面 | 获得当前下注的 % |
+| DoubleDiceLuck | 正面 | 下次骰子 +1 |
+| FriendshipBonus | 正面 | 查看对方暗牌 |
+| StrongHandCombo | 正面 | 交换一张手牌与公共牌 |
+| LuckyMoment | 正面 | 下轮免除盲注 |
+| LoseChips | 负面 | 失去 % 筹码 |
+| SelfSabotage | 负面 | 弃一张手牌 |
+| MissedOpportunity | 负面 | 只能跟注 |
+| LockedGame | 负面 | 下轮强制弃牌 |
+| ExchangeHands | 中立 | 与对手交换一张牌 |
+| ReversalOpportunity | 中立 | 反转下次骰子事件 |
+| ComebackChance | 中立 | 阶段前查看对方暗牌 |

@@ -9807,12 +9807,9 @@ MonoBehaviour:
   loadoutTitleText: {fileID: 5075747850417352202}
   loadoutCharacterText: {fileID: 3870367455410169640}
   loadoutDiceText: {fileID: 4768634661506190445}
-  loadoutMagicText: {fileID: 1263969772413307062}
   loadoutHintText: {fileID: 6625827132746460233}
   loadoutPrevDiceBtn: {fileID: 4728171489110774888}
   loadoutNextDiceBtn: {fileID: 1355396215188596657}
-  loadoutPrevMagicBtn: {fileID: 3298958896195885176}
-  loadoutNextMagicBtn: {fileID: 1091547832388904232}
   loadoutStartWorldBtn: {fileID: 409714114550066277}
   loadoutBackStartBtn: {fileID: 9023456789012345676}
 --- !u!1 &2885868450217465235
