@@ -8,43 +8,44 @@ using UnityEngine.UI;
 
 public class MetaUnlockPanel : BaseUI
 {
+    // ────────────────────────── 常量 ──────────────────────────
     private static readonly DiceType[] DiceUnlockOrder = { DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
 
     private static readonly DiceType[] DiceAllOrder =
         { DiceType.D4, DiceType.D6, DiceType.D8, DiceType.D10, DiceType.D12, DiceType.D20 };
 
-    [Header("Meta Progress / Unlock")] [SerializeField]
+    // ────────────────────────── 序列化字段 ────────────────────
+    [Header("Panel Root")] [SerializeField]
     private RectTransform panelRoot;
 
-    [SerializeField] private TMP_Text metaCurrencyText;
+    [Header("Summary Texts")] [SerializeField]
+    private TMP_Text metaCurrencyText;
+
     [SerializeField] private TMP_Text metaUnlockStatsText;
-    [SerializeField] private TitleBtn unlockPlayerBtn;
+
+    [Header("Category Buttons")] [SerializeField]
+    private TitleBtn unlockPlayerBtn;
+
     [SerializeField] private TitleBtn unlockMagicBtn;
-
     [SerializeField] private TitleBtn unlockDiceBtn;
+    [SerializeField] private TitleBtn backFromMetaBtn;
 
-    // [SerializeField]                  private TitleBtn buyTicketBtn;
-    [SerializeField]                  private TitleBtn backFromMetaBtn;
-    [FoldoutGroup("Panel")]           public  CharacterUnlockPanel CharacterPanel;
-    [FoldoutGroup("Panel")]           public  DiceUnlockPanel DicePanel;
-    [FoldoutGroup("Panel")]           public  MigicUnlockPanel MigicPanel;
-    [FoldoutGroup("Panel")]           public  TicketUnlockPanel ticketPanel;
-    [FoldoutGroup("ChangePagePanel")] public  TitleBtn nextBtn;
-    [FoldoutGroup("ChangePagePanel")] public  TitleBtn previousBtn;
-    [FoldoutGroup("ChangePagePanel")] public  TMP_Text pageText;
-    [FoldoutGroup("ChangePagePanel")] public  CusValue pageIndex = new();
-    private                                   bool _hasNextDiceUnlock;
-    private                                   string _lastMetaActionMessage = string.Empty;
-    private                                   bool _loggedMissingMetaUnlockBindings;
-    private                                   bool _metaButtonsBound;
-    private                                   MetaUnlockCategory _metaUnlockCategory = MetaUnlockCategory.Characters;
-    private                                   DiceType _nextDiceUnlock;
-    private                                   SkillData _nextMagicUnlock;
-    private                                   CharacterData _nextNpcUnlock;
-    private                                   CharacterData _nextPlayerUnlock;
-    private                                   GameSceneInterfaceNotInGame _owner;
-    [FoldoutGroup("ChangePagePanel")] private int pageMax = 1;
+    [Header("Sub-Panels")] [FoldoutGroup("Panel")]
+    public CharacterUnlockPanel CharacterPanel;
 
+    [FoldoutGroup("Panel")] public DiceUnlockPanel   DicePanel;
+    [FoldoutGroup("Panel")] public MigicUnlockPanel  MigicPanel;
+    [FoldoutGroup("Panel")] public TicketUnlockPanel ticketPanel;
+
+    // ────────────────────────── 运行时状态 ────────────────────
+    private GameSceneInterfaceNotInGame _owner;
+    private MetaUnlockCategory          _category = MetaUnlockCategory.Characters;
+    private bool                        _bound;
+
+    // CharacterUnlockPanel 依赖此字段驱动分页
+    public CusValue pageIndex = new();
+
+    // ────────────────────────── 生命周期 ──────────────────────
     public void BindOwner(GameSceneInterfaceNotInGame owner)
     {
         _owner = owner;
@@ -52,117 +53,7 @@ public class MetaUnlockPanel : BaseUI
 
     public void ResetStateForEnter()
     {
-        _lastMetaActionMessage = string.Empty;
-        _metaUnlockCategory    = MetaUnlockCategory.Characters;
-    }
-
-    private bool ShouldShowMetaUnlockPanel()
-    {
-        return _owner != null && _owner.IsMetaUnlockSceneForMetaPanel();
-    }
-
-    private GameOperation ResolveGameOperation()
-    {
-        if (_owner != null)
-            return _owner.ResolveGameOperationForMetaPanel();
-
-        if (GameManager.TryGetExisting(out var manager) && manager != null && manager.gameOperation != null)
-            return manager.gameOperation;
-        return null;
-    }
-
-    private void OnBackFromMetaClicked()
-    {
-        // Close immediately so the button always has visible effect even if scene routing fails.
-        HideMetaUnlockPanel();
-        _owner?.HandleMetaBackFromPanel();
-    }
-
-    private static T FindByName<T>(Transform root, string objectName) where T : Component
-    {
-        if (root == null || string.IsNullOrWhiteSpace(objectName)) return null;
-        var all = root.GetComponentsInChildren<Transform>(true);
-        for (var i = 0; i < all.Length; i++)
-        {
-            var tr = all[i];
-            if (tr == null) continue;
-            if (!string.Equals(tr.name, objectName, StringComparison.Ordinal)) continue;
-            return tr.GetComponent<T>();
-        }
-
-        return null;
-    }
-
-    private static void NormalizeTitleBtn(TitleBtn btn)
-    {
-        if (btn == null) return;
-        btn.self ??= btn.GetComponent<Button>();
-        btn.Text ??= btn.GetComponentInChildren<TMP_Text>(true);
-    }
-
-    public void RefreshMetaUnlockUi()
-    {
-        if (!ShouldShowMetaUnlockPanel())
-        {
-            HideMetaUnlockPanel();
-            return;
-        }
-
-        EnsureMetaUnlockPanel();
-        var ds   = DataStream.I;
-        var meta = ds?.MetaProgress;
-        var op   = ResolveGameOperation();
-        if (ds == null || meta == null)
-        {
-            ApplyMetaTexts("Fate - | Trophy -", "Unlock -");
-            SetTitleButtonState(unlockPlayerBtn, false, "Characters");
-            SetTitleButtonState(unlockDiceBtn,   false, "Dice");
-            SetTitleButtonState(unlockMagicBtn,  false, "Magic");
-            // SetTitleButtonState(buyTicketBtn,    false, "Buy Ticket");
-            SetTitleButtonState(backFromMetaBtn, true, "Back");
-            return;
-        }
-
-        ResolveNextUnlockTargets(meta);
-        var trophyCount = Mathf.Max(0, meta.Trophies?.Count ?? 0);
-        var fate = Mathf.Max(0, meta.FatePointBalance);
-        var tickets = Mathf.Max(0, meta.ChallengeUnlockTickets);
-        var currency = $"Fate {fate} | Trophy {trophyCount} | Ticket {tickets}";
-        var ownedLine = BuildOwnedStatusLine(meta);
-        var stats =
-            $"Unlock {Mathf.Max(0, meta.TotalUnlockCount)} (Auto {Mathf.Max(0, meta.AutoUnlockCount)}) | W/L/D {Mathf.Max(0, meta.TotalTableWin)}/{Mathf.Max(0, meta.TotalTableLose)}/{Mathf.Max(0, meta.TotalTableDraw)}\n" +
-            $"Fate Earn/Spend {Mathf.Max(0, meta.FatePointLifetimeEarned)}/{Mathf.Max(0, meta.FatePointLifetimeSpent)}\n{BuildUnlockModeLine(op)}";
-        var detail = BuildMetaCategoryDetailText(ds, meta, _metaUnlockCategory);
-        var reward = BuildRewardSummary(ds.WorldProgress, meta);
-        if (!string.IsNullOrWhiteSpace(ownedLine))
-            detail = $"{ownedLine}\n{detail}";
-        if (!string.IsNullOrWhiteSpace(_lastMetaActionMessage))
-            detail = $"{_lastMetaActionMessage}\n{detail}";
-        var rewardAndDetail = string.IsNullOrWhiteSpace(reward) ? detail : $"{detail}\n\n{reward}";
-        ApplyMetaTexts(currency, stats);
-
-        var unlockedCharacters = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
-        var unlockedMagic      = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
-        var unlockedDice       = new HashSet<string>(meta.UnlockedDiceTypes     ?? new List<string>());
-        var player             = DBTool.AllCanUseCharacterData.FindAll(d => d.IsPlayer());
-        var charTotal          = CountUnlockableCharacters(player);
-        var charOwned          = CountOwnedCharacters(player, unlockedCharacters);
-        var diceTotal          = DiceAllOrder.Length;
-        var diceOwned          = CountOwnedDice(DiceAllOrder, unlockedDice);
-        var magicTotal         = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
-        var magicOwned         = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
-
-        SetTitleButtonState(unlockPlayerBtn, true,
-                            BuildMetaTabLabel("Characters", _metaUnlockCategory == MetaUnlockCategory.Characters,
-                                              charOwned,    charTotal));
-        SetTitleButtonState(unlockDiceBtn, true,
-                            BuildMetaTabLabel("Dice", _metaUnlockCategory == MetaUnlockCategory.Dice, diceOwned,
-                                              diceTotal));
-        SetTitleButtonState(unlockMagicBtn, true,
-                            BuildMetaTabLabel("Magic", _metaUnlockCategory == MetaUnlockCategory.Magic, magicOwned,
-                                              magicTotal));
-        // ApplyTicketButtonState(ds, meta);
-        SetTitleButtonState(backFromMetaBtn, true, "Back");
+        _category = MetaUnlockCategory.Characters;
     }
 
     public void FirstEnterMetaUnlockPanel()
@@ -170,299 +61,262 @@ public class MetaUnlockPanel : BaseUI
         unlockPlayerBtn?.self?.onClick.Invoke();
     }
 
-    // private void ApplyTicketButtonState(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
-    // {
-    //     if (buyTicketBtn == null) return;
-    //     if (ds == null || meta == null)
-    //     {
-    //         SetTitleButtonState(buyTicketBtn, false, "Buy Ticket");
-    //         return;
-    //     }
-    //
-    //     var op = ResolveGameOperation();
-    //     if (op == null || !op.EnableFatePointSystem || !op.EnableFateTicketExchange)
-    //     {
-    //         SetTitleButtonState(buyTicketBtn, false, "Ticket Exchange OFF");
-    //         return;
-    //     }
-    //
-    //     var cost   = ds.GetFateTicketCost();
-    //     var label  = cost > 0 ? $"Buy Ticket (-{cost})" : "Buy Ticket";
-    //     var canBuy = ds.CanBuyChallengeTicket(out _);
-    //     SetTitleButtonState(buyTicketBtn, canBuy, label);
-    // }
-
-    private static string BuildMetaTabLabel(string label, bool selected, int owned, int total)
+    // ────────────────────────── 显示/隐藏 ─────────────────────
+    public void EnsureMetaUnlockPanel()
     {
-        var prefix = selected ? "[*] " : "[ ] ";
-        return $"{prefix}{label} {Mathf.Max(0, owned)}/{Mathf.Max(0, total)}";
+        if (!ShouldShow())
+        {
+            HideMetaUnlockPanel();
+            return;
+        }
+
+        if (panelRoot != null)
+            panelRoot.gameObject.SetActive(true);
+
+        ValidateBindings();
     }
 
-    private string BuildMetaCategoryDetailText(DataStream         ds, SaveSystemClass.MetaProgressSaveData meta,
-                                               MetaUnlockCategory category)
+    public void HideMetaUnlockPanel()
     {
-        if (ds == null || meta == null) return "No unlock data.";
+        if (panelRoot != null)
+            panelRoot.gameObject.SetActive(false);
+    }
 
-        return category switch
+    private void HideAllSubPanels()
+    {
+        CharacterPanel?.Hide();
+        DicePanel?.Hide();
+        MigicPanel?.Hide();
+        ticketPanel?.Hide();
+    }
+
+    // ────────────────────────── UI 刷新 ──────────────────────
+    public void RefreshMetaUnlockUi()
+    {
+        if (!ShouldShow())
         {
-            MetaUnlockCategory.Characters => BuildCharacterDetailText(ds, meta),
-            MetaUnlockCategory.Dice       => BuildDiceDetailText(ds, meta),
-            MetaUnlockCategory.Magic      => BuildMagicDetailText(ds, meta),
+            HideMetaUnlockPanel();
+            return;
+        }
+
+        EnsureMetaUnlockPanel();
+
+        var ds   = DataStream.I;
+        var meta = ds?.MetaProgress;
+        var op   = ResolveOp();
+
+        if (ds == null || meta == null)
+        {
+            ApplyFallbackState();
+            return;
+        }
+
+        // 顶栏：货币 + 统计
+        ApplySummaryTexts(BuildCurrencyLine(ds, meta), BuildStatsLine(meta, op));
+        // 分类按钮标签
+        ApplyTabButtons(meta);
+        // 详情区
+        ApplyDetailText(BuildDetailText(ds, meta, _category));
+        // 奖励摘要
+        var reward = BuildRewardSummary(ds.WorldProgress, meta);
+        if (!string.IsNullOrEmpty(reward))
+            AppendRewardSummary(reward);
+    }
+
+    private void ApplyFallbackState()
+    {
+        ApplySummaryTexts("Fate - | Trophy -", "Unlock -");
+        SetBtnState(unlockPlayerBtn, false, "Characters");
+        SetBtnState(unlockDiceBtn,   false, "Dice");
+        SetBtnState(unlockMagicBtn,  false, "Magic");
+        SetBtnState(backFromMetaBtn, true,  "Back");
+    }
+
+    private void ApplySummaryTexts(string currency, string stats)
+    {
+        if (metaCurrencyText    != null) metaCurrencyText.text    = currency;
+        if (metaUnlockStatsText != null) metaUnlockStatsText.text = stats;
+    }
+
+    private void ApplyDetailText(string text)
+    {
+        // 直接拼到 stats text 尾部（保持原有行为）
+        if (metaUnlockStatsText != null)
+            metaUnlockStatsText.text = text;
+    }
+
+    private void AppendRewardSummary(string reward)
+    {
+        if (metaUnlockStatsText != null && !string.IsNullOrEmpty(reward))
+            metaUnlockStatsText.text += $"\n\n{reward}";
+    }
+
+    // ────────────────────────── 分类标签 ──────────────────────
+    private void ApplyTabButtons(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        var unlockedChars = AsSet(meta.UnlockedCharacterCids);
+        var unlockedMagic = AsSet(meta.UnlockedMagicSkillIds);
+        var unlockedDice  = AsSet(meta.UnlockedDiceTypes);
+
+        var (charOwned, charTotal) = CharacterOwnershipCounts(unlockedChars);
+        var diceOwned = CountOwned(DiceAllOrder, unlockedDice);
+        var (magicOwned, magicTotal) = MagicOwnershipCounts(unlockedMagic);
+
+        SetBtnState(unlockPlayerBtn, true,
+                    TabLabel("Characters", _category == MetaUnlockCategory.Characters, charOwned, charTotal));
+        SetBtnState(unlockDiceBtn, true,
+                    TabLabel("Dice", _category == MetaUnlockCategory.Dice, diceOwned, DiceAllOrder.Length));
+        SetBtnState(unlockMagicBtn, true,
+                    TabLabel("Magic", _category == MetaUnlockCategory.Magic, magicOwned, magicTotal));
+        SetBtnState(backFromMetaBtn, true, "Back");
+    }
+
+    // ────────────────────────── 详情文本 ──────────────────────
+    private string BuildDetailText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta, MetaUnlockCategory cat)
+    {
+        return cat switch
+        {
+            MetaUnlockCategory.Characters => CharacterDetail(ds, meta),
+            MetaUnlockCategory.Dice       => DiceDetail(ds, meta),
+            MetaUnlockCategory.Magic      => MagicDetail(ds, meta),
             _                             => "No unlock data."
         };
     }
 
-    private string BuildCharacterDetailText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    private string CharacterDetail(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
     {
-        var next = ResolveNextCharacterCandidate(meta, out var sourceTag);
-        if (next == null)
-            return "Selected: CHARACTERS\nComplete.\nAction: click [Characters] to stay in this category.";
-
-        var canUnlock = ds.CanUnlockCharacter(next.f_CID, out var needText);
-        var name      = string.IsNullOrWhiteSpace(next.f_CharacterName) ? next.f_CID : next.f_CharacterName;
-        return
-            $"Selected: CHARACTERS\nNext: {name} ({sourceTag})\nState: {(canUnlock ? "READY" : needText)}\nAction: click [Characters] again to unlock next.";
+        var next = FindNextLockedCharacter(DBTool.AllPlayerData, meta)
+                   ?? FindNextLockedCharacter(DBTool.AllNpcData, meta);
+        if (next == null) return "Characters: all unlocked.";
+        var can = ds.CanUnlockCharacter(next.f_CID, out var need);
+        return $"Next: {NameOf(next)} ({need})\nClick [Characters] to unlock.";
     }
 
-    private string BuildDiceDetailText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    private string DiceDetail(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
     {
-        if (!_hasNextDiceUnlock)
-            return "Selected: DICE\nComplete.\nAction: click [Dice] to stay in this category.";
-
-        var canUnlock = ds.CanUnlockDiceType(_nextDiceUnlock, out var needText);
-        return
-            $"Selected: DICE\nNext: {_nextDiceUnlock}\nState: {(canUnlock ? "READY" : needText)}\nAction: click [Dice] again to unlock next.";
+        if (!TryNextLockedDice(meta, out var next)) return "Dice: all unlocked.";
+        var can = ds.CanUnlockDiceType(next, out var need);
+        return $"Next: {next} ({need})\nClick [Dice] to unlock.";
     }
 
-    private string BuildMagicDetailText(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
+    private string MagicDetail(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
     {
-        if (_nextMagicUnlock == null)
-            return "Selected: MAGIC CARDS\nComplete.\nAction: click [Magic] to stay in this category.";
-
-        var canUnlock = ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out var needText);
-        var name = string.IsNullOrWhiteSpace(_nextMagicUnlock.f_SkillName)
-                       ? _nextMagicUnlock.f_ID
-                       : _nextMagicUnlock.f_SkillName;
-        return
-            $"Selected: MAGIC CARDS\nNext: {name}\nState: {(canUnlock ? "READY" : needText)}\nAction: click [Magic] again to unlock next.";
+        var next = FindNextLockedMagic(meta);
+        if (next == null) return "Magic: all unlocked.";
+        var can = ds.CanUnlockMagicSkill(next.f_ID, out var need);
+        return $"Next: {NameOf(next)} ({need})\nClick [Magic] to unlock.";
     }
 
-    private CharacterData ResolveNextCharacterCandidate(SaveSystemClass.MetaProgressSaveData meta, out string sourceTag)
+    // ────────────────────────── 按钮点击 ──────────────────────
+    private void OnUnlockPlayerClicked()
     {
-        sourceTag = "P";
-        var nextPlayer = FindNextLockedCharacter(DBTool.AllPlayerData, meta);
-        var nextNpc    = FindNextLockedCharacter(DBTool.AllNpcData,    meta);
-        if (nextPlayer == null && nextNpc == null) return null;
-        if (nextPlayer == null)
+        HideAllSubPanels();
+        if (_category != MetaUnlockCategory.Characters)
         {
-            sourceTag = "N";
-            return nextNpc;
+            _category = MetaUnlockCategory.Characters;
+            RefreshMetaUnlockUi();
         }
 
-        if (nextNpc == null)
-            return nextPlayer;
-
-        if (string.CompareOrdinal(nextPlayer.f_CID, nextNpc.f_CID) <= 0)
-            return nextPlayer;
-
-        sourceTag = "N";
-        return nextNpc;
+        CharacterPanel.Init(this);
     }
 
-    private void ResolveNextUnlockTargets(SaveSystemClass.MetaProgressSaveData meta)
+    private void OnUnlockMagicClicked()
     {
-        _nextPlayerUnlock  = FindNextLockedCharacter(DBTool.AllPlayerData, meta);
-        _nextNpcUnlock     = FindNextLockedCharacter(DBTool.AllNpcData,    meta);
-        _nextMagicUnlock   = FindNextLockedMagic(meta);
-        _hasNextDiceUnlock = TryFindNextLockedDice(meta, out _nextDiceUnlock);
-    }
-
-    private static CharacterData FindNextLockedCharacter(List<CharacterData>                  source,
-                                                         SaveSystemClass.MetaProgressSaveData meta)
-    {
-        if (source == null || source.Count == 0 || meta == null) return null;
-        var           unlocked = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
-        CharacterData best     = null;
-        for (var i = 0; i < source.Count; i++)
+        HideAllSubPanels();
+        if (_category != MetaUnlockCategory.Magic)
         {
-            var data = source[i];
-            if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
-            if (data.IsBoss()) continue;
-            if (unlocked.Contains(data.f_CID)) continue;
-            if (best == null || string.CompareOrdinal(data.f_CID, best.f_CID) < 0)
-                best = data;
+            _category = MetaUnlockCategory.Magic;
+            RefreshMetaUnlockUi();
         }
 
-        return best;
+        MigicPanel.Show();
     }
 
-    private static SkillData FindNextLockedMagic(SaveSystemClass.MetaProgressSaveData meta)
+    private void OnUnlockDiceClicked()
     {
-        var allMagic = DBTool.AllMagicSkillSkillData;
-        if (allMagic == null || allMagic.Count == 0 || meta == null) return null;
-
-        var       unlocked = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
-        SkillData best     = null;
-        for (var i = 0; i < allMagic.Count; i++)
+        HideAllSubPanels();
+        if (_category != MetaUnlockCategory.Dice)
         {
-            var skill = allMagic[i];
-            if (skill == null || string.IsNullOrWhiteSpace(skill.f_ID)) continue;
-            if (unlocked.Contains(skill.f_ID)) continue;
-            if (best == null || string.CompareOrdinal(skill.f_ID, best.f_ID) < 0)
-                best = skill;
+            _category = MetaUnlockCategory.Dice;
+            RefreshMetaUnlockUi();
         }
 
-        return best;
+        DicePanel.Show();
     }
 
-    private static bool TryFindNextLockedDice(SaveSystemClass.MetaProgressSaveData meta, out DiceType diceType)
+    private void OnBackFromMetaClicked()
     {
-        diceType = DiceType.D4;
-        if (meta == null) return false;
-        var unlocked = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
-        for (var i = 0; i < DiceUnlockOrder.Length; i++)
-        {
-            if (unlocked.Contains(DiceUnlockOrder[i].ToString())) continue;
-            diceType = DiceUnlockOrder[i];
-            return true;
-        }
-
-        return false;
+        HideMetaUnlockPanel();
+        _owner?.HandleMetaBackFromPanel();
     }
 
-    private static string BuildUnlockModeLine(GameOperation op)
+    // ────────────────────────── 绑定管理 ──────────────────────
+    public void BindMetaButtons()
     {
-        if (op == null) return "Mode: Persona Unlock";
-        return
-            $"Mode: Persona Unlock | Fate {(op.EnableFatePointSystem ? "ON" : "OFF")} | FateCost {(op.EnableFateUnlockCost ? "ON" : "OFF")} | TicketExchange {(op.EnableFateTicketExchange ? "ON" : "OFF")} | MagicLock {(op.RestrictMagicByUnlock ? "ON" : "OFF")} | DiceLock {(op.RestrictDiceByUnlock ? "ON" : "OFF")} | AutoUnlock {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
+        if (_bound) return;
+        _bound = true;
+        Bind(unlockPlayerBtn, OnUnlockPlayerClicked);
+        Bind(unlockMagicBtn,  OnUnlockMagicClicked);
+        Bind(unlockDiceBtn,   OnUnlockDiceClicked);
+        Bind(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
-    private static string BuildOwnedStatusLine(SaveSystemClass.MetaProgressSaveData meta)
+    public void UnbindMetaButtons()
     {
-        if (meta == null) return "Owned: -";
-
-        var unlockedCharacters = new HashSet<string>(meta.UnlockedCharacterCids ?? new List<string>());
-        var playerTotal        = CountUnlockableCharacters(DBTool.AllPlayerData);
-        var npcTotal           = CountUnlockableCharacters(DBTool.AllNpcData);
-        var playerOwned        = CountOwnedCharacters(DBTool.AllPlayerData, unlockedCharacters);
-        var npcOwned           = CountOwnedCharacters(DBTool.AllNpcData,    unlockedCharacters);
-
-        var unlockedMagic = new HashSet<string>(meta.UnlockedMagicSkillIds ?? new List<string>());
-        var magicTotal    = CountUnlockableMagic(DBTool.AllMagicSkillSkillData);
-        var magicOwned    = CountOwnedMagic(DBTool.AllMagicSkillSkillData, unlockedMagic);
-
-        var unlockedDice = new HashSet<string>(meta.UnlockedDiceTypes ?? new List<string>());
-        var diceOwned    = CountOwnedDice(DiceAllOrder, unlockedDice);
-
-        return
-            $"Owned P {playerOwned}/{playerTotal} | N {npcOwned}/{npcTotal} | M {magicOwned}/{magicTotal} | D {diceOwned}/{DiceAllOrder.Length}";
+        if (!_bound) return;
+        _bound = false;
+        Unbind(unlockPlayerBtn, OnUnlockPlayerClicked);
+        Unbind(unlockMagicBtn,  OnUnlockMagicClicked);
+        Unbind(unlockDiceBtn,   OnUnlockDiceClicked);
+        Unbind(backFromMetaBtn, OnBackFromMetaClicked);
     }
 
-    private static int CountUnlockableCharacters(List<CharacterData> source)
+    private static void Bind(TitleBtn btn, UnityAction action)
     {
-        if (source == null || source.Count == 0) return 0;
-        var count = 0;
-        for (var i = 0; i < source.Count; i++)
-        {
-            var data = source[i];
-            if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
-            if (data.IsBoss()) continue;
-            count++;
-        }
-
-        return count;
+        if (btn?.self == null) return;
+        btn.self.onClick.RemoveListener(action);
+        btn.self.onClick.AddListener(action);
     }
 
-    private static int CountOwnedCharacters(List<CharacterData> source, HashSet<string> unlocked)
+    private static void Unbind(TitleBtn btn, UnityAction action)
     {
-        if (source == null || source.Count == 0 || unlocked == null || unlocked.Count == 0) return 0;
-        var count = 0;
-        for (var i = 0; i < source.Count; i++)
-        {
-            var data = source[i];
-            if (data == null || string.IsNullOrWhiteSpace(data.f_CID)) continue;
-            if (data.IsBoss()) continue;
-            if (!unlocked.Contains(data.f_CID)) continue;
-            count++;
-        }
-
-        return count;
+        if (btn?.self == null) return;
+        btn.self.onClick.RemoveListener(action);
     }
 
-    private static int CountUnlockableMagic(List<SkillData> source)
+    // ────────────────────────── 辅助方法 ──────────────────────
+
+    private bool ShouldShow() => _owner != null && _owner.IsMetaUnlockSceneForMetaPanel();
+
+    private GameOperation ResolveOp()
     {
-        if (source == null || source.Count == 0) return 0;
-        var ids = new HashSet<string>();
-        for (var i = 0; i < source.Count; i++)
-        {
-            var data = source[i];
-            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-            ids.Add(data.f_ID);
-        }
-
-        return ids.Count;
+        if (_owner != null)
+            return _owner.ResolveGameOperationForMetaPanel();
+        if (GameManager.TryGetExisting(out var m) && m?.gameOperation != null)
+            return m.gameOperation;
+        return null;
     }
 
-    private static int CountOwnedMagic(List<SkillData> source, HashSet<string> unlocked)
+    private void ValidateBindings()
     {
-        if (source == null || source.Count == 0 || unlocked == null || unlocked.Count == 0) return 0;
-        var owned = new HashSet<string>();
-        for (var i = 0; i < source.Count; i++)
-        {
-            var data = source[i];
-            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-            if (!unlocked.Contains(data.f_ID)) continue;
-            owned.Add(data.f_ID);
-        }
-
-        return owned.Count;
+        if (panelRoot       == null || metaCurrencyText == null || metaUnlockStatsText == null ||
+            unlockPlayerBtn == null || unlockMagicBtn   == null || unlockDiceBtn == null || backFromMetaBtn == null)
+            Debug.LogError("[MetaUnlock] Missing serialized bindings — some UI elements won't display.");
     }
 
-    private static int CountOwnedDice(DiceType[] order, HashSet<string> unlocked)
-    {
-        if (order == null || order.Length == 0 || unlocked == null || unlocked.Count == 0) return 0;
-        var count = 0;
-        for (var i = 0; i < order.Length; i++)
-        {
-            if (!unlocked.Contains(order[i].ToString())) continue;
-            count++;
-        }
+    private static HashSet<string> AsSet(List<string> list) =>
+        new(list ?? new List<string>());
 
-        return count;
-    }
+    private static string NameOf(CharacterData d) =>
+        string.IsNullOrWhiteSpace(d?.f_CharacterName) ? d?.f_CID ?? "?" : d.f_CharacterName;
 
-    private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp,
-                                             SaveSystemClass.MetaProgressSaveData  meta)
-    {
-        var lines = new List<string>(4);
-        if (meta != null)
-        {
-            if (meta.LastBattleObsessionGain > 0)
-                lines.Add("Persona resonance increased.");
-            if (!string.IsNullOrWhiteSpace(meta.LastBattleTrophySummary))
-                lines.Add(meta.LastBattleTrophySummary);
-            if (meta.LastBattleFatePointGain > 0 || !string.IsNullOrWhiteSpace(meta.LastBattleFateSummary))
-                lines.Add(meta.LastBattleFateSummary);
-            if (!string.IsNullOrWhiteSpace(meta.LastBattleChallengeSummary))
-                lines.Add(meta.LastBattleChallengeSummary);
-        }
+    private static string NameOf(SkillData d) =>
+        string.IsNullOrWhiteSpace(d?.f_SkillName) ? d?.f_ID ?? "?" : d.f_SkillName;
 
-        if (wp != null && wp.LastChapterTo > wp.LastChapterFrom)
-            lines.Add($"Chapter progress {Mathf.Max(1, wp.LastChapterFrom)} -> {Mathf.Max(1, wp.LastChapterTo)}");
+    private static string TabLabel(string label, bool selected, int owned, int total) =>
+        $"{(selected ? "[*]" : "[ ]")} {label} {Mathf.Max(0, owned)}/{Mathf.Max(0, total)}";
 
-        if (lines.Count == 0) return "Recent reward: -";
-        return string.Join("\n", lines);
-    }
-
-    private void ApplyMetaTexts(string currency, string stats)
-    {
-        if (metaCurrencyText    != null) metaCurrencyText.text    = currency;
-        if (metaUnlockStatsText != null) metaUnlockStatsText.text = stats;
-
-        EnsureMetaSummaryTextIfNeeded();
-    }
-
-    private static void SetTitleButtonState(TitleBtn btn, bool interactable, string label)
+    private static void SetBtnState(TitleBtn btn, bool interactable, string label)
     {
         if (btn      == null) return;
         if (btn.Text != null) btn.Text.text = label;
@@ -472,284 +326,147 @@ public class MetaUnlockPanel : BaseUI
         btn.self.interactable = interactable;
     }
 
-    public void BindMetaButtons()
+    // ────────────────────────── 文本构建 ──────────────────────
+
+    private static string BuildCurrencyLine(DataStream ds, SaveSystemClass.MetaProgressSaveData meta)
     {
-        if (_metaButtonsBound) return;
-        _metaButtonsBound = true;
-        BindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
-        BindButton(unlockMagicBtn,  OnUnlockMagicClicked);
-        BindButton(unlockDiceBtn,   OnUnlockDiceClicked);
-        // BindButton(buyTicketBtn,    OnBuyTicketClicked);
-        BindButton(backFromMetaBtn, OnBackFromMetaClicked);
+        var fate   = Mathf.Max(0, meta.FatePointBalance);
+        var trophy = Mathf.Max(0, meta.Trophies?.Count ?? 0);
+        var ticket = Mathf.Max(0, meta.ChallengeUnlockTickets);
+        return $"Fate {fate} | Trophy {trophy} | Ticket {ticket}";
     }
 
-    public void UnbindMetaButtons()
+    private static string BuildStatsLine(SaveSystemClass.MetaProgressSaveData meta, GameOperation op)
     {
-        if (!_metaButtonsBound) return;
-        _metaButtonsBound = false;
-        UnbindButton(unlockPlayerBtn, OnUnlockPlayerClicked);
-        UnbindButton(unlockMagicBtn,  OnUnlockMagicClicked);
-        UnbindButton(unlockDiceBtn,   OnUnlockDiceClicked);
-        // UnbindButton(buyTicketBtn,    OnBuyTicketClicked);
-        UnbindButton(backFromMetaBtn, OnBackFromMetaClicked);
+        var wl = $"W/L/D {meta.TotalTableWin}/{meta.TotalTableLose}/{meta.TotalTableDraw}";
+        var fs = $"Fate {meta.FatePointLifetimeEarned}/{meta.FatePointLifetimeSpent}";
+        var ul = $"Unlock {meta.TotalUnlockCount} (Auto {meta.AutoUnlockCount})";
+        var mode = op == null
+                       ? "Persona Unlock"
+                       : $"Fate {(op.EnableFatePointSystem ? "ON" : "OFF")} Cost {(op.EnableFateUnlockCost ? "ON" : "OFF")}" +
+                         $" Ticket {(op.EnableFateTicketExchange ? "ON" : "OFF")}" +
+                         $" Lock M{(op.RestrictMagicByUnlock ? "ON" : "OFF")} D{(op.RestrictDiceByUnlock ? "ON" : "OFF")}" +
+                         $" Auto {(op.EnableAutoUnlockByCurrency ? "ON" : "OFF")}";
+        return $"{ul} | {wl}\n{fs}\nMode: {mode}";
     }
 
-    private static void BindButton(TitleBtn btn, UnityAction action)
+    private static (int owned, int total) CharacterOwnershipCounts(HashSet<string> unlocked)
     {
-        if (btn?.self == null) return;
-        btn.self.onClick.RemoveListener(action);
-        btn.self.onClick.AddListener(action);
-    }
-
-    private static void UnbindButton(TitleBtn btn, UnityAction action)
-    {
-        if (btn?.self == null) return;
-        btn.self.onClick.RemoveListener(action);
-    }
-
-    private void EnsureMetaSummaryTextIfNeeded()
-    {
-        if (metaCurrencyText != null || metaUnlockStatsText != null)
-            return;
-
-        if (_loggedMissingMetaUnlockBindings) return;
-        _loggedMissingMetaUnlockBindings = true;
-        Debug.LogError("[MetaUnlock] Missing summary text bindings. Runtime UI creation is disabled.");
-    }
-
-    public void EnsureMetaUnlockPanel()
-    {
-        pageIndex = new CusValue();
-        pageMax   = 1;
-        BtnOnclickListener();
-        if (!ShouldShowMetaUnlockPanel()) return;
-        AutoResolveMetaUnlockBindings();
-        if (panelRoot != null)
-            panelRoot.gameObject.SetActive(true);
-
-        var hasBindings = panelRoot           != null &&
-                          metaCurrencyText    != null &&
-                          metaUnlockStatsText != null &&
-                          unlockPlayerBtn     != null &&
-                          unlockMagicBtn      != null &&
-                          unlockDiceBtn       != null &&
-                          // buyTicketBtn        != null &&
-                          backFromMetaBtn != null;
-        if (hasBindings)
+        var all   = new List<CharacterData>();
+        var total = 0;
+        var owned = 0;
+        foreach (var list in new[] { DBTool.AllPlayerData, DBTool.AllNpcData })
         {
-            _loggedMissingMetaUnlockBindings = false;
-            return;
+            if (list == null) continue;
+            foreach (var d in list)
+            {
+                if (d == null || string.IsNullOrEmpty(d.f_CID) || d.IsBoss()) continue;
+                total++;
+                if (unlocked.Contains(d.f_CID)) owned++;
+            }
         }
 
-        if (_loggedMissingMetaUnlockBindings) return;
-        _loggedMissingMetaUnlockBindings = true;
-        Debug.LogError("[MetaUnlock] Missing panel bindings. Runtime UI creation/layout is disabled.");
+        return (owned, total);
     }
 
-    private void BtnOnclickListener()
+    private static (int owned, int total) MagicOwnershipCounts(HashSet<string> unlocked)
     {
-        nextBtn.self.onClick.RemoveAllListeners();
-        previousBtn.self.onClick.RemoveAllListeners();
-        nextBtn.self.onClick.AddListener(() =>
+        var src = DBTool.AllMagicSkillSkillData;
+        if (src == null) return (0, 0);
+        var ids = new HashSet<string>();
+        var own = 0;
+        foreach (var s in src)
         {
-            if (pageIndex.ValueInt + 1 >= pageMax) return;
-            pageIndex++;
-            RefreshPageText();
-        });
-        previousBtn.self.onClick.AddListener(() =>
-        {
-            if (pageIndex.ValueInt - 1 < 0) return;
-            pageIndex--;
-            RefreshPageText();
-        });
-    }
-
-    private void RefreshPageText()
-    {
-        pageText.text = $"{pageIndex.ValueInt + 1}/{pageMax}";
-    }
-
-    private void AutoResolveMetaUnlockBindings()
-    {
-        if (panelRoot == null)
-        {
-            panelRoot =   FindByName<RectTransform>(transform, "MetaUnlockPanel");
-            panelRoot ??= FindByName<RectTransform>(transform, "MetaUnlockPanel_Auto");
+            if (s == null || string.IsNullOrEmpty(s.f_ID)) continue;
+            ids.Add(s.f_ID);
+            if (unlocked.Contains(s.f_ID)) own++;
         }
 
-        if (panelRoot == null) return;
-
-        metaCurrencyText    ??= FindByName<TMP_Text>(panelRoot, "MetaCurrencyText");
-        metaUnlockStatsText ??= FindByName<TMP_Text>(panelRoot, "MetaUnlockStatsText");
-        unlockPlayerBtn     ??= FindByName<TitleBtn>(panelRoot, "UnlockPlayerBtn");
-        unlockMagicBtn      ??= FindByName<TitleBtn>(panelRoot, "UnlockMagicBtn");
-        unlockDiceBtn       ??= FindByName<TitleBtn>(panelRoot, "UnlockDiceBtn");
-        unlockDiceBtn       ??= FindByName<TitleBtn>(panelRoot, "UnlockNpcBtn");
-        // buyTicketBtn        ??= FindByName<TitleBtn>(panelRoot, "BuyTicketBtn");
-        backFromMetaBtn ??= FindByName<TitleBtn>(panelRoot, "BackFromMetaBtn");
-
-        NormalizeTitleBtn(unlockPlayerBtn);
-        NormalizeTitleBtn(unlockMagicBtn);
-        NormalizeTitleBtn(unlockDiceBtn);
-        // NormalizeTitleBtn(buyTicketBtn);
-        NormalizeTitleBtn(backFromMetaBtn);
+        return (own, ids.Count);
     }
 
-    public void HideMetaUnlockPanel()
+    private static int CountOwned(DiceType[] order, HashSet<string> unlocked)
     {
-        if (panelRoot != null)
-            panelRoot.gameObject.SetActive(false);
+        if (order == null || unlocked == null || unlocked.Count == 0) return 0;
+        var c = 0;
+        foreach (var d in order)
+        {
+            if (unlocked.Contains(d.ToString())) c++;
+        }
+
+        return c;
     }
 
-    private void HideAllPanel()
+    private static string BuildRewardSummary(SaveSystemClass.WorldProgressSaveData wp,
+                                             SaveSystemClass.MetaProgressSaveData  meta)
     {
-        CharacterPanel.Hide();
-        DicePanel.Hide();
-        MigicPanel.Hide();
-        ticketPanel.Hide();
+        var lines = new List<string>(4);
+        if (meta != null)
+        {
+            if (meta.LastBattleObsessionGain > 0) lines.Add("Persona resonance increased.");
+            if (!string.IsNullOrEmpty(meta.LastBattleTrophySummary)) lines.Add(meta.LastBattleTrophySummary);
+            if (meta.LastBattleFatePointGain > 0 || !string.IsNullOrEmpty(meta.LastBattleFateSummary))
+                lines.Add(meta.LastBattleFateSummary);
+            if (!string.IsNullOrEmpty(meta.LastBattleChallengeSummary)) lines.Add(meta.LastBattleChallengeSummary);
+        }
+
+        if (wp != null && wp.LastChapterTo > wp.LastChapterFrom)
+            lines.Add($"Chapter {Mathf.Max(1, wp.LastChapterFrom)} → {Mathf.Max(1, wp.LastChapterTo)}");
+        return lines.Count > 0 ? string.Join("\n", lines) : string.Empty;
     }
 
+    // ────────────────────────── 下一个解锁目标查询 ──────────────
+
+    private static CharacterData FindNextLockedCharacter(List<CharacterData>                  source,
+                                                         SaveSystemClass.MetaProgressSaveData meta)
+    {
+        if (source == null || meta == null) return null;
+        var           unlocked = AsSet(meta.UnlockedCharacterCids);
+        CharacterData best     = null;
+        foreach (var d in source)
+        {
+            if (d    == null || string.IsNullOrEmpty(d.f_CID) || d.IsBoss() || unlocked.Contains(d.f_CID)) continue;
+            if (best == null || string.CompareOrdinal(d.f_CID, best.f_CID) < 0) best = d;
+        }
+
+        return best;
+    }
+
+    private static SkillData FindNextLockedMagic(SaveSystemClass.MetaProgressSaveData meta)
+    {
+        var src = DBTool.AllMagicSkillSkillData;
+        if (src == null || meta == null) return null;
+        var       unlocked = AsSet(meta.UnlockedMagicSkillIds);
+        SkillData best     = null;
+        foreach (var s in src)
+        {
+            if (s    == null || string.IsNullOrEmpty(s.f_ID) || unlocked.Contains(s.f_ID)) continue;
+            if (best == null || string.CompareOrdinal(s.f_ID, best.f_ID) < 0) best = s;
+        }
+
+        return best;
+    }
+
+    private static bool TryNextLockedDice(SaveSystemClass.MetaProgressSaveData meta, out DiceType next)
+    {
+        next = DiceType.D4;
+        if (meta == null) return false;
+        var unlocked = AsSet(meta.UnlockedDiceTypes);
+        foreach (var d in DiceUnlockOrder)
+        {
+            if (unlocked.Contains(d.ToString())) continue;
+            next = d;
+            return true;
+        }
+
+        return false;
+    }
+
+    // ────────────────────────── 分类 ──────────────────────────
     private enum MetaUnlockCategory
     {
         Characters,
         Dice,
         Magic
     }
-
-    #region ButtonClick
-
-    private void OnUnlockPlayerClicked()
-    {
-        HideAllPanel();
-        if (_metaUnlockCategory != MetaUnlockCategory.Characters)
-        {
-            _metaUnlockCategory = MetaUnlockCategory.Characters;
-            RefreshMetaUnlockUi();
-        }
-
-        CharacterPanel.Init(this);
-        pageIndex.Value = 0;
-        pageMax         = CharacterPanel.GetUnlockPageCount();
-        RefreshPageText();
-    }
-
-    //
-    private void OnUnlockMagicClicked()
-    {
-        HideAllPanel();
-        if (_metaUnlockCategory != MetaUnlockCategory.Magic)
-        {
-            _metaUnlockCategory = MetaUnlockCategory.Magic;
-            RefreshMetaUnlockUi();
-        }
-
-        TryUnlockNextMagic();
-    }
-
-    private void TryUnlockNextMagic()
-    {
-        #region old
-
-        //
-        // var ds   = DataStream.I;
-        // var meta = ds?.MetaProgress;
-        // if (ds == null || meta == null) return;
-        //
-        // ResolveNextUnlockTargets(meta);
-        // if (_nextMagicUnlock == null)
-        // {
-        //     _lastMetaActionMessage = "Magic unlock: all unlocked.";
-        //     RefreshMetaUnlockUi();
-        //     return;
-        // }
-        //
-        // var req        = ds.GetMagicUnlockRequirement(_nextMagicUnlock.f_ID);
-        // var usedTicket = !req.IsSatisfied(meta) && meta.ChallengeUnlockTickets > 0;
-        // if (!ds.TryUnlockMagicSkill(_nextMagicUnlock.f_ID))
-        // {
-        //     ds.CanUnlockMagicSkill(_nextMagicUnlock.f_ID, out var needText);
-        //     _lastMetaActionMessage = $"Magic unlock failed: {needText}";
-        // }
-        // else
-        // {
-        //     var costNote   = req.FateCost > 0 ? $" (Fate -{req.FateCost})" : string.Empty;
-        //     var ticketNote = usedTicket ? " (Ticket -1)" : string.Empty;
-        //     _lastMetaActionMessage =
-        //         $"Unlocked Magic: {_nextMagicUnlock.f_SkillName ?? _nextMagicUnlock.f_ID}{costNote}{ticketNote}";
-        // }
-        //
-        // SaveSystemSever.I?.Save(true);
-        // RefreshMetaUnlockUi();
-
-        #endregion
-
-        MigicPanel.Show();
-    }
-
-    //
-    private void OnUnlockDiceClicked()
-    {
-        HideAllPanel();
-        if (_metaUnlockCategory != MetaUnlockCategory.Dice)
-        {
-            _metaUnlockCategory = MetaUnlockCategory.Dice;
-            RefreshMetaUnlockUi();
-        }
-
-        TryUnlockNextDice();
-    }
-
-    private void TryUnlockNextDice()
-    {
-        #region old
-
-        // var ds   = DataStream.I;
-        // var meta = ds?.MetaProgress;
-        // if (ds == null || meta == null) return;
-        //
-        // ResolveNextUnlockTargets(meta);
-        // if (!_hasNextDiceUnlock)
-        // {
-        //     _lastMetaActionMessage = "Dice unlock: all unlocked.";
-        //     RefreshMetaUnlockUi();
-        //     return;
-        // }
-        //
-        // var req        = ds.GetDiceUnlockRequirement(_nextDiceUnlock);
-        // var usedTicket = !req.IsSatisfied(meta) && meta.ChallengeUnlockTickets > 0;
-        // if (!ds.TryUnlockDiceType(_nextDiceUnlock))
-        // {
-        //     ds.CanUnlockDiceType(_nextDiceUnlock, out var needText);
-        //     _lastMetaActionMessage = $"Dice unlock failed: {needText}";
-        // }
-        // else
-        // {
-        //     var costNote   = req.FateCost > 0 ? $" (Fate -{req.FateCost})" : string.Empty;
-        //     var ticketNote = usedTicket ? " (Ticket -1)" : string.Empty;
-        //     _lastMetaActionMessage = $"Unlocked Dice: {_nextDiceUnlock}{costNote}{ticketNote}";
-        // }
-        //
-        // SaveSystemSever.I?.Save(true);
-        // RefreshMetaUnlockUi();
-
-        #endregion
-
-        DicePanel.Show();
-    }
-    //
-
-    // private void OnBuyTicketClicked()
-    // {
-    //     HideAllPanel();
-    //     var ds = DataStream.I;
-    //     if (ds == null)
-    //         return;
-    //
-    //     _lastMetaActionMessage = !ds.TryBuyChallengeTicket(out var message) ? $"Ticket buy failed: {message}" : message;
-    //
-    //     SaveSystemSever.I?.Save(true);
-    //     RefreshMetaUnlockUi();
-    // }
-
-    #endregion
 }
