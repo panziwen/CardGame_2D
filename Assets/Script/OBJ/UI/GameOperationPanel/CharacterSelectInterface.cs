@@ -40,6 +40,11 @@ public class CharacterSelectInterface : BaseUI
         {
             AllCharacter.Add(data);
         }
+
+        if (AllCharacter.Count > 0)
+        {
+            Character.Init(AllCharacter.FirstOrDefault());
+        }
     }
 
     public override void OnSceneExit()
