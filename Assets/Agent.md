@@ -23,7 +23,7 @@
 Assets/docs/
 ├── README.md
 ├── architecture/       — 系统架构与设计模式
-├── core/               — 核心系统（流程/系统/回合）
+├── core/               — 核心系统（宏观状态机GameFlow、微观回合TurnFlow、子系统、回合教程）
 ├── gameplay/           — 玩法机制（技能/规则/数据/经济/模式/事件）
 ├── design/             — 整合后的完整游戏设计文档（7 份原始文档合并为 1 份）
 ├── ai/                 — AI 决策系统
@@ -37,9 +37,11 @@ Assets/docs/
 | --- | --- |
 | 项目整体介绍 | `docs/README.md` |
 | 系统怎么搭的、用了什么模式 | `docs/architecture/architecture.md` |
-| 扑克回合怎么走的、状态机 | `docs/core/game-flow.md` |
+| 宏观状态机（GameFlow：阶段流转） | `docs/core/game-flow.md` |
 | Card/Dice/Betting 怎么工作的 | `docs/core/core-systems.md` |
 | 回合顺序/超时/新手指引 | `docs/core/turnflow-tutorial.md` |
+| 微观回合驱动（TurnFlow：轮流/超时/仲裁） | `docs/core/turn-flow.md` |
+| GameFlow vs TurnFlow 关系 | `docs/core/game-flow.md` 与 `docs/core/turn-flow.md` 对照阅读 — GameFlow管阶段流转，TurnFlow管一街内的玩家轮流 |
 | 技能/Buff/连携怎么运作 | `docs/gameplay/skill-system.md` |
 | 规则修改器怎么生成 | `docs/gameplay/rule-modifier.md` |
 | 数据模型/存档结构 | `docs/gameplay/data-model.md` |
@@ -62,8 +64,8 @@ Assets/docs/
 <!-- 在此记录当前开发阶段与进行中的工作 -->
 
 - **阶段**: Demo 规划阶段 — 目标 2026 年 10 月 Steam 新品节
-- **最新变更**: 创建 `docs/release-plan.md`（Demo 发布计划），包含项目状态评估、工作分解、时间线和风险分析
-- **待提交**: 含 `docs/release-plan.md` 在内的全部变更
+- **最新变更**: 对齐 Loadout 面板与设计文档 + 从 GameFlow/TurnFlow 提取完整游戏流程文档
+- **待提交**: Loadout 面板魔法选择移除 + 文档同步
 - **下一步**: 在 Unity 编辑器中按 Play 验证全流程（代码审查已确认链路通，预估可打到摊牌）
 
 ---
@@ -74,7 +76,8 @@ Assets/docs/
 
 | 日期 | 内容 |
 | --- | --- |
-| 本次会话 | 文档缺口全部闭合 + 创建销量预估 `sales-estimate.md` + 创建 Demo 发布计划 `release-plan.md`（目标 10 月 Steam 新品节）。 |
+| 本次会话 | **Bug跟踪**：新建 `docs/bugs/editor-stop-destroyimmediate-assert.md` — 停止 Editor 运行时的 `DestroyImmediate` assertion，排查了所有 OnDestroy 路径和 PoolManager 销毁时序。 |
+| 此前会话 | **设计对齐**：Loadout 面板魔法选择移除 + 设计不一致文档归档。**文档补充**：从 `GameFlow.cs` 提取完整状态机文档 `docs/core/game-flow.md`（状态转换、阶段执行、All-In 处理、验证表、事件通信），从 `TurnFlow.cs` 提取回合驱动子阶段文档 `docs/core/turn-flow.md`（行动者仲裁、超时系统、存档恢复、特殊状态）。 |
 | 此前会话 | 分析项目架构，建立13份文档 → 按6个分类目录归档 |
 | 此前 | 项目已开发成熟，拥有完整扑克逻辑、AI、规则引擎、进度系统 |
 

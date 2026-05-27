@@ -475,23 +475,6 @@ public class DataStream : CustomSingleton<DataStream>
         if (pool == null || pool.Count == 0)
             return null;
 
-        var preferredId = GameSetting?.LoadoutPreferredMagicSkillId;
-        if (!string.IsNullOrWhiteSpace(preferredId))
-        {
-            SkillData preferred = null;
-            for (var i = 0; i < pool.Count; i++)
-            {
-                var item = pool[i];
-                if (item == null || string.IsNullOrWhiteSpace(item.f_ID)) continue;
-                if (!string.Equals(item.f_ID, preferredId, StringComparison.Ordinal)) continue;
-                preferred = item;
-                break;
-            }
-
-            if (preferred != null && (pool.Count == 1 || Random.value < 0.45f))
-                return preferred;
-        }
-
         var personaPreferred = PickPersonaBiasedMagicSkill(pool);
         if (personaPreferred != null && (pool.Count == 1 || Random.value < 0.35f))
             return personaPreferred;

@@ -47,36 +47,31 @@ public class GameSceneInterfaceNotInGame : BaseUI
     [Header("Popup Text FX")] [SerializeField]
     private bool enablePopupRevealTween = true;
 
-    [SerializeField] private float           popupRevealDuration       = 0.28f;
-    [SerializeField] private Color           rewardPopupFlashColor     = new(1f, 0.95f, 0.70f, 1f);
-    [SerializeField] private Color           bankruptcyPopupFlashColor = new(1f, 0.74f, 0.62f, 1f);
-    public                   RectTransform   preBattleLoadoutPanelRoot;
-    [SerializeField] private TMP_Text        loadoutTitleText;
-    [SerializeField] private TMP_Text        loadoutCharacterText;
-    [SerializeField] private TMP_Text        loadoutDiceText;
-    [SerializeField] private TMP_Text        loadoutMagicText;
-    [SerializeField] private TMP_Text        loadoutHintText;
-    [SerializeField] private TitleBtn        loadoutPrevDiceBtn;
-    [SerializeField] private TitleBtn        loadoutNextDiceBtn;
-    [SerializeField] private TitleBtn        loadoutPrevMagicBtn;
-    [SerializeField] private TitleBtn        loadoutNextMagicBtn;
-    [SerializeField] private TitleBtn        loadoutStartWorldBtn;
-    [SerializeField] private TitleBtn        loadoutBackStartBtn;
-    private readonly         List<DiceType>  _loadoutDiceOptions  = new();
-    private readonly         List<SkillData> _loadoutMagicOptions = new();
-
-    private Coroutine          _bankruptPopupRoutine;
-    private Coroutine          _chapterRewardPopupRoutine;
-    private bool               _hudValueInitialized;
-    private int                _lastHudBossPoint = int.MinValue;
-    private int                _lastHudChips     = int.MinValue;
-    private bool               _loadoutButtonsBound;
-    private bool               _loggedMissingBankruptPopupBindings;
-    private bool               _loggedMissingChapterRewardPopupBindings;
-    private bool               _loggedMissingLoadoutBindings;
-    private bool               _loggedMissingWorldSummaryText;
-    private CharacterAttribute _self;
-    private bool               _worldBackButtonBound;
+    [SerializeField] private float              popupRevealDuration       = 0.28f;
+    [SerializeField] private Color              rewardPopupFlashColor     = new(1f, 0.95f, 0.70f, 1f);
+    [SerializeField] private Color              bankruptcyPopupFlashColor = new(1f, 0.74f, 0.62f, 1f);
+    public                   RectTransform      preBattleLoadoutPanelRoot;
+    [SerializeField] private TMP_Text           loadoutTitleText;
+    [SerializeField] private TMP_Text           loadoutCharacterText;
+    [SerializeField] private TMP_Text           loadoutDiceText;
+    [SerializeField] private TMP_Text           loadoutHintText;
+    [SerializeField] private TitleBtn           loadoutPrevDiceBtn;
+    [SerializeField] private TitleBtn           loadoutNextDiceBtn;
+    [SerializeField] private TitleBtn           loadoutStartWorldBtn;
+    [SerializeField] private TitleBtn           loadoutBackStartBtn;
+    private readonly         List<DiceType>     _loadoutDiceOptions = new();
+    private                  Coroutine          _bankruptPopupRoutine;
+    private                  Coroutine          _chapterRewardPopupRoutine;
+    private                  bool               _hudValueInitialized;
+    private                  int                _lastHudBossPoint = int.MinValue;
+    private                  int                _lastHudChips     = int.MinValue;
+    private                  bool               _loadoutButtonsBound;
+    private                  bool               _loggedMissingBankruptPopupBindings;
+    private                  bool               _loggedMissingChapterRewardPopupBindings;
+    private                  bool               _loggedMissingLoadoutBindings;
+    private                  bool               _loggedMissingWorldSummaryText;
+    private                  CharacterAttribute _self;
+    private                  bool               _worldBackButtonBound;
 
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
@@ -710,12 +705,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
                           loadoutTitleText          != null &&
                           loadoutCharacterText      != null &&
                           loadoutDiceText           != null &&
-                          loadoutMagicText          != null &&
                           loadoutHintText           != null &&
                           loadoutPrevDiceBtn        != null &&
                           loadoutNextDiceBtn        != null &&
-                          loadoutPrevMagicBtn       != null &&
-                          loadoutNextMagicBtn       != null &&
                           loadoutStartWorldBtn      != null &&
                           loadoutBackStartBtn       != null;
         if (hasBindings)
@@ -742,20 +734,15 @@ public class GameSceneInterfaceNotInGame : BaseUI
         loadoutTitleText     ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutTitleText");
         loadoutCharacterText ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutCharacterText");
         loadoutDiceText      ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutDiceText");
-        loadoutMagicText     ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutMagicText");
         loadoutHintText      ??= FindByName<TMP_Text>(preBattleLoadoutPanelRoot, "LoadoutHintText");
 
         loadoutPrevDiceBtn   ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevDiceBtn");
         loadoutNextDiceBtn   ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextDiceBtn");
-        loadoutPrevMagicBtn  ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutPrevMagicBtn");
-        loadoutNextMagicBtn  ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutNextMagicBtn");
         loadoutStartWorldBtn ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutStartWorldBtn");
         loadoutBackStartBtn  ??= FindByName<TitleBtn>(preBattleLoadoutPanelRoot, "LoadoutBackStartBtn");
 
         NormalizeTitleBtn(loadoutPrevDiceBtn);
         NormalizeTitleBtn(loadoutNextDiceBtn);
-        NormalizeTitleBtn(loadoutPrevMagicBtn);
-        NormalizeTitleBtn(loadoutNextMagicBtn);
         NormalizeTitleBtn(loadoutStartWorldBtn);
         NormalizeTitleBtn(loadoutBackStartBtn);
     }
@@ -813,12 +800,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
         {
             if (loadoutCharacterText != null) loadoutCharacterText.text = "Character: -";
             if (loadoutDiceText      != null) loadoutDiceText.text      = "Dice Focus: -";
-            if (loadoutMagicText     != null) loadoutMagicText.text     = "Magic Focus: -";
             if (loadoutHintText      != null) loadoutHintText.text      = "Data stream missing.";
             SetTitleButtonState(loadoutPrevDiceBtn,   false, "< Dice");
             SetTitleButtonState(loadoutNextDiceBtn,   false, "Dice >");
-            SetTitleButtonState(loadoutPrevMagicBtn,  false, "< Magic");
-            SetTitleButtonState(loadoutNextMagicBtn,  false, "Magic >");
             SetTitleButtonState(loadoutStartWorldBtn, false, "Enter World");
             SetTitleButtonState(loadoutBackStartBtn,  true,  "Back");
             return;
@@ -843,23 +827,15 @@ public class GameSceneInterfaceNotInGame : BaseUI
         if (loadoutDiceText != null)
             loadoutDiceText.text = $"Dice Focus: {diceLabel} | Owned: {dicePreview}";
 
-        var magicLabel = "none";
-        if (_loadoutMagicOptions.Count > 0)
-            magicLabel = ResolveMagicDisplayName(setting.LoadoutPreferredMagicSkillId);
-        if (loadoutMagicText != null)
-            loadoutMagicText.text = $"Magic Focus: {magicLabel} | Pool: {_loadoutMagicOptions.Count}";
-
         if (loadoutHintText != null)
             loadoutHintText.text = hasCharacter
                                        ? "Character selected. Adjust loadout and click Enter World."
                                        : "Click a character on the left first, then Enter World.";
 
-        SetTitleButtonState(loadoutPrevDiceBtn,   _loadoutDiceOptions.Count  > 1, "< Dice");
-        SetTitleButtonState(loadoutNextDiceBtn,   _loadoutDiceOptions.Count  > 1, "Dice >");
-        SetTitleButtonState(loadoutPrevMagicBtn,  _loadoutMagicOptions.Count > 1, "< Magic");
-        SetTitleButtonState(loadoutNextMagicBtn,  _loadoutMagicOptions.Count > 1, "Magic >");
-        SetTitleButtonState(loadoutStartWorldBtn, hasCharacter,                   "Enter World");
-        SetTitleButtonState(loadoutBackStartBtn,  true,                           "Back");
+        SetTitleButtonState(loadoutPrevDiceBtn,   _loadoutDiceOptions.Count > 1, "< Dice");
+        SetTitleButtonState(loadoutNextDiceBtn,   _loadoutDiceOptions.Count > 1, "Dice >");
+        SetTitleButtonState(loadoutStartWorldBtn, hasCharacter,                  "Enter World");
+        SetTitleButtonState(loadoutBackStartBtn,  true,                          "Back");
 
         if (changed)
             SaveSystemSever.I?.MarkDirty();
@@ -882,25 +858,9 @@ public class GameSceneInterfaceNotInGame : BaseUI
         return sb.ToString();
     }
 
-    private string ResolveMagicDisplayName(string skillId)
-    {
-        if (string.IsNullOrWhiteSpace(skillId)) return "none";
-
-        for (var i = 0; i < _loadoutMagicOptions.Count; i++)
-        {
-            var data = _loadoutMagicOptions[i];
-            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-            if (!string.Equals(data.f_ID, skillId, StringComparison.Ordinal)) continue;
-            return string.IsNullOrWhiteSpace(data.f_SkillName) ? data.f_ID : data.f_SkillName;
-        }
-
-        return skillId;
-    }
-
     private void BuildLoadoutOptions(DataStream ds)
     {
         _loadoutDiceOptions.Clear();
-        _loadoutMagicOptions.Clear();
         if (ds == null) return;
 
         for (var i = 0; i < DiceAllOrder.Length; i++)
@@ -912,18 +872,6 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
         if (_loadoutDiceOptions.Count == 0)
             _loadoutDiceOptions.Add(DiceType.D4);
-
-        var pool = ds.GetUnlockedMagicSkillPool();
-        if (pool == null || pool.Count == 0) return;
-
-        var seen = new HashSet<string>();
-        for (var i = 0; i < pool.Count; i++)
-        {
-            var data = pool[i];
-            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-            if (!seen.Add(data.f_ID)) continue;
-            _loadoutMagicOptions.Add(data);
-        }
     }
 
     private bool EnsureLoadoutPreferenceValid(SaveSystemClass.GameSettingSaveData setting)
@@ -955,31 +903,6 @@ public class GameSceneInterfaceNotInGame : BaseUI
             changed                          = true;
         }
 
-        if (_loadoutMagicOptions.Count > 0)
-        {
-            var hasMagic = false;
-            for (var i = 0; i < _loadoutMagicOptions.Count; i++)
-            {
-                var data = _loadoutMagicOptions[i];
-                if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-                if (!string.Equals(data.f_ID, setting.LoadoutPreferredMagicSkillId, StringComparison.Ordinal))
-                    continue;
-                hasMagic = true;
-                break;
-            }
-
-            if (!hasMagic)
-            {
-                setting.LoadoutPreferredMagicSkillId = _loadoutMagicOptions[0].f_ID;
-                changed                              = true;
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(setting.LoadoutPreferredMagicSkillId))
-        {
-            setting.LoadoutPreferredMagicSkillId = string.Empty;
-            changed                              = true;
-        }
-
         return changed;
     }
 
@@ -989,8 +912,6 @@ public class GameSceneInterfaceNotInGame : BaseUI
         _loadoutButtonsBound = true;
         BindButton(loadoutPrevDiceBtn,   OnLoadoutPrevDiceClicked);
         BindButton(loadoutNextDiceBtn,   OnLoadoutNextDiceClicked);
-        BindButton(loadoutPrevMagicBtn,  OnLoadoutPrevMagicClicked);
-        BindButton(loadoutNextMagicBtn,  OnLoadoutNextMagicClicked);
         BindButton(loadoutStartWorldBtn, OnLoadoutStartWorldClicked);
         BindButton(loadoutBackStartBtn,  OnBackToStartClicked);
     }
@@ -1001,8 +922,6 @@ public class GameSceneInterfaceNotInGame : BaseUI
         _loadoutButtonsBound = false;
         UnbindButton(loadoutPrevDiceBtn,   OnLoadoutPrevDiceClicked);
         UnbindButton(loadoutNextDiceBtn,   OnLoadoutNextDiceClicked);
-        UnbindButton(loadoutPrevMagicBtn,  OnLoadoutPrevMagicClicked);
-        UnbindButton(loadoutNextMagicBtn,  OnLoadoutNextMagicClicked);
         UnbindButton(loadoutStartWorldBtn, OnLoadoutStartWorldClicked);
         UnbindButton(loadoutBackStartBtn,  OnBackToStartClicked);
     }
@@ -1036,41 +955,6 @@ public class GameSceneInterfaceNotInGame : BaseUI
 
         index                            = (index + delta + _loadoutDiceOptions.Count) % _loadoutDiceOptions.Count;
         setting.LoadoutPreferredDiceType = _loadoutDiceOptions[index].ToString();
-        SaveSystemSever.I?.MarkDirty();
-        RefreshPreBattleLoadoutUi();
-    }
-
-    private void OnLoadoutPrevMagicClicked()
-    {
-        ShiftLoadoutMagic(-1);
-    }
-
-    private void OnLoadoutNextMagicClicked()
-    {
-        ShiftLoadoutMagic(1);
-    }
-
-    private void ShiftLoadoutMagic(int delta)
-    {
-        var ds      = DataStream.I;
-        var setting = ds?.GameSetting;
-        if (setting                    == null) return;
-        if (_loadoutMagicOptions.Count <= 1) return;
-
-        var index = 0;
-        for (var i = 0; i < _loadoutMagicOptions.Count; i++)
-        {
-            var data = _loadoutMagicOptions[i];
-            if (data == null || string.IsNullOrWhiteSpace(data.f_ID)) continue;
-            if (!string.Equals(data.f_ID, setting.LoadoutPreferredMagicSkillId, StringComparison.Ordinal))
-                continue;
-            index = i;
-            break;
-        }
-
-        index = (index + delta + _loadoutMagicOptions.Count) % _loadoutMagicOptions.Count;
-        var selected = _loadoutMagicOptions[index];
-        setting.LoadoutPreferredMagicSkillId = selected != null ? selected.f_ID : string.Empty;
         SaveSystemSever.I?.MarkDirty();
         RefreshPreBattleLoadoutUi();
     }

@@ -90,10 +90,6 @@ public static class UIProductionPrefabInstaller
                                             TextAlignmentOptions.TopLeft,
                                             new Vector2(0f,  0.46f), new Vector2(1f,   0.66f), new Vector2(0f, 1f),
                                             new Vector2(16f, -4f),   new Vector2(-16f, 0f),    "Dice Focus: -");
-            var loadoutMagic = EnsureTmpText(loadoutPanel, "LoadoutMagicText", template, 20f,
-                                             TextAlignmentOptions.TopLeft,
-                                             new Vector2(0f,  0.26f), new Vector2(1f,   0.46f), new Vector2(0f, 1f),
-                                             new Vector2(16f, -4f),   new Vector2(-16f, 0f),    "Magic Focus: -");
             var loadoutHint = EnsureTmpText(loadoutPanel, "LoadoutHintText", template, 18f,
                                             TextAlignmentOptions.TopLeft,
                                             new Vector2(0f,  0.13f), new Vector2(1f,   0.26f), new Vector2(0f, 1f),
@@ -106,12 +102,6 @@ public static class UIProductionPrefabInstaller
             var loadoutNextDiceBtn = EnsureTitleBtn(loadoutPanel,              "LoadoutNextDiceBtn", template, "Dice >",
                                                     new Vector2(0.18f, 0.04f), new Vector2(0.32f, 0.12f),
                                                     UIRuntimeTheme.ButtonSuccessColor);
-            var loadoutPrevMagicBtn = EnsureTitleBtn(loadoutPanel, "LoadoutPrevMagicBtn", template, "< Magic",
-                                                     new Vector2(0.34f, 0.04f), new Vector2(0.50f, 0.12f),
-                                                     UIRuntimeTheme.ButtonNeutralColor);
-            var loadoutNextMagicBtn = EnsureTitleBtn(loadoutPanel, "LoadoutNextMagicBtn", template, "Magic >",
-                                                     new Vector2(0.51f, 0.04f), new Vector2(0.67f, 0.12f),
-                                                     UIRuntimeTheme.ButtonPrimaryColor);
             var loadoutStartWorldBtn = EnsureTitleBtn(loadoutPanel, "LoadoutStartWorldBtn", template, "Enter World",
                                                       new Vector2(0.69f, 0.04f), new Vector2(0.97f, 0.12f),
                                                       UIRuntimeTheme.ButtonSuccessColor);
@@ -130,12 +120,9 @@ public static class UIProductionPrefabInstaller
                 { "loadoutTitleText", loadoutTitle },
                 { "loadoutCharacterText", loadoutCharacter },
                 { "loadoutDiceText", loadoutDice },
-                { "loadoutMagicText", loadoutMagic },
                 { "loadoutHintText", loadoutHint },
                 { "loadoutPrevDiceBtn", loadoutPrevDiceBtn },
                 { "loadoutNextDiceBtn", loadoutNextDiceBtn },
-                { "loadoutPrevMagicBtn", loadoutPrevMagicBtn },
-                { "loadoutNextMagicBtn", loadoutNextMagicBtn },
                 { "loadoutStartWorldBtn", loadoutStartWorldBtn },
                 { "backFromMetaBtn", backFromMetaBtn }
             });
@@ -204,12 +191,9 @@ public static class UIProductionPrefabInstaller
                IsMissingRef(so, "loadoutTitleText")          ||
                IsMissingRef(so, "loadoutCharacterText")      ||
                IsMissingRef(so, "loadoutDiceText")           ||
-               IsMissingRef(so, "loadoutMagicText")          ||
                IsMissingRef(so, "loadoutHintText")           ||
                IsMissingRef(so, "loadoutPrevDiceBtn")        ||
                IsMissingRef(so, "loadoutNextDiceBtn")        ||
-               IsMissingRef(so, "loadoutPrevMagicBtn")       ||
-               IsMissingRef(so, "loadoutNextMagicBtn")       ||
                IsMissingRef(so, "loadoutStartWorldBtn");
     }
 

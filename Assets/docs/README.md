@@ -14,7 +14,8 @@ Assets/docs/
 │   └── architecture.md             — 系统架构与设计模式
 │
 ├── core/
-│   ├── game-flow.md                — 游戏流程与状态机
+│   ├── game-flow.md                — 宏观状态机（GameFlow：13个GameState、All-In、阶段执行）
+│   ├── turn-flow.md                — 微观回合驱动（TurnFlow：Betting/Dice轮流、超时、行动者仲裁）
 │   ├── core-systems.md             — Card/Dice/Betting/Event/Pool/VFX
 │   └── turnflow-tutorial.md        — 回合流程与教程系统
 │
@@ -32,7 +33,7 @@ Assets/docs/
 │   ├── editor-tools.md             — 编辑器工具
 │   └── testing.md                  — 测试基础设施
 │
-└── bugs/                           ← Bug跟踪（后续添加）
+└── bugs/                           ← Bug跟踪（设计与实现不一致记录）
 ```
 
 ---
@@ -42,9 +43,10 @@ Assets/docs/
 | Category | Document | Description |
 | --- | --- | --- |
 | 架构 | [architecture/](architecture/architecture.md) | 系统架构、设计模式、依赖关系 |
-| 核心 | [core/game-flow.md](core/game-flow.md) | 状态机、回合生命周期、All-In处理 |
+| 核心 | [core/game-flow.md](core/game-flow.md) | **宏观**状态机 — GameFlow：13个GameState流转、阶段执行、All-In处理、状态转换验证 |
 | 核心 | [core/core-systems.md](core/core-systems.md) | Card/Dice/Betting/Event/Pool/VFX |
 | 核心 | [core/turnflow-tutorial.md](core/turnflow-tutorial.md) | 回合顺序、超时、5步教程引导 |
+| 核心 | [core/turn-flow.md](core/turn-flow.md) | **微观**回合驱动 — TurnFlow：Betting/Dice子阶段轮流、行动者仲裁(6种规则)、超时系统、存档恢复 |
 | 玩法 | [gameplay/skill-system.md](gameplay/skill-system.md) | Skill/Buff/Momentum/Linkage体系 |
 | 玩法 | [gameplay/rule-modifier.md](gameplay/rule-modifier.md) | 规则动态生成、天命规则包 |
 | 玩法 | [gameplay/data-model.md](gameplay/data-model.md) | ScriptableObject/BGDatabase/DataStream |
