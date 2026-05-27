@@ -23,11 +23,11 @@
 Assets/docs/
 ├── README.md
 ├── architecture/       — 系统架构与设计模式
-├── core/               — 核心系统（宏观状态机GameFlow、微观回合TurnFlow、子系统、回合教程）
+├── core/               — 核心系统（GameFlow/TurnFlow/CardCell/OBJAnimation/子系统）
 ├── gameplay/           — 玩法机制（技能/规则/数据/经济/模式/事件）
 ├── design/             — 整合后的完整游戏设计文档（7 份原始文档合并为 1 份）
 ├── ai/                 — AI 决策系统
-├── infra/              — 基础设施（存档/UI/工具/测试）
+├── infra/              — 基础设施（存档/UI/工具/测试/PoolManager）
 └── bugs/               — Bug 跟踪
 ```
 
@@ -39,6 +39,9 @@ Assets/docs/
 | 系统怎么搭的、用了什么模式 | `docs/architecture/architecture.md` |
 | 宏观状态机（GameFlow：阶段流转） | `docs/core/game-flow.md` |
 | Card/Dice/Betting 怎么工作的 | `docs/core/core-systems.md` |
+| 卡牌对象生命周期与销毁链 | `docs/core/card-cell.md` — CardCell 池化/交互/OnDisable/OnDestroy |
+| 卡牌动画与手牌布局 | `docs/core/obj-animation-util.md` — ArrangeCards/RemoveCard/CleanupRuntimeState |
+| 对象池系统 | `docs/infra/pool-manager.md` — PoolManager Spawn/Recycle/DontDestroyOnLoad |
 | 回合顺序/超时/新手指引 | `docs/core/turnflow-tutorial.md` |
 | 微观回合驱动（TurnFlow：轮流/超时/仲裁） | `docs/core/turn-flow.md` |
 | GameFlow vs TurnFlow 关系 | `docs/core/game-flow.md` 与 `docs/core/turn-flow.md` 对照阅读 — GameFlow管阶段流转，TurnFlow管一街内的玩家轮流 |
@@ -64,7 +67,8 @@ Assets/docs/
 <!-- 在此记录当前开发阶段与进行中的工作 -->
 
 - **阶段**: Demo 规划阶段 — 目标 2026 年 10 月 Steam 新品节
-- **最新变更**: 对齐 Loadout 面板与设计文档 + 从 GameFlow/TurnFlow 提取完整游戏流程文档
+- **最新变更**: **Bug 修复** — Editor 停止时 DestroyImmediate assertion，根因为 `ArrangeCards()` 中的 `SetSiblingIndex` 在场景销毁期间触发 Canvas 重建。修复：`ArrangeCards()` 加 `IsApplicationQuitting` 守卫（一行）。
+- **新文档**: `card-cell.md` / `obj-animation-util.md` / `pool-manager.md` — 三个核心模块的代码理解文档
 - **待提交**: Loadout 面板魔法选择移除 + 文档同步
 - **下一步**: 在 Unity 编辑器中按 Play 验证全流程（代码审查已确认链路通，预估可打到摊牌）
 

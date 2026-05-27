@@ -363,6 +363,7 @@ public static class OBJAnimationUtil
 
     private static void ArrangeCards(BelongTo owner)
     {
+        if (CardCell.IsApplicationQuitting) return;
         if (!characterCards.TryGetValue(owner, out var cards) || cards.Count == 0) return;
         EnsureTweenConfigured();
         CleanupInvalidCards(owner);

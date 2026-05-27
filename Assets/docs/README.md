@@ -17,6 +17,8 @@ Assets/docs/
 │   ├── game-flow.md                — 宏观状态机（GameFlow：13个GameState、All-In、阶段执行）
 │   ├── turn-flow.md                — 微观回合驱动（TurnFlow：Betting/Dice轮流、超时、行动者仲裁）
 │   ├── core-systems.md             — Card/Dice/Betting/Event/Pool/VFX
+│   ├── card-cell.md                — 卡牌运行时对象（池化/交互/销毁链）
+│   ├── obj-animation-util.md       — 卡牌动画与手牌布局（ArrangeCards/RemoveCard）
 │   └── turnflow-tutorial.md        — 回合流程与教程系统
 │
 ├── gameplay/
@@ -29,6 +31,7 @@ Assets/docs/
 │
 ├── infra/
 │   ├── save-system.md              — 存档系统
+│   ├── pool-manager.md             — 对象池系统（Spawn/Recycle/DontDestroyOnLoad）
 │   ├── ui-scenes.md                — UI与场景流
 │   ├── editor-tools.md             — 编辑器工具
 │   └── testing.md                  — 测试基础设施

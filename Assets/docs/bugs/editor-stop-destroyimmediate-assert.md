@@ -1,6 +1,6 @@
 # Bug: 停止 Editor 运行时报 DestroyImmediate assertion
 
-**状态**: 🔧 已应用修复，待验证
+**状态**: ✅ 已修复
 
 ---
 
@@ -109,38 +109,75 @@ if (entry.Instance?.gameObject != null && entry.Instance.gameObject.activeInHier
 - ✅ 检查所有 8 个 `OnDestroy` 方法 — 均无 `Destroy`/`DestroyImmediate` 调用
 - ✅ 搜索 `IsDestroying` — 项目代码中无引用
 - ✅ 检查 `PoolManager.Recycle()` — 使用 `Object.Destroy`（延迟），非 Immediate
-- ✅ 搜索 `DestroyImmediate` — 仅在 `CSharpExpand.cs` 和 `Editor/` 目录中有
+- ✅ 搜索 `DestroyImmediate` — 仅在 `CSharpExpand.cs`、`Editor/` 目录和 Proxima/Pixel Crushers 运行时插件中有
 - ✅ 搜索 `DestroyAllChildrenImmediate` — 仅在定义处，运行时代码未调用
-- ❌ 未能在 Unity Console 中展开堆栈（错误是 C++ assertion，不显示 managed 堆栈）
+- ❌ 第一次修复（`!Application.isPlaying` 守卫）**无效** — 原因见下方修复记录
 
 ---
 
-## 建议排查/修复方向
+## 修复记录
 
-### ✅ 已应用的修复
+### ❌ 第一次尝试（无效）
 
-| 文件 | 改动 |
-|---|---|
-| `System/PoolManager/PoolManager.cs` | `PoolRuntime.Update()` 开头加 `if (!Application.isPlaying) return;` |
-| `System/PoolManager/PoolManager.cs` | `ScheduleRecycle()` 开头加 `if (!Application.isPlaying) return;` |
-| `System/PoolManager/PoolManager.cs` | `Recycle()` 开头加 `if (!Application.isPlaying) { Object.Destroy(instance.gameObject); return; }` |
-| `OBJ/Card/CardCell.cs` | `OnDestroy()` 开头加 `if (!Application.isPlaying) return;` |
+**错误前提**：认为 `Application.isPlaying` 在 Editor 停止时会变为 false。
 
-### 如果修复无效，下一步排查
+**实际行为**：Editor 停止 Play Mode 时，`Application.isPlaying` **全程为 true**，直到所有场景对象销毁完毕后才变 false。所以 `if (!Application.isPlaying) return;` 守卫完全没拦住任何代码。
 
-1. 检查 `OBJAnimationUtil.RemoveCard` → `ArrangeCards` 中遍历手牌时是否访问到已销毁的 CardCell
-2. 检查 `EffectPool` 的特效作为卡牌子对象被连带销毁时的行为
-3. 在 Unity Console 中切换到 **Editor** 日志过滤（而非 Player），看是否有更多上下文
+### 🔬 逐步排查过程
+
+通过逐一注释代码路径确认根因：
+
+```
+CardCell.OnDestroy()
+  → CleanupCardRuntimeState(this)          ← ✅ 注释掉后 bug 消失
+    → RemoveCard(card)                      ← ✅ 注释掉后 bug 消失
+      → ArrangeCards(owner)                 ← ✅ 注释掉后 bug 消失
+        → rt.SetSiblingIndex(i) × 3 处      ← ✅ 注释掉后 bug 消失 ← 最终根因
+```
+
+### ✅ 根因确认
+
+**触发链路**：
+
+```
+Editor 停止 Play Mode
+  → Unity 销毁场景对象
+    → CardCell.OnDestroy()
+      → CleanupCardRuntimeState()
+        → RemoveCard()
+          → ArrangeCards()
+            → rt.SetSiblingIndex(i)       ← 对 RectTransform 设置层级
+              → Canvas 脏标记重建
+                → Unity UI 内部在销毁过程中调用 DestroyImmediate
+                  → 目标 GameObject 的 IsDestroying() 已为 true
+                    → Assertion!
+```
+
+**机制**：`RectTransform.SetSiblingIndex()` 会标记 Canvas 为脏（dirty），触发 Canvas 重建。在 Editor 停止 Play Mode 期间，Canvas 本身也在销毁流程中。Canvas 重建过程中，Unity 内部可能尝试 `DestroyImmediate` 旧的渲染数据，但此时 GameObject 已被标记为正在销毁（`IsDestroying = true`），触发 C++ 层的 assertion。
+
+### ✅ 最终修复
+
+只改一行：`ArrangeCards()` 方法开头加退出守卫。
+
+```diff
+ private static void ArrangeCards(BelongTo owner)
+ {
++    if (CardCell.IsApplicationQuitting) return;
+     if (!characterCards.TryGetValue(owner, out var cards) || cards.Count == 0) return;
+```
+
+**为什么只改这一行就够了**：`ArrangeCards` 是所有手牌布局的唯一入口，调用链 `OnDestroy → CleanupCardRuntimeState → RemoveCard → ArrangeCards` 和 `OnDisable → ReSetCardInHand → ArrangeCards` 都在这里汇聚。在此守卫可以阻断所有路径的 `SetSiblingIndex` 调用。
+
+其他文件（PoolManager、CardCell）**不需要改动**。
 
 ---
 
 ## 参考
 
-- [Unity Issue Tracker: DestroyImmediate assertion on playmode exit](https://issuetracker.unity3d.com/)
 - Unity 2022.3 URP 2D
-- 涉及代码路径：
-  - `Assets/Script/System/PoolManager/PoolManager.cs`
-  - `Assets/Script/System/PoolManager/PooledObject.cs`
-  - `Assets/Script/OBJ/Card/CardCell.cs` (`OnDestroy` → `OnDisable`)
-  - `Assets/Script/Mono/OBJAnimationUtil.cs` (`CleanupCardRuntimeState` → `RemoveCard`)
-  - `Assets/Script/Tool/CSharpExpand.cs` (`DestroyAllChildren` / `DestroyAllChildrenImmediate`)
+- 修复文件：`Assets/Script/Mono/OBJAnimationUtil.cs` — `ArrangeCards()` 方法
+- 排查涉及文件：
+  - `Assets/Script/OBJ/Card/CardCell.cs` — `OnDestroy` / `OnDisable`
+  - `Assets/Script/Mono/OBJAnimationUtil.cs` — `CleanupCardRuntimeState` / `RemoveCard` / `ArrangeCards`
+  - `Assets/Script/System/PoolManager/PoolManager.cs` — `PoolRuntime.Update` / `Recycle`
+- 配套文档：`docs/core/obj-animation-util.md` / `docs/core/card-cell.md` / `docs/infra/pool-manager.md`
