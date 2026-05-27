@@ -53,6 +53,7 @@ Assets/docs/
 | 测试怎么跑 | `docs/infra/testing.md` |
 | Bug/问题跟踪 | `docs/bugs/` |
 | 原始游戏设计文档（完整整合版） | `docs/design/Dice Poker Saga 完整游戏设计文档.md` |
+| Demo 发布计划 | `docs/release-plan.md` |
 
 ---
 
@@ -60,10 +61,10 @@ Assets/docs/
 
 <!-- 在此记录当前开发阶段与进行中的工作 -->
 
-- **阶段**: 设计文档整理完成
-- **最新变更**: 补齐 5 份缺失文档：chip-economy.md / game-modes.md / event-pool.md + 扩展 data-model.md（角色表）/ core-systems.md（骰子映射）
-- **待提交**: `Assets/docs/` + `Assets/Agent.md` — 尚未 commit
-- **下一步**: 待定
+- **阶段**: Demo 规划阶段 — 目标 2026 年 10 月 Steam 新品节
+- **最新变更**: 创建 `docs/release-plan.md`（Demo 发布计划），包含项目状态评估、工作分解、时间线和风险分析
+- **待提交**: 含 `docs/release-plan.md` 在内的全部变更
+- **下一步**: 按 release-plan.md P0 项推进 — 全流程通关验证、音频整合、PlayerSettings、场景装饰、Demo 裁剪
 
 ---
 
@@ -73,7 +74,7 @@ Assets/docs/
 
 | 日期 | 内容 |
 | --- | --- |
-| 本次会话 | Docx→MD 转换 → 7 份整合为完整设计文档 → 补齐 5 份缺失文档（筹码经济/游戏模式/事件池/角色表/骰子映射），实现文档缺口全部闭合。 |
+| 本次会话 | 文档缺口全部闭合 + 创建销量预估 `sales-estimate.md` + 创建 Demo 发布计划 `release-plan.md`（目标 10 月 Steam 新品节）。 |
 | 此前会话 | 分析项目架构，建立13份文档 → 按6个分类目录归档 |
 | 此前 | 项目已开发成熟，拥有完整扑克逻辑、AI、规则引擎、进度系统 |
 
