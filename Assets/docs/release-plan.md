@@ -8,6 +8,40 @@
 
 ## 一、项目当前状态
 
+### 1.0 可玩性评估（截至 2026年5月 代码审查结论）
+
+通过完整代码链路审查，**整条游戏流程代码层面是通的**，从 Title → 主菜单 → 选角色 → 世界地图 → 牌局 → 摊牌结算 → 回地图，每一段衔接都有明确调用链。
+
+#### 关键验证结果
+
+| 检查项 | 结果 |
+| --- | --- |
+| Game_Title 场景必要预制体 | ✅ GameManager + SystemHost + GameSceneInterface 三个实例均存在 |
+| GlobalUIManager 面板绑定 | ✅ 11 个序列化字段全部有值（`titlePanel`/`startPanel`/`characterSelectPanel`/`npcTablePanel`/`gamePanel_InGame`/`gamePanel_NotInGame`/`continuePanel`/`bettingPanel`/`dicePanel`/`magicJokerPanel`/`settingsPanel`） |
+| AllGameUseDataSet.asset | ✅ 所有引用已绑定（CharacterTableBase / 38 个角色 / 25 个 VFX / 7 个骰子图标），无 `{fileID: 0}` |
+| 场景流转代码 | ✅ SceneFlowController + 6 场景路由完整 |
+| 游戏状态机 GameFlow.cs | ✅ 2280 行完整实现，无 TODO / 无 Stub |
+| AI 系统 AISystem.cs | ✅ 3867 行完整实现 |
+| UI 脚本（30+ 文件） | ✅ 全部与预制体一一对应 |
+| 启动引导 StartupBootstrap | ✅ 自动补全 Camera + EventSystem |
+
+#### 各阶段预期表现
+
+| 阶段 | 预期 | 可信度 |
+| --- | --- | --- |
+| 🎬 Title 画面 | Logo 闪烁动画 → 自动跳转主菜单 | ✅ 高 |
+| 📋 主菜单 | New Game / Continue / Settings 按钮可用 | ✅ 高 |
+| 👤 选角色 | 角色列表左右切换，选角色 → 点 Enter World 进地图 | ✅ 中（需依赖部分 runtime prefab） |
+| 🌍 世界地图 | 3~5 张 NPC 桌子显示 | ⚠️ 需实际 Play 验证 `CharacterTableBase` 实例化 |
+| 🃏 牌局 | 发牌 → 下注 → 翻牌 → 转牌 → 河牌 → 摊牌结算 | ✅ 高（2280 行状态机 + AI 全自动） |
+| 🔁 结算回地图 | 筹码更新 → 章节推进 | ✅ 高 |
+
+#### 唯一不确定点
+
+`AllGameUseDataSet.asset` 中 `CharacterTableBase` 的 GUID 已绑定，对应的预制体路径 `Assets/Resources/Prefab/OBJ/CharacterTable/CharacterTableBase.prefab` 存在。但**运行时实例化是否成功需实际 Play 验证**。如果卡住，Console 日志会输出 `[Table] Missing AllGameUseDataSet or CharacterTableBase prefab.`
+
+> **结论：现在在 Unity 中按 Play，有很大概率能一路打到摊牌。**
+
 ### 1.1 已完成（可直接复用）
 
 | 类别 | 状态 | 详情 |

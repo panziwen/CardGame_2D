@@ -64,7 +64,7 @@ Assets/docs/
 - **阶段**: Demo 规划阶段 — 目标 2026 年 10 月 Steam 新品节
 - **最新变更**: 创建 `docs/release-plan.md`（Demo 发布计划），包含项目状态评估、工作分解、时间线和风险分析
 - **待提交**: 含 `docs/release-plan.md` 在内的全部变更
-- **下一步**: 按 release-plan.md P0 项推进 — 全流程通关验证、音频整合、PlayerSettings、场景装饰、Demo 裁剪
+- **下一步**: 在 Unity 编辑器中按 Play 验证全流程（代码审查已确认链路通，预估可打到摊牌）
 
 ---
 
