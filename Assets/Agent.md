@@ -25,6 +25,7 @@ Assets/docs/
 ├── architecture/       — 系统架构与设计模式
 ├── core/               — 核心系统（流程/系统/回合）
 ├── gameplay/           — 玩法机制（技能/规则/数据）
+├── design/             — 原始游戏设计文档（.docx 已转为 .md）
 ├── ai/                 — AI 决策系统
 ├── infra/              — 基础设施（存档/UI/工具/测试）
 └── bugs/               — Bug 跟踪
@@ -48,6 +49,7 @@ Assets/docs/
 | 编辑器工具有哪些 | `docs/infra/editor-tools.md` |
 | 测试怎么跑 | `docs/infra/testing.md` |
 | Bug/问题跟踪 | `docs/bugs/` |
+| 原始游戏设计文档 | `docs/design/`（7 份 .md） |
 
 ---
 
@@ -55,9 +57,9 @@ Assets/docs/
 
 <!-- 在此记录当前开发阶段与进行中的工作 -->
 
-- **阶段**: 项目分析完成，文档已建立
-- **最新变更**: 创建 `Assets/docs/` 按分类归档（architecture/core/gameplay/ai/infra/bugs）
-- **待提交**: `Assets/docs/` + `Assets/docs.meta` + `Assets/Agent.md` — 尚未 commit
+- **阶段**: 设计文档整理完成
+- **最新变更**: `Assets/docs/Design/` 下 7 份 `.docx` 原始设计文档已转为 `.md` 并清理原文件
+- **待提交**: `Assets/docs/` + `Assets/Agent.md` — 尚未 commit
 - **下一步**: 待定
 
 ---
@@ -68,7 +70,8 @@ Assets/docs/
 
 | 日期 | 内容 |
 | --- | --- |
-| 本次会话 | 分析项目架构，建立13份文档 → 按6个分类目录归档 |
+| 本次会话 | Design 目录下 7 份 `.docx` 原始设计文档 → 转换为 `.md`（UTF-8），清理 `.docx` + `.meta` 残留。更新 Agent.md 同步目录结构。 |
+| 此前会话 | 分析项目架构，建立13份文档 → 按6个分类目录归档 |
 | 此前 | 项目已开发成熟，拥有完整扑克逻辑、AI、规则引擎、进度系统 |
 
 ---

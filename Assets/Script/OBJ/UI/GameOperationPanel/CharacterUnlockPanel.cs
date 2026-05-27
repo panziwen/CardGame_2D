@@ -21,6 +21,7 @@ public class CharacterUnlockPanel : BaseUI
 
         MetaUnlockPanel.pageIndex.OnValueChangedHasValue -= ChangePage;
         MetaUnlockPanel.pageIndex.OnValueChangedHasValue += ChangePage;
+        MetaUnlockPanel.pageIndex.OnValueChangedHasValue.Invoke(0);
         Show();
     }
 

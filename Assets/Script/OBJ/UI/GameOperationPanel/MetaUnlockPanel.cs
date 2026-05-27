@@ -21,8 +21,6 @@ public class MetaUnlockPanel : BaseUI
     [Header("Summary Texts")] [SerializeField]
     private TMP_Text metaCurrencyText;
 
-    [SerializeField] private TMP_Text metaUnlockStatsText;
-
     [Header("Category Buttons")] [SerializeField]
     private TitleBtn unlockPlayerBtn;
 
@@ -112,43 +110,26 @@ public class MetaUnlockPanel : BaseUI
         }
 
         // 顶栏：货币 + 统计
-        ApplySummaryTexts(BuildCurrencyLine(ds, meta), BuildStatsLine(meta, op));
+        ApplySummaryTexts(BuildCurrencyLine(ds, meta));
         // 分类按钮标签
         ApplyTabButtons(meta);
         // 详情区
-        ApplyDetailText(BuildDetailText(ds, meta, _category));
         // 奖励摘要
         var reward = BuildRewardSummary(ds.WorldProgress, meta);
-        if (!string.IsNullOrEmpty(reward))
-            AppendRewardSummary(reward);
     }
 
     private void ApplyFallbackState()
     {
-        ApplySummaryTexts("Fate - | Trophy -", "Unlock -");
+        ApplySummaryTexts("Fate - | Trophy -");
         SetBtnState(unlockPlayerBtn, false, "Characters");
         SetBtnState(unlockDiceBtn,   false, "Dice");
         SetBtnState(unlockMagicBtn,  false, "Magic");
         SetBtnState(backFromMetaBtn, true,  "Back");
     }
 
-    private void ApplySummaryTexts(string currency, string stats)
+    private void ApplySummaryTexts(string currency)
     {
-        if (metaCurrencyText    != null) metaCurrencyText.text    = currency;
-        if (metaUnlockStatsText != null) metaUnlockStatsText.text = stats;
-    }
-
-    private void ApplyDetailText(string text)
-    {
-        // 直接拼到 stats text 尾部（保持原有行为）
-        if (metaUnlockStatsText != null)
-            metaUnlockStatsText.text = text;
-    }
-
-    private void AppendRewardSummary(string reward)
-    {
-        if (metaUnlockStatsText != null && !string.IsNullOrEmpty(reward))
-            metaUnlockStatsText.text += $"\n\n{reward}";
+        if (metaCurrencyText != null) metaCurrencyText.text = currency;
     }
 
     // ────────────────────────── 分类标签 ──────────────────────
@@ -299,8 +280,8 @@ public class MetaUnlockPanel : BaseUI
 
     private void ValidateBindings()
     {
-        if (panelRoot       == null || metaCurrencyText == null || metaUnlockStatsText == null ||
-            unlockPlayerBtn == null || unlockMagicBtn   == null || unlockDiceBtn == null || backFromMetaBtn == null)
+        if (panelRoot     == null || metaCurrencyText == null || unlockPlayerBtn == null || unlockMagicBtn == null ||
+            unlockDiceBtn == null || backFromMetaBtn  == null)
             Debug.LogError("[MetaUnlock] Missing serialized bindings — some UI elements won't display.");
     }
 
