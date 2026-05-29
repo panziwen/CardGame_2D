@@ -28,7 +28,6 @@ public class AudioSystem : BaseSystem
         }
     }
 
-    // 纭繚杩愯鍣ㄥ瓨鍦紙鍦ㄩ渶瑕佹椂鍒涘缓甯︽湁 AudioSource 鐨?GameObject锛?
     public void Init()
     {
         EnsureRunner();
@@ -61,7 +60,6 @@ public class AudioSystem : BaseSystem
     {
     }
 
-    // 鎾斁鑳屾櫙闊充箰锛圧esources 璺緞锛夛紝鏀寔娣″叆鍒囨崲
     public void PlayMusic(string resourcesPath, float fadeTime = 0.5f)
     {
         EnsureRunner();
@@ -75,7 +73,6 @@ public class AudioSystem : BaseSystem
         _musicFadeCoroutine = _runner.StartRunnerCoroutine(FadeToClip(clip, fadeTime));
     }
 
-    // 鍋滄闊充箰锛堝彲娣″嚭锛?
     public void StopMusic(float fadeTime = 0.5f)
     {
         EnsureRunner();
@@ -84,7 +81,6 @@ public class AudioSystem : BaseSystem
         _musicFadeCoroutine = _runner.StartRunnerCoroutine(FadeOutAndStop(fadeTime));
     }
 
-    // 鎾斁涓€娆℃€ч煶鏁堬紙Resources 璺緞锛?
     public void PlaySFX(string resourcesPath, float volume = 1f)
     {
         EnsureRunner();
@@ -95,7 +91,6 @@ public class AudioSystem : BaseSystem
         _sfxSource.PlayOneShot(clip, _sfxVolume * Mathf.Clamp01(volume));
     }
 
-    // 鍔犺浇骞剁紦瀛?AudioClip锛堜粠 Resources锛?
     private AudioClip LoadClip(string resourcesPath)
     {
         if (string.IsNullOrEmpty(resourcesPath)) return null;
@@ -118,7 +113,6 @@ public class AudioSystem : BaseSystem
             yield break;
         }
 
-        // 娣″嚭褰撳墠
         while (t < duration)
         {
             t                   += Time.deltaTime;
@@ -130,7 +124,6 @@ public class AudioSystem : BaseSystem
         _musicSource.clip = newClip;
         _musicSource.Play();
 
-        // 娣″叆鏂版洸鐩?
         t = 0f;
         while (t < duration)
         {
@@ -156,7 +149,6 @@ public class AudioSystem : BaseSystem
         _musicSource.Stop();
     }
 
-    // 闊抽噺涓庨潤闊虫帶鍒?
     public void SetMusicVolume(float volume)
     {
         EnsureRunner();
@@ -183,7 +175,6 @@ public class AudioSystem : BaseSystem
         PlayerPrefs.Save();
     }
 
-    // 璇诲彇鐘舵€?
     public float GetMusicVolume()
     {
         return _musicVolume;

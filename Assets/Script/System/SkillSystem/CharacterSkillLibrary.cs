@@ -82,7 +82,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class HotHand : BaseCharacterSkill // �� + 1��6����                          
+    public class HotHand : BaseCharacterSkill //  + 16                          
     {
         protected override void OnInit()
         {
@@ -100,7 +100,7 @@ public partial class SkillLibrary
             {
                 Owner.Attribute.NextDiceBonus      += 1;
                 Owner.Attribute.IsFirstDiceInRound =  false;
-                Debug.Log($"{Owner.CharacterName}  [HotHand]�� +1");
+                Debug.Log($"{Owner.CharacterName}  [HotHand] +1");
             }
         }
 
@@ -110,7 +110,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class OpeningArcana : BaseCharacterSkill // ������                   
+    public class OpeningArcana : BaseCharacterSkill //                    
     {
         protected override void OnInit()
         {
@@ -128,8 +128,8 @@ public partial class SkillLibrary
             {
                 var granted = Owner.Attribute.TryAddRandomMagicCard();
                 Debug.Log(granted
-                              ? $"{Owner.CharacterName}  [OpeningArcana]��"
-                              : $"{Owner.CharacterName}  [OpeningArcana]��");
+                              ? $"{Owner.CharacterName}  [OpeningArcana]"
+                              : $"{Owner.CharacterName}  [OpeningArcana]");
                 Owner.Attribute.OpeningArcanaBonusGiven = true;
             }
         }
@@ -140,7 +140,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class DesperationRaise : BaseCharacterSkill // 50 % ��20 %��             
+    public class DesperationRaise : BaseCharacterSkill // 50 % 20 %             
     {
         protected override void OnInit()
         {
@@ -159,7 +159,7 @@ public partial class SkillLibrary
                 if (Owner.Attribute.Chips < Owner.Attribute.Data.f_Chips * 0.5f)
                 {
                     Owner.Attribute.RaiseLimitMultiplier = 1.2f;
-                    Debug.Log($"{Owner.CharacterName}  [DesperationRaise]�� 20%");
+                    Debug.Log($"{Owner.CharacterName}  [DesperationRaise] 20%");
                 }
                 else
                 {
@@ -174,7 +174,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class FutureGlimpse : BaseCharacterSkill // ��10 % ��                    
+    public class FutureGlimpse : BaseCharacterSkill // 10 %                     
     {
         protected override void OnInit()
         {
@@ -194,9 +194,9 @@ public partial class SkillLibrary
                 if (Random.value < 0.1f)
                 {
                     Owner.Attribute.FutureGlimpseTriggered = true;
-                    // ���� UI ��
-                    Debug.Log($"{Owner.CharacterName}  [FutureGlimpse]��");
-                    //  GlobalEventCenter ��
+                    //  UI 
+                    Debug.Log($"{Owner.CharacterName}  [FutureGlimpse]");
+                    //  GlobalEventCenter 
                     // Owner.Attribute.LoseVision = false; // 
                 }
         }
@@ -207,35 +207,34 @@ public partial class SkillLibrary
         }
     }
 
-    public class MisfortuneImmunity : BaseCharacterSkill // ��25 % ��                
+    public class MisfortuneImmunity : BaseCharacterSkill // 25 %                 
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.MisfortuneImmunityRate = 0.25f;
-                Debug.Log($"{Owner.CharacterName}  [MisfortuneImmunity]�� 25%");
+                Debug.Log($"{Owner.CharacterName}  [MisfortuneImmunity] 25%");
             }
         }
     }
 
-    public class BonusJoker : BaseCharacterSkill // ������                         
+    public class BonusJoker : BaseCharacterSkill //                          
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.ExtraJokerCount = 1;
-                Debug.Log($"{Owner.CharacterName} ");
+                Debug.Log($"{Owner.CharacterName} [BonusJoker] extra joker count set.");
             }
         }
     }
 
-    public class FateRewrite : BaseCharacterSkill // ������                    
+    public class FateRewrite : BaseCharacterSkill //                     
     {
         protected override void OnInit()
         {
-            // ����
             base.OnInit();
         }
 
@@ -244,24 +243,24 @@ public partial class SkillLibrary
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.CanRewriteFate = true;
-                Debug.Log($"{Owner.CharacterName} ");
+                Debug.Log($"{Owner.CharacterName} [FateRewrite] enabled.");
             }
         }
     }
 
-    public class LifeExchange : BaseCharacterSkill // ����                   
+    public class LifeExchange : BaseCharacterSkill //                    
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.CanExchangeLife = true;
-                Debug.Log($"{Owner.CharacterName} ");
+                Debug.Log($"{Owner.CharacterName} [LifeExchange] enabled.");
             }
         }
     }
 
-    public class PickpocketRoll : BaseCharacterSkill // ����                      
+    public class PickpocketRoll : BaseCharacterSkill //                       
     {
         protected override void OnInit()
         {
@@ -286,7 +285,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class ChaosRedistribution : BaseCharacterSkill // ����                 
+    public class ChaosRedistribution : BaseCharacterSkill //                  
     {
         protected override void OnInit()
         {
@@ -302,30 +301,30 @@ public partial class SkillLibrary
         {
             if (Owner?.Attribute != null && Owner.Enemy?.Attribute != null)
             {
-                // ��
+                // 
                 var totalChips = Owner.Attribute.Chips + Owner.Enemy.Attribute.Chips;
                 var ratio      = Random.Range(0.4f, 0.6f);
                 var newChips   = (int)(totalChips * ratio);
                 Owner.Attribute.Chips       = newChips;
                 Owner.Enemy.Attribute.Chips = totalChips - newChips;
-                Debug.Log($"{Owner.CharacterName}  [ChaosRedistribution]��");
+                Debug.Log($"{Owner.CharacterName}  [ChaosRedistribution]");
             }
         }
     }
 
-    public class JokerOverride : BaseCharacterSkill // ����                   
+    public class JokerOverride : BaseCharacterSkill //                    
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.ExtraJokerCount += 2;
-                Debug.Log($"{Owner.CharacterName}  [JokerOverride]�� 2 ");
+                Debug.Log($"{Owner.CharacterName}  [JokerOverride] 2 ");
             }
         }
     }
 
-    public class RoundCalculator : BaseCharacterSkill // ��                  
+    public class RoundCalculator : BaseCharacterSkill //                   
     {
         private int _roundStartEnemyChips;
         private int _roundStartSelfChips;
@@ -362,12 +361,12 @@ public partial class SkillLibrary
                 var bonus = Mathf.Max(10, ResolveBigBlindSafe() / 2);
                 Owner.Attribute.Event.CharacterModifyChips.Invoke(bonus);
                 Owner.Attribute.LuckBonus += 1;
-                Debug.Log($"{Owner.CharacterName}  [RoundCalculator]���� {bonus} +1");
+                Debug.Log($"{Owner.CharacterName}  [RoundCalculator] {bonus} +1");
                 return;
             }
 
             Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.1f);
-            Debug.Log($"{Owner.CharacterName}  [RoundCalculator]���� {Owner.Attribute.MisfortuneImmunityRate:P0}");
+            Debug.Log($"{Owner.CharacterName}  [RoundCalculator] {Owner.Attribute.MisfortuneImmunityRate:P0}");
         }
 
         protected override void OnUnload()
@@ -378,7 +377,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class ArcaneProfit : BaseCharacterSkill // ����                            
+    public class ArcaneProfit : BaseCharacterSkill //                             
     {
         private bool _armed;
 
@@ -413,7 +412,7 @@ public partial class SkillLibrary
             var floorReward = Mathf.Max(10,          ResolveBigBlindSafe() / 2);
             var rebate      = Mathf.Max(floorReward, Mathf.RoundToInt(Owner.Attribute.LastBetAmount * 0.2f));
             Owner.Attribute.Event.CharacterModifyChips.Invoke(rebate);
-            Debug.Log($"{Owner.CharacterName}  [ArcaneProfit]�� +{rebate}");
+            Debug.Log($"{Owner.CharacterName}  [ArcaneProfit] +{rebate}");
         }
 
         protected override void OnUnload()
@@ -423,33 +422,33 @@ public partial class SkillLibrary
         }
     }
 
-    public class StrategicDice : BaseCharacterSkill // ������                          
+    public class StrategicDice : BaseCharacterSkill //                           
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.LuckBonus += 1;
-                Debug.Log($"{Owner.CharacterName}  [StrategicDice]�� +1");
+                Debug.Log($"{Owner.CharacterName}  [StrategicDice] +1");
             }
         }
     }
 
-    public class FieldController : BaseCharacterSkill // ����                             
+    public class FieldController : BaseCharacterSkill //                              
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
-                // �� 15% 
+                //  15% 
                 if (Random.value < 0.15f)
                 {
                     Owner.Attribute.ExtraJokerCount += 1;
-                    Debug.Log($"{Owner.CharacterName}  [FieldController]��");
+                    Debug.Log($"{Owner.CharacterName}  [FieldController]");
                 }
         }
     }
 
-    public class ProfitSelection : BaseCharacterSkill // ��                            
+    public class ProfitSelection : BaseCharacterSkill //                             
     {
         protected override void OnInit()
         {
@@ -475,7 +474,7 @@ public partial class SkillLibrary
                     var chips = Mathf.Max(20, ResolveBigBlindSafe() / 2);
                     Owner.Attribute.Event.CharacterModifyChips.Invoke(chips);
                     Owner.Attribute.LuckBonus += 1;
-                    Debug.Log($"{Owner.CharacterName}  [ProfitSelection]�� +{chips}��+1");
+                    Debug.Log($"{Owner.CharacterName}  [ProfitSelection] +{chips}+1");
                     return;
                 }
                 case 1:
@@ -483,13 +482,13 @@ public partial class SkillLibrary
                     var gotMagic = Owner.Attribute.TryAddRandomMagicCard();
                     if (gotMagic)
                     {
-                        Debug.Log($"{Owner.CharacterName}  [ProfitSelection]��");
+                        Debug.Log($"{Owner.CharacterName}  [ProfitSelection]");
                     }
                     else
                     {
                         var chips = Mathf.Max(15, ResolveBigBlindSafe() / 3);
                         Owner.Attribute.Event.CharacterModifyChips.Invoke(chips);
-                        Debug.Log($"{Owner.CharacterName}  [ProfitSelection]���� +{chips}");
+                        Debug.Log($"{Owner.CharacterName}  [ProfitSelection] +{chips}");
                     }
 
                     return;
@@ -497,7 +496,7 @@ public partial class SkillLibrary
                 default:
                     Owner.Attribute.NextDiceBonus          += 1;
                     Owner.Attribute.MisfortuneImmunityRate =  Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.2f);
-                    Debug.Log($"{Owner.CharacterName}  [ProfitSelection]��");
+                    Debug.Log($"{Owner.CharacterName}  [ProfitSelection]");
                     return;
             }
         }
@@ -509,7 +508,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class GrandTheft : BaseCharacterSkill // ��                                   
+    public class GrandTheft : BaseCharacterSkill //                                    
     {
         protected override void OnEffect()
         {
@@ -518,12 +517,12 @@ public partial class SkillLibrary
                 var stolen = 100;
                 Owner.Enemy.Attribute.Event.CharacterModifyChips.Invoke(-stolen);
                 Owner.Attribute.Event.CharacterModifyChips.Invoke(stolen);
-                Debug.Log($"{Owner.CharacterName}  [GrandTheft]�� 100 ");
+                Debug.Log($"{Owner.CharacterName}  [GrandTheft] 100 ");
             }
         }
     }
 
-    public class LuckyMomentCharacter : BaseCharacterSkill // ����                           
+    public class LuckyMomentCharacter : BaseCharacterSkill //                            
     {
         protected override void OnEffect()
         {
@@ -535,7 +534,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class DiceSuppression : BaseCharacterSkill // ����                    
+    public class DiceSuppression : BaseCharacterSkill //                     
     {
         protected override void OnEffect()
         {
@@ -543,12 +542,12 @@ public partial class SkillLibrary
             {
                 var reduce = 30;
                 Owner.Enemy.Attribute.Event.CharacterModifyChips.Invoke(-reduce);
-                Debug.Log($"{Owner.CharacterName}  [DiceSuppression]�� -30");
+                Debug.Log($"{Owner.CharacterName}  [DiceSuppression] -30");
             }
         }
     }
 
-    public class AdvancedTactics : BaseCharacterSkill // ������                     
+    public class AdvancedTactics : BaseCharacterSkill //                      
     {
         protected override void OnInit()
         {
@@ -574,7 +573,7 @@ public partial class SkillLibrary
             if (disturbedEnemy)
                 Owner.Enemy.Attribute.ApplyLoseVision();
 
-            Debug.Log($"{Owner.CharacterName}  [AdvancedTactics]��({upgradedSelf})��({disturbedEnemy})");
+            Debug.Log($"{Owner.CharacterName}  [AdvancedTactics]({upgradedSelf})({disturbedEnemy})");
         }
 
         protected override void OnUnload()
@@ -584,7 +583,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class DoubleGain : BaseCharacterSkill // ��                            
+    public class DoubleGain : BaseCharacterSkill //                             
     {
         private bool _availableThisRound;
 
@@ -619,7 +618,7 @@ public partial class SkillLibrary
                 reward = Mathf.Max(10, ResolveBigBlindSafe() / 2);
 
             Owner.Attribute.Event.CharacterModifyChips.Invoke(reward);
-            Debug.Log($"{Owner.CharacterName}  [DoubleGain]�� +{reward}");
+            Debug.Log($"{Owner.CharacterName}  [DoubleGain] +{reward}");
         }
 
         protected override void OnUnload()
@@ -629,7 +628,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class CardBurglar : BaseCharacterSkill // ��                                    
+    public class CardBurglar : BaseCharacterSkill //                                     
     {
         protected override void OnInit()
         {
@@ -654,7 +653,7 @@ public partial class SkillLibrary
             var chips = Mathf.Max(10, ResolveBigBlindSafe() / 4);
             Owner.Attribute.Event.CharacterModifyChips.Invoke(chips);
             Debug.Log(
-                      $"{Owner.CharacterName}  [CardBurglar]��({stolenCard?.Suit}-{stolenCard?.NumberInt})�� +{chips}");
+                      $"{Owner.CharacterName}  [CardBurglar]({stolenCard?.Suit}-{stolenCard?.NumberInt}) +{chips}");
         }
 
         protected override void OnUnload()
@@ -664,7 +663,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class StateMorph : BaseCharacterSkill // ����                            
+    public class StateMorph : BaseCharacterSkill //                             
     {
         protected override void OnInit()
         {
@@ -689,7 +688,7 @@ public partial class SkillLibrary
             if (changed)
                 Owner.Attribute.LuckBonus += 1;
 
-            Debug.Log($"{Owner.CharacterName}  [StateMorph]��{(affectSelf ? "" : "")} ({changed})");
+            Debug.Log($"{Owner.CharacterName}  [StateMorph]{(affectSelf ? "" : "")} ({changed})");
         }
 
         protected override void OnUnload()
@@ -699,19 +698,19 @@ public partial class SkillLibrary
         }
     }
 
-    public class RiskMastery : BaseCharacterSkill // ������                      
+    public class RiskMastery : BaseCharacterSkill //                       
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.LuckBonus += 2;
-                Debug.Log($"{Owner.CharacterName}  [RiskMastery]�� +2");
+                Debug.Log($"{Owner.CharacterName}  [RiskMastery] +2");
             }
         }
     }
 
-    public class VictoryRecovery : BaseCharacterSkill // ��                              
+    public class VictoryRecovery : BaseCharacterSkill //                               
     {
         private int _roundStartChips;
 
@@ -742,7 +741,7 @@ public partial class SkillLibrary
             var recover = Mathf.Max(ResolveBigBlindSafe() / 2,
                                     Mathf.RoundToInt(Owner.Attribute.Data.f_Chips * 0.05f));
             Owner.Attribute.Event.CharacterModifyChips.Invoke(recover);
-            Debug.Log($"{Owner.CharacterName}  [VictoryRecovery]�� +{recover}");
+            Debug.Log($"{Owner.CharacterName}  [VictoryRecovery] +{recover}");
         }
 
         protected override void OnUnload()
@@ -753,7 +752,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class ShadowTrade : BaseCharacterSkill // ����                          
+    public class ShadowTrade : BaseCharacterSkill //                           
     {
         private bool _usedThisRound;
 
@@ -786,7 +785,7 @@ public partial class SkillLibrary
             var payout = Mathf.Max(ResolveBigBlindSafe(), soldCard.NumberInt * 5);
             Owner.Attribute.Event.CharacterModifyChips.Invoke(payout);
             Debug.Log(
-                      $"{Owner.CharacterName}  [ShadowTrade]�� {soldCard.Suit}-{soldCard.NumberInt}�� +{payout}");
+                      $"{Owner.CharacterName}  [ShadowTrade] {soldCard.Suit}-{soldCard.NumberInt} +{payout}");
         }
 
         protected override void OnUnload()
@@ -796,31 +795,27 @@ public partial class SkillLibrary
         }
     }
 
-    public class BehaviorManipulation : BaseCharacterSkill // ����               
+    public class BehaviorManipulation : BaseCharacterSkill //                
     {
         protected override void OnEffect()
         {
-            // ��
             if (Owner?.Enemy?.Attribute != null)
             {
                 Owner.Enemy.Attribute.OnlyCall = true;
-                Debug.Log($"{Owner.CharacterName}  [BehaviorManipulation]��");
+                Debug.Log($"{Owner.CharacterName}  [BehaviorManipulation]");
             }
         }
     }
 
-    public class RandomEvent : BaseCharacterSkill // ����                            
+    public class RandomEvent : BaseCharacterSkill //                             
     {
         protected override void OnEffect()
         {
-            if (Random.value < 0.5f)
-                Debug.Log("");
-            else
-                Debug.Log("");
+            Debug.Log($"{Owner?.CharacterName} [RandomEvent] no configured effect.");
         }
     }
 
-    public class LimitedTelepathy : BaseCharacterSkill // ����                   
+    public class LimitedTelepathy : BaseCharacterSkill //                    
     {
         protected override void OnEffect()
         {
@@ -832,31 +827,31 @@ public partial class SkillLibrary
         }
     }
 
-    public class JokerSaboteur : BaseCharacterSkill // ����                      
+    public class JokerSaboteur : BaseCharacterSkill //                       
     {
         protected override void OnEffect()
         {
             if (Owner?.Enemy?.Attribute != null)
             {
                 Owner.Enemy.Attribute.LuckBonus -= 1;
-                Debug.Log($"{Owner.CharacterName}  [JokerSaboteur]��");
+                Debug.Log($"{Owner.CharacterName}  [JokerSaboteur]");
             }
         }
     }
 
-    public class PhantomTrick : BaseCharacterSkill // ����                             
+    public class PhantomTrick : BaseCharacterSkill //                              
     {
         protected override void OnEffect()
         {
             if (Owner?.Enemy?.Attribute != null)
             {
                 Owner.Enemy.Attribute.ApplyLoseVision();
-                Debug.Log($"{Owner.CharacterName}  [PhantomTrick]��");
+                Debug.Log($"{Owner.CharacterName}  [PhantomTrick]");
             }
         }
     }
 
-    public class FortuneAura : BaseCharacterSkill // ����                      
+    public class FortuneAura : BaseCharacterSkill //                       
     {
         protected override void OnEffect()
         {
@@ -864,24 +859,24 @@ public partial class SkillLibrary
             {
                 Owner.Attribute.LuckBonus += 2;
                 Owner.Attribute.Event.CharacterModifyChips.Invoke(20);
-                Debug.Log($"{Owner.CharacterName}  [FortuneAura]�� +2�� +20");
+                Debug.Log($"{Owner.CharacterName}  [FortuneAura] +2 +20");
             }
         }
     }
 
-    public class JokerTyrant : BaseCharacterSkill // ����                     
+    public class JokerTyrant : BaseCharacterSkill //                      
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.ExtraJokerCount += 3;
-                Debug.Log($"{Owner.CharacterName}  [JokerTyrant]�� 3 ");
+                Debug.Log($"{Owner.CharacterName}  [JokerTyrant] 3 ");
             }
         }
     }
 
-    public class RuleBender : BaseCharacterSkill // ����                      
+    public class RuleBender : BaseCharacterSkill //                       
     {
         private bool _pendingDiceSkill;
         private bool _pendingRoundStart;
@@ -923,7 +918,7 @@ public partial class SkillLibrary
                 }
 
                 Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.2f);
-                Debug.Log($"{Owner.CharacterName}  [RuleBender]����");
+                Debug.Log($"{Owner.CharacterName}  [RuleBender]");
             }
 
             if (_pendingDiceSkill)
@@ -931,7 +926,7 @@ public partial class SkillLibrary
                 _pendingDiceSkill                =  false;
                 Owner.Attribute.ConvertBadToGood =  true;
                 Owner.Attribute.NextDiceBonus    += 1;
-                Debug.Log($"{Owner.CharacterName}  [RuleBender]����");
+                Debug.Log($"{Owner.CharacterName}  [RuleBender]");
             }
         }
 
@@ -942,19 +937,19 @@ public partial class SkillLibrary
         }
     }
 
-    public class PositiveBias : BaseCharacterSkill // ������                 
+    public class PositiveBias : BaseCharacterSkill //                  
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.ConvertBadToGood = true;
-                Debug.Log($"{Owner.CharacterName}  [PositiveBias]��");
+                Debug.Log($"{Owner.CharacterName}  [PositiveBias]");
             }
         }
     }
 
-    public class ResourceSwap : BaseCharacterSkill // ������                 
+    public class ResourceSwap : BaseCharacterSkill //                  
     {
         protected override void OnEffect()
         {
@@ -964,12 +959,12 @@ public partial class SkillLibrary
                 var myChips = Owner.Attribute.Chips;
                 Owner.Attribute.Chips       = Owner.Enemy.Attribute.Chips;
                 Owner.Enemy.Attribute.Chips = myChips;
-                Debug.Log($"{Owner.CharacterName}  [ResourceSwap]��");
+                Debug.Log($"{Owner.CharacterName}  [ResourceSwap]");
             }
         }
     }
 
-    public class BlankFaceBluff : BaseCharacterSkill // ��������         
+    public class BlankFaceBluff : BaseCharacterSkill //          
     {
         private bool _usedThisRound;
 
@@ -1003,7 +998,7 @@ public partial class SkillLibrary
                 Owner.Enemy.Attribute.ApplyLoseVision();
 
             Owner.Attribute.MisfortuneImmunityRate = Mathf.Max(Owner.Attribute.MisfortuneImmunityRate, 0.25f);
-            Debug.Log($"{Owner.CharacterName}  [BlankFaceBluff]����");
+            Debug.Log($"{Owner.CharacterName}  [BlankFaceBluff]");
         }
 
         protected override void OnUnload()
@@ -1013,7 +1008,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class ExtremeGamble : BaseCharacterSkill // ������       
+    public class ExtremeGamble : BaseCharacterSkill //        
     {
         private bool _usedThisRound;
 
@@ -1051,7 +1046,7 @@ public partial class SkillLibrary
                 var gain = ResolveBigBlindSafe() * 2;
                 Owner.Attribute.Event.CharacterModifyChips.Invoke(gain);
                 Owner.Attribute.LuckBonus += 1;
-                Debug.Log($"{Owner.CharacterName}  [ExtremeGamble]��({a}+{b}+{c})�� +{gain}");
+                Debug.Log($"{Owner.CharacterName}  [ExtremeGamble]({a}+{b}+{c}) +{gain}");
                 return;
             }
 
@@ -1059,13 +1054,13 @@ public partial class SkillLibrary
             {
                 var gain = ResolveBigBlindSafe();
                 Owner.Attribute.Event.CharacterModifyChips.Invoke(gain);
-                Debug.Log($"{Owner.CharacterName}  [ExtremeGamble]��({a}+{b}+{c})�� +{gain}");
+                Debug.Log($"{Owner.CharacterName}  [ExtremeGamble]({a}+{b}+{c}) +{gain}");
                 return;
             }
 
             var loss = Mathf.Max(ResolveBigBlindSafe() / 2, Mathf.RoundToInt(Owner.Attribute.Chips * 0.1f));
             Owner.Attribute.Event.CharacterModifyChips.Invoke(-loss);
-            Debug.Log($"{Owner.CharacterName}  [ExtremeGamble]��({a}+{b}+{c})�� -{loss}");
+            Debug.Log($"{Owner.CharacterName}  [ExtremeGamble]({a}+{b}+{c}) -{loss}");
         }
 
         protected override void OnUnload()
@@ -1216,7 +1211,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class BossOpeningProbe : BaseCharacterSkill // Boss: ��
+    public class BossOpeningProbe : BaseCharacterSkill // Boss: 
     {
         protected override void OnInit()
         {

@@ -125,7 +125,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class LuckyBlessing : BaseMagicCard //   	+1��6��	����
+    public class LuckyBlessing : BaseMagicCard //   	+16	
     {
         protected override void OnEffect()
         {
@@ -141,11 +141,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} ��LuckBonus: {Owner.Attribute.LuckBonus}");
+            Debug.Log($"{Owner.CharacterName} LuckBonus: {Owner.Attribute.LuckBonus}");
         }
     }
 
-    public class DivineProtection : BaseMagicCard //  	    ����
+    public class DivineProtection : BaseMagicCard //  	    
     {
         protected override void OnEffect()
         {
@@ -160,11 +160,10 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class MentalInspiration : BaseMagicCard //  	10%     ������
+    public class MentalInspiration : BaseMagicCard //  	10%     
     {
         protected override void OnEffect()
         {
@@ -177,24 +176,23 @@ public partial class SkillLibrary
                 if (recovery > 0)
                 {
                     Owner.Attribute.Event.CharacterAddChips.Invoke(recovery);
-                    Debug.Log($"{Owner.CharacterName} �� {recovery} ");
+                    Debug.Log($"{Owner.CharacterName} [MentalInspiration] recover {recovery}");
                 }
             }
         }
     }
 
-    public class HandOfMiracle : BaseMagicCard //  	�� ��
+    public class HandOfMiracle : BaseMagicCard //  	 
     {
         protected override void OnEffect()
         {
             if (Owner == null) return;
             var belong = Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
             GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
-            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class ShadowStealth : BaseMagicCard //  	�� ��
+    public class ShadowStealth : BaseMagicCard //  	 
     {
         protected override void OnEffect()
         {
@@ -202,33 +200,31 @@ public partial class SkillLibrary
             Owner.Attribute.IsImmuneToNegativeMagic = true;
             if (Owner.Enemy?.Attribute != null)
                 Owner.Enemy.Attribute.ApplyLoseVision();
-            Debug.Log($"{Owner.CharacterName} ��");
         }
     }
 
-    public class LightOfBlessing : BaseMagicCard //  	�� ��
+    public class LightOfBlessing : BaseMagicCard //  	 
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute != null)
             {
                 Owner.Attribute.ConvertBadToGood = true;
-                Debug.Log($"{Owner.CharacterName} ��");
             }
         }
     }
 
-    public class InspirationalBoost : BaseMagicCard //  	+1����	����
+    public class InspirationalBoost : BaseMagicCard //  	+1	
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute        != null) Owner.Attribute.LuckBonus       += 1;
             if (Owner?.Enemy?.Attribute != null) Owner.Enemy.Attribute.LuckBonus += 1;
-            Debug.Log("+1");
+            Debug.Log("[InspirationalBoost] both characters gain +1 luck.");
         }
     }
 
-    public class Clairvoyance : BaseMagicCard //  	        ����
+    public class Clairvoyance : BaseMagicCard //  	        
     {
         protected override void OnEffect()
         {
@@ -250,11 +246,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Insight boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} �� {peeked.Suit}-{peeked.NumberInt} ");
+            Debug.Log($"{Owner.CharacterName} [Clairvoyance] peeked {peeked.Suit}-{peeked.NumberInt}");
         }
     }
 
-    public class MindLock : BaseMagicCard //  	        ����
+    public class MindLock : BaseMagicCard //  	        
     {
         protected override void OnEffect()
         {
@@ -270,12 +266,12 @@ public partial class SkillLibrary
                 }
 
                 TryProduceTag(LinkageTagType.Pressure);
-                Debug.Log($"{Owner.Enemy.CharacterName} ");
+                Debug.Log($"{Owner.Enemy.CharacterName} [MindLock] skip next turn.");
             }
         }
     }
 
-    public class MistIllusion : BaseMagicCard //  	         ����
+    public class MistIllusion : BaseMagicCard //  	         
     {
         protected override void OnEffect()
         {
@@ -284,12 +280,12 @@ public partial class SkillLibrary
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 var count = Owner.Enemy.Attribute.HandCards.Count;
                 RedrawHand(Owner.Enemy, count);
-                Debug.Log($"{Owner.Enemy.CharacterName} ");
+                Debug.Log($"{Owner.Enemy.CharacterName} [MistIllusion] redrew {count} cards.");
             }
         }
     }
 
-    public class CursedTouch : BaseMagicCard //  	  ����
+    public class CursedTouch : BaseMagicCard //  	  
     {
         protected override void OnEffect()
         {
@@ -306,12 +302,12 @@ public partial class SkillLibrary
                 }
 
                 TryProduceTag(LinkageTagType.Chaos);
-                Debug.Log($"{Owner.Enemy.CharacterName} ");
+                Debug.Log($"{Owner.Enemy.CharacterName} [CursedTouch] force next dice bad.");
             }
         }
     }
 
-    public class DeathsGaze : BaseMagicCard //  	       ��
+    public class DeathsGaze : BaseMagicCard //  	       
     {
         protected override void OnEffect()
         {
@@ -323,13 +319,13 @@ public partial class SkillLibrary
                 {
                     var maxCard = cards.OrderByDescending(c => c.NumberInt).First();
                     Owner.Enemy.Attribute.RemoveCardFromHand(maxCard);
-                    Debug.Log($"{Owner.Enemy.CharacterName}  {maxCard.NumberInt} ");
+                    Debug.Log($"{Owner.Enemy.CharacterName} [DeathsGaze] removed {maxCard.NumberInt}.");
                 }
             }
         }
     }
 
-    public class SpatialDisplacement : BaseMagicCard //  	       ����
+    public class SpatialDisplacement : BaseMagicCard //  	       
     {
         protected override void OnEffect()
         {
@@ -364,13 +360,13 @@ public partial class SkillLibrary
                         AppendLinkageNote("Guard boost: +1 Momentum.");
 
                     TryProduceTag(LinkageTagType.Guard);
-                    Debug.Log($"{Owner.Enemy.CharacterName}  {actualRefund}");
+                    Debug.Log($"{Owner.Enemy.CharacterName} [SpatialDisplacement] rollback {actualRefund}.");
                 }
             }
         }
     }
 
-    public class Silence : BaseMagicCard //  	    ����
+    public class Silence : BaseMagicCard //  	    
     {
         protected override void OnEffect()
         {
@@ -378,12 +374,12 @@ public partial class SkillLibrary
             {
                 if (Owner.Enemy.Attribute.IsImmuneToNegativeMagic) return;
                 Owner.Enemy.Attribute.ApplySilenceNextRound();
-                Debug.Log($"{Owner.Enemy.CharacterName} ");
+                Debug.Log($"{Owner.Enemy.CharacterName} [Silence] silenced next round.");
             }
         }
     }
 
-    public class NightmareDescends : BaseMagicCard //  	    ����
+    public class NightmareDescends : BaseMagicCard //  	    
     {
         protected override void OnEffect()
         {
@@ -391,13 +387,13 @@ public partial class SkillLibrary
             if (target != null && target.Attribute != null)
             {
                 if (target.Attribute.IsImmuneToNegativeMagic && target != Owner) return;
-                target.Attribute.HasUsedDice = true; // ��
-                Debug.Log($"{target.CharacterName} ");
+                target.Attribute.HasUsedDice = true;
+                Debug.Log($"{target.CharacterName} [NightmareDescends] dice marked used.");
             }
         }
     }
 
-    public class MisfortuneStrikes : BaseMagicCard //  	 ��
+    public class MisfortuneStrikes : BaseMagicCard //  	 
     {
         protected override void OnEffect()
         {
@@ -411,12 +407,12 @@ public partial class SkillLibrary
                     AppendLinkageNote("Chaos boost: +1 Momentum.");
 
                 TryProduceTag(LinkageTagType.Pressure);
-                Debug.Log($"{Owner.Enemy.CharacterName} ��");
+                Debug.Log($"{Owner.Enemy.CharacterName} [MisfortuneStrikes] all dice bad this round.");
             }
         }
     }
 
-    public class WheelOfFate : BaseMagicCard //  	      ����
+    public class WheelOfFate : BaseMagicCard //  	      
     {
         protected override void OnEffect()
         {
@@ -425,11 +421,11 @@ public partial class SkillLibrary
             var enemyCount = Owner.Enemy.Attribute.HandCards.Count;
             RedrawHand(Owner,       selfCount);
             RedrawHand(Owner.Enemy, enemyCount);
-            Debug.Log("��");
+            Debug.Log("[WheelOfFate] both hands redrawn.");
         }
     }
 
-    public class InstantSwap : BaseMagicCard //  	           ����
+    public class InstantSwap : BaseMagicCard //  	           
     {
         protected override void OnEffect()
         {
@@ -446,12 +442,12 @@ public partial class SkillLibrary
                 Owner.Attribute.SyncHandStateFromCards();
                 Owner.Enemy.Attribute.SyncHandStateFromCards();
 
-                Debug.Log("��");
+                Debug.Log("[InstantSwap] swapped both hands.");
             }
         }
     }
 
-    public class ComebackMoment : BaseMagicCard //  	   ����
+    public class ComebackMoment : BaseMagicCard //  	   
     {
         protected override void OnEffect()
         {
@@ -476,11 +472,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} ��({changed})");
+            Debug.Log($"{Owner.CharacterName} [ComebackMoment] replacedWeakest={changed}.");
         }
     }
 
-    public class RiftinTimeAndSpace : BaseMagicCard //  	��     ����
+    public class RiftinTimeAndSpace : BaseMagicCard //  	     
     {
         protected override void OnEffect()
         {
@@ -495,18 +491,18 @@ public partial class SkillLibrary
             if (totalRollback > 0)
                 DataStream.I.CurGameSaveData.RemoveFromPot(totalRollback);
 
-            Debug.Log($"{Owner.CharacterName} �� {totalRollback}");
+            Debug.Log($"{Owner.CharacterName} [RiftinTimeAndSpace] rollback {totalRollback}.");
         }
     }
 
-    public class MysteriousShift : BaseMagicCard //  	     ��
+    public class MysteriousShift : BaseMagicCard //  	     
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             ApplyRandomDiceShift(Owner.Attribute);
             ApplyRandomDiceShift(Owner.Enemy.Attribute);
-            Debug.Log("��");
+            Debug.Log("[MysteriousShift] shifted both dice states.");
         }
 
         private static void ApplyRandomDiceShift(CharacterAttribute target)
@@ -519,7 +515,7 @@ public partial class SkillLibrary
         }
     }
 
-    public class FleetingMoment : BaseMagicCard //  	      ����
+    public class FleetingMoment : BaseMagicCard //  	      
     {
         protected override void OnEffect()
         {
@@ -536,11 +532,11 @@ public partial class SkillLibrary
                                                                        : BelongTo.Npc);
             }
 
-            Debug.Log("��");
+            Debug.Log("[FleetingMoment] both hands redrawn.");
         }
     }
 
-    public class HandReforging : BaseMagicCard //  	 ����
+    public class HandReforging : BaseMagicCard //  	 
     {
         protected override void OnEffect()
         {
@@ -550,23 +546,23 @@ public partial class SkillLibrary
                 Owner.Attribute.ClearHandCards();
                 for (var i = 0; i < count; i++)
                     GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
-                Debug.Log($"{Owner.CharacterName} �� {count} ");
+                Debug.Log($"{Owner.CharacterName} [HandReforging] redrew {count} cards.");
             }
         }
     }
 
-    public class MirrorChaos : BaseMagicCard //  	   ������
+    public class MirrorChaos : BaseMagicCard //  	   
     {
         protected override void OnEffect()
         {
             if (Owner?.Attribute == null || Owner.Enemy?.Attribute == null) return;
             var changedSelf  = ReplaceRandomHandCard(Owner);
             var changedEnemy = ReplaceRandomHandCard(Owner.Enemy);
-            Debug.Log($"�� ({changedSelf}/{changedEnemy})");
+            Debug.Log($"[MirrorChaos] changedSelf={changedSelf}, changedEnemy={changedEnemy}.");
         }
     }
 
-    public class AetherShield : BaseMagicCard //  	��
+    public class AetherShield : BaseMagicCard //  	
     {
         protected override void OnEffect()
         {
@@ -583,7 +579,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName} ��");
+            Debug.Log($"{Owner.CharacterName} [AetherShield] guard applied.");
         }
     }
 
@@ -609,7 +605,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName}  OracleSeal��");
+            Debug.Log($"{Owner.CharacterName}  OracleSeal");
         }
     }
 
@@ -639,7 +635,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName} ��");
+            Debug.Log($"{Owner.CharacterName} [MomentumSiphon] resolved.");
         }
     }
 
@@ -677,7 +673,7 @@ public partial class SkillLibrary
                 AppendLinkageNote("Insight boost: +1 next dice.");
             }
 
-            Debug.Log($"{Owner.CharacterName} ��");
+            Debug.Log($"{Owner.CharacterName} [FortuneVeil] resolved.");
         }
     }
 
@@ -704,11 +700,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Pressure boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName} ��");
+            Debug.Log($"{Owner.CharacterName} [TemporalEdge] resolved.");
         }
     }
 
-    public class FateTether : BaseMagicCard //  	��
+    public class FateTether : BaseMagicCard //  	
     {
         protected override void OnEffect()
         {
@@ -732,7 +728,7 @@ public partial class SkillLibrary
                     AppendLinkageNote("Pressure boost: +1 Momentum.");
             }
 
-            Debug.Log($"{Owner.CharacterName} ��");
+            Debug.Log($"{Owner.CharacterName} [FateTether] resolved.");
         }
     }
 
@@ -750,11 +746,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Chaos boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Chaos);
-            Debug.Log($"{Owner.CharacterName}  ChaosLoop�� ({selfChanged}/{enemyChanged})");
+            Debug.Log($"{Owner.CharacterName}  ChaosLoop ({selfChanged}/{enemyChanged})");
         }
     }
 
-    public class InsightBargain : BaseMagicCard // InsightBargain ����
+    public class InsightBargain : BaseMagicCard // InsightBargain 
     {
         protected override void OnEffect()
         {
@@ -784,11 +780,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Insight);
-            Debug.Log($"{Owner.CharacterName}  InsightBargain��");
+            Debug.Log($"{Owner.CharacterName}  InsightBargain");
         }
     }
 
-    public class PressureExchange : BaseMagicCard // PressureExchange ��
+    public class PressureExchange : BaseMagicCard // PressureExchange 
     {
         protected override void OnEffect()
         {
@@ -815,11 +811,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName}  PressureExchange��");
+            Debug.Log($"{Owner.CharacterName}  PressureExchange");
         }
     }
 
-    public class GuardedRefill : BaseMagicCard // GuardedRefill ��
+    public class GuardedRefill : BaseMagicCard // GuardedRefill 
     {
         protected override void OnEffect()
         {
@@ -834,11 +830,11 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Guard);
-            Debug.Log($"{Owner.CharacterName}  GuardedRefill��");
+            Debug.Log($"{Owner.CharacterName}  GuardedRefill");
         }
     }
 
-    public class DominionShift : BaseMagicCard // DominionShift ��
+    public class DominionShift : BaseMagicCard // DominionShift 
     {
         protected override void OnEffect()
         {
@@ -857,11 +853,11 @@ public partial class SkillLibrary
                 AppendLinkageNote("Pressure boost: +1 Momentum.");
 
             TryProduceTag(LinkageTagType.Pressure);
-            Debug.Log($"{Owner.CharacterName}  DominionShift��");
+            Debug.Log($"{Owner.CharacterName}  DominionShift");
         }
     }
 
-    public class DreadReprisal : BaseMagicCard // DreadReprisal ��/
+    public class DreadReprisal : BaseMagicCard // DreadReprisal /
     {
         protected override void OnEffect()
         {
@@ -891,11 +887,11 @@ public partial class SkillLibrary
             if (HasConsumedTag(LinkageTagType.Chaos) && TryGainMagicMomentum(1, "DreadReprisalChaos"))
                 AppendLinkageNote("Chaos boost: +1 Momentum.");
 
-            Debug.Log($"{Owner.CharacterName}  DreadReprisal��");
+            Debug.Log($"{Owner.CharacterName}  DreadReprisal");
         }
     }
 
-    public class ChaosDividend : BaseMagicCard // ChaosDividend ��
+    public class ChaosDividend : BaseMagicCard // ChaosDividend 
     {
         protected override void OnEffect()
         {
@@ -918,7 +914,7 @@ public partial class SkillLibrary
             }
 
             TryProduceTag(LinkageTagType.Chaos);
-            Debug.Log($"{Owner.CharacterName}  ChaosDividend��");
+            Debug.Log($"{Owner.CharacterName}  ChaosDividend");
         }
     }
 }
