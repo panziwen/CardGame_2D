@@ -19,16 +19,16 @@ public class DiceSkill : Skill
 
     protected virtual void DiceInit()
     {
-        Debug.Log($"Dice skill init: {SkillName}");
+        RuntimeLog.Debug($"Dice skill init: {SkillName}");
     }
 
     protected virtual void DiceEffect()
     {
-        Debug.Log($"{Owner?.Attribute?.CharacterName} triggered dice skill: {SkillName}");
+        RuntimeLog.Debug($"{Owner?.Attribute?.CharacterName} triggered dice skill: {SkillName}");
     }
 
     protected virtual void DiceUnload()
     {
-        Debug.Log($"Dice skill unloaded: {SkillName}");
+        RuntimeLog.Debug($"Dice skill unloaded: {SkillName}");
     }
 }

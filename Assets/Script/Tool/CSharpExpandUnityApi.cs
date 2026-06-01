@@ -19,7 +19,6 @@ public static partial class CSharpExpand
 
         var t = Random.Range(0, navMeshData.indices.Length - 3);
 
-        // 利用插值取三个点构成的三角形内的随机点
         var point = Vector3.Lerp(navMeshData.vertices[navMeshData.indices[t]],
                                  navMeshData.vertices[navMeshData.indices[t + 1]], Random.value);
         point = Vector3.Lerp(point, navMeshData.vertices[navMeshData.indices[t + 2]], Random.value);
@@ -91,7 +90,6 @@ public static partial class CSharpExpand
         var y = origin.y;
         var z = origin.z;
 
-        // 获取整数部分
         var xInt = Value(x);
         var yInt = Value(y);
         var zInt = Value(z);
@@ -120,13 +118,10 @@ public static partial class CSharpExpand
         original.sizeDelta = new Vector2(original.sizeDelta.x, cellTrans.sizeDelta.y * (all.Count + 1));
     }
 
-    // 判断两个列表内容是否相同（无序）
     public static bool AreListsEqual<T>(this List<T> origin, List<T> list2)
     {
-        // 如果列表长度不一致，则必定不相同
         if (origin.Count != list2.Count) return false;
 
-        // 转换为 HashSet 比较，无序去重比较
         var set1 = new HashSet<T>(origin);
         var set2 = new HashSet<T>(list2);
 
@@ -150,7 +145,7 @@ public static partial class CSharpExpand
             current = parent[current];
         }
 
-        path.Reverse(); // 路径需要反转，从起点到终点
+        path.Reverse();
         return path;
     }
 
@@ -227,72 +222,6 @@ public static partial class CSharpExpand
 
         return types;
     }
-
-    // [MenuItem("工具集/单例帮助/刷新场景中的所有单例组件，过时", priority = 1)]
-    // public static void CopyAllSingletonScripts()
-    // {
-    //     // 将场景中的所有单例脚本刷新，用于使其Awake函数优先调用，防止其他模块调用单例时单例脚本还没有赋值
-    //     List<Type> types = GetAllSingletonTypes();
-    //
-    //     var typeMap = GetSceneTypeMap();
-    //     foreach (Type type in types)
-    //     {
-    //         typeMap.TryGetValue(type, out List<Component> components);
-    //
-    //         if (components.IsNullOrEmpty())
-    //         {
-    //             // Debug.Log($"场景中没有类型为【{type.Name}】的单例");
-    //         }
-    //         else
-    //         {
-    //             if (components.Count > 1)
-    //             {
-    //                 Debug.LogError($"场景中存在【{components.Count}】个类型为【{type}】的单例对象");
-    //                 foreach (Component component in components)
-    //                 {
-    //                     Debug.LogError($"类型为【{type.Name}】的单例，路径为【{GetScenePath(component.gameObject)}】",
-    //                         component.gameObject);
-    //                 }
-    //             }
-    //             else
-    //             {
-    //                 Debug.Log($"场景中存在类型为【{type.Name}】的单例", components[0].gameObject);
-    //             }
-    //
-    //             foreach (Component component in components)
-    //             {
-    //                 GameObject target = component.gameObject;
-    //                 ComponentUtility.CopyComponent(component);
-    //                 ComponentUtility.PasteComponentAsNew(target);
-    //                 UnityEngine.Object.DestroyImmediate(component);
-    //                 EditorUtility.SetDirty(target);
-    //             }
-    //         }
-    //     }
-    // }
-    //
-    // [MenuItem("工具集/单例帮助/查找场景中含有单例类的公共字段的组件", priority = 1)]
-    // public static void FindClassHasSingleVariableInScene()
-    // {
-    //     List<Type> types = GetAllSingletonTypes();
-    //
-    //     var typeMap = GetSceneTypeMap();
-    //     foreach (Type type in typeMap.Keys)
-    //     {
-    //         FieldInfo[] allFieldInfos =
-    //             type.GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-    //
-    //         List<FieldInfo> allSingletonFieldInfos =
-    //             allFieldInfos.ToList().FindAll(data => types.Contains(data.FieldType));
-    //         if (allSingletonFieldInfos.IsNullOrEmpty() == false)
-    //         {
-    //             foreach (FieldInfo fieldInfo in allSingletonFieldInfos)
-    //             {
-    //                 Debug.Log($"类【{type.Name}】中含有单例类的公有字段，字段名称为【{fieldInfo.Name}】，对应单例类为【{fieldInfo.FieldType}】");
-    //             }
-    //         }
-    //     }
-    // }
 
     public static void OutputRunFuncTime(Action func)
     {

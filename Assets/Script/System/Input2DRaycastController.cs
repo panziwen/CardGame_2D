@@ -21,10 +21,10 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
 
     public float hoverMoveThreshold = 1f;
 
-    public           bool            useCameraTransparencySort = true; // 浼樺厛閬靛惊鐩告満鐨?Transparency Sort Mode / Axis
-    public           bool            yAsTopMask;                       // 浠涓洪伄缃╋紙Y瓒婂皬瓒娾€滃湪涓婇潰鈥濓級
-    public           Vector3         customAxis       = new(0, 1, 0);  // 鑷畾涔夎酱
-    public           bool            invertAxisOrder  = true;          // 鏄惁鍙嶈浆杞村悜鎺掑簭
+    public           bool            useCameraTransparencySort = true;
+    public           bool            yAsTopMask;
+    public           Vector3         customAxis       = new(0, 1, 0);
+    public           bool            invertAxisOrder  = true;
     private readonly HashSet<string> _draggableTagSet = new();
     private readonly List<Component> _pickComponents  = new(32);
 
@@ -228,8 +228,7 @@ public class Input2DRaycastController : CustomSingleton<Input2DRaycastController
         return new Vector2(wp3.x, wp3.y);
     }
 
-    // 鏍规嵁鈥滄樉绀哄湪涓婇潰鈥濈殑鍏崇郴杩斿洖鍛戒腑瀵硅薄鍒楄〃锛堥《閮ㄤ紭鍏堬級
-    // 瑙勫垯锛歋ortingLayer -> sortingOrder -> 閫忔槑搴︽帓搴忚酱鎶曞奖 -> Z(灏忛潬杩戠浉鏈? -> 鍚岀埗SiblingIndex
+    // Sort hit candidates by render order, then transparency axis, Z, and sibling index.
     private List<Component> PickAllSorted(Vector2 worldPoint)
     {
         _pickHits.Clear();

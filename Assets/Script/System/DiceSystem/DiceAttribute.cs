@@ -42,17 +42,10 @@ public class DiceAttribute : BaseSystem
     {
         if (DiceFaces.Count == 0) return null;
 
-        // [RuleModifier] Dice_Chaos: 鎺烽鍚庨殢鏈哄寲鎵€鏈夐潰
         if (RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Dice_Chaos"))
         {
-            Debug.Log($"[RuleModifier] Dice_Chaos: Randomizing faces for {DiceUid}");
-            foreach (var f in DiceFaces)
-            {
-                // 杩欓噷绠€鍗曢殢鏈哄寲 FaceValue 锟?閲嶆柊鑾峰彇鎶€锟?                // 涓轰簡婕旂ず鏁堟灉锛屾垜浠噸鏂版墦涔遍潰锟?(淇濇寔 1-Sides)
-                // 涔熷彲浠ュ彧鏄噸锟?GetFaceSkill
-            }
+            RuntimeLog.Debug($"[RuleModifier] Dice_Chaos: Randomizing faces for {DiceUid}");
 
-            // 绠€鍗曠殑涔卞簭娲楃墝 (Shuffle DiceFaces positions or values)
             var values = DiceFaces.Select(f => f.FaceValue).ToList();
             for (var i = values.Count - 1; i > 0; i--)
             {
@@ -212,22 +205,20 @@ public class DiceAttribute : BaseSystem
     {
         var faceCount       = DiceFaces.Count;
         var luckyValueToUse = _luckyValue;
+        var ownerAttribute  = Owner?.Attribute;
 
-        // 澶勭悊骞歌繍鍔犳垚 (LuckBonus 姣忕偣澧炲姞 5% 杩愭皵)
-        if (Owner?.Attribute != null)
+        if (ownerAttribute != null)
         {
-            luckyValueToUse += Owner.Attribute.LuckBonus * 0.05f;
+            luckyValueToUse += ownerAttribute.LuckBonus * 0.05f;
             luckyValueToUse =  Mathf.Clamp(luckyValueToUse, 0f, 1f);
-            if (Owner.Attribute.AllDiceBadThisRound)
+            if (ownerAttribute.AllDiceBadThisRound)
                 luckyValueToUse = 0f;
         }
 
-        // 澶勭悊璇呭拻涔嬭Е (涓嬩竴娆″繀涓哄潖锟?
-        if (Owner?.Attribute != null && Owner.Attribute.ConsumeForceNextDiceBad())
+        if (ownerAttribute != null && ownerAttribute.ConsumeForceNextDiceBad())
         {
-            // MisfortuneImmunity: 25% 姒傜巼鍏嶉櫎璐熼潰鏁堟灉
-            if (Random.value < Owner.Attribute.MisfortuneImmunityRate)
-                Debug.Log($"{Owner.CharacterName} triggered [MisfortuneImmunity].");
+            if (Random.value < ownerAttribute.MisfortuneImmunityRate)
+                RuntimeLog.Debug($"{Owner.CharacterName} triggered [MisfortuneImmunity].");
             else
                 luckyValueToUse = 0f;
         }
@@ -236,73 +227,69 @@ public class DiceAttribute : BaseSystem
         var goodFaceNum = (int)Math.Ceiling(luckyValueToUse        * faceCount);
         var badFaceNum  = (int)Math.Ceiling((1f - luckyValueToUse) * faceCount);
 
-        // 澶勭悊绁濈涔嬪厜 (鍧忎簨杞ソ锟?
-        if (Owner?.Attribute != null && Owner.Attribute.ConvertBadToGood && !Owner.Attribute.AllDiceBadThisRound)
+        if (ownerAttribute != null && ownerAttribute.ConvertBadToGood && !ownerAttribute.AllDiceBadThisRound)
         {
             goodFaceNum += badFaceNum;
             badFaceNum  =  0;
         }
-        else if (Owner?.Attribute != null && badFaceNum > 0 && Random.value < Owner.Attribute.MisfortuneImmunityRate)
+        else if (ownerAttribute != null && badFaceNum > 0 && Random.value < ownerAttribute.MisfortuneImmunityRate)
         {
-            Debug.Log($"{Owner.CharacterName} triggered [MisfortuneImmunity].");
-            var immuneNum = (int)(badFaceNum * Owner.Attribute.MisfortuneImmunityRate);
-            // 绠€鍗曞鐞嗭細濡傛灉瑙﹀彂浜嗭紝鍒欏皢涓€閮ㄥ垎鍧忎簨杞负涓拷?            // 鎴栬€呮洿绠€鍗曪細鐩存帴鍒ゅ畾涓€娆★紝濡傛灉涓簡锛屽潖浜嬪叏閮ㄨ浆涓€э紵
-            // 闇€姹傝鈥滄湁 25% 姒傜巼鍏嶉櫎璇ユ晥鏋溾€濓紝杩欓€氬父鎸囨幏鍑哄悗鐨勭粨鏋滐拷?            // 浣嗗湪鐢熸垚闃舵涔熷彲浠ヤ綋鐜颁负鍑忓皯姒傜巼锟?        }
-
-            // 濡傛灉鍒嗛厤鍚庤秴鍑烘€绘暟锛屽垯璋冩暣
-            if (goodFaceNum + badFaceNum > faceCount)
-            {
-                var exceed = goodFaceNum + badFaceNum - faceCount;
-                // 浼樺厛鍑忓皯鍧忎簨浠讹紝鑻ヨ繕瓒呭嚭鍐嶅噺灏戝ソ浜嬩欢
-                if (badFaceNum >= exceed)
-                {
-                    badFaceNum -= exceed;
-                }
-                else
-                {
-                    goodFaceNum -= exceed - badFaceNum;
-                    badFaceNum  =  0;
-                }
-            }
-
-            var neutralFaceNum  = faceCount - goodFaceNum - badFaceNum;
-            var worldProgress   = DataStream.I?.WorldProgress;
-            var destinyKeywords = Array.Empty<string>();
-            if (worldProgress != null && worldProgress.CurrentIsDestiny &&
-                !string.IsNullOrWhiteSpace(worldProgress.CurrentDestinyTag))
-            {
-                destinyKeywords = ResolveDestinyDiceKeywords(worldProgress.CurrentDestinyTag);
-                ApplyDestinyDiceBias(worldProgress.CurrentDestinyTag, ref goodFaceNum, ref badFaceNum,
-                                     ref neutralFaceNum);
-            }
-
-            var chapter      = Mathf.Max(1, DataStream.I?.WorldProgress?.Chapter ?? 1);
-            var positivePool = SkillChapterGate.Filter(DBTool.AllPositiveSkillData, chapter);
-            var negativePool = SkillChapterGate.Filter(DBTool.AllNegativeSkillData, chapter);
-            var neutralPool  = SkillChapterGate.Filter(DBTool.AllNeutralSkillData,  chapter);
-
-            var g         = GetRandomSkillData(positivePool, goodFaceNum,    destinyKeywords);
-            var b         = GetRandomSkillData(negativePool, badFaceNum,     destinyKeywords);
-            var n         = GetRandomSkillData(neutralPool,  neutralFaceNum, destinyKeywords);
-            var allSkills = new List<SkillData>();
-            allSkills.AddRange(g);
-            allSkills.AddRange(b);
-            allSkills.AddRange(n);
-
-            // Shuffle DiceFaces to randomize assignment
-            var shuffledDiceFaces = new List<DiceFace>(DiceFaces);
-            for (var i = shuffledDiceFaces.Count - 1; i > 0; i--)
-            {
-                var j = Random.Range(0, i + 1);
-                (shuffledDiceFaces[i], shuffledDiceFaces[j]) = (shuffledDiceFaces[j], shuffledDiceFaces[i]);
-            }
-
-            var assignCount = Math.Min(faceCount, allSkills.Count);
-            for (var i = 0; i < assignCount; i++)
-                shuffledDiceFaces[i].InitData(allSkills[i], this);
-            for (var i = assignCount; i < faceCount; i++)
-                shuffledDiceFaces[i].InitData(null, this);
+            RuntimeLog.Debug($"{Owner.CharacterName} triggered [MisfortuneImmunity].");
+            var immuneNum = Mathf.Clamp(Mathf.CeilToInt(badFaceNum * ownerAttribute.MisfortuneImmunityRate), 1,
+                                        badFaceNum);
+            badFaceNum -= immuneNum;
         }
+
+        if (goodFaceNum + badFaceNum > faceCount)
+        {
+            var exceed = goodFaceNum + badFaceNum - faceCount;
+            if (badFaceNum >= exceed)
+            {
+                badFaceNum -= exceed;
+            }
+            else
+            {
+                goodFaceNum -= exceed - badFaceNum;
+                badFaceNum  =  0;
+            }
+        }
+
+        var neutralFaceNum  = faceCount - goodFaceNum - badFaceNum;
+        var worldProgress   = DataStream.I?.WorldProgress;
+        var destinyKeywords = Array.Empty<string>();
+        if (worldProgress != null && worldProgress.CurrentIsDestiny &&
+            !string.IsNullOrWhiteSpace(worldProgress.CurrentDestinyTag))
+        {
+            destinyKeywords = ResolveDestinyDiceKeywords(worldProgress.CurrentDestinyTag);
+            ApplyDestinyDiceBias(worldProgress.CurrentDestinyTag, ref goodFaceNum, ref badFaceNum,
+                                 ref neutralFaceNum);
+        }
+
+        var chapter      = Mathf.Max(1, DataStream.I?.WorldProgress?.Chapter ?? 1);
+        var positivePool = SkillChapterGate.Filter(DBTool.AllPositiveSkillData, chapter);
+        var negativePool = SkillChapterGate.Filter(DBTool.AllNegativeSkillData, chapter);
+        var neutralPool  = SkillChapterGate.Filter(DBTool.AllNeutralSkillData,  chapter);
+
+        var g         = GetRandomSkillData(positivePool, goodFaceNum,    destinyKeywords);
+        var b         = GetRandomSkillData(negativePool, badFaceNum,     destinyKeywords);
+        var n         = GetRandomSkillData(neutralPool,  neutralFaceNum, destinyKeywords);
+        var allSkills = new List<SkillData>();
+        allSkills.AddRange(g);
+        allSkills.AddRange(b);
+        allSkills.AddRange(n);
+
+        var shuffledDiceFaces = new List<DiceFace>(DiceFaces);
+        for (var i = shuffledDiceFaces.Count - 1; i > 0; i--)
+        {
+            var j = Random.Range(0, i + 1);
+            (shuffledDiceFaces[i], shuffledDiceFaces[j]) = (shuffledDiceFaces[j], shuffledDiceFaces[i]);
+        }
+
+        var assignCount = Math.Min(faceCount, allSkills.Count);
+        for (var i = 0; i < assignCount; i++)
+            shuffledDiceFaces[i].InitData(allSkills[i], this);
+        for (var i = assignCount; i < faceCount; i++)
+            shuffledDiceFaces[i].InitData(null, this);
     }
 
     private static void ApplyDestinyDiceBias(string  destinyTag, ref int goodFaceNum, ref int badFaceNum,

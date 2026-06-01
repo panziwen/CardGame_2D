@@ -4,9 +4,7 @@ using UnityEngine;
 namespace SkillSystem
 {
     /// <summary>
-    ///     Buff 鎸佺画绫诲瀷锛堝彲缁勫悎 flags锛夛細鎸夊ぇ鍥炲悎璁℃暟锛圔yRound锛夛紝鎸夋父鎴忕姸鎬佽鏁帮紙ByGameState锛屽姣忔 bet 瑙﹀彂锛夛紝
-    ///     鎸夋瘮璧?鐗屽眬璁℃暟锛圔yMatch锛屼緥濡傛帴涓嬫潵鐨勫嚑鍦虹墝灞€锛夋垨鎸夊洖鍚堝唴鐨勫洖鍚?鍥炲悎姝ワ紙ByTurn锛夈€?
-    ///     浣跨敤 Flags 鍙互璁╁悓涓€涓?Buff 鍚屾椂鍝嶅簲澶氫釜鎺ㄨ繘杞淬€?
+    ///     Duration axes for buff ticking. Flags can be combined when one buff needs multiple timing axes.
     /// </summary>
     [Flags]
     public enum BuffDurationType
@@ -19,7 +17,7 @@ namespace SkillSystem
     }
 
     /// <summary>
-    ///     Buff 瀹氫箟锛堣祫婧愶級: 鍙湪 Inspector 鍒涘缓骞堕厤缃?
+    ///     ScriptableObject definition for a buff.
     /// </summary>
     [CreateAssetMenu(menuName = "SkillSystem/BuffDefinition", fileName = "NewBuff")]
     public class BuffDefinition : ScriptableObject
@@ -50,19 +48,16 @@ namespace SkillSystem
         [Tooltip("Max stacks; <=0 means unlimited.")]
         public int maxStacks;
 
-        // 鍙湪瀛愮被涓鍐欏叿浣撴晥鏋?
         public virtual void OnApply(GameObject owner, BuffInstance instance)
         {
-            // 榛樿鏃犻€昏緫锛屽瓙绫诲彲浠?override
         }
 
         public virtual void OnRemove(GameObject owner, BuffInstance instance)
         {
-            // 榛樿鏃犻€昏緫锛屽瓙绫诲彲浠?override
         }
 
         /// <summary>
-        ///     鍦ㄦ瘡娆¤鏃舵帹杩涳紙鍥炲悎鎴?gamestate锛夊悗瑙﹀彂锛堝彲閫夛級
+        ///     Optional callback after a duration axis ticks.
         /// </summary>
         public virtual void OnTick(GameObject owner, BuffInstance instance)
         {
@@ -70,7 +65,7 @@ namespace SkillSystem
     }
 
     /// <summary>
-    ///     杩愯鏃剁殑 Buff 瀹炰緥锛堣褰曞眰鏁颁笌鍓╀綑鏃堕暱锛?
+    ///     Runtime buff instance with stacks and remaining durations.
     /// </summary>
     [Serializable]
     public class BuffInstance
@@ -78,11 +73,11 @@ namespace SkillSystem
         public BuffDefinition definition;
 
         /// <summary>
-        ///     褰撳墠灞傛暟
+        ///     Current stack count.
         /// </summary>
         public int stacks;
 
-        // 涓烘瘡涓彲鑳界殑璁℃椂杞村崟鐙褰曞墿浣欐椂闀匡紝-1 琛ㄧず鏃犻檺
+        // -1 means infinite duration on that axis.
         public int remainingRoundDuration;
         public int remainingGameStateDuration;
         public int remainingMatchDuration;
@@ -110,7 +105,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     鑾峰彇鎸囧畾杞寸殑鍓╀綑鏃堕暱锛堝崟涓€杞达級銆?
+        ///     Returns the remaining duration for a single timing axis.
         /// </summary>
         public int GetRemaining(BuffDurationType type)
         {
@@ -123,7 +118,7 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     瀵瑰崟涓€杞村噺灏戞椂闀匡紙amount >=1锛夈€備笉浼氬悓鏃跺鐞嗗涓?flag 浣嶏細璋冪敤鏂瑰簲浼犲叆鍗曚竴杞淬€?
+        ///     Reduces one timing axis by amount. Callers should pass one axis at a time.
         /// </summary>
         public void Reduce(BuffDurationType type, int amount = 1)
         {
@@ -153,15 +148,13 @@ namespace SkillSystem
         }
 
         /// <summary>
-        ///     鍒ゆ柇瀹炰綋鏄惁宸插埌鏈燂紙褰撳墠瀹炵幇锛氬鏋?Buff 鍦ㄥ畾涔変腑瀵规煇杞村惎鐢ㄨ鏃讹紝鍒欏彧瑕佷换鎰忎竴涓惎鐢ㄨ酱鐨勫墿浣欐椂闀垮彉涓?<=0锛屽垯璁や负鍒版湡骞剁Щ闄わ級銆?
-        ///     璇存槑锛氳繖鏄竴涓繚瀹堢瓥鐣ワ紙浠讳綍闄愬埗鍒版湡鍗崇Щ闄わ級銆傚鏋滀綘鎯宠鏀逛负鈥滄墍鏈夎酱閮藉埌鏈熸墠绉婚櫎鈥濓紝鍙互淇敼姝ら€昏緫銆?
+        ///     A buff expires when any enabled finite duration axis reaches zero.
         /// </summary>
         public bool IsExpired()
         {
             if (definition == null) return false;
             var dt = definition.durationTypes;
 
-            // 濡傛灉鏌愯酱琚惎鐢紝涓斿叾 remaining <= 0锛堜笖涓嶆槸 -1锛夛紝鍒欒涓哄埌鏈?
             if ((dt & BuffDurationType.ByRound) == BuffDurationType.ByRound)
                 if (remainingRoundDuration != -1 && remainingRoundDuration <= 0)
                     return true;
