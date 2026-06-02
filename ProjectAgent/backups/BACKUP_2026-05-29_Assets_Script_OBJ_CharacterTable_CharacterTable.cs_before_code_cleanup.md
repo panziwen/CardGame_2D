@@ -1,0 +1,479 @@
+# Backup 2026-05-29 before code cleanup
+
+Source: Assets/Script/OBJ/CharacterTable/CharacterTable.cs
+
+```csharp
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+public class CharacterTable : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
+{
+    // Root canvas used by this table UI element.
+    public Canvas canvas;
+
+    // NPC portrait image.
+    public Image CharacterImage;
+
+    // Background/frame image for the table item.
+    public Image TableImage;
+
+    // NPC display name.
+    public TMP_Text CharacterNameText;
+
+    // Required stake text.
+    public TMP_Text StakeText;
+
+    // Power level text.
+    public TMP_Text PowerText;
+
+    // Reward multiplier text.
+    public TMP_Text RewardText;
+
+    // Lock reason text when challenge is unavailable.
+    public TMP_Text LockText;
+
+    // Overlay mask shown when table is locked.
+    public GameObject LockMask;
+
+    // Boss badge root and label.
+    public RectTransform BossBadgeRoot;
+    public TMP_Text      BossBadgeText;
+
+    [Header("Card Style")] [SerializeField]
+    private Color bossTableTint = new(1f, 0.90f, 0.68f, 1f);
+
+    [SerializeField] private Color lockedTableTint          = new(0.62f, 0.62f, 0.62f, 1f);
+    [SerializeField] private Color lockedTextColor          = new(0.84f, 0.84f, 0.84f, 1f);
+    [SerializeField] private Color bossPowerColor           = new(1f, 0.74f, 0.30f, 1f);
+    [SerializeField] private Color bossRewardColor          = new(1f, 0.85f, 0.36f, 1f);
+    [SerializeField] private Color lockReasonColor          = new(1f, 0.80f, 0.56f, 1f);
+    [SerializeField] private Color bossBadgeBackgroundColor = new(0.90f, 0.22f, 0.22f, 0.95f);
+    [SerializeField] private Color bossBadgeTextColor       = Color.white;
+
+    [Header("Hover FX")] [SerializeField] private float hoverScale = 1.03f;
+
+    [SerializeField] private float hoverDuration       = 0.12f;
+    [SerializeField] private Color hoverTableTint      = new(0.78f, 0.92f, 1f, 1f);
+    [SerializeField] private Color hoverLockTextColor  = new(1f, 0.92f, 0.70f, 1f);
+    [SerializeField] private float bossAmbientInterval = 2.2f;
+
+    // Injected shared game data set.
+    private AllGameUseDataSet _allGameUseDataSet;
+    private Color             _baseNameColor   = Color.white;
+    private Color             _basePowerColor  = Color.white;
+    private Color             _baseRewardColor = Color.white;
+    private Vector3           _baseScale       = Vector3.one;
+    private bool              _baseScaleCached;
+    private Color             _baseStakeColor = Color.white;
+
+    private bool  _baseStyleCached;
+    private Color _baseTableColor = Color.white;
+
+    // Cached availability flag for challenge state.
+    private bool _canChallenge;
+
+    // Challenge configuration currently bound to this table.
+    private TableChallengeInfo _challengeInfo;
+
+    // Current game flow used for scene transition.
+    private GameFlow _gameFlow;
+    private bool     _isHovering;
+    private float    _lastBossAmbientAt = -999f;
+    private bool     _loggedMissingBindings;
+
+    // Parent container/controller of this table item.
+    private CharacterTableParent _parent;
+    private Color                _styleTableColor = Color.white;
+
+    private void Awake()
+    {
+        EnsureReferencesAndRuntimeUi();
+        CacheBaseScaleIfNeeded();
+    }
+
+    private void OnDisable()
+    {
+        _isHovering = false;
+        StopHoverTweens();
+        ApplyHoverVisualStateImmediate();
+    }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        EnsureReferencesAndRuntimeUi();
+        EditorUtility.SetDirty(this);
+    }
+#endif
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (_challengeInfo?.NpcData == null || _gameFlow == null) return;
+
+        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0; // Current player chips.
+        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
+        if (!_challengeInfo.CanChallenge(playerChips, bossPoint))
+        {
+            Debug.LogWarning(
+                             $"[Table] Cannot challenge {_challengeInfo.NpcData.f_CharacterName}: chips={playerChips}, bossPoint={bossPoint}, needStake={_challengeInfo.StakeRequirement}, needBoss={_challengeInfo.BossPointRequirement}");
+            return;
+        }
+
+        gameObject.SetActive(false);
+        DataStream.I?.BeginTableChallenge(_challengeInfo);
+        var npc = CharacterUtility.CreateCharacter(_challengeInfo.NpcData,
+                                                   false); // Runtime NPC instance for the challenge.
+        if (npc == null)
+        {
+            DataStream.I?.WorldProgress?.ClearChallenge();
+            Debug.LogError($"[Table] Failed to create npc: {_challengeInfo.NpcData.f_CID}");
+            return;
+        }
+
+        npc.AILevel = _challengeInfo.AiLevel;
+        if (npc.Attribute != null && _challengeInfo.NpcBuyIn > 0)
+            npc.Attribute.Chips = _challengeInfo.NpcBuyIn;
+
+        _gameFlow.GlobalUIManager.SceneFlow.LoadScene(AppScene.Game);
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        _isHovering = true;
+        PlayHoverFeedback(true);
+        TryPlayHoverFx();
+        TryPlayBossAmbientFx(true);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        _isHovering = false;
+        PlayHoverFeedback(false);
+    }
+
+    [ContextMenu("Auto Setup Missing UI References")]
+    private void AutoSetupMissingUiReferences()
+    {
+        EnsureReferencesAndRuntimeUi();
+#if UNITY_EDITOR
+        EditorUtility.SetDirty(this);
+        if (gameObject.scene.IsValid())
+            EditorSceneManager.MarkSceneDirty(gameObject.scene);
+#endif
+    }
+
+    public void Init(TableChallengeInfo info, GameFlow gameFlow, CharacterTableParent parent,
+                     AllGameUseDataSet  allGameUseDataSet)
+    {
+        EnsureReferencesAndRuntimeUi();
+        _challengeInfo     = info;
+        _parent            = parent;
+        _gameFlow          = gameFlow;
+        _allGameUseDataSet = allGameUseDataSet;
+        RefreshView();
+    }
+
+    private void RefreshView()
+    {
+        EnsureReferencesAndRuntimeUi();
+        if (_challengeInfo?.NpcData == null) return;
+        if (!HasCoreBindings())
+        {
+            Debug.LogError("[CharacterTable] Core UI bindings are missing. Please rebuild CharacterTableBase prefab bindings.");
+            return;
+        }
+
+        var playerChips = DataStream.I?.PlayerAtt?.Chips         ?? 0; // Current player chips.
+        var bossPoint   = DataStream.I?.WorldProgress?.BossPoint ?? 0; // Current player boss progress.
+        _canChallenge = _challengeInfo.CanChallenge(playerChips, bossPoint);
+        var resolvedTag = _challengeInfo.ResolveTableTag();
+        if (TableImage != null && _parent != null && _parent.TryGetTableSprite(resolvedTag, out var tableSprite))
+            TableImage.sprite = tableSprite;
+        if (CharacterImage != null)
+            CharacterImage.sprite = ToolBag.GetCharacterImage_ByID(_challengeInfo.NpcData.f_CID);
+        if (CharacterNameText != null)
+        {
+            var name = _challengeInfo.NpcData.f_CharacterName;
+            if (_challengeInfo.IsDestinyTable && !string.IsNullOrWhiteSpace(_challengeInfo.DestinyTag))
+                name = $"{name} [{_challengeInfo.DestinyTag}]";
+            CharacterNameText.text = name;
+        }
+
+        StakeText.text  = $"Stake {_challengeInfo.StakeRequirement}";
+        PowerText.text  = $"Pow P{_challengeInfo.PowerLevel} AI{_challengeInfo.AiLevel}";
+        RewardText.text = $"x{_challengeInfo.RewardMultiplier:0.##}";
+
+        var lockReason = _canChallenge ? string.Empty : BuildLockReason(playerChips, bossPoint);
+
+        ConfigureCoreTexts();
+        ApplyCardStyle(lockReason);
+        TryPlayBossAmbientFx(false);
+    }
+
+    private void ConfigureCoreTexts()
+    {
+        if (CharacterNameText != null) CharacterNameText.raycastTarget = false;
+        if (StakeText         != null) StakeText.raycastTarget         = false;
+
+        if (PowerText != null) PowerText.raycastTarget = false;
+
+        if (RewardText != null) RewardText.raycastTarget = false;
+
+        if (LockText != null) LockText.raycastTarget = false;
+
+        if (BossBadgeText != null) BossBadgeText.raycastTarget = false;
+    }
+
+    private void EnsureReferencesAndRuntimeUi()
+    {
+        if (canvas == null)
+            canvas = GetComponent<Canvas>();
+
+        if (CharacterImage == null)
+        {
+            var t                         = transform.Find("Character");
+            if (t != null) CharacterImage = t.GetComponent<Image>();
+        }
+
+        if (TableImage == null)
+        {
+            var t                     = transform.Find("Table");
+            if (t != null) TableImage = t.GetComponent<Image>();
+        }
+
+        CharacterNameText ??= FindTextByName("Text (TMP)");
+        StakeText         ??= FindTextByName("StakeText");
+        PowerText         ??= FindTextByName("PowerText");
+        RewardText        ??= FindTextByName("RewardText");
+        LockText          ??= FindTextByName("LockText");
+        BossBadgeText     ??= FindTextByName("BossBadgeText");
+
+        if (LockMask == null)
+        {
+            var lockMaskTransform = transform.Find("LockMask");
+            if (lockMaskTransform != null)
+                LockMask = lockMaskTransform.gameObject;
+        }
+
+        if (BossBadgeRoot == null)
+        {
+            var bossBadgeTransform = transform.Find("BossBadge");
+            if (bossBadgeTransform != null)
+                BossBadgeRoot = bossBadgeTransform as RectTransform;
+        }
+
+        ValidateUiBindings();
+        CacheBaseStyleIfNeeded();
+    }
+
+    private bool HasCoreBindings()
+    {
+        return StakeText     != null
+               && PowerText  != null
+               && RewardText != null
+               && LockText   != null
+               && LockMask   != null;
+    }
+
+    private void ValidateUiBindings()
+    {
+        var missing = StakeText     == null ||
+                      PowerText     == null ||
+                      RewardText    == null ||
+                      LockText      == null ||
+                      LockMask      == null ||
+                      BossBadgeRoot == null ||
+                      BossBadgeText == null;
+        if (!missing)
+        {
+            _loggedMissingBindings = false;
+            return;
+        }
+
+        if (_loggedMissingBindings) return;
+        _loggedMissingBindings = true;
+        Debug.LogError("[CharacterTable] Missing prefab bindings. Runtime UI creation/layout is disabled.");
+    }
+
+    private void CacheBaseStyleIfNeeded()
+    {
+        if (_baseStyleCached) return;
+        _baseStyleCached = true;
+
+        if (TableImage        != null) _baseTableColor  = TableImage.color;
+        if (CharacterNameText != null) _baseNameColor   = CharacterNameText.color;
+        if (StakeText         != null) _baseStakeColor  = StakeText.color;
+        if (PowerText         != null) _basePowerColor  = PowerText.color;
+        if (RewardText        != null) _baseRewardColor = RewardText.color;
+    }
+
+    private string BuildLockReason(int playerChips, int bossPoint)
+    {
+        if (_challengeInfo == null) return string.Empty;
+        if (playerChips < _challengeInfo.StakeRequirement)
+            return $"LOCKED: Need {_challengeInfo.StakeRequirement} chips | you {playerChips}";
+        if (_challengeInfo.IsBossTable && bossPoint < _challengeInfo.BossPointRequirement)
+            return $"LOCKED: Need Boss {_challengeInfo.BossPointRequirement} | you {bossPoint}";
+        return string.Empty;
+    }
+
+    private void ApplyCardStyle(string lockReason)
+    {
+        CacheBaseStyleIfNeeded();
+        var isBoss   = _challengeInfo != null && _challengeInfo.IsBossTable;
+        var isLocked = !_canChallenge;
+
+        if (BossBadgeRoot != null)
+            BossBadgeRoot.gameObject.SetActive(isBoss);
+        if (BossBadgeText != null)
+        {
+            BossBadgeText.text  = "BOSS";
+            BossBadgeText.color = bossBadgeTextColor;
+        }
+
+        if (TableImage != null)
+        {
+            var baseColor = isBoss ? bossTableTint : _baseTableColor;
+            TableImage.color = isLocked ? Color.Lerp(baseColor, lockedTableTint, 0.58f) : baseColor;
+            _styleTableColor = TableImage.color;
+        }
+
+        if (LockMask != null)
+        {
+            LockMask.SetActive(isLocked);
+            var maskImage = LockMask.GetComponent<Image>();
+            if (maskImage != null)
+                maskImage.color = isLocked ? new Color(0f, 0f, 0f, 0.42f) : new Color(0f, 0f, 0f, 0f);
+        }
+
+        SetTextColor(CharacterNameText, isLocked ? lockedTextColor : _baseNameColor);
+        SetTextColor(StakeText,         isLocked ? lockedTextColor : _baseStakeColor);
+        SetTextColor(PowerText,         isLocked ? lockedTextColor : isBoss ? bossPowerColor : _basePowerColor);
+        SetTextColor(RewardText,        isLocked ? lockedTextColor : isBoss ? bossRewardColor : _baseRewardColor);
+
+        if (LockText != null)
+        {
+            LockText.text = lockReason;
+            LockText.gameObject.SetActive(isLocked);
+            LockText.color = lockReasonColor;
+        }
+
+        ApplyHoverVisualStateImmediate();
+    }
+
+    private void PlayHoverFeedback(bool enter)
+    {
+        EnsureReferencesAndRuntimeUi();
+        CacheBaseScaleIfNeeded();
+        StopHoverTweens();
+
+        if (!FxSwitch.AllowTextFx())
+        {
+            ApplyHoverVisualStateImmediate();
+            return;
+        }
+
+        var targetScale = enter ? _baseScale * Mathf.Max(1f, hoverScale) : _baseScale;
+        OBJAnimationUtil.PlayUiScale(transform, targetScale, Mathf.Max(0.06f, hoverDuration));
+
+        if (TableImage != null)
+        {
+            var targetColor = enter ? Color.Lerp(_styleTableColor, hoverTableTint, 0.24f) : _styleTableColor;
+            OBJAnimationUtil.PlayGraphicColor(TableImage, targetColor, Mathf.Max(0.06f, hoverDuration));
+        }
+
+        if (LockText != null && LockText.gameObject.activeSelf)
+        {
+            var targetLockColor = enter ? hoverLockTextColor : lockReasonColor;
+            UITextTweenFx.ColorTo(LockText, targetLockColor, Mathf.Max(0.06f, hoverDuration));
+            if (enter)
+            {
+                UITextTweenFx.Pulse(LockText, 0.12f, 0.16f);
+                UITextTweenFx.Flash(LockText, hoverLockTextColor, 0.16f);
+            }
+        }
+    }
+
+    private void ApplyHoverVisualStateImmediate()
+    {
+        CacheBaseScaleIfNeeded();
+        var hoverEnabled = _isHovering && FxSwitch.AllowTextFx();
+        transform.localScale = hoverEnabled ? _baseScale * Mathf.Max(1f, hoverScale) : _baseScale;
+
+        if (TableImage != null)
+            TableImage.color = hoverEnabled ? Color.Lerp(_styleTableColor, hoverTableTint, 0.24f) : _styleTableColor;
+
+        if (LockText != null && LockText.gameObject.activeSelf)
+            LockText.color = hoverEnabled ? hoverLockTextColor : lockReasonColor;
+    }
+
+    private void StopHoverTweens()
+    {
+        OBJAnimationUtil.StopUiScaleAnimation(transform);
+        OBJAnimationUtil.StopGraphicColorAnimation(TableImage);
+        UITextTweenFx.Stop(LockText);
+    }
+
+    private void CacheBaseScaleIfNeeded()
+    {
+        if (_baseScaleCached) return;
+        _baseScaleCached = true;
+        _baseScale       = transform.localScale;
+    }
+
+    private void TryPlayHoverFx()
+    {
+        if (!FxSwitch.AllowVfx()) return;
+        var dataSet = _allGameUseDataSet;
+        if (dataSet == null) return;
+        var prefab = dataSet.FxCharacterTableHover ?? dataSet.FxTurnPhaseChange ?? dataSet.FxCardFlipFlash;
+        if (prefab == null) return;
+        var anchor = TableImage != null ? TableImage.transform : transform;
+        EffectPool.PlayAttached(prefab, anchor, Vector3.zero, Quaternion.identity);
+    }
+
+    private void TryPlayBossAmbientFx(bool force)
+    {
+        if (_challengeInfo == null || !_challengeInfo.IsBossTable) return;
+        if (!FxSwitch.AllowVfx()) return;
+        var dataSet = _allGameUseDataSet;
+        if (dataSet == null) return;
+        var prefab = dataSet.FxCharacterTableBossAmbient ?? dataSet.FxStreetStamp ?? dataSet.FxTurnPhaseChange;
+        if (prefab == null) return;
+
+        var now = Time.unscaledTime;
+        if (!force && now - _lastBossAmbientAt < Mathf.Max(0.4f, bossAmbientInterval))
+            return;
+        _lastBossAmbientAt = now;
+
+        var anchor = TableImage != null ? TableImage.transform : transform;
+        EffectPool.PlayAttached(prefab, anchor, Vector3.zero, Quaternion.identity);
+    }
+
+    private TMP_Text FindTextByName(string objectName)
+    {
+        var target = transform.Find(objectName);
+        if (target != null)
+            return target.GetComponent<TMP_Text>();
+        return null;
+    }
+
+    private static void SetTextColor(TMP_Text text, Color color)
+    {
+        if (text == null) return;
+        text.color = color;
+    }
+
+#if UNITY_EDITOR
+    public void EditorEnsureUiWired()
+    {
+        EnsureReferencesAndRuntimeUi();
+    }
+#endif
+}
+
+```
