@@ -1,0 +1,6 @@
+Total edits to apply: 24
+Traceback (most recent call last):
+  File "D:\Project\CardGame_2D\ProjectMD\tools\add_comments.py", line 274, in <module>
+    print(f"  \u2713 {i+1}: {old.split('(')[0].split()[-1]}")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'gbk' codec can't encode character '\u2713' in position 2: illegal multibyte sequence

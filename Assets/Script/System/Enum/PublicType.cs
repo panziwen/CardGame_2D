@@ -154,6 +154,13 @@ public enum SceneInterfacePanel
     SettingsPanel
 }
 
+public enum TurnActorResult
+{
+    PlayerNext,
+    NpcNext,
+    PhaseEnd
+}
+
 public enum TurnPhaseExternal
 {
     None,
