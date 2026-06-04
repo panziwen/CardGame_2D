@@ -4,22 +4,31 @@ using UnityEngine;
 
 public class TurnFlow : BaseSystem
 {
-    private static TurnFlow      _active;
-    private        bool          _firtBet;
-    private        GameOperation _gameOperation;
+    // 回合驱动引擎 — 管理 Betting/Dice 子阶段的轮流执行
+    // 宏观由 GameFlow 驱动（发牌→下注→发牌），微观由本类调度
+    // ── 实例引用 ──
+    private static TurnFlow _active;  // 单例引用
+    private        bool     _firtBet; // PreFlop首次下注标记
 
-    private TurnPhaseExternal _turnPhaseExternal;
-    private Coroutine         _turnTimeoutCoroutine;
-    private bool              _turnTimeoutPaused;
-    private float             _turnTimeoutRemainingSeconds = -1f;
-    private int               _turnTimeoutStamp;
-    private float             _turnTimeoutTotalSeconds;
-    private bool              _turnTimeoutUiActive;
+    private GameOperation _gameOperation; // 运行时配置
 
+    // ── 当前阶段 ──
+    private TurnPhaseExternal _turnPhaseExternal; // Betting / Dice / None
+
+    // ── 超时系统（仅玩家回合生效）──
+    private Coroutine          _turnTimeoutCoroutine;              // 超时协程
+    private bool               _turnTimeoutPaused;                 // 暂停中（设置界面打开）
+    private float              _turnTimeoutRemainingSeconds = -1f; // 剩余秒数
+    private int                _turnTimeoutStamp;                  // 超时版本戳（防旧协程残留）
+    private float              _turnTimeoutTotalSeconds;           // 总超时秒数
+    private bool               _turnTimeoutUiActive;               // UI 是否在显示倒计时
     private CharacterAttribute curCharacterAtt;
     private CharacterAttribute PlayerAtt => DataStream.I.PlayerAtt;
-    private CharacterAttribute NpcAtt    => DataStream.I.NpcAtt;
 
+    private CharacterAttribute NpcAtt => DataStream.I.NpcAtt;
+
+    // 超时 UI 状态查询 — 供外部（UI）获取倒计时剩余秒数/总秒数/暂停状态
+    // 仅在"玩家当前处于 Betting/Dice 阶段且尚未操作"时返回 true
     public static bool TryGetTurnTimeoutUiState(out float remainingSeconds, out float totalSeconds, out bool paused)
     {
         remainingSeconds = 0f;
@@ -53,6 +62,7 @@ public class TurnFlow : BaseSystem
         SaveSystemSever.I.MarkDirty();
     }
 
+    // 初始化 — 设置单例引用 + 事件监听
     public void Init(GameOperation gameOperation = null)
     {
         _active        = this;
@@ -60,6 +70,12 @@ public class TurnFlow : BaseSystem
         EventListener();
     }
 
+    // 设置新回合（入口：GameFlow 通过 TurnStart 事件调用）
+    // 1. 如果是 PreFlopBetting 的第一次 Betting，重置双方下注轮状态
+    // 2. 设置 _turnPhaseExternal、清存档 phase、停旧超时
+    // 3. 缺参与者时回退场景
+    // 4. 仲裁当前行动者：（存档恢复角色 > 规则仲裁）
+    // 5. 调用 StartTurn() 执行该回合
     private void SetCurTurn(TurnPhaseExternal turnPhaseExternal)
     {
         if (turnPhaseExternal is TurnPhaseExternal.Betting &&
@@ -96,16 +112,32 @@ public class TurnFlow : BaseSystem
             return;
         }
 
-        var resolvedByRules  = GetCurCharacter(_turnPhaseExternal);
         var resolvedByResume = ResolveResumeTurnActor(_turnPhaseExternal);
-        curCharacterAtt = resolvedByResume ?? resolvedByRules;
-        if (resolvedByResume != null && resolvedByRules != null && resolvedByResume != resolvedByRules)
+        var result           = GetCurCharacter(_turnPhaseExternal, out var rulesActor);
+
+        if (resolvedByResume != null)
+            curCharacterAtt = resolvedByResume;
+        else if (result == TurnActorResult.PlayerNext)
+            curCharacterAtt = PlayerAtt;
+        else if (result == TurnActorResult.NpcNext)
+            curCharacterAtt = NpcAtt;
+        else
+            curCharacterAtt = null;
+
+        if (resolvedByResume != null && rulesActor != null && resolvedByResume != rulesActor)
             Debug.LogWarning(
-                             $"[TurnFlow] Resume actor override applied: saved={resolvedByResume.CharacterName}, rules={resolvedByRules.CharacterName}, phase={_turnPhaseExternal}");
+                             $"[TurnFlow] Resume actor override applied: saved={resolvedByResume.CharacterName}, rules={rulesActor.CharacterName}, phase={_turnPhaseExternal}");
 
         StartTurn();
     }
 
+    // 执行回合 — 设置 DataStream、发射 OnTurnStart、处理特殊状态
+    // 特殊状态处理（按优先级）：
+    //   null actor            → EndTurn（该街结束）
+    //   LockedGame             → 强制弃牌 Fold
+    //   IsSkipNextTurn           → 跳过本轮
+    //   Dice + 无可用骰子       → HasUsedDice=true 自动完成
+    //   正常                    → 超时 + TryDoAction
     private void StartTurn()
     {
         DataStream.I.SetCurrentTurnActor(curCharacterAtt);
@@ -163,6 +195,7 @@ public class TurnFlow : BaseSystem
         TryDoAction();
     }
 
+    // 结束该街 — 清 actor/phase、发射 TurnEnd 将控制权交还 GameFlow
     private void EndTurn()
     {
         StopTurnTimeout();
@@ -177,6 +210,8 @@ public class TurnFlow : BaseSystem
             _firtBet = false;
     }
 
+    // 发射当前阶段的事件（P0-6-0 待拆为 OnPlayerTurn/OnNpcTurn）
+    // Betting → PlaceBet  |  Dice → DiceTurn
     private bool TryDoAction()
     {
         if (curCharacterAtt == null) return false;
@@ -196,6 +231,8 @@ public class TurnFlow : BaseSystem
         return true;
     }
 
+    // 骰子安全兜底：无可用骰子时自动设 HasUsedDice=true，避免死锁
+    // 触发条件：已使用 / Fold/AllIn / 骰子包为空或全 null
     private bool TryAutoCompleteUnavailableDiceTurn(CharacterAttribute actor)
     {
         if (actor              == null) return false;
@@ -232,6 +269,10 @@ public class TurnFlow : BaseSystem
         return true;
     }
 
+    // 行动完成 — 玩家或 NPC 完成操作后的唯一收敛点
+    // 1. 停超时 → 发 OnTurnEnd 技能时机 → 标记存档
+    // 2. 查下一个行动者（GetCurCharacter）
+    //     有下一个 → StartTurn()  |  无 → EndTurn()
     private void OnActionCompleted(CharacterAttribute characterAttribute)
     {
         StopTurnTimeout();
@@ -242,14 +283,15 @@ public class TurnFlow : BaseSystem
         EmitSkillTiming(characterAttribute, TriggerTiming.OnTurnEnd);
         MarkSaveDirty();
 
-        curCharacterAtt = GetCurCharacter(_turnPhaseExternal);
+        var result = GetCurCharacter(_turnPhaseExternal, out curCharacterAtt);
 
-        if (curCharacterAtt == null)
+        if (result == TurnActorResult.PhaseEnd)
             EndTurn();
         else
             StartTurn();
     }
 
+    // 启动超时 — 仅玩家回合、未开启 AutoPlay 时生效
     private void StartTurnTimeoutIfNeeded(CharacterAttribute actor, TurnPhaseExternal phase)
     {
         StopTurnTimeout();
@@ -269,6 +311,7 @@ public class TurnFlow : BaseSystem
         _turnTimeoutCoroutine = CoroutineHost.I.Run(TurnTimeoutRoutine(actor, phase, _turnTimeoutStamp, timeout));
     }
 
+    // 停止超时协程 + 重置 UI 状态
     private void StopTurnTimeout()
     {
         _turnTimeoutStamp++;
@@ -279,6 +322,8 @@ public class TurnFlow : BaseSystem
         _turnTimeoutCoroutine = null;
     }
 
+    // 超时协程 — 逐帧倒计时，支持暂停/锁定跳过
+    // 超时后 → ExecuteTimeoutAction（AI 接管 或 自动 Fold/Check/跳过骰子）
     private IEnumerator TurnTimeoutRoutine(CharacterAttribute actor, TurnPhaseExternal phase, int stamp, float timeout)
     {
         var op      = ResolveGameOperation();
@@ -313,6 +358,7 @@ public class TurnFlow : BaseSystem
         ExecuteTimeoutAction(actor, phase, op);
     }
 
+    // 重置超时 UI 字段回默认值
     private void ResetTurnTimeoutUiState()
     {
         _turnTimeoutUiActive         = false;
@@ -321,6 +367,7 @@ public class TurnFlow : BaseSystem
         _turnTimeoutRemainingSeconds = -1f;
     }
 
+    // 检查超时是否仍然有效（防止旧协程在 actor/phase 变更后继续运行）
     private bool IsTurnTimeoutStillValid(CharacterAttribute actor, TurnPhaseExternal phase, int stamp)
     {
         if (stamp        != _turnTimeoutStamp) return false;
@@ -337,6 +384,7 @@ public class TurnFlow : BaseSystem
         };
     }
 
+    // 锁定回合快速推进 — 当玩家因 Fold/AllIn 等无法操作时，跳过超时直接完成
     private bool TryFastForwardLockedTurn(CharacterAttribute actor, TurnPhaseExternal phase, int stamp)
     {
         if (actor        == null) return false;
@@ -362,6 +410,8 @@ public class TurnFlow : BaseSystem
         return true;
     }
 
+    // 判断该角色是否"已被锁定"（Fold/AllIn/无骰子），无需等待玩家输入
+    // 用于超时系统快速跳过
     private static bool IsTurnLockedForPlayerInput(CharacterAttribute actor, TurnPhaseExternal phase)
     {
         if (actor == null) return true;
@@ -388,6 +438,7 @@ public class TurnFlow : BaseSystem
         }
     }
 
+    // 超时暂停判断 — 设置界面或 Continue 面板打开时暂停倒计时
     private static bool ShouldPauseTurnTimeout(GameOperation op)
     {
         if (op == null                                  || !op.PauseTurnTimeoutWhileSettingsOpen) return false;
@@ -396,6 +447,9 @@ public class TurnFlow : BaseSystem
         return ui.continuePanel                               != null && ui.continuePanel.IsOpen;
     }
 
+    // 超时自动执行 — AI 接管或默认动作（Fold/Check/跳过骰子）
+    // Betting: AI 决策 / Fold(需跟注) / Check(无需跟注)
+    // Dice:    AI 决策 / 跳过骰子
     private void ExecuteTimeoutAction(CharacterAttribute actor, TurnPhaseExternal phase, GameOperation op)
     {
         if (actor == null) return;
@@ -450,6 +504,7 @@ public class TurnFlow : BaseSystem
         }
     }
 
+    // 解析 GameOperation 配置（本地缓存优先 → GameManager 托底）
     private GameOperation ResolveGameOperation()
     {
         if (_gameOperation != null) return _gameOperation;
@@ -463,100 +518,213 @@ public class TurnFlow : BaseSystem
         return _gameOperation;
     }
 
-    private CharacterAttribute GetCurCharacter(TurnPhaseExternal turnPhaseExternal)
+    private TurnActorResult GetCurCharacter(TurnPhaseExternal turnPhaseExternal, out CharacterAttribute actor)
     {
         switch (turnPhaseExternal)
         {
             case TurnPhaseExternal.Betting:
-                if (PlayerAtt == null || NpcAtt == null)
-                {
-                    Debug.LogError("GetCurBetCharacter failed: player or npc is null.");
-                    return null;
-                }
+                return GetCurBetActor(out actor); // ↳ 下注阶段：Fold/AllIn/跟注/庄家规则
 
-                if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
-                {
-                    Debug.Log("GetCurBetCharacter: someone folded, end betting phase.");
-                    return null;
-                }
-
-                if (PlayerAtt.ActionType == ActionType.AllIn && NpcAtt.ActionType == ActionType.AllIn)
-                    return null;
-
-                if (PlayerAtt.ActionType == ActionType.AllIn)
-                    return NpcAtt.HasActed ? null : NpcAtt;
-
-                if (NpcAtt.ActionType == ActionType.AllIn)
-                    return PlayerAtt.HasActed ? null : PlayerAtt;
-
-                var maxBet = Math.Max(PlayerAtt.CurrentBet, NpcAtt.CurrentBet);
-
-                if (PlayerAtt.HasActed && NpcAtt.HasActed && PlayerAtt.CurrentBet == NpcAtt.CurrentBet)
-                {
-                    Debug.Log(
-                              $"Betting completed: PlayerActed={PlayerAtt.HasActed}, NpcActed={NpcAtt.HasActed}, PlayerBet={PlayerAtt.CurrentBet}, NpcBet={NpcAtt.CurrentBet}");
-                    return null;
-                }
-
-                if (PlayerAtt.CurrentBet < maxBet) return PlayerAtt;
-                if (NpcAtt.CurrentBet    < maxBet) return NpcAtt;
-
-                if (!PlayerAtt.HasActed || !NpcAtt.HasActed)
-                {
-                    if (!PlayerAtt.HasActed && NpcAtt.HasActed && NpcAtt.ActionType == ActionType.Check)
-                        return PlayerAtt;
-
-                    if (!NpcAtt.HasActed && PlayerAtt.HasActed && PlayerAtt.ActionType == ActionType.Check)
-                        return NpcAtt;
-
-                    if (!PlayerAtt.HasActed && !NpcAtt.HasActed)
-                        return GetFirstBetActorForStreet();
-
-                    if (!PlayerAtt.HasActed) return PlayerAtt;
-                    if (!NpcAtt.HasActed) return NpcAtt;
-                }
-
-                if (PlayerAtt.CurrentBet != NpcAtt.CurrentBet)
-                    return PlayerAtt.CurrentBet < NpcAtt.CurrentBet ? PlayerAtt : NpcAtt;
-
-                break;
             case TurnPhaseExternal.Dice:
-                if (PlayerAtt == null || NpcAtt == null)
-                {
-                    Debug.LogWarning("GetCurDiceCharacter failed: player or npc is null.");
-                    return null;
-                }
+                return GetCurDiceActor(out actor); // ↳ 骰子阶段：使用状态/庄家决定先后
 
-                if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
-                {
-                    Debug.Log("GetCurDiceCharacter: someone folded, skip dice phase.");
-                    return null;
-                }
-
-                if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
-                    return null;
-
-                if (!PlayerAtt.HasUsedDice || !NpcAtt.HasUsedDice)
-                {
-                    if (!PlayerAtt.HasUsedDice && !NpcAtt.HasUsedDice)
-                    {
-                        var playerIsDealer = PlayerAtt.SelfSaveData != null && PlayerAtt.SelfSaveData.IsDealer;
-                        return playerIsDealer ? NpcAtt : PlayerAtt;
-                    }
-
-                    if (!PlayerAtt.HasUsedDice) return PlayerAtt;
-                    if (!NpcAtt.HasUsedDice) return NpcAtt;
-                }
-
-                return null;
             case TurnPhaseExternal.None:
             default:
-                return null;
+                actor = null;
+                return TurnActorResult.PhaseEnd;
         }
-
-        return null;
     }
 
+    // 下注阶段仲裁：决定谁该行动
+    // Fold → 结束  |  AllIn一方已行动 → 结束
+    // 都AllIn → 结束  |  下注不等 → 较少者
+    // 都未行动 → 庄家规则(GetFirstBetActorForStreet)
+    private TurnActorResult GetCurBetActor(out CharacterAttribute actor)
+    {
+        if (PlayerAtt == null || NpcAtt == null)
+        {
+            Debug.LogError("GetCurBetCharacter failed: player or npc is null.");
+            actor = null;
+            return TurnActorResult.PhaseEnd;
+        }
+
+        if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
+        {
+            Debug.Log("GetCurBetCharacter: someone folded, end betting phase.");
+            actor = null;
+            return TurnActorResult.PhaseEnd;
+        }
+
+        if (PlayerAtt.ActionType == ActionType.AllIn && NpcAtt.ActionType == ActionType.AllIn)
+        {
+            actor = null;
+            return TurnActorResult.PhaseEnd;
+        }
+
+        if (PlayerAtt.ActionType == ActionType.AllIn)
+        {
+            if (NpcAtt.HasActed)
+            {
+                actor = null;
+                return TurnActorResult.PhaseEnd;
+            }
+            else
+            {
+                actor = NpcAtt;
+                return TurnActorResult.NpcNext;
+            }
+        }
+
+        if (NpcAtt.ActionType == ActionType.AllIn)
+        {
+            if (PlayerAtt.HasActed)
+            {
+                actor = null;
+                return TurnActorResult.PhaseEnd;
+            }
+            else
+            {
+                actor = PlayerAtt;
+                return TurnActorResult.PlayerNext;
+            }
+        }
+
+        var maxBet = Math.Max(PlayerAtt.CurrentBet, NpcAtt.CurrentBet);
+
+        if (PlayerAtt.HasActed && NpcAtt.HasActed && PlayerAtt.CurrentBet == NpcAtt.CurrentBet)
+        {
+            Debug.Log(
+                      $"Betting completed: PlayerActed={PlayerAtt.HasActed}, NpcActed={NpcAtt.HasActed}, PlayerBet={PlayerAtt.CurrentBet}, NpcBet={NpcAtt.CurrentBet}");
+            actor = null;
+            return TurnActorResult.PhaseEnd;
+        }
+
+        if (PlayerAtt.CurrentBet < maxBet)
+        {
+            actor = PlayerAtt;
+            return TurnActorResult.PlayerNext;
+        }
+
+        if (NpcAtt.CurrentBet < maxBet)
+        {
+            actor = NpcAtt;
+            return TurnActorResult.NpcNext;
+        }
+
+        if (!PlayerAtt.HasActed || !NpcAtt.HasActed)
+        {
+            if (!PlayerAtt.HasActed && NpcAtt.HasActed && NpcAtt.ActionType == ActionType.Check)
+            {
+                actor = PlayerAtt;
+                return TurnActorResult.PlayerNext;
+            }
+
+            if (!NpcAtt.HasActed && PlayerAtt.HasActed && PlayerAtt.ActionType == ActionType.Check)
+            {
+                actor = NpcAtt;
+                return TurnActorResult.NpcNext;
+            }
+
+            if (!PlayerAtt.HasActed && !NpcAtt.HasActed)
+            {
+                var firstActor = GetFirstBetActorForStreet();
+                actor = firstActor;
+                return firstActor == PlayerAtt ? TurnActorResult.PlayerNext : TurnActorResult.NpcNext;
+            }
+
+            if (!PlayerAtt.HasActed)
+            {
+                actor = PlayerAtt;
+                return TurnActorResult.PlayerNext;
+            }
+
+            if (!NpcAtt.HasActed)
+            {
+                actor = NpcAtt;
+                return TurnActorResult.NpcNext;
+            }
+        }
+
+        if (PlayerAtt.CurrentBet != NpcAtt.CurrentBet)
+        {
+            if (PlayerAtt.CurrentBet < NpcAtt.CurrentBet)
+            {
+                actor = PlayerAtt;
+                return TurnActorResult.PlayerNext;
+            }
+            else
+            {
+                actor = NpcAtt;
+                return TurnActorResult.NpcNext;
+            }
+        }
+
+        actor = null;
+        return TurnActorResult.PhaseEnd;
+    }
+
+    // 骰子阶段仲裁：决定谁该掷骰
+    // Fold → 跳过  |  双方已用 → 结束
+    // 都未用 → 庄家方先掷  |  一方已用 → 另一方
+    private TurnActorResult GetCurDiceActor(out CharacterAttribute actor)
+    {
+        if (PlayerAtt == null || NpcAtt == null)
+        {
+            Debug.LogWarning("GetCurDiceCharacter failed: player or npc is null.");
+            actor = null;
+            return TurnActorResult.PhaseEnd;
+        }
+
+        if (PlayerAtt.ActionType == ActionType.Fold || NpcAtt.ActionType == ActionType.Fold)
+        {
+            Debug.Log("GetCurDiceCharacter: someone folded, skip dice phase.");
+            actor = null;
+            return TurnActorResult.PhaseEnd;
+        }
+
+        if (PlayerAtt.HasUsedDice && NpcAtt.HasUsedDice)
+        {
+            actor = null;
+            return TurnActorResult.PhaseEnd;
+        }
+
+        if (!PlayerAtt.HasUsedDice || !NpcAtt.HasUsedDice)
+        {
+            if (!PlayerAtt.HasUsedDice && !NpcAtt.HasUsedDice)
+            {
+                var playerIsDealer = PlayerAtt.SelfSaveData != null && PlayerAtt.SelfSaveData.IsDealer;
+                if (playerIsDealer)
+                {
+                    actor = NpcAtt;
+                    return TurnActorResult.NpcNext;
+                }
+                else
+                {
+                    actor = PlayerAtt;
+                    return TurnActorResult.PlayerNext;
+                }
+            }
+
+            if (!PlayerAtt.HasUsedDice)
+            {
+                actor = PlayerAtt;
+                return TurnActorResult.PlayerNext;
+            }
+
+            if (!NpcAtt.HasUsedDice)
+            {
+                actor = NpcAtt;
+                return TurnActorResult.NpcNext;
+            }
+        }
+
+        actor = null;
+        return TurnActorResult.PhaseEnd;
+    }
+
+    // Heads-Up 庄家规则：决定该街第一个行动者
+    // PreFlop:  庄家（小盲）先行动
+    // PostFlop: 非庄家（大盲）先行动
     private CharacterAttribute GetFirstBetActorForStreet()
     {
         if (PlayerAtt == null || NpcAtt == null) return null;
@@ -571,6 +739,8 @@ public class TurnFlow : BaseSystem
         return playerActsFirst ? PlayerAtt : NpcAtt;
     }
 
+    // 存档恢复时优先读取 SavedTurnActorRole，跳过规则仲裁
+    // 仅在 IsResumingGame = true 且存档角色仍在可行动状态时生效
     private CharacterAttribute ResolveResumeTurnActor(TurnPhaseExternal phase)
     {
         var ds = DataStream.I;
@@ -588,6 +758,8 @@ public class TurnFlow : BaseSystem
         return actor;
     }
 
+    // 校验存档恢复的角色是否可以继续行动
+    // 不可用条件：已行动 / Fold/AllIn / 对方已 Fold
     private static bool CanUseAsCurrentTurnActor(CharacterAttribute actor, TurnPhaseExternal phase)
     {
         if (actor == null) return false;
@@ -609,6 +781,8 @@ public class TurnFlow : BaseSystem
         return false;
     }
 
+    // 事件绑定（BaseSystem 生命周期）
+    // TurnStart → SetCurTurn  |  TurnActionCompleted → OnActionCompleted
     protected override void EventListener()
     {
         GlobalEventCenter.TurnStart.RemoveListener(SetCurTurn);
@@ -617,6 +791,7 @@ public class TurnFlow : BaseSystem
         GlobalEventCenter.TurnActionCompleted.AddListener(OnActionCompleted);
     }
 
+    // 发射技能时机（OnTurnStart / OnTurnEnd）
     private void EmitSkillTiming(CharacterAttribute characterAttribute, TriggerTiming timing)
     {
         if (characterAttribute?.Self == null) return;
