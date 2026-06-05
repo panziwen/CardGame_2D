@@ -27,6 +27,13 @@ public class TurnFlow : BaseSystem
 
     private CharacterAttribute NpcAtt => DataStream.I.NpcAtt;
 
+    private bool _isWaitingForPlayerInput; // 是否在等待玩家操作（供外部UI/技能查询）
+
+    public static bool IsWaitingForPlayer
+    {
+        get => _active is { _isWaitingForPlayerInput: true };
+    }
+
     // 超时 UI 状态查询 — 供外部（UI）获取倒计时剩余秒数/总秒数/暂停状态
     // 仅在"玩家当前处于 Betting/Dice 阶段且尚未操作"时返回 true
 
@@ -151,6 +158,8 @@ public class TurnFlow : BaseSystem
     //   正常                    → 超时 + TryDoAction
     private void StartTurn()
     {
+        // 守卫规则：每次回合开始前先清等待标志，避免异常快速返回残留旧状态
+        _isWaitingForPlayerInput = false;
         DataStream.I.SetCurrentTurnActor(curCharacterAtt);
         MarkSaveDirty();
         GlobalEventCenter.OnTurnStart.Invoke();
@@ -209,6 +218,7 @@ public class TurnFlow : BaseSystem
     // 结束该街 — 清 actor/phase、发射 TurnEnd 将控制权交还 GameFlow
     private void EndTurn()
     {
+        _isWaitingForPlayerInput = false;
         StopTurnTimeout();
         DataStream.I.SetCurrentTurnActor(null);
         DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
@@ -469,6 +479,7 @@ public class TurnFlow : BaseSystem
     private void ExecuteTimeoutAction(CharacterAttribute actor, TurnPhaseExternal phase, GameOperation op)
     {
         if (actor == null) return;
+        _isWaitingForPlayerInput = false;
         if (DataStream.I == null || !DataStream.I.IsCurrentTurnActor(actor)) return;
 
         var useAi = op == null || op.TurnTimeoutControlPlayerByAI;
