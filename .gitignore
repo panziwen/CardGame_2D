@@ -12,3 +12,5 @@
 /*.vscode
 /REASONIX.md
 /ProjectMD/
+.reasonix/
+reasonix.toml
