@@ -20,6 +20,7 @@ public class TableSceneInterface : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        AudioSystem.Instance.PlayMusic("Audio/BGM/Route/CalmBeforeStorm");
         ClearAllTables();
 
         var allNpc = DBTool.AllCanUseCharacterData?.FindAll(d => d != null && d.IsNpc());

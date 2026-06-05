@@ -13,6 +13,7 @@ public class CharacterSelectInterface : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        PlayRandomBgm();
         CleanupButtons();
 
         var dataSet = GlobalUIManager?.allGameUseDataSet;
@@ -51,6 +52,22 @@ public class CharacterSelectInterface : BaseUI
     {
         base.OnSceneExit();
         CleanupButtons();
+    }
+
+    /// <summary>
+    /// 从可用 BGM 列表中随机选一首播放。Demo 阶段仅 HighStakes 有资源，其余查不到时 AudioSystem 静默跳过。
+    /// </summary>
+    private void PlayRandomBgm()
+    {
+        var bgmList = new[]
+        {
+            "Audio/BGM/CharacterSelect/HighStakes",
+            "Audio/BGM/CharacterSelect/DarkPokerTable",
+            "Audio/BGM/CharacterSelect/Midnight",
+            "Audio/BGM/CharacterSelect/SecretLounge"
+        };
+        var path = bgmList[UnityEngine.Random.Range(0, bgmList.Length)];
+        AudioSystem.Instance.PlayMusic(path);
     }
 
     private void CleanupButtons()

@@ -14,6 +14,7 @@ public class TitleSceneInterface : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        AudioSystem.Instance.PlayMusic("Audio/BGM/Route/ClockOfFate");
         // 开始闪烁并在结束后切场景
         _coroutine = CoroutineHost.I.Run(BlinkAndLoadNext());
     }

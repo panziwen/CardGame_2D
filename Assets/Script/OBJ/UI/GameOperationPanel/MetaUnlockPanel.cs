@@ -54,6 +54,12 @@ public class MetaUnlockPanel : BaseUI
         _category = MetaUnlockCategory.Characters;
     }
 
+    public override void OnSceneEnter(SceneFlowController sceneFlowController)
+    {
+        base.OnSceneEnter(sceneFlowController);
+        AudioSystem.Instance.PlayMusic("Audio/BGM/Route/FateChoice");
+    }
+
     public void FirstEnterMetaUnlockPanel()
     {
         unlockPlayerBtn?.self?.onClick.Invoke();

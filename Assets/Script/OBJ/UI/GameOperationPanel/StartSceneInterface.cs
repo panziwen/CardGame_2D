@@ -58,6 +58,7 @@ public class StartSceneInterface : BaseUI
     public override void OnSceneEnter(SceneFlowController sceneFlowController)
     {
         base.OnSceneEnter(sceneFlowController);
+        AudioSystem.Instance.PlayMusic("Audio/BGM/Route/FateChoice");
         title.text = "DicePokerSaga".Trans();
 
         ValidateMainMenuBindings();

@@ -75,33 +75,6 @@ public static class AudioUtility
         return TryResolvePath(keyOrPath, out var resolvedPath) ? resolvedPath : keyOrPath;
     }
 
-    public static void PlayMusic(string keyOrPath, float fadeTime = 0.5f)
-    {
-        if (!TryResolvePath(keyOrPath, out var path) || string.IsNullOrWhiteSpace(path)) return;
-        AudioSystem.Instance.PlayMusic(path, fadeTime);
-    }
-
-    public static void StopMusic(float fadeTime = 0.5f)
-    {
-        AudioSystem.Instance.StopMusic(fadeTime);
-    }
-
-    public static void PlaySFX(string keyOrPath, float volume = 1f)
-    {
-        if (!TryResolvePath(keyOrPath, out var path) || string.IsNullOrWhiteSpace(path)) return;
-        AudioSystem.Instance.PlaySFX(path, volume);
-    }
-
-    public static void PlayMusicByKey(this string keyOrPath, float fadeTime = 0.5f)
-    {
-        PlayMusic(keyOrPath, fadeTime);
-    }
-
-    public static void PlaySFXByKey(this string keyOrPath, float volume = 1f)
-    {
-        PlaySFX(keyOrPath, volume);
-    }
-
     private static void EnsureCache()
     {
         var source      = DBTool.AudioDatas;

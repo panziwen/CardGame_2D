@@ -165,7 +165,17 @@ public class GameFlow : BaseSystem
         DataStream.I.EndResumeFromSave();
         ConnectCharacter();
         DataStream.I.CurrentState = GameState.NotStarted;
+        PlayGameBgm();
         OnPhaseStart();
+    }
+
+    private void PlayGameBgm()
+    {
+        var isBoss = DataStream.I?.WorldProgress?.CurrentIsBoss ?? false;
+        if (isBoss)
+            AudioSystem.Instance.PlayMusic("Audio/BGM/BossBattle/LastStand");
+        else
+            AudioSystem.Instance.PlayMusic("Audio/BGM/NpcBattle/DiceShuffle");
     }
 
     private void ResumeGame()
