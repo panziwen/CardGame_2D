@@ -78,6 +78,7 @@ public enum GameState
     NotStarted,
     StartRound,
     DealHoleCards,
+    PreFlopDice,
     PreFlopBetting,
     DealFlop,
     FlopBetting,

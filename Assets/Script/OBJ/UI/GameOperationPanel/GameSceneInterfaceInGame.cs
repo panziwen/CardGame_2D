@@ -899,7 +899,7 @@ public class GameSceneInterfaceInGame : BaseUI
     {
         return state switch
         {
-            GameState.StartRound or GameState.DealHoleCards or GameState.PreFlopBetting => "PreFlop",
+            GameState.StartRound or GameState.DealHoleCards or GameState.PreFlopDice or GameState.PreFlopBetting => "PreFlop",
             GameState.DealFlop or GameState.FlopBetting                                 => "Flop",
             GameState.DealTurn or GameState.TurnBetting                                 => "Turn",
             GameState.DealRiver or GameState.RiverBetting                               => "River",
@@ -926,6 +926,7 @@ public class GameSceneInterfaceInGame : BaseUI
             GameState.NotStarted     => "NotStarted",
             GameState.StartRound     => "StartRound",
             GameState.DealHoleCards  => "DealHoleCards",
+            GameState.PreFlopDice    => "PreFlopDice",
             GameState.PreFlopBetting => "PreFlopBetting",
             GameState.DealFlop       => "DealFlop",
             GameState.FlopBetting    => "FlopBetting",

@@ -999,6 +999,7 @@ public class SaveSystemSever : CustomSingleton<SaveSystemSever>
                                         : GameState.NotStarted,
             GameState.StartRound    => hasHoleCards ? GameState.PreFlopBetting : GameState.StartRound,
             GameState.DealHoleCards => hasHoleCards ? GameState.PreFlopBetting : GameState.StartRound,
+            GameState.PreFlopDice   => GameState.PreFlopBetting,
             GameState.DealFlop      => GameState.FlopBetting,
             GameState.DealTurn      => GameState.TurnBetting,
             GameState.DealRiver     => GameState.RiverBetting,

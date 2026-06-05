@@ -188,6 +188,7 @@ public class CardSystem : BaseSystem
                         or GameState.DealFlop
                         or GameState.DealTurn
                         or GameState.DealRiver
+                        or GameState.PreFlopDice
                         or GameState.PreFlopBetting
                         or GameState.FlopBetting
                         or GameState.TurnBetting

@@ -267,7 +267,8 @@ public class GameFlow : BaseSystem
         {
             case GameState.NotStarted:     DataStream.I.CurrentState = GameState.StartRound; break;
             case GameState.StartRound:     DataStream.I.CurrentState = GameState.DealHoleCards; break;
-            case GameState.DealHoleCards:  DataStream.I.CurrentState = GameState.PreFlopBetting; break;
+            case GameState.DealHoleCards:  DataStream.I.CurrentState = GameState.PreFlopDice; break;
+            case GameState.PreFlopDice:    DataStream.I.CurrentState = GameState.PreFlopBetting; break;
             case GameState.PreFlopBetting: DataStream.I.CurrentState = GameState.DealFlop; break;
             case GameState.DealFlop:       DataStream.I.CurrentState = GameState.FlopBetting; break;
             case GameState.FlopBetting:    DataStream.I.CurrentState = GameState.DealTurn; break;
@@ -318,7 +319,8 @@ public class GameFlow : BaseSystem
         {
             GameState.NotStarted     => to == GameState.StartRound,
             GameState.StartRound     => to == GameState.DealHoleCards,
-            GameState.DealHoleCards  => to == GameState.PreFlopBetting,
+            GameState.DealHoleCards  => to == GameState.PreFlopDice,
+            GameState.PreFlopDice    => to == GameState.PreFlopBetting,
             GameState.PreFlopBetting => to == GameState.DealFlop || to == GameState.EndRound,
             GameState.DealFlop       => to == GameState.FlopBetting,
             GameState.FlopBetting    => to == GameState.DealTurn || to == GameState.EndRound,
@@ -352,6 +354,7 @@ public class GameFlow : BaseSystem
             case GameState.NotStarted:     InitThisGame(); break;
             case GameState.StartRound:     StartRound(); break;
             case GameState.DealHoleCards:  DealHoleCards(); break;
+            case GameState.PreFlopDice:    PreFlopDice(); break;
             case GameState.PreFlopBetting: PreFlopBetting(); break;
             case GameState.DealFlop:       DealFlop(); break;
             case GameState.FlopBetting:    FlopBetting(); break;
@@ -449,6 +452,12 @@ public class GameFlow : BaseSystem
     private void DealHoleCards()
     {
         GlobalEventCenter.TableCallCard.Invoke(DataStream.I.CurrentState);
+    }
+
+    private void PreFlopDice()
+    {
+        // PreFlop 骰子阶段：发完手牌后的可选掷骰时机（与 Flop/Turn/River 行为一致）
+        GlobalEventCenter.TurnStart.Invoke(TurnPhaseExternal.Dice);
     }
 
     private void PreFlopBetting()

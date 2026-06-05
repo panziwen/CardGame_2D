@@ -499,7 +499,7 @@ public static class ManualAcceptanceBatchRunner
     {
         var state = ds.CurrentState;
         if (!_sawDeal &&
-            state is GameState.DealHoleCards or GameState.PreFlopBetting or GameState.DealFlop or GameState.FlopBetting
+            state is GameState.DealHoleCards or GameState.PreFlopDice or GameState.PreFlopBetting or GameState.DealFlop or GameState.FlopBetting
                      or GameState.DealTurn or GameState.TurnBetting or GameState.DealRiver or GameState.RiverBetting)
             _sawDeal = true;
 
