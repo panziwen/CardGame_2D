@@ -155,7 +155,7 @@ public class TurnFlow : BaseSystem
     //   LockedGame             → 强制弃牌 Fold
     //   IsSkipNextTurn           → 跳过本轮
     //   Dice + 无可用骰子       → HasUsedDice=true 自动完成
-    //   正常                    → 超时 + TryDoAction
+    //   正常                    → 分叉 Player/NPC 回合
     private void StartTurn()
     {
         // 守卫规则：每次回合开始前先清等待标志，避免异常快速返回残留旧状态
@@ -211,8 +211,10 @@ public class TurnFlow : BaseSystem
         if (_turnPhaseExternal == TurnPhaseExternal.Dice && TryAutoCompleteUnavailableDiceTurn(curCharacterAtt))
             return;
 
-        StartTurnTimeoutIfNeeded(curCharacterAtt, _turnPhaseExternal);
-        TryDoAction();
+        if (curCharacterAtt.IsPlayer)
+            OnPlayerTurn();
+        else
+            OnNpcTurn();
     }
 
     // 结束该街 — 清 actor/phase、发射 TurnEnd 将控制权交还 GameFlow
@@ -231,11 +233,12 @@ public class TurnFlow : BaseSystem
             _firtBet = false;
     }
 
-    // 发射当前阶段的事件（P0-6-0 待拆为 OnPlayerTurn/OnNpcTurn）
-    // Betting → PlaceBet  |  Dice → DiceTurn
-    private bool TryDoAction()
+    // 玩家回合 — 设等待标志、启动超时、发射阶段事件
+    private void OnPlayerTurn()
     {
-        if (curCharacterAtt == null) return false;
+        _isWaitingForPlayerInput = true;
+        StartTurnTimeoutIfNeeded(curCharacterAtt, _turnPhaseExternal);
+
         switch (_turnPhaseExternal)
         {
             case TurnPhaseExternal.Betting:
@@ -244,12 +247,23 @@ public class TurnFlow : BaseSystem
             case TurnPhaseExternal.Dice:
                 GlobalEventCenter.DiceTurn.Invoke(curCharacterAtt);
                 break;
-            case TurnPhaseExternal.None:
-            default:
+        }
+    }
+
+    // NPC 回合 — 清除等待标志、直接触发 AI，不经过 UI
+    private void OnNpcTurn()
+    {
+        _isWaitingForPlayerInput = false;
+
+        switch (_turnPhaseExternal)
+        {
+            case TurnPhaseExternal.Betting:
+                GlobalEventCenter.AIBet.Invoke(curCharacterAtt.Self);
+                break;
+            case TurnPhaseExternal.Dice:
+                GlobalEventCenter.AIUseDice.Invoke(curCharacterAtt.Self);
                 break;
         }
-
-        return true;
     }
 
     // 骰子安全兜底：无可用骰子时自动设 HasUsedDice=true，避免死锁
