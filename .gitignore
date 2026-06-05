@@ -14,3 +14,4 @@
 /ProjectMD/
 .reasonix/
 reasonix.toml
+.codegraph/
