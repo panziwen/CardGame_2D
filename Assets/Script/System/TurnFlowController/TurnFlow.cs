@@ -29,6 +29,9 @@ public class TurnFlow : BaseSystem
 
     // 超时 UI 状态查询 — 供外部（UI）获取倒计时剩余秒数/总秒数/暂停状态
     // 仅在"玩家当前处于 Betting/Dice 阶段且尚未操作"时返回 true
+
+    #region 回合超时系统
+
     public static bool TryGetTurnTimeoutUiState(out float remainingSeconds, out float totalSeconds, out bool paused)
     {
         remainingSeconds = 0f;
@@ -56,6 +59,10 @@ public class TurnFlow : BaseSystem
         return totalSeconds > 0f;
     }
 
+    #endregion
+
+    #region 初始化与生命周期
+
     private static void MarkSaveDirty()
     {
         if (SaveSystemSever.I == null) return;
@@ -69,6 +76,10 @@ public class TurnFlow : BaseSystem
         _gameOperation = gameOperation;
         EventListener();
     }
+
+    #endregion
+
+    #region 回合核心流程
 
     // 设置新回合（入口：GameFlow 通过 TurnStart 事件调用）
     // 1. 如果是 PreFlopBetting 的第一次 Betting，重置双方下注轮状态
@@ -291,7 +302,12 @@ public class TurnFlow : BaseSystem
             StartTurn();
     }
 
+    #endregion
+
+    #region 回合超时系统
+
     // 启动超时 — 仅玩家回合、未开启 AutoPlay 时生效
+
     private void StartTurnTimeoutIfNeeded(CharacterAttribute actor, TurnPhaseExternal phase)
     {
         StopTurnTimeout();
@@ -517,6 +533,10 @@ public class TurnFlow : BaseSystem
 
         return _gameOperation;
     }
+
+    #endregion
+
+    #region 回合仲裁
 
     private TurnActorResult GetCurCharacter(TurnPhaseExternal turnPhaseExternal, out CharacterAttribute actor)
     {
@@ -783,6 +803,11 @@ public class TurnFlow : BaseSystem
 
     // 事件绑定（BaseSystem 生命周期）
     // TurnStart → SetCurTurn  |  TurnActionCompleted → OnActionCompleted
+
+    #endregion
+
+    #region 事件绑定
+
     protected override void EventListener()
     {
         GlobalEventCenter.TurnStart.RemoveListener(SetCurTurn);
@@ -798,4 +823,6 @@ public class TurnFlow : BaseSystem
         SkillFlow.EmitSkillTiming(timing, SkillSourceType.System, characterAttribute.Self,
                                   characterAttribute.Self.Enemy);
     }
+
+    #endregion
 }
