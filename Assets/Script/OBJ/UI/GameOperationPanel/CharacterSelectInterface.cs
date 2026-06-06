@@ -28,6 +28,23 @@ public class CharacterSelectInterface : BaseUI
         if (GlobalUIManager != null && GlobalUIManager.allGameUseDataSet == null)
             GlobalUIManager.allGameUseDataSet = dataSet;
 
+#if DEMO_BUILD
+        // Demo：3 角色逐步解锁。每次进入角色选择时根据 BossWinCount 重新计算 f_Unlocked，
+        // 避免持久化字段被存档污染。
+        var bossDefeated = DataStream.I?.WorldProgress?.BossWinCount ?? 0;
+        foreach (var c in DBTool.AllPlayerData)
+        {
+            if (c == null) continue;
+            c.f_Unlocked = c.f_CID switch
+            {
+                "CID_幸运少女" => true,                              // 初始可用
+                "CID_魔术师"   => bossDefeated >= 1,                 // 打完 1 个 Boss 解锁
+                "CID_赌徒"     => bossDefeated >= 2,                 // 打完 2 个 Boss 解锁
+                _ => false
+            };
+        }
+#endif
+
         var allPlayer = DBTool.AllUnlockedPlayerData;
         if (allPlayer == null || allPlayer.Count <= 0)
         {

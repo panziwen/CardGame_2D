@@ -4,7 +4,7 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class InGameSettingsPanel : BaseUI
+public class InGameSettingsPanel : BaseUI 
 {
     [Header("Layout")] [SerializeField] private Image         backdrop;
     [SerializeField]                    private RectTransform windowRoot;
@@ -19,6 +19,9 @@ public class InGameSettingsPanel : BaseUI
 
     [SerializeField] private TitleBtn muteBtn; // Reused as "exit to title"
     [SerializeField] private TitleBtn exitWorldBtn;
+#if DEMO_BUILD
+    [SerializeField] private TitleBtn wishlistBtn;
+#endif
 
     [Header("System Settings Page")] [SerializeField]
     private StartSettingsPanel systemSettingsPanel;
@@ -87,6 +90,9 @@ public class InGameSettingsPanel : BaseUI
         SetButtonLabel(autoSaveBtn,  "Resume (Esc)");
         SetButtonLabel(exitWorldBtn, "Exit To World");
         SetButtonLabel(muteBtn,      "Exit To Title");
+#if DEMO_BUILD
+        SetButtonLabel(wishlistBtn,  "加入愿望单");
+#endif
 
         if (titleText != null)
         {
@@ -139,6 +145,16 @@ public class InGameSettingsPanel : BaseUI
         GlobalEventCenter?.DS_BackToWorld?.Invoke();
         GlobalUIManager?.SceneFlow?.LoadScene(AppScene.World);
     }
+
+#if DEMO_BUILD
+    private static readonly string SteamWishlistUrl = "https://store.steampowered.com/app/xxxxx"; // TODO: 替换为实际 Steam App ID
+
+    private void OnAddToWishlistClicked()
+    {
+        _lastAction = "Opening wishlist URL.";
+        Application.OpenURL(SteamWishlistUrl);
+    }
+#endif
 
     private void OnExitTitleClicked()
     {
@@ -195,6 +211,9 @@ public class InGameSettingsPanel : BaseUI
         if (autoSaveBtn  != null) autoSaveBtn.gameObject.SetActive(active);
         if (exitWorldBtn != null) exitWorldBtn.gameObject.SetActive(active);
         if (muteBtn      != null) muteBtn.gameObject.SetActive(active);
+#if DEMO_BUILD
+        if (wishlistBtn  != null) wishlistBtn.gameObject.SetActive(active);
+#endif
     }
 
     private void BindButtons()
@@ -207,6 +226,9 @@ public class InGameSettingsPanel : BaseUI
         Bind(autoSaveBtn,  OnResumeClicked);
         Bind(exitWorldBtn, OnExitWorldClicked);
         Bind(muteBtn,      OnExitTitleClicked);
+#if DEMO_BUILD
+        Bind(wishlistBtn,  OnAddToWishlistClicked);
+#endif
     }
 
     private void UnbindButtons()
@@ -219,6 +241,9 @@ public class InGameSettingsPanel : BaseUI
         Unbind(autoSaveBtn,  OnResumeClicked);
         Unbind(exitWorldBtn, OnExitWorldClicked);
         Unbind(muteBtn,      OnExitTitleClicked);
+#if DEMO_BUILD
+        Unbind(wishlistBtn,  OnAddToWishlistClicked);
+#endif
     }
 
     private bool EnsureBindings()

@@ -20,6 +20,7 @@ public class GlobalUIManager : CustomSingleton<GlobalUIManager>
     [SerializeField] public  MagicJokerPanel             magicJokerPanel;
     [SerializeField] public  InGameSettingsPanel         settingsPanel;
     [SerializeField] public  StartSettingsPanel          startSettingsPanel;
+    [SerializeField] public  DemoEndPanel                demoEndPanel;
 
     [Header("Meta Currency HUD")] [SerializeField]
     private bool enableMetaCurrencyHud = true;

@@ -627,6 +627,18 @@ public class GameFlow : BaseSystem
         if (progress.ChapterTerminalReached)
             Debug.Log($"[Progress] Chapter terminal reached at chapter {Mathf.Max(1, progress.ChapterTerminalAt)}.");
 
+#if DEMO_BUILD
+        // Demo：始终停留在第 1 章，不推进章节
+        progress.Chapter = 1;
+        progress.ChapterTerminalReached = false;
+
+        // Demo 结束弹窗：打赢 Boss 时触发
+        if (progress.CurrentIsBoss && playerWin && !draw)
+        {
+            GlobalUIManager.I?.demoEndPanel?.RequestShow();
+        }
+#endif
+
         if (SaveSystemSever.I != null)
             SaveSystemSever.I.Save(true);
     }
