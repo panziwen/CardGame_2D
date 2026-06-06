@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "NewRuleModifier", menuName = "RuleModifier/Rule", order = 1)]
-public class RuleModifierSO : ScriptableObject
+public class RuleModifierSO : CusScriptableObject
 {
     [Header("Basic Info")] public string ruleId;
 

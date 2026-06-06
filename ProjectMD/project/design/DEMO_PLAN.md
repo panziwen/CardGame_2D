@@ -476,8 +476,8 @@ OnPlayerTurn():                          OnNpcTurn():
 
 | # | 任务 | 涉及文件 |
 |---|------|---------|
-| 1 | 狂赌桌：`TurnFlow.StartTurn()` 检测 `HasRule("Proc_ForceBet")` → 强制最低 Call | `TurnFlow.cs` |
-| 2 | UI 适配：狂赌桌时 Check 按钮置灰 | `BettingPanel.cs` |
+| 1 | 狂赌桌：`TurnFlow.StartTurn()` 检测 `HasRule("Proc_ForceBet")` → 强制最低 Call | `TurnFlow.cs` | 🔵 不需要（BettingSystem.Check() 已处理 + UI 隐藏按钮） |
+| 2 | UI 适配：狂赌桌时 Check 按钮置灰 | `BettingPanel.cs` | ✅ 已完成 |
 
 ---
 

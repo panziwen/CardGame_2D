@@ -56,11 +56,14 @@ public class BettingPanel : BaseUI
         var toCall   = Math.Max(0, enemyBet - myBet);
         var minRaise = Math.Max(1, DataStream.I?.CurGameSaveData?.MinRaise ?? 1);
 
-        Check.gameObject.SetActive(toCall <= 0);
-        Call.gameObject.SetActive(toCall > 0                && self.Chips > 0);
-        Raise.gameObject.SetActive(!self.Attribute.OnlyCall && self.Chips > toCall);
+        var hasNoRaise  = RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Proc_NoRaise");
+        var hasForceBet = RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Proc_ForceBet");
+
+        Check.gameObject.SetActive(toCall <= 0 && !hasForceBet);
+        Call.gameObject.SetActive(toCall > 0                    && self.Chips > 0);
+        Raise.gameObject.SetActive(!hasNoRaise && !self.Attribute.OnlyCall && self.Chips > toCall);
         Fold.gameObject.SetActive(true);
-        AllIn.gameObject.SetActive(self.Chips > 0 && !self.Attribute.OnlyCall);
+        AllIn.gameObject.SetActive(!hasNoRaise && self.Chips > 0 && !self.Attribute.OnlyCall);
 
         SetHintTexts(
                      $"Call:{toCall}",
