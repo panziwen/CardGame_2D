@@ -22,6 +22,8 @@ public class RuleModifierTestDataGenerator
                    RuleStability.Stable4);
         CreateRule("Proc_NoRaise",       "No Raise Round", "Only Check, Call, or Fold allowed. No raising.",
                    RuleCategory.Process, RuleStability.Stable3);
+        CreateRule("Proc_EarlyEnd",      "Early End", "Flop betting ends the round, skip Turn and River.",
+                   RuleCategory.Process, RuleStability.Stable3);
 
         CreateRule("Info_OneOpen", "One Open", "NPC deals one hole card face-up.", RuleCategory.Information,
                    RuleStability.Stable2);

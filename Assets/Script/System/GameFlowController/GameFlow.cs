@@ -102,6 +102,11 @@ public class GameFlow : BaseSystem
         return state is GameState.FlopBetting or GameState.TurnBetting or GameState.RiverBetting;
     }
 
+    private static bool EarlyEndActive()
+    {
+        return RuleModifierManager.I != null && RuleModifierManager.I.HasRule("Proc_EarlyEnd");
+    }
+
     private static bool IsTurnDrivenState(GameState state)
     {
         return state is GameState.PreFlopBetting
@@ -271,7 +276,11 @@ public class GameFlow : BaseSystem
             case GameState.PreFlopDice:    DataStream.I.CurrentState = GameState.PreFlopBetting; break;
             case GameState.PreFlopBetting: DataStream.I.CurrentState = GameState.DealFlop; break;
             case GameState.DealFlop:       DataStream.I.CurrentState = GameState.FlopBetting; break;
-            case GameState.FlopBetting:    DataStream.I.CurrentState = GameState.DealTurn; break;
+            case GameState.FlopBetting:
+                DataStream.I.CurrentState = EarlyEndActive()
+                    ? GameState.Showdown
+                    : GameState.DealTurn;
+                break;
             case GameState.DealTurn:       DataStream.I.CurrentState = GameState.TurnBetting; break;
             case GameState.TurnBetting:    DataStream.I.CurrentState = GameState.DealRiver; break;
             case GameState.DealRiver:      DataStream.I.CurrentState = GameState.RiverBetting; break;
@@ -286,7 +295,9 @@ public class GameFlow : BaseSystem
                         DataStream.I.CurrentState = GameState.DealFlop;
                         break;
                     case GameState.FlopBetting:
-                        DataStream.I.CurrentState = GameState.DealTurn;
+                        DataStream.I.CurrentState = EarlyEndActive()
+                            ? GameState.Showdown
+                            : GameState.DealTurn;
                         break;
                     case GameState.TurnBetting:
                         DataStream.I.CurrentState = GameState.DealRiver;
@@ -323,7 +334,7 @@ public class GameFlow : BaseSystem
             GameState.PreFlopDice    => to == GameState.PreFlopBetting,
             GameState.PreFlopBetting => to == GameState.DealFlop || to == GameState.EndRound,
             GameState.DealFlop       => to == GameState.FlopBetting,
-            GameState.FlopBetting    => to == GameState.DealTurn || to == GameState.EndRound,
+            GameState.FlopBetting    => to == GameState.DealTurn || to == GameState.EndRound || to == GameState.Showdown,
             GameState.DealTurn       => to == GameState.TurnBetting,
             GameState.TurnBetting    => to == GameState.DealRiver || to == GameState.EndRound,
             GameState.DealRiver      => to == GameState.RiverBetting,
