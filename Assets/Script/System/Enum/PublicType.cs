@@ -184,3 +184,123 @@ public enum TableTag
     DestinyInsight,
     DestinyGreed
 }
+
+// ── 以下枚举从独立文件迁移至此 ──
+
+public enum BuffType
+{
+    Positive,
+    Negative,
+    Neutral
+}
+
+public enum BuffEnum
+{
+    LuckyDraw,
+    IncreaseChips,
+    DoubleDiceLuck,
+    FriendshipBonus,
+    StrongHandCombo,
+    MysteriousCardPower,
+    LuckyMoment,
+    LoseChips,
+    SelfSabotage,
+    MissedOpportunity,
+    LockedGame,
+    LoseVision,
+    HandShuffle,
+    EmergencyDiscard,
+    ExchangeHands,
+    ChangeBettingStrategy,
+    TemporaryChaos,
+    BalancedGambling,
+    ReversalOpportunity,
+    LuckBalance,
+    ComebackChance
+}
+
+public enum LinkageArchetypeType
+{
+    None = 0,
+    Control,
+    Burst,
+    Comeback
+}
+
+public enum LinkageTagType
+{
+    None = 0,
+    Insight,
+    Pressure,
+    Chaos,
+    Guard
+}
+
+public enum TriggerTiming
+{
+    None,
+    OnRoundStart,
+    OnTurnStart,
+    OnTurnEnd,
+    BeforeBettingAction,
+    OnBettingAction,
+    AfterBettingAction,
+    OnCardPlayed,
+    OnMagicCardPlayed,
+    OnMagicCardPlayedEnd,
+    OnJokerCardPlayed,
+    OnJokerCardPlayedEnd,
+    BeforeBurnCard,
+    OnBurnCard,
+    AfterBurnCard,
+    BeforeDiceSkill,
+    OnDiceSkill,
+    AfterDiceSkill
+}
+
+public enum TriggerEvent
+{
+    None
+}
+
+public enum BettingRejectReason
+{
+    None,
+    InvalidActor,
+    OutsideBettingPhase,
+    NotCurrentActor,
+    AlreadyActed,
+    OnlyCallRestricted,
+    NoRaiseCapacity,
+    NoAllInChips
+}
+
+public enum HeadsUpSettlementWinner
+{
+    Draw = 0,
+    Player,
+    Npc
+}
+
+public enum ObsessionType
+{
+    Madness = 0,
+    Deceit,
+    Paranoia,
+    Rationality,
+    Unyielding,
+    Persistence,
+    Broken
+}
+
+public enum SkillSourceType
+{
+    None,
+    Passive,
+    Card,
+    MagicCard,
+    Joker,
+    Dice,
+    Betting,
+    System
+}

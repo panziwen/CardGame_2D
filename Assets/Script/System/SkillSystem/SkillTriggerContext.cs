@@ -1,14 +1,3 @@
-public enum SkillSourceType
-{
-    None,
-    Passive,
-    Card,
-    MagicCard,
-    Joker,
-    Dice,
-    Betting,
-    System
-}
 
 public class SkillTriggerContext
 {
@@ -28,6 +17,32 @@ public class SkillTriggerContext
     public int             MomentumDelta       { get; set; }
     public string          LinkageNote         { get; set; } = string.Empty;
     public int             EffectDispatchCount { get; set; }
+
+    // ── Pre-Action / 技能拦截下注支持 ──
+
+    /// <summary>
+    /// 改判动作：技能可要求把当前下注动作改为其他动作。
+    /// 例如 Call → Raise，Check → Fold 等。
+    /// null 表示不改变。
+    /// </summary>
+    public ActionType? OverrideAction { get; set; }
+
+    /// <summary>
+    /// 改判时的下注金额（仅 Raise/AllIn 需要）。
+    /// null 表示使用默认金额。
+    /// </summary>
+    public int? OverrideAmount { get; set; }
+
+    /// <summary>
+    /// 阻断：设为 true 时禁止当前动作，发射方降级处理。
+    /// </summary>
+    public bool BlockAction { get; set; }
+
+    /// <summary>
+    /// 下注金额倍率。技能可在 BeforeBettingAction 中设置此值来修改加注额。
+    /// 默认 1.0f，DesperationRaise 设为 1.2f。
+    /// </summary>
+    public float BettingAmountMultiplier { get; set; } = 1f;
 
     private CharacterAttribute ResolveLinkageOwner(Character preferred = null)
     {
@@ -124,7 +139,11 @@ public class SkillTriggerContext
             ConsumedLinkageTag  = ConsumedLinkageTag,
             MomentumDelta       = MomentumDelta,
             LinkageNote         = LinkageNote,
-            EffectDispatchCount = EffectDispatchCount
+            EffectDispatchCount = EffectDispatchCount,
+            OverrideAction      = OverrideAction,
+            OverrideAmount      = OverrideAmount,
+            BlockAction         = BlockAction,
+            BettingAmountMultiplier = BettingAmountMultiplier
         };
     }
 }

@@ -3,26 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-public enum HeadsUpSettlementWinner
-{
-    Draw = 0,
-    Player,
-    Npc
-}
-
-public enum ObsessionType
-{
-    Madness = 0, // 狂气
-    Deceit,      // 欺诈
-    Paranoia,    // 偏执
-    Rationality, // 理性
-    Unyielding,  // 不屈
-    Persistence, // 执着
-    Broken,      // 破碎
-    Luck,        // 幸运
-    Arrogance    // 傲慢
-}
-
 public struct HeadsUpSettlementResult
 {
     public int                     TotalPot;

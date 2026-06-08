@@ -111,7 +111,6 @@ public class CharacterAttribute : BaseSystem
     public int                  NextDiceBonus;               // DoubleDiceLuck: 下次掷骰结果加1
     public bool                 OnlyCall;                    // MissedOpportunity: 只能跟注
     public bool                 OpeningArcanaBonusGiven;     // OpeningArcana: 每局开始额外魔法牌是否已发放
-    public float                RaiseLimitMultiplier = 1.0f; // DesperationRaise: 下注限额倍率
     public Character            Self;
     public int                  SilenceRoundsPending;   // 将在后续回合生效的沉默层数
     public int                  SilenceRoundsRemaining; // 当前回合剩余沉默层数
@@ -1634,7 +1633,6 @@ public class CharacterAttribute : BaseSystem
         ConvertBadToGood             = false;
         AllDiceBadThisRound          = false;
         LuckBonus                    = 0;
-        RaiseLimitMultiplier         = 1.0f;
         IsLuckyMoment                = activateLuckyMoment;
         OnlyCall                     = false;
         LockedGame                   = activateLockedGame;

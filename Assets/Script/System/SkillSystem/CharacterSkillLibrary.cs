@@ -144,33 +144,33 @@ public partial class SkillLibrary
     {
         protected override void OnInit()
         {
-            if (GlobalEventCenter != null) GlobalEventCenter.PlaceBet.AddListener(OnPlaceBet);
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
         }
 
-        private void OnPlaceBet(CharacterAttribute attr)
+        private void OnSkillTrigger(SkillTriggerContext context)
         {
-            if (attr == Owner?.Attribute) Execute();
+            if (!IsOwnerContext(context, TriggerTiming.BeforeBettingAction)) return;
+            if (context.BettingAction != ActionType.Raise) return;
+            if (Owner?.Attribute == null) return;
+
+            // 筹码低于初始值50%时，加注额+20%
+            if (Owner.Attribute.Chips < Owner.Attribute.Data.f_Chips * 0.5f)
+            {
+                context.BettingAmountMultiplier = 1.2f;
+                Debug.Log($"{Owner.CharacterName}  [DesperationRaise] ×1.2");
+            }
         }
 
         protected override void OnEffect()
         {
-            if (Owner?.Attribute != null)
-            {
-                if (Owner.Attribute.Chips < Owner.Attribute.Data.f_Chips * 0.5f)
-                {
-                    Owner.Attribute.RaiseLimitMultiplier = 1.2f;
-                    Debug.Log($"{Owner.CharacterName}  [DesperationRaise] 20%");
-                }
-                else
-                {
-                    Owner.Attribute.RaiseLimitMultiplier = 1.0f;
-                }
-            }
+            // 逻辑全部在 OnSkillTrigger 中完成
         }
 
         protected override void OnUnload()
         {
-            if (GlobalEventCenter != null) GlobalEventCenter.PlaceBet.RemoveListener(OnPlaceBet);
+            if (GlobalEventCenter != null)
+                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 

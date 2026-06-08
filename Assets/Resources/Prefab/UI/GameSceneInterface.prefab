@@ -8378,6 +8378,7 @@ MonoBehaviour:
   magicJokerPanel: {fileID: 8358483361300483541}
   settingsPanel: {fileID: 2311824889209364334}
   startSettingsPanel: {fileID: 4387775165467309331}
+  demoEndPanel: {fileID: 0}
   enableMetaCurrencyHud: 1
   metaCurrencyHudRoot: {fileID: 900110000000200001}
   metaCurrencyHudText: {fileID: 900110000000200012}
@@ -11751,6 +11752,7 @@ MonoBehaviour:
   autoSaveBtn: {fileID: 7607858619011947444}
   muteBtn: {fileID: 3303463703312352942}
   exitWorldBtn: {fileID: 3499507101070773977}
+  wishlistBtn: {fileID: 0}
   systemSettingsPanel: {fileID: 4387775165467309331}
   selectDefaultTabOnShow: 1
   showSummaryInGamePage: 0

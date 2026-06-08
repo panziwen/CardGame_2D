@@ -2,21 +2,6 @@
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-public enum BettingRejectReason
-{
-    None,
-    InvalidActor,
-    OutsideBettingPhase,
-    NotCurrentActor,
-    AlreadyActed,
-    InactiveActorState,
-    EnemyAlreadyFolded,
-    CheckRequiresCall,
-    OnlyCallRestricted,
-    NoRaiseCapacity,
-    NoAllInChips
-}
-
 public static class BettingTerminology
 {
     public static string ToTerm(this ActionType actionType)
@@ -239,6 +224,11 @@ public class BettingSystem : BaseSystem
         }
 
         var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Check);
+
+        // Pre-Action：技能改判/阻断
+        if (ctx?.OverrideAction != null) { DispatchByAction(character, ctx.OverrideAction.Value); return; }
+        if (ctx is { BlockAction: true }) { Debug.Log("[PreAction] Check blocked by skill."); return; }
+
         character.HasActed   = true;
         character.ActionType = ActionType.Check;
         ctx?.TryGainMomentum(1, "Check");
@@ -254,7 +244,12 @@ public class BettingSystem : BaseSystem
         if (!TryGetBettingContext(character, ActionType.Fold, out _, out _))
             return;
 
-        EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Fold);
+        var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Fold);
+
+        // Pre-Action：技能改判/阻断
+        if (ctx?.OverrideAction != null) { DispatchByAction(character, ctx.OverrideAction.Value); return; }
+        if (ctx is { BlockAction: true }) { Debug.Log("[PreAction] Fold blocked by skill."); return; }
+
         // Fold 表示弃牌，玩家不参与本轮
         character.HasActed   = true;
         character.ActionType = ActionType.Fold;
@@ -278,7 +273,21 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        var ctx       = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
+        var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Call);
+
+        // Pre-Action：技能改判
+        if (ctx?.OverrideAction != null)
+        {
+            character.WantToBet = ctx.OverrideAmount ?? diff;
+            DispatchByAction(character, ctx.OverrideAction.Value);
+            return;
+        }
+        if (ctx is { BlockAction: true })
+        {
+            Debug.Log("[PreAction] Call blocked by skill.");
+            return;
+        }
+
         var intended  = diff;
         var actualBet = Math.Min(intended, character.Chips);
 
@@ -349,21 +358,32 @@ public class BettingSystem : BaseSystem
             return;
         }
 
-        // DesperationRaise: 筹码量低于初始值50%时，单回合最大下注额提升20%
-        // 注意：这里需要知道“初始值”，通常是 Data.f_Chips
-        if (character.Attribute.RaiseLimitMultiplier > 1.0f)
+        // ── 先发事件，让技能有机会修改 ──
+        var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
+
+        // 检查技能改判
+        if (ctx?.OverrideAction != null)
         {
-            // 逻辑：如果已经达到了原本的上限（这里并没有明确的单回合下注上限逻辑，通常德州扑克中上限是自身筹码）
-            // 假设这里指的是加注额度的调整。
+            character.WantToBet = ctx.OverrideAmount ?? desiredRaise;
+            DispatchByAction(character, ctx.OverrideAction.Value);
+            return;
         }
 
-        var                 raiseAmount = Mathf.Clamp(Math.Max(desiredRaise, minRaise), minRaise, maxRaiseByStack);
-        var                 totalToBet  = toCall + raiseAmount;
-        SkillTriggerContext ctx         = null;
+        // 检查阻断
+        if (ctx is { BlockAction: true })
+        {
+            Debug.Log("[PreAction] Raise blocked by skill, falling back to Call.");
+            Call(character);
+            return;
+        }
+
+        // 应用金额乘数（如 DesperationRaise ×1.2）
+        var multiplier   = ctx?.BettingAmountMultiplier ?? 1f;
+        var raiseAmount  = Mathf.Clamp(Mathf.RoundToInt(desiredRaise * multiplier), minRaise, maxRaiseByStack);
+        var totalToBet   = toCall + raiseAmount;
 
         if (totalToBet > 0)
         {
-            ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.Raise);
             var actualBet = Math.Min(totalToBet, character.Chips);
             LogAction(character, ActionType.Raise,
                       $"attempt totalToBet={totalToBet}, actualBet={actualBet}, beforeChips={character.Chips}");
@@ -449,6 +469,20 @@ public class BettingSystem : BaseSystem
         }
 
         var ctx = EmitBettingSkillTiming(character, TriggerTiming.BeforeBettingAction, ActionType.AllIn);
+
+        // Pre-Action：技能改判
+        if (ctx?.OverrideAction != null)
+        {
+            character.WantToBet = ctx.OverrideAmount ?? character.Chips;
+            DispatchByAction(character, ctx.OverrideAction.Value);
+            return;
+        }
+        if (ctx is { BlockAction: true })
+        {
+            Debug.Log("[PreAction] AllIn blocked by skill.");
+            return;
+        }
+
         // All-in 表示把当前所有筹码都投入赌注
         var allinAmount = character.Chips;
         if (allinAmount <= 0)
@@ -650,6 +684,24 @@ public class BettingSystem : BaseSystem
         GlobalEventCenter.BettingSystemRaise.AddListener(Raise);
         GlobalEventCenter.BettingSystemAllIn.RemoveListener(AllIn);
         GlobalEventCenter.BettingSystemAllIn.AddListener(AllIn);
+    }
+
+    /// <summary>
+    /// 根据技能改判的动作类型，转发到对应的下注方法。
+    /// </summary>
+    private void DispatchByAction(Character character, ActionType action)
+    {
+        switch (action)
+        {
+            case ActionType.Check:  Check(character);  break;
+            case ActionType.Call:   Call(character);   break;
+            case ActionType.Raise:  Raise(character);  break;
+            case ActionType.Fold:   Fold(character);   break;
+            case ActionType.AllIn:  AllIn(character);  break;
+            default:
+                Debug.LogWarning($"[PreAction] Unhandled override action {action}, ignoring.");
+                break;
+        }
     }
 
     private SkillTriggerContext EmitBettingSkillTiming(Character character, TriggerTiming timing, ActionType actionType)
