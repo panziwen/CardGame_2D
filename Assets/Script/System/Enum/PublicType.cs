@@ -270,6 +270,9 @@ public enum BettingRejectReason
     OutsideBettingPhase,
     NotCurrentActor,
     AlreadyActed,
+    InactiveActorState,
+    EnemyAlreadyFolded,
+    CheckRequiresCall,
     OnlyCallRestricted,
     NoRaiseCapacity,
     NoAllInChips
@@ -290,7 +293,9 @@ public enum ObsessionType
     Rationality,
     Unyielding,
     Persistence,
-    Broken
+    Broken,
+    Luck,
+    Arrogance
 }
 
 public enum SkillSourceType
