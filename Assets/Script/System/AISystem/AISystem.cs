@@ -3512,21 +3512,21 @@ public class AISystem : BaseSystem
         switch (action)
         {
             case ActionType.Check:
-                GlobalEventCenter.BettingSystemCheck.Invoke(self);
+                GlobalEventCenter.BettingCheck.Invoke(self);
                 break;
             case ActionType.Call:
                 self.WantToBet = call;
-                GlobalEventCenter.BettingSystemCall.Invoke(self);
+                GlobalEventCenter.BettingCall.Invoke(self);
                 break;
             case ActionType.Raise:
                 self.WantToBet = raise;
-                GlobalEventCenter.BettingSystemRaise.Invoke(self);
+                GlobalEventCenter.BettingRaise.Invoke(self);
                 break;
             case ActionType.Fold:
-                GlobalEventCenter.BettingSystemFold.Invoke(self);
+                GlobalEventCenter.BettingFold.Invoke(self);
                 break;
             case ActionType.AllIn:
-                GlobalEventCenter.BettingSystemAllIn.Invoke(self);
+                GlobalEventCenter.BettingAllIn.Invoke(self);
                 break;
             case ActionType.None:
             default:
@@ -3541,8 +3541,8 @@ public class AISystem : BaseSystem
         GlobalEventCenter.AIBet.AddListener(AIBet);
         GlobalEventCenter.AIUseDice.RemoveListener(AIUseDice);
         GlobalEventCenter.AIUseDice.AddListener(AIUseDice);
-        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameEndRound.RemoveListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameEndRound.AddListener(OnGameFlowEndRound);
     }
 
     private readonly struct HandEvaluation

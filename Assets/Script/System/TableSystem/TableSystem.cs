@@ -93,12 +93,12 @@ public class TableSystem : BaseSystem
     {
         if (PublicCardCells.Count < 5)
             for (var i = PublicCardCells.Count; i < 5; i++)
-                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(BelongTo.Public);
+                GlobalEventCenter.CardDrawToOwner.Invoke(BelongTo.Public);
 
         foreach (var card in _allCardCells.Where(c => c.owner == BelongTo.Public))
         {
             if (card == null || card.IsFlipping || card.IsFaceUp) continue;
-            card.Event.FlopCardUpOne.Invoke();
+            card.Event.TableFlopUpOne.Invoke();
         }
     }
 
@@ -106,8 +106,8 @@ public class TableSystem : BaseSystem
     {
         // New battle should always start from a clean table/runtime state.
         ReTurn();
-        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
-        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
+        GlobalEventCenter.GameSaveDataReset.Invoke();
+        GlobalEventCenter.BettingNewGameInit.Invoke();
     }
 
     private void CreateTable()
@@ -138,7 +138,7 @@ public class TableSystem : BaseSystem
         Table.Init(_allGameUseDataSet, _gameOperation, () =>
         {
             Table.Show();
-            GlobalEventCenter.EndTableInit.Invoke();
+            GlobalEventCenter.TableEnd.Invoke();
         });
     }
 
@@ -154,7 +154,7 @@ public class TableSystem : BaseSystem
         if (Table != null) return true;
 
         Debug.LogWarning($"[TableSystem] StartDealPhase without table. Rebuilding table first. phase={phase}");
-        GlobalEventCenter.StartTableInit.Invoke();
+        GlobalEventCenter.TableInit.Invoke();
         if (Table != null) return true;
 
         StopPendingDealWhenTableReady();
@@ -216,7 +216,7 @@ public class TableSystem : BaseSystem
         if (NpcAtt    != null) NpcAtt.HasUsedDice    = false;
 
         if (phase is GameState.DealFlop or GameState.DealTurn or GameState.DealRiver)
-            GlobalEventCenter.CardSystemBurnCard.Invoke();
+            GlobalEventCenter.CardBurn.Invoke();
 
         TryDealNext();
     }
@@ -359,7 +359,7 @@ public class TableSystem : BaseSystem
         _waitingDealAck = true;
         StartDealAckFallback();
         var owner = _currentBelong == BelongTo.No ? BelongTo.Public : _currentBelong;
-        GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(owner);
+        GlobalEventCenter.CardDrawToOwner.Invoke(owner);
     }
 
     private BelongTo CalcNextBelong()
@@ -406,7 +406,7 @@ public class TableSystem : BaseSystem
 
         if (card.box != null)
         {
-            card.Event?.SendCardUI?.Invoke();
+            card.Event?.CardSendUI?.Invoke();
         }
         else
         {
@@ -487,7 +487,7 @@ public class TableSystem : BaseSystem
         _waitingDealAck = false;
         StopDealAckFallback();
 
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        GlobalEventCenter.GamePhaseCompleted.Invoke();
     }
 
     private void StartDealAckFallback()
@@ -541,7 +541,7 @@ public class TableSystem : BaseSystem
     {
         if (IsRuntimeShuttingDown()) return false;
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return false;
-        ds.EventCenter.TableAfterDealCheck.Invoke();
+        ds.EventCenter.TableAfterDeal.Invoke();
         return true;
     }
 
@@ -560,28 +560,28 @@ public class TableSystem : BaseSystem
 
     protected override void EventListener()
     {
-        GlobalEventCenter.StartTableInit.RemoveListener(CreateTable);
-        GlobalEventCenter.StartTableInit.AddListener(CreateTable);
-        GlobalEventCenter.EndTableInit.RemoveListener(OnTableInitedOnce);
-        GlobalEventCenter.EndTableInit.AddListener(OnTableInitedOnce);
+        GlobalEventCenter.TableInit.RemoveListener(CreateTable);
+        GlobalEventCenter.TableInit.AddListener(CreateTable);
+        GlobalEventCenter.TableEnd.RemoveListener(OnTableInitedOnce);
+        GlobalEventCenter.TableEnd.AddListener(OnTableInitedOnce);
         GlobalEventCenter.TableCallCard.RemoveListener(StartDealPhase);
         GlobalEventCenter.TableCallCard.AddListener(StartDealPhase);
         GlobalEventCenter.TableGetCard.RemoveListener(GetCard);
         GlobalEventCenter.TableGetCard.AddListener(GetCard);
-        GlobalEventCenter.TableAfterDealCheck.RemoveListener(OnOneCardDealt);
-        GlobalEventCenter.TableAfterDealCheck.AddListener(OnOneCardDealt);
-        GlobalEventCenter.TableNewGameInit.RemoveListener(TableNewGameInit);
-        GlobalEventCenter.TableNewGameInit.AddListener(TableNewGameInit);
+        GlobalEventCenter.TableAfterDeal.RemoveListener(OnOneCardDealt);
+        GlobalEventCenter.TableAfterDeal.AddListener(OnOneCardDealt);
+        GlobalEventCenter.TableNewGame.RemoveListener(TableNewGameInit);
+        GlobalEventCenter.TableNewGame.AddListener(TableNewGameInit);
         GlobalEventCenter.TableFlipAllCard.RemoveListener(FlipAllCard);
         GlobalEventCenter.TableFlipAllCard.AddListener(FlipAllCard);
-        GlobalEventCenter.TableReTurn.RemoveListener(ReTurn);
-        GlobalEventCenter.TableReTurn.AddListener(ReTurn);
+        GlobalEventCenter.TableReturn.RemoveListener(ReTurn);
+        GlobalEventCenter.TableReturn.AddListener(ReTurn);
         GlobalEventCenter.TableGetUsedDice.RemoveListener(AddUsedDice);
         GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
         GlobalEventCenter.TableSetAllDice.RemoveListener(SetAllDice);
         GlobalEventCenter.TableSetAllDice.AddListener(SetAllDice);
-        GlobalEventCenter.DS_BackToWorld.RemoveListener(ReTurn);
-        GlobalEventCenter.DS_BackToWorld.AddListener(ReTurn);
+        GlobalEventCenter.GameBackToWorld.RemoveListener(ReTurn);
+        GlobalEventCenter.GameBackToWorld.AddListener(ReTurn);
     }
 
     private void OnTableInitedOnce()
@@ -590,13 +590,13 @@ public class TableSystem : BaseSystem
         {
             // Continue mode intentionally does not restore intra-round cards/phase.
             // Rebuild deck, restore dice snapshot, then let GameFlow restart from a fresh round.
-            GlobalEventCenter.StartGameCardSystemInit.Invoke();
-            GlobalEventCenter.RestoreGameFromSave.Invoke();
+            GlobalEventCenter.CardInit.Invoke();
+            GlobalEventCenter.GameRestoreFromSave.Invoke();
             return;
         }
 
-        GlobalEventCenter.StartGameCardSystemInit.Invoke();
-        GlobalEventCenter.StartGameDiceSystemInit.Invoke();
+        GlobalEventCenter.CardInit.Invoke();
+        GlobalEventCenter.DiceInit.Invoke();
     }
 
     private void RestoreTableFromSave()
@@ -715,7 +715,7 @@ public class TableSystem : BaseSystem
             if (card == null) continue;
 
             if (card.owner is BelongTo.Player or BelongTo.Public || (revealNpc && card.owner == BelongTo.Npc))
-                card.Event?.FlopCardUpOne?.Invoke();
+                card.Event?.TableFlopUpOne?.Invoke();
         }
     }
 }

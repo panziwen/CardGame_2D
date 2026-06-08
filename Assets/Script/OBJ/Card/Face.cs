@@ -67,7 +67,7 @@ public class Face : MonoBase
             if (parent == null) return;
             var eventCenter = GlobalEventCenter;
             if (eventCenter == null) return;
-            eventCenter.TableAfterDealCheck.Invoke();
+            eventCenter.TableAfterDeal.Invoke();
         });
     }
 

@@ -22,7 +22,7 @@ public partial class SkillLibrary
             target.Attribute.ClearHandCards();
             var belong = ResolveBelong(target);
             for (var i = 0; i < count; i++)
-                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
+                GlobalEventCenter.CardDrawToOwner.Invoke(belong);
         }
 
         protected bool ReplaceRandomHandCard(Character target)
@@ -35,7 +35,7 @@ public partial class SkillLibrary
             if (oldCard == null) return false;
 
             target.Attribute.RemoveCardFromHand(oldCard);
-            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(target));
+            GlobalEventCenter.CardDrawToOwner.Invoke(ResolveBelong(target));
             return true;
         }
 
@@ -48,7 +48,7 @@ public partial class SkillLibrary
             var weak = cards.OrderBy(c => c.NumberInt).FirstOrDefault();
             if (weak == null) return false;
             target.Attribute.RemoveCardFromHand(weak);
-            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(target));
+            GlobalEventCenter.CardDrawToOwner.Invoke(ResolveBelong(target));
             return true;
         }
 
@@ -188,7 +188,7 @@ public partial class SkillLibrary
         {
             if (Owner == null) return;
             var belong = Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc;
-            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
+            GlobalEventCenter.CardDrawToOwner.Invoke(belong);
         }
     }
 
@@ -526,8 +526,8 @@ public partial class SkillLibrary
 
             for (var i = 0; i < 2; i++)
             {
-                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
-                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.Enemy.IsPlayer
+                GlobalEventCenter.CardDrawToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+                GlobalEventCenter.CardDrawToOwner.Invoke(Owner.Enemy.IsPlayer
                                                                        ? BelongTo.Player
                                                                        : BelongTo.Npc);
             }
@@ -545,7 +545,7 @@ public partial class SkillLibrary
                 var count = Owner.Attribute.HandCards.Count;
                 Owner.Attribute.ClearHandCards();
                 for (var i = 0; i < count; i++)
-                    GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+                    GlobalEventCenter.CardDrawToOwner.Invoke(Owner.IsPlayer ? BelongTo.Player : BelongTo.Npc);
                 Debug.Log($"{Owner.CharacterName} [HandReforging] redrew {count} cards.");
             }
         }
@@ -825,7 +825,7 @@ public partial class SkillLibrary
             var changed = ReplaceWeakestHandCard(Owner);
             if (changed && HasConsumedTag(LinkageTagType.Guard))
             {
-                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(ResolveBelong(Owner));
+                GlobalEventCenter.CardDrawToOwner.Invoke(ResolveBelong(Owner));
                 AppendLinkageNote("Guard boost: extra draw.");
             }
 

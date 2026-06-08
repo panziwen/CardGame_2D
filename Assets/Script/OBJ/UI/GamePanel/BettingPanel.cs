@@ -131,11 +131,11 @@ public class BettingPanel : BaseUI
         {
             case ActionType.Check:
                 ClosePanel();
-                GlobalEventCenter.BettingSystemCheck.Invoke(self);
+                GlobalEventCenter.BettingCheck.Invoke(self);
                 break;
             case ActionType.Call:
                 ClosePanel();
-                GlobalEventCenter.BettingSystemCall.Invoke(self);
+                GlobalEventCenter.BettingCall.Invoke(self);
                 break;
             case ActionType.Raise:
                 ClosePanel();
@@ -143,11 +143,11 @@ public class BettingPanel : BaseUI
                 break;
             case ActionType.Fold:
                 ClosePanel();
-                GlobalEventCenter.BettingSystemFold.Invoke(self);
+                GlobalEventCenter.BettingFold.Invoke(self);
                 break;
             case ActionType.AllIn:
                 ClosePanel();
-                GlobalEventCenter.BettingSystemAllIn.Invoke(self);
+                GlobalEventCenter.BettingAllIn.Invoke(self);
                 break;
             case ActionType.None:
             default:

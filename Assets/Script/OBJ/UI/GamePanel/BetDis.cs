@@ -71,22 +71,22 @@ public class BetDis : BaseUI
         var ec = GlobalEventCenter;
         ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
         ec.TableSetAllDice.AddListener(OnTableSetAllDice);
-        ec.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
-        ec.DS_CurGameSaveDataReset.AddListener(RefreshDice);
-        ec.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        ec.OnSkillTrigger.AddListener(OnSkillTrigger);
-        ec.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
-        ec.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
-        ec.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
-        ec.BeforeSkillEffect.AddListener(OnBeforeSkillEffect);
-        ec.OnSkillEffect.RemoveListener(OnSkillEffect);
-        ec.OnSkillEffect.AddListener(OnSkillEffect);
-        ec.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
-        ec.AfterSkillEffect.AddListener(OnAfterSkillEffect);
+        ec.GameSaveDataReset.RemoveListener(RefreshDice);
+        ec.GameSaveDataReset.AddListener(RefreshDice);
+        ec.SkillTrigger.RemoveListener(OnSkillTrigger);
+        ec.SkillTrigger.AddListener(OnSkillTrigger);
+        ec.CardJokerTriggered.RemoveListener(OnPublicJokerTriggered);
+        ec.CardJokerTriggered.AddListener(OnPublicJokerTriggered);
+        ec.SkillEffectBefore.RemoveListener(OnBeforeSkillEffect);
+        ec.SkillEffectBefore.AddListener(OnBeforeSkillEffect);
+        ec.SkillEffect.RemoveListener(OnSkillEffect);
+        ec.SkillEffect.AddListener(OnSkillEffect);
+        ec.SkillEffectAfter.RemoveListener(OnAfterSkillEffect);
+        ec.SkillEffectAfter.AddListener(OnAfterSkillEffect);
         ec.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
         ec.TurnActionCompleted.AddListener(OnTurnActionCompleted);
-        ec.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        ec.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        ec.GameEndRound.RemoveListener(OnGameFlowEndRound);
+        ec.GameEndRound.AddListener(OnGameFlowEndRound);
         _boundEventCenter = ec;
         EnsureStatusIconStripsIfNeeded();
         EnsureSkillToastIfNeeded();
@@ -110,14 +110,14 @@ public class BetDis : BaseUI
 
         var ec = _boundEventCenter ?? GlobalEventCenter;
         ec.TableSetAllDice.RemoveListener(OnTableSetAllDice);
-        ec.DS_CurGameSaveDataReset.RemoveListener(RefreshDice);
-        ec.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        ec.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
-        ec.BeforeSkillEffect.RemoveListener(OnBeforeSkillEffect);
-        ec.OnSkillEffect.RemoveListener(OnSkillEffect);
-        ec.AfterSkillEffect.RemoveListener(OnAfterSkillEffect);
+        ec.GameSaveDataReset.RemoveListener(RefreshDice);
+        ec.SkillTrigger.RemoveListener(OnSkillTrigger);
+        ec.CardJokerTriggered.RemoveListener(OnPublicJokerTriggered);
+        ec.SkillEffectBefore.RemoveListener(OnBeforeSkillEffect);
+        ec.SkillEffect.RemoveListener(OnSkillEffect);
+        ec.SkillEffectAfter.RemoveListener(OnAfterSkillEffect);
         ec.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
-        ec.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+        ec.GameEndRound.RemoveListener(OnGameFlowEndRound);
         _boundEventCenter = null;
     }
 

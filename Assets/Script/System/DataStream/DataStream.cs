@@ -2084,27 +2084,27 @@ public class DataStream : CustomSingleton<DataStream>
 
     private void EventListener()
     {
-        EventCenter.DS_CurGameSaveDataReset.RemoveListener(OnCurGameSaveDataReset);
-        EventCenter.DS_CurGameSaveDataReset.AddListener(OnCurGameSaveDataReset);
-        EventCenter.DS_BackToWorld.RemoveListener(DestroyNpcRuntimeObject);
-        EventCenter.DS_BackToWorld.AddListener(DestroyNpcRuntimeObject);
-        EventCenter.DS_BackToWorld.RemoveListener(ResetRoundBehaviorFromRuntime);
-        EventCenter.DS_BackToWorld.AddListener(ResetRoundBehaviorFromRuntime);
+        EventCenter.GameSaveDataReset.RemoveListener(OnCurGameSaveDataReset);
+        EventCenter.GameSaveDataReset.AddListener(OnCurGameSaveDataReset);
+        EventCenter.GameBackToWorld.RemoveListener(DestroyNpcRuntimeObject);
+        EventCenter.GameBackToWorld.AddListener(DestroyNpcRuntimeObject);
+        EventCenter.GameBackToWorld.RemoveListener(ResetRoundBehaviorFromRuntime);
+        EventCenter.GameBackToWorld.AddListener(ResetRoundBehaviorFromRuntime);
 
         EventCenter.TurnStart.RemoveListener(OnTurnStartForBehavior);
         EventCenter.TurnStart.AddListener(OnTurnStartForBehavior);
-        EventCenter.BettingSystemCheck.RemoveListener(OnBettingCheckForBehavior);
-        EventCenter.BettingSystemCheck.AddListener(OnBettingCheckForBehavior);
-        EventCenter.BettingSystemCall.RemoveListener(OnBettingCallForBehavior);
-        EventCenter.BettingSystemCall.AddListener(OnBettingCallForBehavior);
-        EventCenter.BettingSystemRaise.RemoveListener(OnBettingRaiseForBehavior);
-        EventCenter.BettingSystemRaise.AddListener(OnBettingRaiseForBehavior);
-        EventCenter.BettingSystemFold.RemoveListener(OnBettingFoldForBehavior);
-        EventCenter.BettingSystemFold.AddListener(OnBettingFoldForBehavior);
-        EventCenter.BettingSystemAllIn.RemoveListener(OnBettingAllInForBehavior);
-        EventCenter.BettingSystemAllIn.AddListener(OnBettingAllInForBehavior);
-        EventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRoundForBehavior);
-        EventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRoundForBehavior);
+        EventCenter.BettingCheck.RemoveListener(OnBettingCheckForBehavior);
+        EventCenter.BettingCheck.AddListener(OnBettingCheckForBehavior);
+        EventCenter.BettingCall.RemoveListener(OnBettingCallForBehavior);
+        EventCenter.BettingCall.AddListener(OnBettingCallForBehavior);
+        EventCenter.BettingRaise.RemoveListener(OnBettingRaiseForBehavior);
+        EventCenter.BettingRaise.AddListener(OnBettingRaiseForBehavior);
+        EventCenter.BettingFold.RemoveListener(OnBettingFoldForBehavior);
+        EventCenter.BettingFold.AddListener(OnBettingFoldForBehavior);
+        EventCenter.BettingAllIn.RemoveListener(OnBettingAllInForBehavior);
+        EventCenter.BettingAllIn.AddListener(OnBettingAllInForBehavior);
+        EventCenter.GameEndRound.RemoveListener(OnGameFlowEndRoundForBehavior);
+        EventCenter.GameEndRound.AddListener(OnGameFlowEndRoundForBehavior);
     }
 
     private void OnCurGameSaveDataReset()

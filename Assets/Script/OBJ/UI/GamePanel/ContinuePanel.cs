@@ -68,8 +68,8 @@ public class ContinuePanel : BaseUI
     {
         if (_roundEndListenerBound) return;
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return;
-        ds.EventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        ds.EventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        ds.EventCenter.GameEndRound.RemoveListener(OnGameFlowEndRound);
+        ds.EventCenter.GameEndRound.AddListener(OnGameFlowEndRound);
         _roundEndListenerBound = true;
     }
 
@@ -78,7 +78,7 @@ public class ContinuePanel : BaseUI
         if (!_roundEndListenerBound) return;
         _roundEndListenerBound = false;
         if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
-            ds.EventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
+            ds.EventCenter.GameEndRound.RemoveListener(OnGameFlowEndRound);
     }
 
     private void OnGameFlowEndRound()
@@ -108,11 +108,11 @@ public class ContinuePanel : BaseUI
     {
         StopAutoContinueFailSafe();
         Hide();
-        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
-        GlobalEventCenter.TableReTurn.Invoke();
-        GlobalEventCenter.StartGameCardSystemInit.Invoke();
-        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        GlobalEventCenter.GameSaveDataReset.Invoke();
+        GlobalEventCenter.TableReturn.Invoke();
+        GlobalEventCenter.CardInit.Invoke();
+        GlobalEventCenter.BettingNewGameInit.Invoke();
+        GlobalEventCenter.GamePhaseCompleted.Invoke();
     }
 
     private void OnExitClicked()
@@ -120,7 +120,7 @@ public class ContinuePanel : BaseUI
         StopAutoContinueFailSafe();
         Hide();
         SaveSystemSever.I?.AbandonActiveChallenge("continue_panel_exit_to_world");
-        GlobalEventCenter.DS_BackToWorld.Invoke();
+        GlobalEventCenter.GameBackToWorld.Invoke();
         GlobalUIManager.SceneFlow.LoadScene(AppScene.World);
     }
 

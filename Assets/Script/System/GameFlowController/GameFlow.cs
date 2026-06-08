@@ -39,12 +39,12 @@ public class GameFlow : BaseSystem
         GlobalEventCenter.GameStart.AddListener(StartGame);
         GlobalEventCenter.GameResume.RemoveListener(ResumeGame);
         GlobalEventCenter.GameResume.AddListener(ResumeGame);
-        GlobalEventCenter.RestoreGameFromSave.RemoveListener(OnRestoreGameFromSave);
-        GlobalEventCenter.RestoreGameFromSave.AddListener(OnRestoreGameFromSave);
-        GlobalEventCenter.OnPhaseCompleted.RemoveListener(HandlePhaseCompleted);
-        GlobalEventCenter.OnPhaseCompleted.AddListener(HandlePhaseCompleted);
-        GlobalEventCenter.AllIn.RemoveListener(SomeOneAllIn);
-        GlobalEventCenter.AllIn.AddListener(SomeOneAllIn);
+        GlobalEventCenter.GameRestoreFromSave.RemoveListener(OnRestoreGameFromSave);
+        GlobalEventCenter.GameRestoreFromSave.AddListener(OnRestoreGameFromSave);
+        GlobalEventCenter.GamePhaseCompleted.RemoveListener(HandlePhaseCompleted);
+        GlobalEventCenter.GamePhaseCompleted.AddListener(HandlePhaseCompleted);
+        GlobalEventCenter.GameAllIn.RemoveListener(SomeOneAllIn);
+        GlobalEventCenter.GameAllIn.AddListener(SomeOneAllIn);
         GlobalEventCenter.TurnEnd.RemoveListener(TurnEnd);
         GlobalEventCenter.TurnEnd.AddListener(TurnEnd);
     }
@@ -143,7 +143,7 @@ public class GameFlow : BaseSystem
         DataStream.I.Player.Event.CharacterConnectEnemy.Invoke(DataStream.I.Npc);
         DataStream.I.Npc.Event.CharacterConnectEnemy.Invoke(DataStream.I.Player);
         if (resetTable)
-            GlobalEventCenter.TableNewGameInit.Invoke();
+            GlobalEventCenter.TableNewGame.Invoke();
     }
 
     private enum BossPhase
@@ -203,7 +203,7 @@ public class GameFlow : BaseSystem
         DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
         DataStream.I.SetCurrentTurnActor(null);
         Debug.Log("[GameFlow] Resume mode: ignore intra-round phase and restart from new round.");
-        GlobalEventCenter.StartTableInit.Invoke();
+        GlobalEventCenter.TableInit.Invoke();
     }
 
     private static void PrepareResumeAsNewRound()
@@ -259,7 +259,7 @@ public class GameFlow : BaseSystem
 
         if (DataStream.I == null || !DataStream.I.IsResumingGame)
             yield break;
-        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
+        GlobalEventCenter.BettingNewGameInit.Invoke();
         DataStream.I.EndResumeFromSave();
         ChangeGameState.Invoke();
         GlobalUIManager.gamePanel_InGame?.RequestRefresh();
@@ -387,7 +387,7 @@ public class GameFlow : BaseSystem
 
     private void InitThisGame()
     {
-        GlobalEventCenter.StartTableInit.Invoke();
+        GlobalEventCenter.TableInit.Invoke();
     }
 
     private void StartRound()
@@ -422,9 +422,9 @@ public class GameFlow : BaseSystem
         UpdateBossPhaseForRound();
         ApplyDestinyRoundEvent();
         EmitRoundSkillTiming(TriggerTiming.OnRoundStart);
-        GlobalEventCenter.ChoseDealer.Invoke();
+        GlobalEventCenter.TableChoseDealer.Invoke();
         GlobalEventCenter.TableShow.Invoke();
-        GlobalEventCenter.GetDiceToCharacter.Invoke();
+        GlobalEventCenter.DiceGetToCharacter.Invoke();
     }
 
     // Prevent round flow from starting when runtime participants are missing.
@@ -577,16 +577,16 @@ public class GameFlow : BaseSystem
     {
         StopEndRoundFailSafe();
         CaptureRoundEndSnapshot();
-        GlobalEventCenter.GameFlowEndRound.Invoke();
+        GlobalEventCenter.GameEndRound.Invoke();
 
         var shouldBackToWorld = DataStream.I != null && !DataStream.I.CanContinueThisGame;
         if (shouldBackToWorld)
         {
             HandleBattleFinishedAndProgress();
-            GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
+            GlobalEventCenter.GameSaveDataReset.Invoke();
             DataStream.I.SetCurrentTurnActor(null);
             DataStream.I.SetCurrentTurnPhase(TurnPhaseExternal.None);
-            GlobalEventCenter.DS_BackToWorld.Invoke();
+            GlobalEventCenter.GameBackToWorld.Invoke();
             var progress                    = DataStream.I?.WorldProgress;
             var chapterTerminalReached      = progress       != null && progress.ChapterTerminalReached;
             var chapterTerminalPopupPending = progress       != null && progress.ChapterTerminalPendingPopup;
@@ -599,7 +599,7 @@ public class GameFlow : BaseSystem
             return;
         }
 
-        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke(); // 先重置基础存档数据
+        GlobalEventCenter.GameSaveDataReset.Invoke(); // 先重置基础存档数据
 
         // Fail-safe: keep manual flow deterministic; only auto-advance when auto-continue mode is enabled.
         var autoContinue = _gameOperation != null && _gameOperation.AutoContinueNextRound;
@@ -852,13 +852,13 @@ public class GameFlow : BaseSystem
             analytics.AddSyntheticLinkage(ctx.SourceType, ctx.ProducedLinkageTag,
                                           ctx.ConsumedLinkageTag, ctx.MomentumDelta, ctx.LinkageNote);
 
-        ec.OnSkillTrigger.Invoke(ctx);
+        ec.SkillTrigger.Invoke(ctx);
 
         if (ctx.EffectDispatchCount == 0 && HasLinkagePayload(ctx))
         {
             ctx.EffectDispatchCount++;
             if (!syntheticMetrics)
-                ec.OnSkillEffect.Invoke(ctx);
+                ec.SkillEffect.Invoke(ctx);
         }
     }
 
@@ -1352,11 +1352,11 @@ public class GameFlow : BaseSystem
         }
 
         Debug.LogWarning("[GameFlow] EndRound stalled without continue panel, auto-advance round (auto-continue mode).");
-        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
-        GlobalEventCenter.TableReTurn.Invoke();
-        GlobalEventCenter.StartGameCardSystemInit.Invoke();
-        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        GlobalEventCenter.GameSaveDataReset.Invoke();
+        GlobalEventCenter.TableReturn.Invoke();
+        GlobalEventCenter.CardInit.Invoke();
+        GlobalEventCenter.BettingNewGameInit.Invoke();
+        GlobalEventCenter.GamePhaseCompleted.Invoke();
     }
 
     private void CaptureRoundStartSnapshot()
@@ -1573,10 +1573,10 @@ public class BattleAnalyticsSystem : BaseSystem
     protected override void EventListener()
     {
         _metricsEventCenter = GlobalEventCenter;
-        _metricsEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        _metricsEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
-        _metricsEventCenter.OnSkillEffect.RemoveListener(OnSkillEffect);
-        _metricsEventCenter.OnSkillEffect.AddListener(OnSkillEffect);
+        _metricsEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
+        _metricsEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
+        _metricsEventCenter.SkillEffect.RemoveListener(OnSkillEffect);
+        _metricsEventCenter.SkillEffect.AddListener(OnSkillEffect);
         _metricsEventCenter.TableShow.RemoveListener(OnTableShow);
         _metricsEventCenter.TableShow.AddListener(OnTableShow);
         _metricsEventCenter.TurnStart.RemoveListener(OnTurnPhaseStart);
@@ -1585,10 +1585,10 @@ public class BattleAnalyticsSystem : BaseSystem
         _metricsEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
         _metricsEventCenter.TableGetUsedDice.RemoveListener(OnTableGetUsedDice);
         _metricsEventCenter.TableGetUsedDice.AddListener(OnTableGetUsedDice);
-        _metricsEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        _metricsEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
-        _metricsEventCenter.DS_BackToWorld.RemoveListener(OnBackToWorld);
-        _metricsEventCenter.DS_BackToWorld.AddListener(OnBackToWorld);
+        _metricsEventCenter.GameEndRound.RemoveListener(OnGameFlowEndRound);
+        _metricsEventCenter.GameEndRound.AddListener(OnGameFlowEndRound);
+        _metricsEventCenter.GameBackToWorld.RemoveListener(OnBackToWorld);
+        _metricsEventCenter.GameBackToWorld.AddListener(OnBackToWorld);
     }
 
     private void OnSkillTrigger(SkillTriggerContext context)
@@ -2223,11 +2223,11 @@ public class BattleAnalyticsSystem : BaseSystem
             yield return new WaitForSeconds(delay);
 
         _autoContinueQueued = false;
-        GlobalEventCenter.DS_CurGameSaveDataReset.Invoke();
-        GlobalEventCenter.TableReTurn.Invoke();
-        GlobalEventCenter.StartGameCardSystemInit.Invoke();
-        GlobalEventCenter.BettingSystemNewGameInit.Invoke();
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        GlobalEventCenter.GameSaveDataReset.Invoke();
+        GlobalEventCenter.TableReturn.Invoke();
+        GlobalEventCenter.CardInit.Invoke();
+        GlobalEventCenter.BettingNewGameInit.Invoke();
+        GlobalEventCenter.GamePhaseCompleted.Invoke();
     }
 
     private void OnBackToWorld()

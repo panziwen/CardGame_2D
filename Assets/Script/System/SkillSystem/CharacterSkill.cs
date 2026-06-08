@@ -4,7 +4,7 @@ public class CharacterSkill : Skill
 {
     protected override void OnInit()
     {
-        if (GlobalEventCenter != null) GlobalEventCenter.OnCharacterSkillEffect.AddListener(Execute);
+        if (GlobalEventCenter != null) GlobalEventCenter.CharacterSkillEffect.AddListener(Execute);
     }
 
     protected override void OnEffect()
@@ -25,8 +25,7 @@ public class CharacterSkill : Skill
     {
         if (GlobalEventCenter != null)
         {
-            GlobalEventCenter.OnCharacterSkillEffect.RemoveListener(Execute);
-            GlobalEventCenter.OnCharacterSkillEffectAfter.RemoveListener(Execute);
+            GlobalEventCenter.CharacterSkillEffect.RemoveListener(Execute);
         }
     }
 }

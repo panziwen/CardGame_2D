@@ -142,7 +142,7 @@ public class InGameSettingsPanel : BaseUI
         SaveSystemSever.I?.AbandonActiveChallenge("settings_exit_to_world", false);
         SaveSystemSever.I?.Save(true);
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
-        GlobalEventCenter?.DS_BackToWorld?.Invoke();
+        GlobalEventCenter?.GameBackToWorld?.Invoke();
         GlobalUIManager?.SceneFlow?.LoadScene(AppScene.World);
     }
 
@@ -162,7 +162,7 @@ public class InGameSettingsPanel : BaseUI
         SaveSystemSever.I?.AbandonActiveChallenge("settings_exit_to_title", false);
         SaveSystemSever.I?.Save(true);
         GlobalUIManager?.Close(SceneInterfacePanel.SettingsPanel);
-        GlobalEventCenter?.DS_BackToWorld?.Invoke();
+        GlobalEventCenter?.GameBackToWorld?.Invoke();
         DataStream.I?.EndResumeFromSave();
         GlobalUIManager?.SceneFlow?.LoadScene(AppScene.Start);
     }

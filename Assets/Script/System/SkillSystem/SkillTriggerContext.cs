@@ -176,9 +176,9 @@ public static class SkillFlow
         if (DataStream.I != null)
             context.GameState = DataStream.I.CurrentState;
 
-        eventCenter.OnSkillTrigger.Invoke(context);
+        eventCenter.SkillTrigger.Invoke(context);
         if (context.EffectDispatchCount == 0 && HasLinkagePayload(context))
-            eventCenter.OnSkillEffect.Invoke(context);
+            eventCenter.SkillEffect.Invoke(context);
         return context;
     }
 
@@ -198,7 +198,7 @@ public static class SkillFlow
         var eventCenter = GlobalEventCenter;
         if (eventCenter == null) return;
 
-        eventCenter.OnAnyCardPlayed.Invoke();
+        eventCenter.CardPlayAny.Invoke();
         EmitSkillTiming(TriggerTiming.OnCardPlayed, SkillSourceType.Card, sourceCharacter, targetCharacter, sourceCard,
                         jokerKind: jokerKind);
         InvokeCardLifecycleEvent(cardType, false);
@@ -210,7 +210,7 @@ public static class SkillFlow
         var eventCenter = GlobalEventCenter;
         if (eventCenter == null) return;
 
-        eventCenter.OnAnyCardPlayedEnd.Invoke();
+        eventCenter.CardPlayAnyEnd.Invoke();
 
         var endTiming = cardType switch
         {
@@ -262,20 +262,20 @@ public static class SkillFlow
         switch (cardType)
         {
             case CardType.Poker:
-                if (isEnd) eventCenter.OnPokerCardPlayedEnd.Invoke();
-                else eventCenter.OnPokerCardPlayed.Invoke();
+                if (isEnd) eventCenter.CardPlayPokerEnd.Invoke();
+                else eventCenter.CardPlayPoker.Invoke();
                 return;
             case CardType.Magic:
-                if (isEnd) eventCenter.OnMagicCardPlayedEnd.Invoke();
-                else eventCenter.OnMagicCardPlayed.Invoke();
+                if (isEnd) eventCenter.CardPlayMagicEnd.Invoke();
+                else eventCenter.CardPlayMagic.Invoke();
                 return;
             case CardType.Joker:
-                if (isEnd) eventCenter.OnJokerCardPlayedEnd.Invoke();
-                else eventCenter.OnJokerCardPlayed.Invoke();
+                if (isEnd) eventCenter.CardPlayJokerEnd.Invoke();
+                else eventCenter.CardPlayJoker.Invoke();
                 return;
             case CardType.None:
-                if (isEnd) eventCenter.OnNoneCardPlayedEnd.Invoke();
-                else eventCenter.OnNoneCardPlayed.Invoke();
+                if (isEnd) eventCenter.CardPlayNoneEnd.Invoke();
+                else eventCenter.CardPlayNone.Invoke();
                 return;
         }
     }

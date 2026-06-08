@@ -30,14 +30,14 @@ public class SkillVfxSystem : BaseSystem
 
     protected override void EventListener()
     {
-        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
-        GlobalEventCenter.OnPublicJokerTriggered.RemoveListener(OnPublicJokerTriggered);
-        GlobalEventCenter.OnPublicJokerTriggered.AddListener(OnPublicJokerTriggered);
-        GlobalEventCenter.OnTurnStart.RemoveListener(OnTurnStart);
-        GlobalEventCenter.OnTurnStart.AddListener(OnTurnStart);
-        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
+        GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
+        GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
+        GlobalEventCenter.CardJokerTriggered.RemoveListener(OnPublicJokerTriggered);
+        GlobalEventCenter.CardJokerTriggered.AddListener(OnPublicJokerTriggered);
+        GlobalEventCenter.TurnBegin.RemoveListener(OnTurnStart);
+        GlobalEventCenter.TurnBegin.AddListener(OnTurnStart);
+        GlobalEventCenter.GameEndRound.RemoveListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameEndRound.AddListener(OnGameFlowEndRound);
     }
 
     private void OnSkillTrigger(SkillTriggerContext context)

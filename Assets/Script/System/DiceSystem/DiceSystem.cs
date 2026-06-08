@@ -38,22 +38,22 @@ public class DiceSystem : BaseSystem
 
     protected sealed override void EventListener()
     {
-        GlobalEventCenter.StartGameDiceSystemInit.RemoveListener(NewGameInit);
-        GlobalEventCenter.StartGameDiceSystemInit.AddListener(NewGameInit);
-        GlobalEventCenter.GetDiceToCharacter.RemoveListener(GetDiceToCharacter);
-        GlobalEventCenter.GetDiceToCharacter.AddListener(GetDiceToCharacter);
-        GlobalEventCenter.DrawDice.RemoveListener(DrawDice);
-        GlobalEventCenter.DrawDice.AddListener(DrawDice);
+        GlobalEventCenter.DiceInit.RemoveListener(NewGameInit);
+        GlobalEventCenter.DiceInit.AddListener(NewGameInit);
+        GlobalEventCenter.DiceGetToCharacter.RemoveListener(GetDiceToCharacter);
+        GlobalEventCenter.DiceGetToCharacter.AddListener(GetDiceToCharacter);
+        GlobalEventCenter.DiceDraw.RemoveListener(DrawDice);
+        GlobalEventCenter.DiceDraw.AddListener(DrawDice);
         GlobalEventCenter.DiceTurn.RemoveListener(CharacterUseDice);
         GlobalEventCenter.DiceTurn.AddListener(CharacterUseDice);
         GlobalEventCenter.DiceSkillEffect.RemoveListener(DiceSkillEffect);
         GlobalEventCenter.DiceSkillEffect.AddListener(DiceSkillEffect);
         GlobalEventCenter.TableGetUsedDice.RemoveListener(AddUsedDice);
         GlobalEventCenter.TableGetUsedDice.AddListener(AddUsedDice);
-        GlobalEventCenter.RestoreGameFromSave.RemoveListener(RestoreFromSave);
-        GlobalEventCenter.RestoreGameFromSave.AddListener(RestoreFromSave);
-        GlobalEventCenter.DS_CurGameSaveDataReset.RemoveListener(SyncPublicDicePool);
-        GlobalEventCenter.DS_CurGameSaveDataReset.AddListener(SyncPublicDicePool);
+        GlobalEventCenter.GameRestoreFromSave.RemoveListener(RestoreFromSave);
+        GlobalEventCenter.GameRestoreFromSave.AddListener(RestoreFromSave);
+        GlobalEventCenter.GameSaveDataReset.RemoveListener(SyncPublicDicePool);
+        GlobalEventCenter.GameSaveDataReset.AddListener(SyncPublicDicePool);
     }
 
     #region DiceInit
@@ -66,7 +66,7 @@ public class DiceSystem : BaseSystem
         var advancedDice = GenerateDice(advanced, DiceRarity.Advanced);
         var rareDice     = GenerateDice(rare,     DiceRarity.Rare);
         CreateAllDicePackage(commonDice, advancedDice, rareDice);
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        GlobalEventCenter.GamePhaseCompleted.Invoke();
     }
 
     private void CalculateDiceDistribution(
@@ -269,7 +269,7 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.TableSetAllDice.Invoke(PublicDiceCells);
         VerifyDiceConservation("GetDiceToCharacter");
 
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        GlobalEventCenter.GamePhaseCompleted.Invoke();
     }
 
     private void GetDiceToCharacter(CharacterAttribute      player, out List<DiceAttribute> playerDice,
@@ -380,7 +380,7 @@ public class DiceSystem : BaseSystem
             var sourceCharacter = skill.SkillOwner;
             SkillFlow.EmitSkillTiming(TriggerTiming.BeforeDiceSkill, SkillSourceType.Dice, sourceCharacter,
                                       sourceCharacter?.Enemy, diceSkill: skill);
-            GlobalEventCenter.BeforeDiceSkillEff.Invoke();
+            GlobalEventCenter.DiceBeforeSkillEffect.Invoke();
 
             var onContext = SkillFlow.EmitSkillTiming(TriggerTiming.OnDiceSkill, SkillSourceType.Dice, sourceCharacter,
                                                       sourceCharacter?.Enemy, diceSkill: skill);
@@ -395,13 +395,13 @@ public class DiceSystem : BaseSystem
             }
 
             skill.Trigger(onContext);
-            GlobalEventCenter.OnDiceSkillEff.Invoke();
+            GlobalEventCenter.DiceSkillEffected.Invoke();
 
             skill.TriggerEnd();
 
             SkillFlow.EmitSkillTiming(TriggerTiming.AfterDiceSkill, SkillSourceType.Dice, sourceCharacter,
                                       sourceCharacter?.Enemy, diceSkill: skill);
-            GlobalEventCenter.AfterDiceSkillEff.Invoke();
+            GlobalEventCenter.DiceAfterSkillEffect.Invoke();
         }
 
         if (actor != null)
@@ -444,7 +444,7 @@ public class DiceSystem : BaseSystem
         var dices = GetRandomDice(count);
         if (dices == null || dices.Count == 0)
         {
-            GlobalEventCenter.OnPhaseCompleted.Invoke();
+            GlobalEventCenter.GamePhaseCompleted.Invoke();
             return;
         }
 
@@ -454,7 +454,7 @@ public class DiceSystem : BaseSystem
         GlobalEventCenter.TableGetUsedDice.Invoke(dices);
         VerifyDiceConservation("DrawDice");
 
-        GlobalEventCenter.OnPhaseCompleted.Invoke();
+        GlobalEventCenter.GamePhaseCompleted.Invoke();
     }
 
     private void RemovePublicDice(DiceAttribute dice)

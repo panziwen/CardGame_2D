@@ -121,7 +121,7 @@ public class GameSceneInterfaceInGame : BaseUI
         if (betting?.self != null)
             betting.self.onClick.RemoveListener(BettingEvent);
 
-        GlobalEventCenter.OnPhaseCompleted.RemoveListener(DisableDiceBtn);
+        GlobalEventCenter.GamePhaseCompleted.RemoveListener(DisableDiceBtn);
     }
 
     private void InitBtn()
@@ -132,8 +132,8 @@ public class GameSceneInterfaceInGame : BaseUI
         dice.self.onClick.AddListener(DiceEvent);
         magicCard.self.onClick.AddListener(MagicCardEvent);
         betting.self.onClick.AddListener(BettingEvent);
-        GlobalEventCenter.OnPhaseCompleted.RemoveListener(DisableDiceBtn);
-        GlobalEventCenter.OnPhaseCompleted.AddListener(DisableDiceBtn);
+        GlobalEventCenter.GamePhaseCompleted.RemoveListener(DisableDiceBtn);
+        GlobalEventCenter.GamePhaseCompleted.AddListener(DisableDiceBtn);
         RefreshDiceBtn();
         RefreshMagicBtn();
         RefreshBettingBtn();

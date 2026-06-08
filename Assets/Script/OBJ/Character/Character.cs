@@ -84,7 +84,7 @@ public class Character : OBJ
         Event.CharacterConnectEnemy.RemoveListener(ConnectEnemy);
 
         if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
-            ds.EventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+            ds.EventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
 
         foreach (var skill in _passiveSkills) skill.TriggerEnd();
         _passiveSkills.Clear();
@@ -178,8 +178,8 @@ public class Character : OBJ
     {
         Event.CharacterConnectEnemy.RemoveListener(ConnectEnemy);
         Event.CharacterConnectEnemy.AddListener(ConnectEnemy);
-        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
+        GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
     }
 
     private void ConnectEnemy(Character enemy)

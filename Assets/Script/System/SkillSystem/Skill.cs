@@ -55,8 +55,8 @@
 
     protected virtual void UnloadEffect()
     {
-        EventCenter.SkillEff.RemoveListener(Execute);
-        EventCenter.SkillEffEnd.RemoveListener(Unload);
+        EventCenter.SkillEffectFired.RemoveListener(Execute);
+        EventCenter.SkillEffectEnd.RemoveListener(Unload);
     }
 
     public void ConfigureTiming(TriggerTiming triggerTiming, TriggerTiming unloadTiming = TriggerTiming.None)
@@ -71,15 +71,15 @@
         try
         {
             if (context != null && GlobalEventCenter != null)
-                GlobalEventCenter.BeforeSkillEffect.Invoke(context);
+                GlobalEventCenter.SkillEffectBefore.Invoke(context);
 
-            EventCenter.SkillEff.Invoke();
+            EventCenter.SkillEffectFired.Invoke();
 
             if (context != null && GlobalEventCenter != null)
             {
                 context.EffectDispatchCount++;
-                GlobalEventCenter.OnSkillEffect.Invoke(context);
-                GlobalEventCenter.AfterSkillEffect.Invoke(context);
+                GlobalEventCenter.SkillEffect.Invoke(context);
+                GlobalEventCenter.SkillEffectAfter.Invoke(context);
             }
         }
         finally
@@ -90,12 +90,12 @@
 
     public void TriggerEnd()
     {
-        EventCenter.SkillEffEnd.Invoke();
+        EventCenter.SkillEffectEnd.Invoke();
     }
 
     private void EventListener()
     {
-        EventCenter.SkillEff.AddListener(Execute);
-        EventCenter.SkillEffEnd.AddListener(Unload);
+        EventCenter.SkillEffectFired.AddListener(Execute);
+        EventCenter.SkillEffectEnd.AddListener(Unload);
     }
 }

@@ -28,7 +28,7 @@ public partial class SkillLibrary
             if (target == null || count <= 0) return;
             var belong = ResolveBelong(target);
             for (var i = 0; i < count; i++)
-                GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(belong);
+                GlobalEventCenter.CardDrawToOwner.Invoke(belong);
         }
 
         protected bool RemoveWeakestHandCard(Character target, out CardAttribute removed)
@@ -145,7 +145,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -170,7 +170,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -333,8 +333,8 @@ public partial class SkillLibrary
         {
             if (GlobalEventCenter != null)
             {
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
-                GlobalEventCenter.GameFlowEndRound.AddListener(OnRoundEnd);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.GameEndRound.AddListener(OnRoundEnd);
             }
         }
 
@@ -372,8 +372,8 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter == null) return;
-            GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-            GlobalEventCenter.GameFlowEndRound.RemoveListener(OnRoundEnd);
+            GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
+            GlobalEventCenter.GameEndRound.RemoveListener(OnRoundEnd);
         }
     }
 
@@ -384,7 +384,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -418,7 +418,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -453,7 +453,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -504,7 +504,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -552,7 +552,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -579,7 +579,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -590,7 +590,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -624,7 +624,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -633,7 +633,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -659,7 +659,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -668,7 +668,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -694,7 +694,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -717,8 +717,8 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter == null) return;
-            GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
-            GlobalEventCenter.GameFlowEndRound.AddListener(OnRoundEnd);
+            GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
+            GlobalEventCenter.GameEndRound.AddListener(OnRoundEnd);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -747,8 +747,8 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter == null) return;
-            GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-            GlobalEventCenter.GameFlowEndRound.RemoveListener(OnRoundEnd);
+            GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
+            GlobalEventCenter.GameEndRound.RemoveListener(OnRoundEnd);
         }
     }
 
@@ -759,7 +759,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -791,7 +791,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -884,7 +884,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -933,7 +933,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -971,7 +971,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -1004,7 +1004,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -1015,7 +1015,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -1066,7 +1066,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 
@@ -1136,7 +1136,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.PlaceBet.AddListener(OnPlaceBet);
+                GlobalEventCenter.BettingPlace.AddListener(OnPlaceBet);
         }
 
         private void OnPlaceBet(CharacterAttribute attr)
@@ -1159,7 +1159,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.PlaceBet.RemoveListener(OnPlaceBet);
+                GlobalEventCenter.BettingPlace.RemoveListener(OnPlaceBet);
         }
     }
 
@@ -1315,7 +1315,7 @@ public partial class SkillLibrary
         protected override void OnInit()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
         }
 
         private void OnSkillTrigger(SkillTriggerContext context)
@@ -1345,7 +1345,7 @@ public partial class SkillLibrary
         protected override void OnUnload()
         {
             if (GlobalEventCenter != null)
-                GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
+                GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
         }
     }
 

@@ -25,12 +25,12 @@ public class TutorialFlow : BaseSystem
         GlobalEventCenter.TurnStart.AddListener(OnTurnStart);
         GlobalEventCenter.TurnActionCompleted.RemoveListener(OnTurnActionCompleted);
         GlobalEventCenter.TurnActionCompleted.AddListener(OnTurnActionCompleted);
-        GlobalEventCenter.GameFlowEndRound.RemoveListener(OnGameFlowEndRound);
-        GlobalEventCenter.GameFlowEndRound.AddListener(OnGameFlowEndRound);
-        GlobalEventCenter.DS_BackToWorld.RemoveListener(OnBackToWorld);
-        GlobalEventCenter.DS_BackToWorld.AddListener(OnBackToWorld);
-        GlobalEventCenter.OnSkillTrigger.RemoveListener(OnSkillTrigger);
-        GlobalEventCenter.OnSkillTrigger.AddListener(OnSkillTrigger);
+        GlobalEventCenter.GameEndRound.RemoveListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameEndRound.AddListener(OnGameFlowEndRound);
+        GlobalEventCenter.GameBackToWorld.RemoveListener(OnBackToWorld);
+        GlobalEventCenter.GameBackToWorld.AddListener(OnBackToWorld);
+        GlobalEventCenter.SkillTrigger.RemoveListener(OnSkillTrigger);
+        GlobalEventCenter.SkillTrigger.AddListener(OnSkillTrigger);
     }
 
     private void OnGameStart()

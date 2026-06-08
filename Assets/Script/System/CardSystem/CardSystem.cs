@@ -161,7 +161,7 @@ public class CardSystem : BaseSystem
             GrantJokerToCharacter(DataStream.I?.NpcAtt,    kind);
             MarkPublicJokerTriggered(kind);
             ResetJokerPityCounter(owner);
-            GlobalEventCenter.OnPublicJokerTriggered.Invoke(kind);
+            GlobalEventCenter.CardJokerTriggered.Invoke(kind);
             Debug.Log($"Public draw triggered {kind} Joker for both Player and NPC.");
             return true;
         }
@@ -313,15 +313,15 @@ public class CardSystem : BaseSystem
 
     protected override void EventListener()
     {
-        GlobalEventCenter.StartGameCardSystemInit.RemoveListener(CardAndDiceInit);
-        GlobalEventCenter.StartGameCardSystemInit.AddListener(CardAndDiceInit);
-        GlobalEventCenter.CardSystemDrawCard.RemoveListener(DrawCards);
-        GlobalEventCenter.CardSystemDrawCard.AddListener(DrawCards);
-        GlobalEventCenter.CardSystemDrawCardToOwner.RemoveListener(DrawCardsToOwner);
-        GlobalEventCenter.CardSystemDrawCardToOwner.AddListener(DrawCardsToOwner);
-        GlobalEventCenter.CardSystemBurnCard.RemoveListener(BurnOneCard);
-        GlobalEventCenter.CardSystemBurnCard.AddListener(BurnOneCard);
-        GlobalEventCenter.CardSystemSetDeck.RemoveListener(SetDeck);
-        GlobalEventCenter.CardSystemSetDeck.AddListener(SetDeck);
+        GlobalEventCenter.CardInit.RemoveListener(CardAndDiceInit);
+        GlobalEventCenter.CardInit.AddListener(CardAndDiceInit);
+        GlobalEventCenter.CardDraw.RemoveListener(DrawCards);
+        GlobalEventCenter.CardDraw.AddListener(DrawCards);
+        GlobalEventCenter.CardDrawToOwner.RemoveListener(DrawCardsToOwner);
+        GlobalEventCenter.CardDrawToOwner.AddListener(DrawCardsToOwner);
+        GlobalEventCenter.CardBurn.RemoveListener(BurnOneCard);
+        GlobalEventCenter.CardBurn.AddListener(BurnOneCard);
+        GlobalEventCenter.CardSetDeck.RemoveListener(SetDeck);
+        GlobalEventCenter.CardSetDeck.AddListener(SetDeck);
     }
 }

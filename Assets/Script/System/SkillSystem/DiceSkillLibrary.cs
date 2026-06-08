@@ -16,7 +16,7 @@ public partial class SkillLibrary
             var weak = cards.OrderBy(c => c.NumberInt).FirstOrDefault();
             if (weak == null) return false;
             target.Attribute.RemoveCardFromHand(weak);
-            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(target.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+            GlobalEventCenter.CardDrawToOwner.Invoke(target.IsPlayer ? BelongTo.Player : BelongTo.Npc);
             return true;
         }
 
@@ -29,7 +29,7 @@ public partial class SkillLibrary
             var any = cards[Random.Range(0, cards.Count)];
             if (any == null) return false;
             target.Attribute.RemoveCardFromHand(any);
-            GlobalEventCenter.CardSystemDrawCardToOwner.Invoke(target.IsPlayer ? BelongTo.Player : BelongTo.Npc);
+            GlobalEventCenter.CardDrawToOwner.Invoke(target.IsPlayer ? BelongTo.Player : BelongTo.Npc);
             return true;
         }
 

@@ -2,123 +2,112 @@
 
 public class EventCenter : BaseSystem
 {
-    public CustomEvent                      AfterDiceSkillEff = new();
-    public CustomEvent<SkillTriggerContext> AfterSkillEffect  = new();
-
-    // AI system
+    // ═══════════════ AI ═══════════════
     public CustomEvent<Character> AIBet     = new();
     public CustomEvent<Character> AIUseDice = new();
-    public CustomEvent            AllIn     = new();
 
-    public CustomEvent                      BeforeDiceSkillEff        = new();
-    public CustomEvent<SkillTriggerContext> BeforeSkillEffect         = new();
-    public CustomEvent<Character>           BettingSystemAllIn        = new();
-    public CustomEvent<Character>           BettingSystemCall         = new();
-    public CustomEvent<Character>           BettingSystemCheck        = new();
-    public CustomEvent<Character>           BettingSystemFold         = new();
-    public CustomEvent                      BettingSystemNewGameInit  = new();
-    public CustomEvent<Character>           BettingSystemRaise        = new();
-    public CustomEvent                      BornCard                  = new();
-    public CustomEvent                      CardSystemBurnCard        = new();
-    public CustomEvent                      CardSystemDrawCard        = new();
-    public CustomEvent<BelongTo>            CardSystemDrawCardToOwner = new();
+    // ═══════════════ Betting ═══════════════
+    // [冗余] 与 SkillTrigger(BeforeBettingAction) 功能重叠，后续可淘汰
+    public CustomEvent<Character> BettingAllIn       = new();
+    // [冗余] 与 SkillTrigger(BeforeBettingAction) 功能重叠，后续可淘汰
+    public CustomEvent<Character> BettingCall        = new();
+    // [冗余] 与 SkillTrigger(BeforeBettingAction) 功能重叠，后续可淘汰
+    public CustomEvent<Character> BettingCheck       = new();
+    // [冗余] 与 SkillTrigger(BeforeBettingAction) 功能重叠，后续可淘汰
+    public CustomEvent<Character> BettingFold        = new();
+    public CustomEvent            BettingNewGameInit = new();
+    // [冗余] 与 SkillTrigger(BeforeBettingAction) 功能重叠，后续可淘汰
+    public CustomEvent<Character> BettingRaise       = new();
+    public CustomEvent<CharacterAttribute> BettingPlace              = new();
+    public CustomEvent            BettingRefreshCharacter           = new();
 
-    // Card system
-    public CustomEvent<int>       CardSystemSetDeck          = new();
+    // ═══════════════ Card ═══════════════
+    public CustomEvent            CardBurn             = new();
+    public CustomEvent            CardDraw             = new();
+    public CustomEvent<BelongTo>  CardDrawToOwner      = new();
+    public CustomEvent            CardInit             = new();
+    public CustomEvent<JokerKind> CardJokerTriggered   = new();
+    public CustomEvent            CardPlayAny          = new();
+    public CustomEvent            CardPlayAnyEnd       = new();
+    public CustomEvent            CardPlayJoker        = new();
+    public CustomEvent            CardPlayJokerEnd     = new();
+    public CustomEvent            CardPlayMagic        = new();
+    public CustomEvent            CardPlayMagicEnd     = new();
+    public CustomEvent            CardPlayNone         = new();
+    public CustomEvent            CardPlayNoneEnd      = new();
+    public CustomEvent            CardPlayPoker        = new();
+    public CustomEvent            CardPlayPokerEnd     = new();
+    public CustomEvent            CardSendUI           = new();
+    public CustomEvent<int>       CardSetDeck          = new();
+
+    // ═══════════════ Character ═══════════════
     public CustomEvent<CardCell>  CharacterAddCardToHand     = new();
     public CustomEvent<int>       CharacterAddChips          = new();
     public CustomEvent            CharacterAfterNewTurnReset = new();
-    public CustomEvent            CharacterBet               = new();
     public CustomEvent<Character> CharacterConnectEnemy      = new();
-    public CustomEvent            CharacterFold              = new();
+    public CustomEvent            CharacterFoldHand          = new();
     public CustomEvent<int>       CharacterModifyChips       = new();
+    public CustomEvent            CharacterNewTurnReset      = new();
+    public CustomEvent            CharacterPlaceBet          = new();
+    public CustomEvent            CharacterResetForNewRound  = new();
+    public CustomEvent<List<DiceAttribute>> CharacterSetCurrentDice = new();
+    public CustomEvent            CharacterSkillEffect       = new();
+    public CustomEvent            CharacterUseDice           = new();
 
-    // Character
-    public CustomEvent                      CharacterNewTurnReset     = new();
-    public CustomEvent                      CharacterResetForNewRound = new();
-    public CustomEvent<List<DiceAttribute>> CharacterSetCurrentDice   = new();
-    public CustomEvent                      CharacterUseDice          = new();
-    public CustomEvent                      ChoseDealer               = new();
-    public CustomEvent<DiceSkill>           DiceSkillEffect           = new();
-    public CustomEvent<CharacterAttribute>  DiceTurn                  = new();
+    // ═══════════════ Dice ═══════════════
+    public CustomEvent                      DiceAfterSkillEffect    = new();
+    public CustomEvent                      DiceBeforeSkillEffect   = new();
+    public CustomEvent                      DiceDraw                = new();
+    public CustomEvent                      DiceGetToCharacter      = new();
+    public CustomEvent                      DiceInit                = new();
+    public CustomEvent<DiceSkill>           DiceSkillEffect         = new();
+    public CustomEvent                      DiceSkillEffected       = new();
+    public CustomEvent<CharacterAttribute>  DiceTurn                = new();
 
-    // Dice system
-    public CustomEvent DrawDice       = new();
-    public CustomEvent DS_BackToWorld = new();
+    // ═══════════════ Game ═══════════════
+    public CustomEvent GameAllIn            = new();
+    public CustomEvent GameBackToWorld      = new();
+    public CustomEvent GameEndRound         = new();
+    public CustomEvent GamePhaseCompleted   = new();
+    public CustomEvent GameResume           = new();
+    public CustomEvent GameRestoreFromSave  = new();
+    public CustomEvent GameSaveDataReset    = new();
+    public CustomEvent GameStart            = new();
 
-    // Data stream
-    public CustomEvent DS_CurGameSaveDataReset = new();
-    public CustomEvent EndTableInit            = new();
-    public CustomEvent FlopCardDownOne         = new();
+    // ═══════════════ Rule ═══════════════
+    public CustomEvent RuleChanged = new();
 
-    // Object events
-    public CustomEvent FlopCardOne        = new();
-    public CustomEvent FlopCardUpOne      = new();
-    public CustomEvent GameFlowEndRound   = new();
-    public CustomEvent GameResume         = new();
-    public CustomEvent GameStart          = new();
-    public CustomEvent GetDiceToCharacter = new();
+    // ═══════════════ Skill ═══════════════
+    public CustomEvent<SkillTriggerContext> SkillEffect       = new();
+    public CustomEvent<SkillTriggerContext> SkillEffectAfter  = new();
+    public CustomEvent<SkillTriggerContext> SkillEffectBefore = new();
+    public CustomEvent                     SkillEffectEnd     = new();
+    public CustomEvent                     SkillEffectFired   = new();
+    public CustomEvent<SkillTriggerContext> SkillTrigger      = new();
 
-    // Game state / notifications
-    public CustomEvent NpcDrawCard                 = new();
-    public CustomEvent OnAnyCardPlayed             = new();
-    public CustomEvent OnAnyCardPlayedEnd          = new();
-    public CustomEvent OnCharacterSkillEffect      = new();
-    public CustomEvent OnCharacterSkillEffectAfter = new();
-    public CustomEvent OnDiceSkillEff              = new();
-
-    public CustomEvent OnJokerCardPlayed    = new();
-    public CustomEvent OnJokerCardPlayedEnd = new();
-    public CustomEvent OnMagicCardPlayed    = new();
-    public CustomEvent OnMagicCardPlayedEnd = new();
-    public CustomEvent OnNoneCardPlayed     = new();
-    public CustomEvent OnNoneCardPlayedEnd  = new();
-
-    // Flow control
-    public CustomEvent                      OnPhaseCompleted       = new();
-    public CustomEvent                      OnPokerCardPlayed      = new();
-    public CustomEvent                      OnPokerCardPlayedEnd   = new();
-    public CustomEvent<JokerKind>           OnPublicJokerTriggered = new();
-    public CustomEvent<SkillTriggerContext> OnSkillEffect          = new();
-    public CustomEvent<SkillTriggerContext> OnSkillTrigger         = new();
-    public CustomEvent                      OnTurnEnd              = new();
-    public CustomEvent                      OnTurnStart            = new();
-    public CustomEvent<CharacterAttribute>  PlaceBet               = new();
-    public CustomEvent                      PlayerDrawCard         = new();
-
-    // Betting system
-    public CustomEvent RefreshCharacter    = new();
-    public CustomEvent RestoreGameFromSave = new();
-
-    // RuleModifier
-    public CustomEvent RulesChanged = new();
-    public CustomEvent SendCardUI   = new();
-
-    //SkillSystem
-    public CustomEvent SkillEff                = new();
-    public CustomEvent SkillEffEnd             = new();
-    public CustomEvent StartGameCardSystemInit = new();
-    public CustomEvent StartGameDiceSystemInit = new();
-
-    // Init / Game start
-    public CustomEvent                      StartTableInit      = new();
-    public CustomEvent                      TableAfterDealCheck = new();
-    public CustomEvent<GameState>           TableCallCard       = new();
-    public CustomEvent                      TableCallDice       = new();
-    public CustomEvent                      TableFlipAllCard    = new();
-    public CustomEvent<CardCell>            TableGetCard        = new();
-    public CustomEvent<List<DiceAttribute>> TableGetUsedDice    = new();
-    public CustomEvent                      TableNewGameInit    = new();
-    public CustomEvent                      TableReTurn         = new();
-    public CustomEvent<List<DiceAttribute>> TableSetAllDice     = new();
-
-    // Table system
+    // ═══════════════ Table ═══════════════
+    public CustomEvent                     TableAfterDeal      = new();
+    public CustomEvent<GameState>          TableCallCard       = new();
+    public CustomEvent                     TableChoseDealer    = new();
+    public CustomEvent                     TableEnd            = new();
+    public CustomEvent                     TableFlipAllCard    = new();
+    public CustomEvent                     TableFlopDownOne    = new();
+    public CustomEvent                     TableFlopOne        = new();
+    public CustomEvent                     TableFlopUpOne      = new();
+    public CustomEvent<CardCell>           TableGetCard        = new();
+    public CustomEvent<List<DiceAttribute>> TableGetUsedDice   = new();
+    public CustomEvent                     TableInit           = new();
+    public CustomEvent                     TableNewGame        = new();
+    public CustomEvent                     TableReturn         = new();
+    public CustomEvent<List<DiceAttribute>> TableSetAllDice    = new();
     public CustomEvent                     TableShow           = new();
-    public CustomEvent<CharacterAttribute> TurnActionCompleted = new();
-    public CustomEvent<TurnPhaseExternal>  TurnEnd             = new();
 
-    //TurnFlow
-    public CustomEvent<TurnPhaseExternal> TurnStart = new();
+    // ═══════════════ Turn ═══════════════
+    public CustomEvent<CharacterAttribute>  TurnActionCompleted = new();
+    public CustomEvent                      TurnBegin           = new();
+    public CustomEvent<TurnPhaseExternal>   TurnEnd             = new();
+    public CustomEvent                      TurnFinish          = new();
+    public CustomEvent<TurnPhaseExternal>   TurnStart           = new();
 
     public void Init()
     {

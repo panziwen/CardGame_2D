@@ -162,7 +162,7 @@ public class TurnFlow : BaseSystem
         _isWaitingForPlayerInput = false;
         DataStream.I.SetCurrentTurnActor(curCharacterAtt);
         MarkSaveDirty();
-        GlobalEventCenter.OnTurnStart.Invoke();
+        GlobalEventCenter.TurnBegin.Invoke();
         GlobalUIManager.gamePanel_InGame?.RequestRefresh();
         if (curCharacterAtt == null)
         {
@@ -186,7 +186,7 @@ public class TurnFlow : BaseSystem
             curCharacterAtt.LockedGame = false;
             if (curCharacterAtt.Self != null)
             {
-                GlobalEventCenter.BettingSystemFold.Invoke(curCharacterAtt.Self);
+                GlobalEventCenter.BettingFold.Invoke(curCharacterAtt.Self);
                 return;
             }
 
@@ -227,7 +227,7 @@ public class TurnFlow : BaseSystem
         DataStream.I.CurGameSaveData.SetSavedTurnPhase(TurnPhaseExternal.None);
         MarkSaveDirty();
         GlobalUIManager.gamePanel_InGame?.RequestRefresh();
-        GlobalEventCenter.OnTurnEnd.Invoke();
+        GlobalEventCenter.TurnFinish.Invoke();
         GlobalEventCenter.TurnEnd.Invoke(_turnPhaseExternal);
         if (_turnPhaseExternal is TurnPhaseExternal.Betting && _firtBet)
             _firtBet = false;
@@ -242,7 +242,7 @@ public class TurnFlow : BaseSystem
         switch (_turnPhaseExternal)
         {
             case TurnPhaseExternal.Betting:
-                GlobalEventCenter.PlaceBet.Invoke(curCharacterAtt);
+                GlobalEventCenter.BettingPlace.Invoke(curCharacterAtt);
                 break;
             case TurnPhaseExternal.Dice:
                 GlobalEventCenter.DiceTurn.Invoke(curCharacterAtt);
@@ -519,9 +519,9 @@ public class TurnFlow : BaseSystem
                 var enemyBet = actor.Enemy != null ? actor.Enemy.CurrentBet : 0;
                 var toCall   = Mathf.Max(0, enemyBet - actor.CurrentBet);
                 if (toCall > 0)
-                    GlobalEventCenter.BettingSystemFold.Invoke(actor.Self);
+                    GlobalEventCenter.BettingFold.Invoke(actor.Self);
                 else
-                    GlobalEventCenter.BettingSystemCheck.Invoke(actor.Self);
+                    GlobalEventCenter.BettingCheck.Invoke(actor.Self);
             }
             else
             {

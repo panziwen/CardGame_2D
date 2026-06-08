@@ -170,7 +170,7 @@ public class BettingSystem : BaseSystem
         if (ec == null) return;
 
         context.EffectDispatchCount++;
-        ec.OnSkillEffect.Invoke(context);
+        ec.SkillEffect.Invoke(context);
     }
 
     private void CompleteBettingAction(Character character, SkillTriggerContext context = null)
@@ -256,7 +256,7 @@ public class BettingSystem : BaseSystem
 
         // 触发弃牌事件（不要在这里直接触发 OnPhaseCompleted，
         // 否则可能导致 GameFlow 被推进多次或跳过阶段）
-        character.Event.CharacterFold.Invoke();
+        character.Event.CharacterFoldHand.Invoke();
         LogAction(character, ActionType.Fold);
         CompleteBettingAction(character);
     }
@@ -313,8 +313,8 @@ public class BettingSystem : BaseSystem
             ctx?.TryGainMomentum(1, "ComebackCall", ignoreRoundCap: true);
         if (character.ActionType == ActionType.AllIn)
         {
-            GlobalEventCenter.AllIn.Invoke();
-            character.Event.AllIn.Invoke();
+            GlobalEventCenter.GameAllIn.Invoke();
+            character.Event.GameAllIn.Invoke();
         }
 
         LogAction(character, character.ActionType, $"finalBet={character.CurrentBet}");
@@ -432,8 +432,8 @@ public class BettingSystem : BaseSystem
 
             if (character.ActionType == ActionType.AllIn)
             {
-                GlobalEventCenter.AllIn.Invoke();
-                character.Event.AllIn.Invoke();
+                GlobalEventCenter.GameAllIn.Invoke();
+                character.Event.GameAllIn.Invoke();
             }
         }
         else
@@ -527,8 +527,8 @@ public class BettingSystem : BaseSystem
 
             character.HasActed   = true;
             character.ActionType = ActionType.AllIn;
-            GlobalEventCenter.AllIn.Invoke();
-            character.Event.AllIn.Invoke();
+            GlobalEventCenter.GameAllIn.Invoke();
+            character.Event.GameAllIn.Invoke();
             LogAction(character, ActionType.AllIn, $"contributed={contributed}, finalBet={character.CurrentBet}");
             CompleteBettingAction(character, ctx);
         }
@@ -537,7 +537,7 @@ public class BettingSystem : BaseSystem
     private void NewGameInit()
     {
         GlobalEventCenter.CharacterNewTurnReset.Invoke();
-        GlobalEventCenter.RefreshCharacter.Invoke();
+        GlobalEventCenter.BettingRefreshCharacter.Invoke();
     }
 
     private void SetDealer(bool isPlayer)
@@ -568,7 +568,7 @@ public class BettingSystem : BaseSystem
 
     private void GetActionFor(CharacterAttribute curCharacter)
     {
-        curCharacter.Event.CharacterBet.Invoke();
+        curCharacter.Event.CharacterPlaceBet.Invoke();
     }
 
     private void ChoseDealer()
@@ -666,24 +666,24 @@ public class BettingSystem : BaseSystem
 
     protected sealed override void EventListener()
     {
-        GlobalEventCenter.ChoseDealer.RemoveListener(ChoseDealer);
-        GlobalEventCenter.ChoseDealer.AddListener(ChoseDealer);
-        GlobalEventCenter.RefreshCharacter.RemoveListener(RefreshCharacterPackage);
-        GlobalEventCenter.RefreshCharacter.AddListener(RefreshCharacterPackage);
-        GlobalEventCenter.PlaceBet.RemoveListener(StartBettingRound);
-        GlobalEventCenter.PlaceBet.AddListener(StartBettingRound);
-        GlobalEventCenter.BettingSystemNewGameInit.RemoveListener(NewGameInit);
-        GlobalEventCenter.BettingSystemNewGameInit.AddListener(NewGameInit);
-        GlobalEventCenter.BettingSystemCheck.RemoveListener(Check);
-        GlobalEventCenter.BettingSystemCheck.AddListener(Check);
-        GlobalEventCenter.BettingSystemFold.RemoveListener(Fold);
-        GlobalEventCenter.BettingSystemFold.AddListener(Fold);
-        GlobalEventCenter.BettingSystemCall.RemoveListener(Call);
-        GlobalEventCenter.BettingSystemCall.AddListener(Call);
-        GlobalEventCenter.BettingSystemRaise.RemoveListener(Raise);
-        GlobalEventCenter.BettingSystemRaise.AddListener(Raise);
-        GlobalEventCenter.BettingSystemAllIn.RemoveListener(AllIn);
-        GlobalEventCenter.BettingSystemAllIn.AddListener(AllIn);
+        GlobalEventCenter.TableChoseDealer.RemoveListener(ChoseDealer);
+        GlobalEventCenter.TableChoseDealer.AddListener(ChoseDealer);
+        GlobalEventCenter.BettingRefreshCharacter.RemoveListener(RefreshCharacterPackage);
+        GlobalEventCenter.BettingRefreshCharacter.AddListener(RefreshCharacterPackage);
+        GlobalEventCenter.BettingPlace.RemoveListener(StartBettingRound);
+        GlobalEventCenter.BettingPlace.AddListener(StartBettingRound);
+        GlobalEventCenter.BettingNewGameInit.RemoveListener(NewGameInit);
+        GlobalEventCenter.BettingNewGameInit.AddListener(NewGameInit);
+        GlobalEventCenter.BettingCheck.RemoveListener(Check);
+        GlobalEventCenter.BettingCheck.AddListener(Check);
+        GlobalEventCenter.BettingFold.RemoveListener(Fold);
+        GlobalEventCenter.BettingFold.AddListener(Fold);
+        GlobalEventCenter.BettingCall.RemoveListener(Call);
+        GlobalEventCenter.BettingCall.AddListener(Call);
+        GlobalEventCenter.BettingRaise.RemoveListener(Raise);
+        GlobalEventCenter.BettingRaise.AddListener(Raise);
+        GlobalEventCenter.BettingAllIn.RemoveListener(AllIn);
+        GlobalEventCenter.BettingAllIn.AddListener(AllIn);
     }
 
     /// <summary>

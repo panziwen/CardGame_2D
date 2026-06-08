@@ -15,8 +15,8 @@ public class RuleDisplayPanel : MonoBehaviour
     {
         if (DataStream.I != null && DataStream.I.EventCenter != null)
         {
-            DataStream.I.EventCenter.RulesChanged.RemoveListener(OnRulesChanged);
-            DataStream.I.EventCenter.RulesChanged.AddListener(OnRulesChanged);
+            DataStream.I.EventCenter.RuleChanged.RemoveListener(OnRulesChanged);
+            DataStream.I.EventCenter.RuleChanged.AddListener(OnRulesChanged);
         }
 
         // 第一次打开如果已经有规则则刷新
@@ -26,7 +26,7 @@ public class RuleDisplayPanel : MonoBehaviour
     private void OnDisable()
     {
         if (DataStream.I != null && DataStream.I.EventCenter != null)
-            DataStream.I.EventCenter.RulesChanged.RemoveListener(OnRulesChanged);
+            DataStream.I.EventCenter.RuleChanged.RemoveListener(OnRulesChanged);
     }
 
     private void OnRulesChanged()

@@ -146,16 +146,16 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         switch (CardType)
         {
             case CardType.Poker:
-                Event.OnPokerCardPlayed.Invoke();
+                Event.CardPlayPoker.Invoke();
                 break;
             case CardType.Magic:
-                Event.OnMagicCardPlayed.Invoke();
+                Event.CardPlayMagic.Invoke();
                 break;
             case CardType.Joker:
-                Event.OnJokerCardPlayed.Invoke();
+                Event.CardPlayJoker.Invoke();
                 break;
             case CardType.None:
-                Event.OnNoneCardPlayed.Invoke();
+                Event.CardPlayNone.Invoke();
                 break;
             default:
                 Debug.LogException(new Exception(
@@ -172,16 +172,16 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         switch (CardType)
         {
             case CardType.Poker:
-                Event.OnPokerCardPlayedEnd.Invoke();
+                Event.CardPlayPokerEnd.Invoke();
                 break;
             case CardType.Magic:
-                Event.OnMagicCardPlayedEnd.Invoke();
+                Event.CardPlayMagicEnd.Invoke();
                 break;
             case CardType.Joker:
-                Event.OnJokerCardPlayedEnd.Invoke();
+                Event.CardPlayJokerEnd.Invoke();
                 break;
             case CardType.None:
-                Event.OnNoneCardPlayedEnd.Invoke();
+                Event.CardPlayNoneEnd.Invoke();
                 break;
             default:
                 Debug.LogException(new Exception(
@@ -193,36 +193,36 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
     protected override void EventListener()
     {
         base.EventListener();
-        Event.OnPokerCardPlayed.RemoveListener(OnPokerCardEvent);
-        Event.OnPokerCardPlayed.AddListener(OnPokerCardEvent);
-        Event.OnPokerCardPlayedEnd.RemoveListener(OnPokerCardEventEnd);
-        Event.OnPokerCardPlayedEnd.AddListener(OnPokerCardEventEnd);
-        Event.OnMagicCardPlayed.RemoveListener(MagicCardEvent);
-        Event.OnMagicCardPlayed.AddListener(MagicCardEvent);
-        Event.OnMagicCardPlayedEnd.RemoveListener(MagicCardEventEnd);
-        Event.OnMagicCardPlayedEnd.AddListener(MagicCardEventEnd);
-        Event.OnJokerCardPlayed.RemoveListener(JokerCardEvent);
-        Event.OnJokerCardPlayed.AddListener(JokerCardEvent);
-        Event.OnJokerCardPlayedEnd.RemoveListener(JokerCardEventEnd);
-        Event.OnJokerCardPlayedEnd.AddListener(JokerCardEventEnd);
-        Event.OnNoneCardPlayed.RemoveListener(NoneCardEvent);
-        Event.OnNoneCardPlayed.AddListener(NoneCardEvent);
-        Event.OnNoneCardPlayedEnd.RemoveListener(NoneCardEventEnd);
-        Event.OnNoneCardPlayedEnd.AddListener(NoneCardEventEnd);
-        GlobalEventCenter.FlopCardOne.RemoveListener(FlipCardOne);
-        GlobalEventCenter.FlopCardOne.AddListener(FlipCardOne);
-        Event.FlopCardOne.RemoveListener(FlipCardOne);
-        Event.FlopCardOne.AddListener(FlipCardOne);
-        GlobalEventCenter.FlopCardUpOne.RemoveListener(FlipCardUpOne);
-        GlobalEventCenter.FlopCardUpOne.AddListener(FlipCardUpOne);
-        Event.FlopCardUpOne.RemoveListener(FlipCardUpOne);
-        Event.FlopCardUpOne.AddListener(FlipCardUpOne);
-        GlobalEventCenter.FlopCardDownOne.RemoveListener(FlipCardDownOne);
-        GlobalEventCenter.FlopCardDownOne.AddListener(FlipCardDownOne);
-        Event.FlopCardDownOne.RemoveListener(FlipCardDownOne);
-        Event.FlopCardDownOne.AddListener(FlipCardDownOne);
-        Event.SendCardUI.RemoveListener(SendCardUI);
-        Event.SendCardUI.AddListener(SendCardUI);
+        Event.CardPlayPoker.RemoveListener(OnPokerCardEvent);
+        Event.CardPlayPoker.AddListener(OnPokerCardEvent);
+        Event.CardPlayPokerEnd.RemoveListener(OnPokerCardEventEnd);
+        Event.CardPlayPokerEnd.AddListener(OnPokerCardEventEnd);
+        Event.CardPlayMagic.RemoveListener(MagicCardEvent);
+        Event.CardPlayMagic.AddListener(MagicCardEvent);
+        Event.CardPlayMagicEnd.RemoveListener(MagicCardEventEnd);
+        Event.CardPlayMagicEnd.AddListener(MagicCardEventEnd);
+        Event.CardPlayJoker.RemoveListener(JokerCardEvent);
+        Event.CardPlayJoker.AddListener(JokerCardEvent);
+        Event.CardPlayJokerEnd.RemoveListener(JokerCardEventEnd);
+        Event.CardPlayJokerEnd.AddListener(JokerCardEventEnd);
+        Event.CardPlayNone.RemoveListener(NoneCardEvent);
+        Event.CardPlayNone.AddListener(NoneCardEvent);
+        Event.CardPlayNoneEnd.RemoveListener(NoneCardEventEnd);
+        Event.CardPlayNoneEnd.AddListener(NoneCardEventEnd);
+        GlobalEventCenter.TableFlopOne.RemoveListener(FlipCardOne);
+        GlobalEventCenter.TableFlopOne.AddListener(FlipCardOne);
+        Event.TableFlopOne.RemoveListener(FlipCardOne);
+        Event.TableFlopOne.AddListener(FlipCardOne);
+        GlobalEventCenter.TableFlopUpOne.RemoveListener(FlipCardUpOne);
+        GlobalEventCenter.TableFlopUpOne.AddListener(FlipCardUpOne);
+        Event.TableFlopUpOne.RemoveListener(FlipCardUpOne);
+        Event.TableFlopUpOne.AddListener(FlipCardUpOne);
+        GlobalEventCenter.TableFlopDownOne.RemoveListener(FlipCardDownOne);
+        GlobalEventCenter.TableFlopDownOne.AddListener(FlipCardDownOne);
+        Event.TableFlopDownOne.RemoveListener(FlipCardDownOne);
+        Event.TableFlopDownOne.AddListener(FlipCardDownOne);
+        Event.CardSendUI.RemoveListener(SendCardUI);
+        Event.CardSendUI.AddListener(SendCardUI);
     }
 
     public virtual void ChangePos()
@@ -482,24 +482,24 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
 
     private void UnbindListeners()
     {
-        Event.OnPokerCardPlayed.RemoveListener(OnPokerCardEvent);
-        Event.OnPokerCardPlayedEnd.RemoveListener(OnPokerCardEventEnd);
-        Event.OnMagicCardPlayed.RemoveListener(MagicCardEvent);
-        Event.OnMagicCardPlayedEnd.RemoveListener(MagicCardEventEnd);
-        Event.OnJokerCardPlayed.RemoveListener(JokerCardEvent);
-        Event.OnJokerCardPlayedEnd.RemoveListener(JokerCardEventEnd);
-        Event.OnNoneCardPlayed.RemoveListener(NoneCardEvent);
-        Event.OnNoneCardPlayedEnd.RemoveListener(NoneCardEventEnd);
-        Event.FlopCardOne.RemoveListener(FlipCardOne);
-        Event.FlopCardUpOne.RemoveListener(FlipCardUpOne);
-        Event.FlopCardDownOne.RemoveListener(FlipCardDownOne);
-        Event.SendCardUI.RemoveListener(SendCardUI);
+        Event.CardPlayPoker.RemoveListener(OnPokerCardEvent);
+        Event.CardPlayPokerEnd.RemoveListener(OnPokerCardEventEnd);
+        Event.CardPlayMagic.RemoveListener(MagicCardEvent);
+        Event.CardPlayMagicEnd.RemoveListener(MagicCardEventEnd);
+        Event.CardPlayJoker.RemoveListener(JokerCardEvent);
+        Event.CardPlayJokerEnd.RemoveListener(JokerCardEventEnd);
+        Event.CardPlayNone.RemoveListener(NoneCardEvent);
+        Event.CardPlayNoneEnd.RemoveListener(NoneCardEventEnd);
+        Event.TableFlopOne.RemoveListener(FlipCardOne);
+        Event.TableFlopUpOne.RemoveListener(FlipCardUpOne);
+        Event.TableFlopDownOne.RemoveListener(FlipCardDownOne);
+        Event.CardSendUI.RemoveListener(SendCardUI);
 
         if (DataStream.TryGetExisting(out var ds) && ds?.EventCenter != null)
         {
-            ds.EventCenter.FlopCardOne.RemoveListener(FlipCardOne);
-            ds.EventCenter.FlopCardUpOne.RemoveListener(FlipCardUpOne);
-            ds.EventCenter.FlopCardDownOne.RemoveListener(FlipCardDownOne);
+            ds.EventCenter.TableFlopOne.RemoveListener(FlipCardOne);
+            ds.EventCenter.TableFlopUpOne.RemoveListener(FlipCardUpOne);
+            ds.EventCenter.TableFlopDownOne.RemoveListener(FlipCardDownOne);
         }
     }
 
@@ -703,7 +703,7 @@ public class CardCell : OBJ, IPointerClickHandler, IPointerEnterHandler, IPointe
         if (IsApplicationQuitting) return false;
         if (!Application.isPlaying) return false;
         if (!DataStream.TryGetExisting(out var ds) || ds?.EventCenter == null) return false;
-        ds.EventCenter.TableAfterDealCheck.Invoke();
+        ds.EventCenter.TableAfterDeal.Invoke();
         return true;
     }
 

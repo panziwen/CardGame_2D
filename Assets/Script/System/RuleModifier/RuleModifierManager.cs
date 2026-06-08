@@ -187,7 +187,7 @@ public class RuleModifierManager : MonoBehaviour
         DataStream.MarkSaveDirty();
 
         if (DataStream.I.EventCenter != null)
-            DataStream.I.EventCenter.RulesChanged.Invoke();
+            DataStream.I.EventCenter.RuleChanged.Invoke();
     }
 
     private static string NormalizeDestinyTag(string destinyTag)

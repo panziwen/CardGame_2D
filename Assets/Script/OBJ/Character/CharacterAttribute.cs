@@ -1660,7 +1660,7 @@ public class CharacterAttribute : BaseSystem
         Event.CharacterModifyChips.AddListener(ModifyChips);
         Event.CharacterResetForNewRound.AddListener(ResetForNewRound);
         Event.CharacterSetCurrentDice.AddListener(SetCurrentDice);
-        Event.CharacterBet.AddListener(Bet);
+        Event.CharacterPlaceBet.AddListener(Bet);
         Event.CharacterAddCardToHand.AddListener(AddCardToHand);
         Event.CharacterUseDice.AddListener(UseDice);
     }
@@ -1680,7 +1680,7 @@ public class CharacterAttribute : BaseSystem
         evt.CharacterModifyChips.RemoveListener(ModifyChips);
         evt.CharacterResetForNewRound.RemoveListener(ResetForNewRound);
         evt.CharacterSetCurrentDice.RemoveListener(SetCurrentDice);
-        evt.CharacterBet.RemoveListener(Bet);
+        evt.CharacterPlaceBet.RemoveListener(Bet);
         evt.CharacterAddCardToHand.RemoveListener(AddCardToHand);
         evt.CharacterUseDice.RemoveListener(UseDice);
     }

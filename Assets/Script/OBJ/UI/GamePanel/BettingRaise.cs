@@ -131,7 +131,7 @@ public class BettingRaise : BaseUI
         var player = DataStream.I.PlayerAtt.Self;
         ClosePanel();
         player.WantToBet = _curBet;
-        GlobalEventCenter.BettingSystemRaise.Invoke(player);
+        GlobalEventCenter.BettingRaise.Invoke(player);
     }
 
     private void BackEvent()
