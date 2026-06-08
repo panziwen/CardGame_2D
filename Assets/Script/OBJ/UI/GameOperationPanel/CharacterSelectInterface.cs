@@ -37,9 +37,9 @@ public class CharacterSelectInterface : BaseUI
             if (c == null) continue;
             c.f_Unlocked = c.f_CID switch
             {
-                "CID_幸运少女" => true,                              // 初始可用
-                "CID_魔术师"   => bossDefeated >= 1,                 // 打完 1 个 Boss 解锁
-                "CID_赌徒"     => bossDefeated >= 2,                 // 打完 2 个 Boss 解锁
+                "CID_1" => true,                              // Lucky Girl 初始可用
+                "CID_2" => bossDefeated >= 1,                 // Magician 打完 1 个 Boss 解锁
+                "CID_3" => bossDefeated >= 2,                 // Gambler 打完 2 个 Boss 解锁
                 _ => false
             };
         }
