@@ -1,5 +1,6 @@
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Events;
 
 public static class ToolBag
 {
@@ -54,5 +55,24 @@ public static class ToolBag
 
         Debug.LogWarning($"[ToolBag] Dice sprite not configured in AllGameUseDataSet for {diceType}.");
         return null;
+    }
+
+    public static void SetButtonLabel(TitleBtn btn, string text)
+    {
+        if (btn?.Text == null) return;
+        btn.Text.text = text;
+    }
+
+    public static void Bind(TitleBtn button, UnityAction action)
+    {
+        if (button?.self == null) return;
+        button.self.onClick.RemoveListener(action);
+        button.self.onClick.AddListener(action);
+    }
+
+    public static void Unbind(TitleBtn button, UnityAction action)
+    {
+        if (button?.self == null) return;
+        button.self.onClick.RemoveListener(action);
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class InGameSettingsPanel : BaseUI 
+public class InGameSettingsPanel : BaseUI
 {
     [Header("Layout")] [SerializeField] private Image         backdrop;
     [SerializeField]                    private RectTransform windowRoot;
@@ -85,13 +85,13 @@ public class InGameSettingsPanel : BaseUI
     {
         if (!EnsureBindings()) return;
 
-        SetButtonLabel(resumeBtn,    "Game Settings");
-        SetButtonLabel(saveBtn,      "System Settings");
-        SetButtonLabel(autoSaveBtn,  "Resume (Esc)");
-        SetButtonLabel(exitWorldBtn, "Exit To World");
-        SetButtonLabel(muteBtn,      "Exit To Title");
+        ToolBag.SetButtonLabel(resumeBtn,    "Game Settings");
+        ToolBag.SetButtonLabel(saveBtn,      "System Settings");
+        ToolBag.SetButtonLabel(autoSaveBtn,  "Resume (Esc)");
+        ToolBag.SetButtonLabel(exitWorldBtn, "Exit To World");
+        ToolBag.SetButtonLabel(muteBtn,      "Exit To Title");
 #if DEMO_BUILD
-        SetButtonLabel(wishlistBtn,  "加入愿望单");
+        ToolBag.SetButtonLabel(wishlistBtn, "加入愿望单");
 #endif
 
         if (titleText != null)
@@ -147,7 +147,8 @@ public class InGameSettingsPanel : BaseUI
     }
 
 #if DEMO_BUILD
-    private static readonly string SteamWishlistUrl = "https://store.steampowered.com/app/xxxxx"; // TODO: 替换为实际 Steam App ID
+    private static readonly string
+        SteamWishlistUrl = "https://store.steampowered.com/app/xxxxx"; // TODO: 替换为实际 Steam App ID
 
     private void OnAddToWishlistClicked()
     {
@@ -212,7 +213,7 @@ public class InGameSettingsPanel : BaseUI
         if (exitWorldBtn != null) exitWorldBtn.gameObject.SetActive(active);
         if (muteBtn      != null) muteBtn.gameObject.SetActive(active);
 #if DEMO_BUILD
-        if (wishlistBtn  != null) wishlistBtn.gameObject.SetActive(active);
+        if (wishlistBtn != null) wishlistBtn.gameObject.SetActive(active);
 #endif
     }
 
@@ -221,13 +222,13 @@ public class InGameSettingsPanel : BaseUI
         if (_bound) return;
         _bound = true;
 
-        Bind(resumeBtn,    OnOpenGameSettingsClicked);
-        Bind(saveBtn,      OnOpenSystemClicked);
-        Bind(autoSaveBtn,  OnResumeClicked);
-        Bind(exitWorldBtn, OnExitWorldClicked);
-        Bind(muteBtn,      OnExitTitleClicked);
+        ToolBag.Bind(resumeBtn,    OnOpenGameSettingsClicked);
+        ToolBag.Bind(saveBtn,      OnOpenSystemClicked);
+        ToolBag.Bind(autoSaveBtn,  OnResumeClicked);
+        ToolBag.Bind(exitWorldBtn, OnExitWorldClicked);
+        ToolBag.Bind(muteBtn,      OnExitTitleClicked);
 #if DEMO_BUILD
-        Bind(wishlistBtn,  OnAddToWishlistClicked);
+        ToolBag.Bind(wishlistBtn, OnAddToWishlistClicked);
 #endif
     }
 
@@ -236,13 +237,13 @@ public class InGameSettingsPanel : BaseUI
         if (!_bound) return;
         _bound = false;
 
-        Unbind(resumeBtn,    OnOpenGameSettingsClicked);
-        Unbind(saveBtn,      OnOpenSystemClicked);
-        Unbind(autoSaveBtn,  OnResumeClicked);
-        Unbind(exitWorldBtn, OnExitWorldClicked);
-        Unbind(muteBtn,      OnExitTitleClicked);
+        ToolBag.Unbind(resumeBtn,    OnOpenGameSettingsClicked);
+        ToolBag.Unbind(saveBtn,      OnOpenSystemClicked);
+        ToolBag.Unbind(autoSaveBtn,  OnResumeClicked);
+        ToolBag.Unbind(exitWorldBtn, OnExitWorldClicked);
+        ToolBag.Unbind(muteBtn,      OnExitTitleClicked);
 #if DEMO_BUILD
-        Unbind(wishlistBtn,  OnAddToWishlistClicked);
+        ToolBag.Unbind(wishlistBtn, OnAddToWishlistClicked);
 #endif
     }
 
@@ -306,24 +307,5 @@ public class InGameSettingsPanel : BaseUI
         button.self.Select();
         if (EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(button.self.gameObject);
-    }
-
-    private static void Bind(TitleBtn button, UnityAction action)
-    {
-        if (button?.self == null) return;
-        button.self.onClick.RemoveListener(action);
-        button.self.onClick.AddListener(action);
-    }
-
-    private static void Unbind(TitleBtn button, UnityAction action)
-    {
-        if (button?.self == null) return;
-        button.self.onClick.RemoveListener(action);
-    }
-
-    private static void SetButtonLabel(TitleBtn btn, string text)
-    {
-        if (btn?.Text == null) return;
-        btn.Text.text = text;
     }
 }
