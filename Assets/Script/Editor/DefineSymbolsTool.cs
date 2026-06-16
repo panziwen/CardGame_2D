@@ -21,14 +21,14 @@ public static class DefineSymbolsTool
             // Remove DEMO_BUILD
             var updated = symbols.Replace(Symbol, "").Replace(";;", ";").Trim(';');
             PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Standalone, updated);
-            Debug.Log("[DefineSymbolsTool] DEMO_BUILD removed from Standalone defines.");
+            EditorUtility.DisplayDialog("DefineSymbolsTool", "DEMO_BUILD removed. Recompiling...", "OK");
         }
         else
         {
             // Add DEMO_BUILD
             var updated = string.IsNullOrWhiteSpace(symbols) ? Symbol : $"{symbols};{Symbol}";
             PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Standalone, updated);
-            Debug.Log("[DefineSymbolsTool] DEMO_BUILD added to Standalone defines.");
+            EditorUtility.DisplayDialog("DefineSymbolsTool", "DEMO_BUILD added. Recompiling...", "OK");
         }
     }
 }
